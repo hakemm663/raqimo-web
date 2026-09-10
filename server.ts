@@ -1,0 +1,42 @@
+import express from "express";
+import path from "path";
+import { createServer as createViteServer } from "vite";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+/**
+ * Static host for the Raqimo web SPA. The web has NO backend of its own —
+ * all data and AI go through raqimo-backend (VITE_API_URL), which the mobile
+ * app shares, so both clients read and write the same database. This server
+ * only serves the built single-page app (and Vite middleware in dev).
+ */
+const app = express();
+const PORT = parseInt(process.env.PORT || "3000", 10);
+
+app.get("/healthz", (_req, res) => {
+  res.json({ status: "ok", app: "raqimo-web", timestamp: new Date().toISOString() });
+});
+
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    // eslint-disable-next-line no-console
+    console.log(`Raqimo web on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer();

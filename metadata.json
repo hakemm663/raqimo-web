@@ -1,0 +1,6 @@
+{
+  "name": "Raqimo - احسبها",
+  "description": "Real-time SaaS financial dashboard and mobile app companion for small business owners backed by Supabase with AI accountant, invoice generation, expense tracking, and WhatsApp reminders.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
