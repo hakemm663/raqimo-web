@@ -255,8 +255,8 @@ export const InvoicesTab: React.FC = () => {
                             href={generateWhatsAppLink(
                               inv.customerPhone,
                               isAr
-                                ? `مرحباً ${inv.customerName}، تذكير باستحقاق فاتورة ${inv.invoiceNumber} بقيمة ${formatCurrency(inv.total, inv.currency, true)}. رابط الدفع: https://raqimo.app/pay/${inv.invoiceNumber}`
-                                : `Hi ${inv.customerName}, gentle reminder regarding invoice ${inv.invoiceNumber} for ${formatCurrency(inv.total, inv.currency, false)}. View & pay: https://raqimo.app/pay/${inv.invoiceNumber}`
+                                ? `مرحباً ${inv.customerName}، تذكير باستحقاق فاتورة ${inv.invoiceNumber} بقيمة ${formatCurrency(inv.total, inv.currency, true)}. رابط الدفع: https://raqmio.com/pay/${inv.invoiceNumber}`
+                                : `Hi ${inv.customerName}, gentle reminder regarding invoice ${inv.invoiceNumber} for ${formatCurrency(inv.total, inv.currency, false)}. View & pay: https://raqmio.com/pay/${inv.invoiceNumber}`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"

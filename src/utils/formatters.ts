@@ -333,8 +333,8 @@ export function parseAccountingPrompt(
         amountDue: 8900,
         currency: "EGP",
         reminderMessage: isAr
-          ? `مرحباً أستاذ ${cust.name}، تحية طيبة من فريق العمل 🌸\nنود تذكيركم بلطف بموعد استحقاق الفاتورة بقيمة 8,900 ج.م.\nيمكنكم السداد مباشرة عبر رابط الدفع الإلكتروني أو إنستاباي:\nhttps://raqimo.app/pay/INV-2026-003\nشاكرين ومقدرين لتعاونكم الدائم معنا!`
-          : `Dear ${cust.name},\nGentle reminder regarding your pending invoice for 8,900 EGP.\nYou can settle instantly via InstaPay / Online link:\nhttps://raqimo.app/pay/INV-2026-003\nThank you for your business!`,
+          ? `مرحباً أستاذ ${cust.name}، تحية طيبة من فريق العمل 🌸\nنود تذكيركم بلطف بموعد استحقاق الفاتورة بقيمة 8,900 ج.م.\nيمكنكم السداد مباشرة عبر رابط الدفع الإلكتروني أو إنستاباي:\nhttps://raqmio.com/pay/INV-2026-003\nشاكرين ومقدرين لتعاونكم الدائم معنا!`
+          : `Dear ${cust.name},\nGentle reminder regarding your pending invoice for 8,900 EGP.\nYou can settle instantly via InstaPay / Online link:\nhttps://raqmio.com/pay/INV-2026-003\nThank you for your business!`,
       },
     };
   }

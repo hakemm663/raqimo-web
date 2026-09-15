@@ -28,7 +28,8 @@ raqimo-mobile (Flutter)       ─┘        (REST API)         (single source)
 - Vite 6 + React 19 + TypeScript
 - Tailwind CSS 4
 - Recharts (charts), jsPDF (invoice PDFs)
-- Served in production by a thin Express static host (`server.ts`)
+- Deployed as a static SPA on **Vercel** (`vercel.json`); `server.ts` is a thin
+  Express host for local/self-hosted serving.
 
 ## Getting started
 
@@ -51,12 +52,33 @@ See `.env.example`. All values are public client config — never put secrets he
 
 | Var | Purpose |
 | --- | --- |
-| `VITE_API_URL` | raqimo-backend REST base URL (e.g. `http://localhost:3001/api/v1`) |
+| `VITE_API_URL` | raqimo-backend REST base URL — prod `https://api.raqmio.com/api/v1`, local `http://localhost:3001/api/v1` |
 | `VITE_SUPABASE_URL` | Supabase project URL (sign-in) |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key (RLS-scoped) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_ANON_KEY` | Supabase public key (RLS-scoped) |
+
+## Deployment
+
+Hosted on **Vercel** (static Vite build). Set the three `VITE_*` env vars in the
+Vercel project (Production **and** Preview), then push — Vercel builds `dist/` and
+serves it. Env changes require a redeploy.
+
+### Domains (production)
+
+| Domain | Serves |
+| --- | --- |
+| `raqmio.com` | Marketing / landing |
+| `www.raqmio.com` | 308 redirect → `raqmio.com` |
+| `app.raqmio.com` | This web app |
+| `api.raqmio.com` | `raqimo-backend` API (separate project) |
+
+### Branch & release flow
+
+`feat/<scope>` → PR into `development` (integration) → merge `development` → `main`
+(production). CI (typecheck + build) runs on every PR; `main` is protected.
 
 ## Status
 
-Foundation. The app shell, auth, theming, and the typed API client
-(`src/lib/api.ts`) are in place. Per-feature data is being migrated from demo
-data to live `raqimo-backend` calls.
+Live. Auth, theming (dark/light), the typed API client (`src/lib/api.ts`), and the
+core dashboard/invoices/customers/expenses/insights flows run against the live
+`raqimo-backend`. Backend-dependent features that aren't ready show honest
+"coming soon"/"unavailable" states rather than fake data.
