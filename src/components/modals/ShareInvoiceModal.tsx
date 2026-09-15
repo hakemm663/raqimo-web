@@ -30,7 +30,7 @@ export const ShareInvoiceModal: React.FC = () => {
 
   if (!shareModalInvoice) return null;
 
-  const invoiceUrl = `https://raqimo.app/pay/${shareModalInvoice.invoiceNumber}`;
+  const invoiceUrl = `https://raqmio.com/pay/${shareModalInvoice.invoiceNumber}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(invoiceUrl);

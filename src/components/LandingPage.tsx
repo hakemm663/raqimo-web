@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { RaqimoLogo } from "./RaqimoLogo";
 import {
   Sparkles,
   Zap,
@@ -53,12 +54,10 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
         const { error } = await signInWithEmail(email, password);
         if (error) setAuthError(error.message);
       } else {
+        // New accounts start on the free plan. Paid plans activate only after
+        // a real payment (billing is not live yet) — never fake-activate here.
         const { error } = await signUpWithEmail(email, password, businessName);
-        if (error) {
-          setAuthError(error.message);
-        } else {
-          await setSubscriptionTier(selectedPlan);
-        }
+        if (error) setAuthError(error.message);
       }
     } catch (err: any) {
       setAuthError(err.message || "Authentication failed");
@@ -76,20 +75,18 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
       <header className="border-b border-white/5 bg-[#050505]/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-black flex items-center justify-center font-black text-xl shadow-lg shadow-emerald-500/20 font-mono">
-              H
-            </div>
+            <RaqimoLogo className="w-10 h-10" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-lg text-white tracking-tight">
                   Raqimo
                 </span>
-                <span className="text-emerald-400 font-bold text-sm font-arabic">
-                  احسبها
+                <span className="text-brand-teal font-bold text-sm font-arabic">
+                  رقيمو
                 </span>
               </div>
               <span className="text-[10px] text-white/40 font-mono block">
-                Real-Time Cloud Financial SaaS
+                {isAr ? "أعمالك المالية، بوضوح" : "Your business finances, made clear"}
               </span>
             </div>
           </div>
@@ -106,13 +103,13 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               onClick={onExploreDemo}
               className="hidden sm:flex px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition-all items-center gap-1.5"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{isAr ? "تجربة فورية (Demo)" : "Live Demo"}</span>
+              <Sparkles className="w-3.5 h-3.5 text-brand-teal" />
+              <span>{isAr ? "جرّبها الآن" : "Live Demo"}</span>
             </button>
 
             <a
               href="#auth-section"
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-extrabold shadow-lg shadow-brand/20 transition-all flex items-center gap-1.5"
             >
               <span>{isAr ? "تسجيل الدخول" : "Sign In"}</span>
               <ChevronRight className="w-4 h-4 rtl:rotate-180" />
@@ -124,31 +121,31 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-20 px-4 sm:px-6 lg:px-8">
         {/* Ambient subtle glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-500/10 blur-[120px] pointer-events-none rounded-full" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-brand/10 blur-[120px] pointer-events-none rounded-full" />
 
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand/10 border border-brand/20 text-brand-teal text-xs font-mono font-bold">
+            <span className="w-2 h-2 rounded-full bg-brand-teal animate-pulse" />
             <span>
               {isAr
-                ? "منصة مالية موحدة: تطبيق Flutter للموبايل + لوحة تحكم سحابية"
-                : "Dual Platform: Flutter Mobile App + Real-Time SaaS Dashboard"}
+                ? "على هاتفك وعلى شاشتك — أعمالك في مكان واحد"
+                : "On your phone and on your desk — your business in one place"}
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.15]">
             {isAr ? (
               <>
-                المحاسب الذكي والفوترة الإلكترونية <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500">
-                  لرواد الأعمال والشركات الصغيرة
+                افهم أموال أعمالك <br />
+                <span className="text-brand-gradient">
+                  دون الحاجة لخبرة محاسبية
                 </span>
               </>
             ) : (
               <>
-                The Intelligent Financial Operating System <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500">
-                  For Modern Businesses & Founders
+                Understand your business money <br />
+                <span className="text-brand-gradient">
+                  without needing to be an accountant
                 </span>
               </>
             )}
@@ -156,15 +153,15 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
           <p className="text-sm sm:text-base text-white/60 max-w-2xl mx-auto leading-relaxed">
             {isAr
-              ? "أنشئ الفواتير بالصوت، تتبع التدفق النقدي والمصروفات، احصل على تحليلات مالية فورية مع وكيل الذكاء الاصطناعي، وشارك روابط الدفع الفوري عبر انستاباي والواتساب."
-              : "Create tax-compliant invoices by voice, track expenses & cash flow, receive autonomous AI financial insights, and settle instantly with InstaPay & WhatsApp payment reminders."}
+              ? "أرسل الفواتير، اعرف من يدين لك، تتبّع مصروفاتك، واحصل على إجابات واضحة عن أموالك — مع تذكيرات فورية للدفع عبر إنستاباي والواتساب."
+              : "Send invoices, see who owes you, track what you spend, and get plain-language answers about your money — with instant InstaPay & WhatsApp payment reminders."}
           </p>
 
           {/* Quick Dual Platform Badges */}
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4 font-mono text-xs">
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
               <Smartphone className="w-4 h-4 text-emerald-400" />
-              <span>iOS & Android Flutter App</span>
+              <span>{isAr ? "تطبيق iOS و Android" : "iOS & Android app"}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
               <Globe className="w-4 h-4 text-teal-400" />
@@ -172,7 +169,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             </div>
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
               <Layers className="w-4 h-4 text-cyan-400" />
-              <span>Shared Supabase Cloud DB</span>
+              <span>{isAr ? "بياناتك آمنة في السحابة" : "Secure cloud sync"}</span>
             </div>
           </div>
         </div>
@@ -226,12 +223,12 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
                 <Sparkles className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-base text-white">
-                {isAr ? "محاسب ذكاء اصطناعي Edge Function" : "Autonomous AI Accountant Agent"}
+                {isAr ? "محاسب ذكي يفهم أعمالك" : "An AI accountant that gets your business"}
               </h3>
               <p className="text-xs text-white/50 leading-relaxed">
                 {isAr
                   ? "تحليل التدفق النقدي، تقديم نصائح لزيادة الأرباح، وتنبيهات الاستحقاق الضريبي التلقائي."
-                  : "Real-time financial health diagnostics, profitability recommendations, and cash flow forecasting on Supabase Edge."}
+                  : "Real-time financial health diagnostics, profitability recommendations, and cash-flow forecasting."}
               </p>
             </div>
           </div>
@@ -406,17 +403,17 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
           <div className="bg-[#0D0D0D] p-8 rounded-3xl border border-white/10 shadow-2xl space-y-6">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto font-bold font-mono text-lg">
-                H
+                R
               </div>
               <h2 className="text-xl font-bold text-white">
                 {authMode === "signin"
-                  ? isAr ? "تسجيل الدخول إلى حاسبها" : "Sign In to Raqimo SaaS"
+                  ? isAr ? "تسجيل الدخول إلى رقيمو" : "Sign In to Raqimo"
                   : isAr ? "إنشاء حساب تجاري جديد" : "Create Business Account"}
               </h2>
               <p className="text-xs text-white/40">
                 {isAr
                   ? "متصل مباشرة بنفس قاعدة بيانات تطبيق الموبايل"
-                  : "Connects directly to your Flutter mobile app database"}
+                  : "Works seamlessly with the Raqimo mobile app"}
               </p>
             </div>
 
@@ -561,9 +558,9 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
       {/* Footer */}
       <footer className="mt-auto border-t border-white/5 py-8 px-4 text-center text-xs text-white/40 font-mono">
-        <p>Raqimo (احسبها) © 2026. Two-Platform SaaS Financial Suite.</p>
+        <p>Raqimo · رقيمو © 2026. Two-Platform SaaS Financial Suite.</p>
         <p className="text-[10px] text-white/20 mt-1">
-          Connected to Supabase PostgreSQL & Auth with Row Level Security.
+          {isAr ? "بياناتك محمية ومزامنة بأمان." : "Your data is protected and securely synced."}
         </p>
       </footer>
     </div>

@@ -12,6 +12,8 @@ import {
   LogOut,
   User,
   ShieldCheck,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formatters";
 import { CurrencyCode } from "../types";
@@ -24,6 +26,8 @@ export const Header: React.FC<{
   const {
     language,
     setLanguage,
+    isDark,
+    setIsDark,
     currency,
     setCurrency,
     business,
@@ -33,9 +37,14 @@ export const Header: React.FC<{
     unreadNotificationsCount,
     setIsPaymobModalOpen,
     signOut,
+    user,
   } = useApp();
 
   const isAr = language === "ar";
+  const accountName = user?.email ? user.email.split("@")[0] : "";
+  const ownerDisplay = (isAr ? business.ownerNameAr || business.ownerName : business.ownerName) || accountName || (isAr ? "بك" : "there");
+  const businessDisplay = business.businessName || (isAr ? "مؤسستك" : "Your business");
+  const avatarInitial = (business.ownerName || accountName || "R").charAt(0).toUpperCase();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   return (
@@ -58,7 +67,7 @@ export const Header: React.FC<{
             className="w-10 h-10 rounded-full bg-white/10 border border-white/10 hover:border-emerald-500/50 flex items-center justify-center text-white font-bold shadow-sm font-mono transition-all"
             title={isAr ? "الملف التعريفي والإعدادات" : "Profile & Settings"}
           >
-            {business.ownerName ? business.ownerName.charAt(0) : "K"}
+            {avatarInitial}
           </button>
           <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-[#050505] rounded-full" />
         </div>
@@ -67,17 +76,17 @@ export const Header: React.FC<{
           <h2 className="text-sm lg:text-base font-light text-white/90">
             {isAr ? "أهلاً، " : "Ahlan, "}
             <span className="font-semibold text-white">
-              {isAr ? business.ownerNameAr || business.ownerName : business.ownerName}
+              {ownerDisplay}
             </span>
           </h2>
           <p className="text-[11px] text-white/40 flex items-center gap-1.5 mt-0.5 font-mono">
             <span className="truncate max-w-[120px] sm:max-w-[200px]">
-              {business.businessName}
+              {businessDisplay}
             </span>
             <span>•</span>
-            <span className="text-emerald-400 font-medium flex items-center gap-0.5 shrink-0">
+            <span className="text-brand-teal font-medium flex items-center gap-0.5 shrink-0">
               <CheckCircle2 className="w-3 h-3 inline" />
-              {isAr ? "سحابي موثق" : "Live SaaS"}
+              {isAr ? "محدّث" : "Up to date"}
             </span>
           </p>
         </div>
@@ -107,6 +116,16 @@ export const Header: React.FC<{
           <option value="AED" className="bg-[#0A0A0A] text-white">AED (د.إ)</option>
         </select>
 
+        {/* Theme Toggle (light / dark) */}
+        <button
+          onClick={() => setIsDark(!isDark)}
+          className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 flex items-center justify-center transition-colors"
+          title={isDark ? (isAr ? "الوضع الفاتح" : "Switch to light") : (isAr ? "الوضع الداكن" : "Switch to dark")}
+          aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+        >
+          {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-brand" />}
+        </button>
+
         {/* Language Switcher */}
         <button
           onClick={() => setLanguage(language === "en" ? "ar" : "en")}
@@ -120,8 +139,8 @@ export const Header: React.FC<{
         {/* Paymob Upgrade Button */}
         <button
           onClick={() => setIsPaymobModalOpen(true)}
-          className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold font-mono transition-all hidden sm:flex items-center gap-1.5"
-          title={isAr ? "ترقية الاشتراك عبر Paymob" : "Manage Subscription (Paymob)"}
+          className="px-3 py-1.5 rounded-xl bg-brand/10 hover:bg-brand/20 border border-brand/30 text-brand-teal text-[11px] font-bold font-mono transition-all hidden sm:flex items-center gap-1.5"
+          title={isAr ? "إدارة الاشتراك" : "Manage subscription"}
         >
           <CreditCard className="w-3.5 h-3.5" />
           <span>{business.subscriptionTier === "business" ? "Business Plan" : isAr ? "الترقية للـ Pro" : "Upgrade Pro"}</span>

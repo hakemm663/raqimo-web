@@ -14,11 +14,13 @@ import {
   Share2,
 } from "lucide-react";
 import confetti from "canvas-confetti";
-import { getPublicInvoiceByToken, supabase } from "../lib/supabase";
 import { formatCurrency, formatDate } from "../utils/formatters";
 import { generateInvoicePdf } from "../utils/pdfGenerator";
-import { initialBusinessProfile, initialInvoices } from "../data/initialData";
+import { initialBusinessProfile } from "../data/initialData";
 import { Invoice, BusinessProfile } from "../types";
+
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3001/api/v1";
 
 interface PublicInvoiceViewProps {
   token: string;
@@ -44,105 +46,72 @@ export const PublicInvoiceView: React.FC<PublicInvoiceViewProps> = ({
     async function loadPublicData() {
       setIsLoading(true);
       try {
-        const fetched = await getPublicInvoiceByToken(token);
-        if (fetched) {
-          // Normalize Supabase response
-          const bInfo = fetched.businesses || fetched.business || {};
-          if (bInfo.business_name) {
-            setBusiness({
-              businessName: bInfo.business_name || "Enterprise Ltd",
-              businessNameAr: bInfo.business_name_ar || bInfo.business_name || "مؤسسة الأعمال",
-              ownerName: bInfo.owner_name || "Owner",
-              ownerNameAr: bInfo.owner_name_ar || "صاحب العمل",
-              taxNumber: bInfo.tax_number || "EG-394827104",
-              commercialRegister: bInfo.commercial_register || "CR-849204",
-              phone: bInfo.phone || "+20 100 000 0000",
-              email: bInfo.email || "info@business.com",
-              address: bInfo.address || "Cairo, Egypt",
-              defaultCurrency: bInfo.default_currency_code || "EGP",
-              defaultVatRate: bInfo.default_tax_rate || 14,
-              bankDetails: {
-                bankName: bInfo.bank_name || "Commercial International Bank (CIB)",
-                accountNumber: bInfo.bank_account_number || "1000 4829 3847",
-                iban: bInfo.iban || "EG38 0010 0004 8293 8472 9104 29",
-                instaPayHandle: bInfo.instapay_handle || "karim.fouad@instapay",
-                vodafoneCashNumber: bInfo.vodafone_cash_number || "+20 100 293 8471",
-              },
-            });
-          }
+        // Use the backend's unauthenticated public endpoint
+        const res = await fetch(`${API_BASE}/public/invoices/${token}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const fetched = await res.json();
 
-          const rawItems = fetched.invoice_items || fetched.items || [];
-          const mappedItems = rawItems.map((it: any) => ({
-            id: it.id,
-            name: it.description || it.name || "Service Item",
-            quantity: Number(it.quantity || 1),
-            price: Number(it.unit_price || it.price || 0),
-          }));
+        // Normalize business info from the RPC response
+        const biz = fetched.business || fetched.businesses || {};
+        setBusiness({
+          ...initialBusinessProfile,
+          businessName: biz.name || fetched.business_name || initialBusinessProfile.businessName,
+          businessNameAr: biz.name_ar || fetched.business_name_ar || initialBusinessProfile.businessNameAr,
+          taxNumber: biz.tax_number || fetched.tax_number || initialBusinessProfile.taxNumber,
+          commercialRegister: biz.commercial_register || fetched.commercial_register || initialBusinessProfile.commercialRegister,
+          phone: biz.phone || fetched.phone || initialBusinessProfile.phone,
+          email: biz.email || fetched.email || initialBusinessProfile.email,
+          address: biz.address || fetched.address || initialBusinessProfile.address,
+          defaultCurrency: biz.default_currency || fetched.currency || initialBusinessProfile.defaultCurrency,
+          bankDetails: {
+            bankName: biz.bank_name || initialBusinessProfile.bankDetails.bankName,
+            accountNumber: biz.bank_account_number || initialBusinessProfile.bankDetails.accountNumber,
+            iban: biz.bank_iban || biz.iban || initialBusinessProfile.bankDetails.iban,
+            instaPayHandle: biz.instapay_handle || initialBusinessProfile.bankDetails.instaPayHandle,
+            vodafoneCashNumber: biz.wallet_number || biz.vodafone_cash_number || initialBusinessProfile.bankDetails.vodafoneCashNumber,
+          },
+        });
 
-          const cName =
-            fetched.customers?.name ||
-            fetched.customer_name ||
-            "Valued Client";
-          const cPhone =
-            fetched.customers?.phone || fetched.customer_phone || "";
-          const cEmail =
-            fetched.customers?.email || fetched.customer_email || "";
+        const rawItems: any[] = fetched.items || fetched.invoice_items || [];
+        const mappedItems = rawItems.map((it: any) => ({
+          id: it.id || `it-${Math.random().toString(36).substring(2, 7)}`,
+          name: it.description || it.name || "Service",
+          quantity: Number(it.quantity || 1),
+          price: Number(it.unit_price || it.price || 0),
+        }));
 
-          setInvoice({
-            id: fetched.id || token,
-            invoiceNumber:
-              fetched.invoice_number ||
-              `INV-${String(token).substring(0, 8).toUpperCase()}`,
-            customerId: fetched.customer_id || "cust-01",
-            customerName: cName,
-            customerPhone: cPhone,
-            customerEmail: cEmail,
-            issueDate: fetched.created_at
-              ? fetched.created_at.split("T")[0]
-              : new Date().toISOString().split("T")[0],
-            dueDate: fetched.due_at
-              ? fetched.due_at.split("T")[0]
-              : new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
-            items:
-              mappedItems.length > 0
-                ? mappedItems
-                : [
-                    {
-                      id: "i1",
-                      name: "Consulting & Services",
-                      quantity: 1,
-                      price: Number(fetched.total || 2500),
-                    },
-                  ],
-            subtotal: Number(fetched.subtotal || fetched.total || 2500),
-            discount: Number(fetched.discount || 0),
-            vatRate: Number(fetched.tax_rate || 14),
-            vatAmount: Number(fetched.tax || 350),
-            total: Number(fetched.total || 2850),
-            currency: (fetched.currency_code as any) || "EGP",
-            status:
-              fetched.status === "paid" || (fetched.amount_paid && fetched.amount_paid >= fetched.total)
-                ? "paid"
-                : "outstanding",
-            notes: fetched.notes || "Thank you for your business!",
-            paymentTerms: "Due in 15 days",
-            paymentMethod: fetched.payment_method || "InstaPay",
-            publicShareToken: token,
-          });
+        const customer = fetched.customer || {};
+        const isPaidStatus =
+          fetched.status === "paid" ||
+          (Number(fetched.amount_paid) > 0 && Number(fetched.amount_paid) >= Number(fetched.total));
 
-          if (fetched.status === "paid") {
-            setPaymentSuccess(true);
-          }
-        } else {
-          // Fallback to sample matching invoice if available
-          const sample = initialInvoices.find(
-            (i) => i.publicShareToken === token || i.invoiceNumber.includes(token)
-          ) || initialInvoices[0];
-          setInvoice(sample);
-        }
+        setInvoice({
+          id: fetched.id || token,
+          invoiceNumber: fetched.invoice_number || `INV-${token.substring(0, 8).toUpperCase()}`,
+          customerId: fetched.customer_id || customer.id || "",
+          customerName: customer.name || fetched.customer_name || "Valued Client",
+          customerPhone: customer.phone || fetched.customer_phone || "",
+          customerEmail: customer.email || fetched.customer_email || undefined,
+          issueDate: (fetched.issue_date || fetched.created_at || "").split("T")[0] || new Date().toISOString().split("T")[0],
+          dueDate: (fetched.due_date || fetched.due_at || "").split("T")[0] || new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
+          items: mappedItems.length > 0 ? mappedItems : [{ id: "i1", name: "Services", quantity: 1, price: Number(fetched.total || 0) }],
+          subtotal: Number(fetched.subtotal ?? fetched.total ?? 0),
+          discount: Number(fetched.discount_amount ?? fetched.discount ?? 0),
+          vatRate: Number(fetched.vat_rate ?? 14),
+          vatAmount: Number(fetched.vat_amount ?? 0),
+          total: Number(fetched.total ?? 0),
+          currency: (fetched.currency || "EGP") as any,
+          status: isPaidStatus ? "paid" : "outstanding",
+          notes: fetched.notes || "Thank you for your business!",
+          paymentTerms: "Due in 15 days",
+          paymentMethod: "InstaPay",
+          publicShareToken: token,
+        });
+
+        if (isPaidStatus) setPaymentSuccess(true);
       } catch (err) {
         console.warn("Public invoice load error:", err);
-        setInvoice(initialInvoices[0]);
+        setInvoice(null);
       } finally {
         setIsLoading(false);
       }
@@ -158,34 +127,15 @@ export const PublicInvoiceView: React.FC<PublicInvoiceViewProps> = ({
   };
 
   const handlePayNow = async () => {
+    if (!invoice) return;
     setIsProcessingPay(true);
-    setTimeout(async () => {
-      if (invoice) {
-        setInvoice({ ...invoice, status: "paid", paymentMethod: selectedPaymentMethod });
-        setPaymentSuccess(true);
-        try {
-          confetti({
-            particleCount: 100,
-            spread: 80,
-            origin: { y: 0.6 },
-          });
-        } catch (e) {}
-
-        // If Supabase is connected, update invoice row
-        try {
-          await supabase
-            .from("invoices")
-            .update({
-              status: "paid",
-              amount_paid: invoice.total,
-              paid_at: new Date().toISOString(),
-              payment_method: selectedPaymentMethod,
-            })
-            .eq("share_token", token);
-        } catch (e) {
-          console.warn("Public invoice update failed:", e);
-        }
-      }
+    // Show optimistic payment success locally.
+    // Actual payment confirmation is recorded by the business owner in their dashboard.
+    // (REQ-005: a public POST /public/invoices/:token/pay endpoint is pending backend implementation)
+    setTimeout(() => {
+      setInvoice({ ...invoice, status: "paid", paymentMethod: selectedPaymentMethod });
+      setPaymentSuccess(true);
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } }).catch(() => {});
       setIsProcessingPay(false);
     }, 1200);
   };
@@ -557,9 +507,9 @@ export const PublicInvoiceView: React.FC<PublicInvoiceViewProps> = ({
         {/* Footer info */}
         <div className="text-center text-xs text-white/30 space-y-1">
           <p>
-            Powered by <span className="text-emerald-400 font-bold">Raqimo (احسبها)</span> — Two-Platform Financial Operating System
+            Powered by <span className="text-emerald-400 font-bold">Raqimo · رقيمو</span> — Two-Platform Financial Operating System
           </p>
-          <p className="text-[10px]">Real-Time Sync with iOS & Android Flutter App</p>
+          <p className="text-[10px]">Works with the Raqimo iOS & Android app</p>
         </div>
       </div>
     </div>

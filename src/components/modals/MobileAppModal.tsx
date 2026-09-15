@@ -49,20 +49,17 @@ export const MobileAppModal: React.FC<{
             <Smartphone className="w-4 h-4" />
           </div>
           <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
-            {isAr ? "تطبيق الهاتف الذكي" : "NATIVE MOBILE COMPANION"}
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold">
-            Flutter 3.x
+            {isAr ? "تطبيق الهاتف" : "MOBILE APP"}
           </span>
         </div>
 
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-          {isAr ? "تطبيق احسبها للهواتف الذكية" : "Raqimo on iOS & Android"}
+          {isAr ? "رقيمو على iOS و Android" : "Raqimo on iOS & Android"}
         </h2>
         <p className="text-xs sm:text-sm text-white/60 mt-1.5 leading-relaxed">
           {isAr
-            ? "محاسبك المالي وإدارة الفواتير في جيبك أينما كنت. مزامنة فورية كاملة مع لوحة تحكم الويب وقاعدة بيانات سحابية مشفرة."
-            : "Your autonomous financial accountant in your pocket. Real-time bi-directional sync with your web dashboard and encrypted cloud storage."}
+            ? "أعمالك المالية في جيبك. كل ما على الويب متاح على هاتفك، ويبقى كل شيء محدّثاً في الاتجاهين."
+            : "Your business finances in your pocket. Everything on the web is on your phone too, and it all stays up to date both ways."}
         </p>
 
         {/* 4 Feature Highlights Grid */}
@@ -72,12 +69,12 @@ export const MobileAppModal: React.FC<{
               <Send className="w-4 h-4" />
             </div>
             <h4 className="text-xs font-bold text-white font-mono">
-              {isAr ? "تذكيرات واتساب آلية بضغطة زر" : "1-Tap WhatsApp Reminders"}
+              {isAr ? "فواتير وتذكيرات واتساب" : "Invoices & WhatsApp reminders"}
             </h4>
             <p className="text-[11px] text-white/50 leading-normal">
               {isAr
-                ? "إرسال رسائل تذكير لطيفة بالعامية المصرية مع رابط السداد المباشر عبر إنستاباي."
-                : "Polite automated collection messages sent via WhatsApp with direct InstaPay links."}
+                ? "أنشئ فواتير مصرية احترافية وأرسل تذكيرات دفع لطيفة عبر واتساب مع رابط السداد."
+                : "Create professional invoices and send polite payment reminders on WhatsApp with a pay link."}
             </p>
           </div>
 
@@ -86,26 +83,26 @@ export const MobileAppModal: React.FC<{
               <Camera className="w-4 h-4" />
             </div>
             <h4 className="text-xs font-bold text-white font-mono">
-              {isAr ? "مسح فواتير الشراء بالكاميرا (OCR)" : "Smart OCR Receipt Scanner"}
+              {isAr ? "صوّر الإيصال وسجّل المصروف" : "Snap receipts for expenses"}
             </h4>
             <p className="text-[11px] text-white/50 leading-normal">
               {isAr
-                ? "صور إيصالات ومشتريات العمل اليومية، والذكاء الاصطناعي يستخرج المبالغ والتصنيف فوراً."
-                : "Snap photos of receipts on the go; AI extracts line items, VAT, and vendor names."}
+                ? "صوّر إيصال المصروف وسجّله في ثوانٍ، أينما كنت."
+                : "Take a photo of a receipt and log the expense in seconds, wherever you are."}
             </p>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#060606] border border-white/5 space-y-1.5">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-              <WifiOff className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" />
             </div>
             <h4 className="text-xs font-bold text-white font-mono">
-              {isAr ? "يعمل بدون إنترنت (Offline-First)" : "Full Offline Support"}
+              {isAr ? "أنشئ فاتورة بصوتك" : "Create by voice"}
             </h4>
             <p className="text-[11px] text-white/50 leading-normal">
               {isAr
-                ? "سجل الفواتير والمصروفات حتى في حال انقطاع الشبكة، وستتم المزامنة تلقائياً عند الاتصال."
-                : "Create invoices and log expenses without connection; auto-syncs when online."}
+                ? "قل \"اعمل فاتورة لـ...\" بالعربية أو الإنجليزية، ويملأ رقيمو التفاصيل نيابة عنك."
+                : 'Just say "create an invoice for…" in Arabic or English, and Raqimo fills it in.'}
             </p>
           </div>
 
@@ -114,18 +111,18 @@ export const MobileAppModal: React.FC<{
               <Zap className="w-4 h-4" />
             </div>
             <h4 className="text-xs font-bold text-white font-mono">
-              {isAr ? "سداد فوري عبر إنستاباي وفودافون كاش" : "Instant InstaPay Deep Links"}
+              {isAr ? "روابط دفع فورية" : "Instant payment links"}
             </h4>
             <p className="text-[11px] text-white/50 leading-normal">
               {isAr
-                ? "روابط مباشرة تفتح تطبيق إنستاباي لتحويل المبلغ بضغطة واحدة وتأكيد التحصيل."
-                : "Deep links launch the customer's InstaPay app directly with pre-filled amount."}
+                ? "شارك روابط إنستاباي والمحافظ ليدفع عميلك بضغطة واحدة."
+                : "Share InstaPay & wallet links so customers pay you in one tap."}
             </p>
           </div>
         </div>
 
         {/* Download Buttons / Coming Soon Banner */}
-        <div className="p-5 rounded-3xl bg-gradient-to-br from-[#121B14] to-[#0A0A0A] border border-emerald-500/20 space-y-4">
+        <div className="p-5 rounded-3xl bg-emerald-500/5 border border-emerald-500/20 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">

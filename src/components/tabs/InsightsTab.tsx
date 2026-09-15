@@ -14,6 +14,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { formatCurrency } from "../../utils/formatters";
+import { raqimoApi } from "../../lib/api";
 import {
   ResponsiveContainer,
   LineChart,
@@ -46,6 +47,38 @@ export const InsightsTab: React.FC = () => {
   const [timeRange, setTimeRange] = useState("this_month");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiReport, setAiReport] = useState<FinancialAnalysisData | null>(null);
+
+  // Real backend reports (single source of truth). null = still loading.
+  const [topCustomers, setTopCustomers] = useState<any[] | null>(null);
+  const [aging, setAging] = useState<any[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    raqimoApi.getTopCustomers({ limit: 5 }).then((r) => {
+      if (alive && r.success) setTopCustomers(Array.isArray(r.data) ? r.data : []);
+    });
+    raqimoApi.getReceivablesAging().then((r) => {
+      if (alive && r.success) setAging(Array.isArray(r.data) ? r.data : []);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // Friendly, non-accountant labels + colors for the receivables-aging buckets.
+  const agingMeta: Record<string, { label: string; labelAr: string; tone: string }> = {
+    not_due:     { label: "Not due yet",     labelAr: "لم يُستحق بعد", tone: "text-emerald-400" },
+    no_due_date: { label: "No due date",     labelAr: "بدون تاريخ",    tone: "text-white/50" },
+    "1_30":      { label: "1–30 days late",  labelAr: "متأخر ١–٣٠ يوم", tone: "text-amber-400" },
+    "31_60":     { label: "31–60 days late", labelAr: "متأخر ٣١–٦٠ يوم", tone: "text-orange-400" },
+    "61_90":     { label: "61–90 days late", labelAr: "متأخر ٦١–٩٠ يوم", tone: "text-rose-400" },
+    "90_plus":   { label: "90+ days late",   labelAr: "متأخر ٩٠+ يوم",  tone: "text-red-500" },
+  };
+  const agingRows = (aging || [])
+    .map((a) => ({ ...a, amount: Number(a.amount || 0), invoice_count: Number(a.invoice_count || 0) }))
+    .filter((a) => a.amount > 0)
+    .sort((a, b) => {
+      const order = ["90_plus", "61_90", "31_60", "1_30", "not_due", "no_due_date"];
+      return order.indexOf(a.bucket) - order.indexOf(b.bucket);
+    });
+  const agingTotal = agingRows.reduce((s, a) => s + a.amount, 0);
 
   // Profit Trend Data calculated dynamically
   const profitTrendData = [
@@ -123,28 +156,10 @@ export const InsightsTab: React.FC = () => {
         throw new Error("Server analysis fallback");
       }
     } catch {
-      // Clean fallback
-      setAiReport({
-        summary: isAr
-          ? `أداؤك المالي ممتاز هذا الشهر بصافي أرباح قدره ${formatCurrency(netProfit > 0 ? netProfit : 42850, currency, true)} ومعدل تحصيل ${collectionRate}%. نوصي بإرسال تذكيرات واتساب فورية للمطالبات المتأخرة.`
-          : `Financial health is optimal with positive net flow of ${formatCurrency(netProfit > 0 ? netProfit : 42850, currency, false)} and an ${collectionRate}% collection rate. Expediting WhatsApp invoice follow-ups will accelerate receivables.`,
-        recommendations: isAr
-          ? [
-              "تفعيل التحصيل المباشر عبر إنستاباي وفودافون كاش لتقليص دورة السداد",
-              "تسجيل المشتريات والمصروفات أولاً بأول لخصم ضريبة القيمة المضافة 14%",
-              "جدولة تذكيرات تلقائية للعملاء قبل موعد الاستحقاق بـ 3 أيام",
-            ]
-          : [
-              "Promote InstaPay and Vodafone Cash QR codes to reduce days sales outstanding (DSO)",
-              "Log itemized expense receipts daily for 14% VAT input tax offset",
-              "Set automated WhatsApp reminders 3 days prior to due dates",
-            ],
-        taxInsight: isAr
-          ? "جميع الفواتير والمخرجات مطابقة لاشتراطات منظومة الفاتورة الإلكترونية المصرية (ETA)."
-          : "Invoices and calculations comply with Egyptian Tax Authority (ETA) requirements.",
-        healthScore: 94,
-        burnRateMonthly: totalExpenses || 34620,
-      });
+      // The AI financial analysis is produced by the backend. When it isn't
+      // available we surface an honest "unavailable" state (see render below)
+      // instead of fabricating figures.
+      setAiReport(null);
     } finally {
       setIsAnalyzing(false);
     }
@@ -350,6 +365,91 @@ export const InsightsTab: React.FC = () => {
         </div>
       </div>
 
+      {/* Your best customers + Money on the way — real backend reports */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Best customers */}
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl">
+          <div className="flex items-center gap-2.5 mb-4">
+            <div className="w-9 h-9 rounded-2xl bg-brand/10 text-brand-teal flex items-center justify-center">
+              <Target className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">{isAr ? "أفضل عملائك" : "Your best customers"}</h3>
+              <span className="text-[11px] text-white/40">{isAr ? "من يجلب أكثر ومن لا يزال مديناً" : "Who brings in most, and who still owes"}</span>
+            </div>
+          </div>
+
+          {topCustomers === null ? (
+            <p className="text-xs text-white/40 py-6 text-center">{isAr ? "جارٍ التحميل..." : "Loading…"}</p>
+          ) : topCustomers.length === 0 ? (
+            <p className="text-xs text-white/40 py-6 text-center">{isAr ? "لا يوجد نشاط عملاء بعد" : "No customer activity yet"}</p>
+          ) : (
+            <div className="space-y-2.5">
+              {topCustomers.map((c, i) => (
+                <div key={c.customer_id || i} className="flex items-center gap-3 p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+                  <span className="w-6 h-6 rounded-full bg-brand/15 text-brand-teal text-[11px] font-bold flex items-center justify-center shrink-0 font-mono">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-white truncate">{c.name || (isAr ? "عميل" : "Customer")}</p>
+                    {Number(c.outstanding) > 0 && (
+                      <p className="text-[10px] text-amber-400">{isAr ? "لا يزال يدين بـ " : "still owes "}{formatCurrency(Number(c.outstanding), currency, isAr)}</p>
+                    )}
+                  </div>
+                  <div className="text-right rtl:text-left shrink-0">
+                    <p className="text-xs font-bold text-emerald-400 font-mono">{formatCurrency(Number(c.invoiced || 0), currency, isAr)}</p>
+                    <p className="text-[10px] text-white/40">{isAr ? "إجمالي الفواتير" : "total billed"}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Money on the way (receivables aging) */}
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">{isAr ? "أموال في الطريق إليك" : "Money on the way"}</h3>
+                <span className="text-[11px] text-white/40">{isAr ? "كم لك عند العملاء ومدى تأخره" : "What you're owed, and how overdue"}</span>
+              </div>
+            </div>
+            {agingTotal > 0 && (
+              <span className="text-sm font-black text-white font-mono">{formatCurrency(agingTotal, currency, isAr)}</span>
+            )}
+          </div>
+
+          {aging === null ? (
+            <p className="text-xs text-white/40 py-6 text-center">{isAr ? "جارٍ التحميل..." : "Loading…"}</p>
+          ) : agingRows.length === 0 ? (
+            <p className="text-xs text-emerald-400 py-6 text-center">{isAr ? "لا يوجد مستحقات — كل شيء محصّل! 🎉" : "Nothing outstanding — all collected! 🎉"}</p>
+          ) : (
+            <div className="space-y-2.5">
+              {agingRows.map((a) => {
+                const meta = agingMeta[a.bucket] || { label: a.bucket, labelAr: a.bucket, tone: "text-white/60" };
+                const pct = agingTotal > 0 ? Math.round((a.amount / agingTotal) * 100) : 0;
+                return (
+                  <div key={a.bucket} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={`font-bold ${meta.tone}`}>{isAr ? meta.labelAr : meta.label}</span>
+                      <span className="font-mono font-bold text-white">{formatCurrency(a.amount, currency, isAr)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                        <div className={`h-full rounded-full ${meta.tone.replace("text-", "bg-")}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="text-[10px] text-white/40 font-mono shrink-0">{a.invoice_count} {isAr ? "فاتورة" : "inv"}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Automated AI Monthly Financial Analysis & Business Notes */}
       <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20 shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
@@ -422,7 +522,22 @@ export const InsightsTab: React.FC = () => {
               </div>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div className="py-8 text-center space-y-3">
+            <Sparkles className="w-6 h-6 text-white/30 mx-auto" />
+            <p className="text-xs text-white/50 font-sans max-w-sm mx-auto leading-relaxed">
+              {isAr
+                ? "تحليل الأعمال بالذكاء الاصطناعي قيد الإعداد. سيظهر ملخص أدائك هنا فور توفره."
+                : "AI business analysis is being prepared. Your performance summary will appear here once it's available."}
+            </p>
+            <button
+              onClick={runAiAnalysis}
+              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-4 transition-colors"
+            >
+              {isAr ? "إعادة المحاولة" : "Try again"}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -106,7 +106,7 @@ export const SettingsTab: React.FC = () => {
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span className="text-[10px] text-white/40 font-mono">
-              {isSupabaseOnline ? "Postgres Persisted" : "Local State"}
+              {isSupabaseOnline ? (isAr ? "محفوظ في السحابة" : "Saved to cloud") : (isAr ? "غير متصل" : "Offline")}
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-white mt-1">
@@ -134,8 +134,8 @@ export const SettingsTab: React.FC = () => {
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
             {isAr
-              ? "تم حفظ وتحديث بيانات المنشأة وطرق التحصيل بنجاح في قاعدة البيانات!"
-              : "Business profile and payment methods successfully saved to Supabase database!"}
+              ? "تم حفظ بيانات منشأتك وطرق التحصيل بنجاح."
+              : "Your business profile and payment details were saved."}
           </span>
         </div>
       )}
@@ -386,11 +386,11 @@ export const SettingsTab: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
-                {isAr ? "بريد الحساب (للقراءة فقط من Supabase Auth)" : "Account Email (Read-only from Supabase Auth)"}
+                {isAr ? "بريد الحساب (للعرض فقط)" : "Account Email (read-only)"}
               </label>
               <input
                 type="text"
-                value={user?.email || (demoMode ? "demo-owner@raqimo.app" : "workspace-owner@raqimo.app")}
+                value={user?.email || (demoMode ? "demo-owner@raqmio.com" : "workspace-owner@raqmio.com")}
                 disabled
                 className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/40 font-mono cursor-not-allowed"
               />
@@ -434,7 +434,7 @@ export const SettingsTab: React.FC = () => {
             {isSaving ? (
               <>
                 <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                <span>{isAr ? "جاري الحفظ في قاعدة البيانات..." : "Persisting changes to Supabase..."}</span>
+                <span>{isAr ? "جارٍ الحفظ..." : "Saving..."}</span>
               </>
             ) : (
               <>

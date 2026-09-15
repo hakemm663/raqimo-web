@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useApp } from "../../context/AppContext";
+import { raqimoApi } from "../../lib/api";
 import {
   TrendingUp,
   TrendingDown,
@@ -47,28 +48,81 @@ export const DashboardTab: React.FC = () => {
     setShareModalInvoice,
     setPublicPreviewInvoice,
     setIsReceiptScanModalOpen,
+    dataError,
+    retryDataLoad,
+    isDataLoading,
   } = useApp();
 
   const isAr = language === "ar";
   const [selectedExpenseForReceipt, setSelectedExpenseForReceipt] = useState<Expense | null>(null);
 
-  // Timeline data for Financial Trajectory chart calculated from actual numbers
-  const chartData = [
-    { name: isAr ? "الأسبوع 1" : "Week 1", income: Math.round(totalRevenue * 0.25), expenses: Math.round(totalExpenses * 0.25) },
-    { name: isAr ? "الأسبوع 2" : "Week 2", income: Math.round(totalRevenue * 0.5), expenses: Math.round(totalExpenses * 0.5) },
-    { name: isAr ? "الأسبوع 3" : "Week 3", income: Math.round(totalRevenue * 0.75), expenses: Math.round(totalExpenses * 0.75) },
-    { name: isAr ? "نهاية الشهر" : "End Month", income: totalRevenue, expenses: totalExpenses },
-  ];
+  // Real figures from the backend home-dashboard report (single source of truth):
+  // the income-vs-expenses trend AND the period-over-period change %. Until it
+  // loads we invent nothing — no fake trend line, no fake percentages.
+  const [report, setReport] = useState<any | null>(null);
+  useEffect(() => {
+    let alive = true;
+    raqimoApi.getHomeDashboard().then((res) => {
+      if (alive && res.success && res.data) setReport(res.data);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const chartData = (report?.trend || []).map((t: any) => ({
+    name: (t.date || "").slice(5), // MM-DD
+    income: Number(t.income || 0),
+    expenses: Number(t.expenses || 0),
+  }));
+  const hasTrend = chartData.length >= 2;
+
+  // A change chip is shown only when the backend actually reported a change.
+  const changeChip = (pct: number | undefined, invert = false) => {
+    if (pct === undefined || pct === null || Number.isNaN(pct)) return null;
+    const up = invert ? pct <= 0 : pct >= 0;
+    const Icon = pct >= 0 ? TrendingUp : TrendingDown;
+    return (
+      <div className={`flex items-center gap-1 text-[11px] font-bold mt-1 font-mono ${up ? "text-emerald-400" : "text-rose-400"}`}>
+        <Icon className="w-3 h-3" />
+        <span>{pct > 0 ? "+" : ""}{pct}%</span>
+      </div>
+    );
+  };
 
   const recentInvoices = invoices.slice(0, 4);
   const recentExpenses = expenses.slice(0, 4);
 
   return (
     <div className="space-y-6">
+      {/* Honest connection-error banner — we couldn't reach the backend. */}
+      {dataError && (
+        <div className="p-4 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                {isAr ? "تعذّر الوصول إلى بياناتك" : "We couldn't reach your data"}
+              </p>
+              <p className="text-xs text-white/60 mt-0.5">
+                {isAr
+                  ? "تأكد من اتصالك بالإنترنت وأن الخدمة تعمل، ثم أعد المحاولة. لم يتم عرض أي أرقام حتى تتحمّل بياناتك الحقيقية."
+                  : "Check your connection and that the service is running, then retry. No figures are shown until your real data loads."}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => retryDataLoad()}
+            disabled={isDataLoading}
+            className="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-all disabled:opacity-60"
+          >
+            {isDataLoading ? (isAr ? "جارٍ المحاولة..." : "Retrying…") : (isAr ? "إعادة المحاولة" : "Try again")}
+          </button>
+        </div>
+      )}
+
       {/* AI Smart Assistant Notification Banner */}
       <div
         onClick={() => setActiveTab("ai")}
-        className="p-4 rounded-3xl bg-gradient-to-r from-emerald-950/40 via-[#0F0F0F] to-emerald-950/20 border border-emerald-500/20 text-white flex items-center justify-between shadow-2xl cursor-pointer hover:border-emerald-500/40 transition-all group relative overflow-hidden"
+        className="p-4 rounded-3xl bg-brand/10 border border-brand/20 text-white flex items-center justify-between shadow-2xl cursor-pointer hover:border-brand/40 transition-all group relative overflow-hidden"
       >
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
@@ -76,7 +130,7 @@ export const DashboardTab: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
-              {isAr ? "محاسبك الذكي احسبها" : "RAQIMO AI COPILOT"}
+              {isAr ? "محاسب رقيمو الذكي" : "RAQIMO AI COPILOT"}
             </div>
             <p className="text-xs text-white/80 line-clamp-1 mt-0.5">
               {totalOutstanding > 0
@@ -109,30 +163,36 @@ export const DashboardTab: React.FC = () => {
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono">
               <TrendingUp className="w-3.5 h-3.5" />
-              <span>{isAr ? "محدث بالكامل مع RPC" : "Live Postgres Sync"}</span>
+              <span>{isAr ? "محدّث الآن" : "Updated just now"}</span>
             </div>
           </div>
 
-          {/* Glowing sparkline trajectory visual representation */}
-          <div className="mt-6 h-20 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="profitGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <Area
-                  type="monotone"
-                  dataKey="income"
-                  stroke="#10b981"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#profitGlow)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          {/* Income trend — real series from the backend; honest empty state otherwise. */}
+          <div className="mt-6 h-32 sm:h-40 w-full">
+            {hasTrend ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData}>
+                  <defs>
+                    <linearGradient id="profitGlow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <Area
+                    type="monotone"
+                    dataKey="income"
+                    stroke="#10b981"
+                    strokeWidth={3}
+                    fillOpacity={1}
+                    fill="url(#profitGlow)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-[11px] text-white/30 font-mono">
+                {isAr ? "لا توجد بيانات كافية لعرض الاتجاه بعد" : "Not enough data to show a trend yet"}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -147,10 +207,7 @@ export const DashboardTab: React.FC = () => {
           <div className="text-base lg:text-lg font-bold font-mono text-white mt-1">
             {formatCurrency(totalRevenue, currency, isAr)}
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 mt-1 font-mono">
-            <TrendingUp className="w-3 h-3" />
-            <span>+16.7%</span>
-          </div>
+          {changeChip(report?.revenue_change_pct)}
         </div>
 
         {/* Collected */}
@@ -161,10 +218,7 @@ export const DashboardTab: React.FC = () => {
           <div className="text-base lg:text-lg font-bold font-mono text-white mt-1">
             {formatCurrency(totalCollected, currency, isAr)}
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 mt-1 font-mono">
-            <TrendingUp className="w-3 h-3" />
-            <span>+20.1%</span>
-          </div>
+          {changeChip(report?.collected_change_pct)}
         </div>
 
         {/* Expenses */}
@@ -175,10 +229,7 @@ export const DashboardTab: React.FC = () => {
           <div className="text-base lg:text-lg font-bold font-mono text-white mt-1">
             {formatCurrency(totalExpenses, currency, isAr)}
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold text-rose-400 mt-1 font-mono">
-            <TrendingDown className="w-3 h-3" />
-            <span>-8.3%</span>
-          </div>
+          {changeChip(report?.expenses_change_pct, true)}
         </div>
 
         {/* Outstanding */}
@@ -207,7 +258,7 @@ export const DashboardTab: React.FC = () => {
               {isAr ? "الإيرادات مقابل المصروفات" : "Income vs Expenses Trajectory"}
             </h3>
             <span className="text-[11px] text-white/40 font-mono">
-              {isAr ? "الشهر الحالي (يوليو 2026)" : "Current Period (July 2026)"}
+              {new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}
             </span>
           </div>
           <div className="flex items-center gap-4 text-[11px] font-semibold font-mono">
@@ -361,7 +412,7 @@ export const DashboardTab: React.FC = () => {
                     <span className="text-[11px] text-white/40">{exp.date}</span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
                       <Lock className="w-2.5 h-2.5" />
-                      {isAr ? "إيصال مؤمّن" : "Encrypted Vault"}
+                      {isAr ? "محفوظ بأمان" : "Stored securely"}
                     </span>
                   </div>
                 </div>

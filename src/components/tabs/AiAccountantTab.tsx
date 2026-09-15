@@ -191,11 +191,13 @@ export const AiAccountantTab: React.FC = () => {
               <Sparkles className="w-6 h-6" />
             </div>
             <h4 className="text-sm font-bold text-white font-mono">
-              {isAr ? "مرحباً كريم! 👋" : "Welcome, Karim! 👋"}
+              {isAr
+                ? `مرحباً${business.ownerNameAr ? " " + business.ownerNameAr : ""}! 👋`
+                : `Welcome${business.ownerName ? ", " + business.ownerName : ""}! 👋`}
             </h4>
             <p className="text-xs text-white/60 leading-relaxed max-w-sm mx-auto font-sans">
               {isAr
-                ? "أنا حاسبها AI محاسبك الذكي المتخصص. قل لي: «اعمل فاتورة لأحمد تريدنج» أو اطلب مني «إرسال تذكير للمتأخرات» وسأنفذ فوراً!"
+                ? "أنا رقيمو AI محاسبك الذكي المتخصص. قل لي: «اعمل فاتورة لأحمد تريدنج» أو اطلب مني «إرسال تذكير للمتأخرات» وسأنفذ فوراً!"
                 : "I am Raqimo AI, your dedicated small business accountant. Tell me: 'Create invoice for Ahmed Trading' or ask to send late payment reminders!"}
             </p>
 

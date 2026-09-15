@@ -147,7 +147,7 @@ export const ReceiptViewerModal: React.FC<{
         titleAr: "تم استبدال الإيصال بنجاح",
         message: `Updated receipt for "${expense.title}" was securely stored.`,
         messageAr: `تم تحديث وحفظ الإيصال الجديد للمصروف "${expense.title}".`,
-        type: "system_info",
+        type: "system",
       });
     } else {
       setErrorMessage(result.error || "Failed to replace receipt.");
@@ -191,7 +191,7 @@ export const ReceiptViewerModal: React.FC<{
                 <h3 className="font-bold text-base text-white">{expense.title}</h3>
                 <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                   <Lock className="w-2.5 h-2.5" />
-                  {isAr ? "إيصال مؤمّن" : "Encrypted Vault"}
+                  {isAr ? "محفوظ بأمان" : "Stored securely"}
                 </span>
               </div>
               <p className="text-xs text-white/60 font-sans mt-0.5">
@@ -242,9 +242,9 @@ export const ReceiptViewerModal: React.FC<{
             <div className="flex items-center justify-between text-white/40 text-[10px] uppercase tracking-wider">
               <span className="flex items-center gap-1 text-emerald-400">
                 <ShieldCheck className="w-3 h-3" />
-                {isAr ? "حماية الخصوصية والعزل" : "Tenant Isolation & Privacy"}
+                {isAr ? "خصوصية وحماية كاملة" : "Private & secure"}
               </span>
-              <span>Supabase Storage</span>
+              <span>{isAr ? "تخزين مشفّر" : "Encrypted storage"}</span>
             </div>
             <div className="truncate text-white/70">
               <span className="text-white/40">{isAr ? "مسار التخزين الخاص: " : "Storage Path: "}</span>

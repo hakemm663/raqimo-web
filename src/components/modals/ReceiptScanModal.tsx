@@ -166,7 +166,7 @@ export const ReceiptScanModal: React.FC<{
         titleAr: "تم حفظ الإيصال والمصروف بنجاح",
         message: `Expense "${scanResult.title}" (${formatCurrency(scanResult.amount, currency, false)}) was recorded with private encrypted receipt attachment.`,
         messageAr: `تم تسجيل المصروف "${scanResult.title}" (${formatCurrency(scanResult.amount, currency, true)}) مع ربط الإيصال المؤمّن.`,
-        type: "system_info",
+        type: "system",
       });
 
       onClose();
@@ -215,7 +215,7 @@ export const ReceiptScanModal: React.FC<{
               <p className="text-xs text-white/60 font-sans mt-0.5">
                 {isAr
                   ? "استخراج المبالغ والضريبة 14% مع الرفع لخزينة سحابية مشفرة"
-                  : "Auto-extract total, 14% VAT and upload to private tenant vault"}
+                  : "Auto-extract the total and 14% VAT, and store the receipt securely"}
               </p>
             </div>
           </div>
