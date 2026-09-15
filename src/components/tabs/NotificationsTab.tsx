@@ -237,20 +237,20 @@ export const NotificationsTab: React.FC = () => {
         )}
       </div>
 
-      {/* Firebase Config Info Card */}
-      <div className="p-5 rounded-3xl bg-[#0A0A0A] border border-white/5 text-xs text-white/50 space-y-2 font-mono">
+      {/* Notifications info card */}
+      <div className="p-5 rounded-3xl bg-[#0A0A0A] border border-white/5 text-xs text-white/50 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-white/80 font-bold">
-            {isAr ? "حالة إشعارات Firebase المباشرة:" : "Firebase Real-time Push Status:"}
+            {isAr ? "الإشعارات" : "Notifications"}
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">
-            Project: raqimo-b398b
+            {isAr ? "مفعّلة" : "On"}
           </span>
         </div>
         <p className="text-[11px] leading-relaxed">
           {isAr
-            ? "يتم إرسال إشعارات السداد فوراً إلى تطبيق الموبايل (iOS و Android) عبر Firebase Cloud Messaging وتحديث لوحة التحكم السحابية مباشرة."
-            : "Payment settlement webhooks trigger instant Firebase Cloud Messaging (FCM) notifications to iOS & Android apps with live web dashboard sync."}
+            ? "نُنبّهك فوراً — هنا وعلى هاتفك — عند تحصيل دفعة، أو فتح فاتورة، أو اقتراب موعد استحقاق."
+            : "We alert you instantly — here and on your phone — when you get paid, when an invoice is opened, and when a payment is due."}
         </p>
       </div>
     </div>

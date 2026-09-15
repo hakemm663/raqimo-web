@@ -33,28 +33,28 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
 
   const isAr = language === "ar";
 
-  // Form State initialized with realistic default matching mockup
+  // A new invoice starts empty and ready for input. Only a shared "draft"
+  // (e.g. prepared by the AI copilot) pre-fills these fields.
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
-    draftInvoicePreFill?.customerId || customers[0]?.id || ""
+    draftInvoicePreFill?.customerId || ""
   );
   const [items, setItems] = useState<InvoiceItem[]>(
-    draftInvoicePreFill?.items || [
-      { id: "item-1", name: "Laptop Stand", quantity: 2, price: 350 },
-      { id: "item-2", name: "Wireless Mouse", quantity: 1, price: 450 },
-    ]
+    draftInvoicePreFill?.items || [{ id: "item-1", name: "", quantity: 1, price: 0 }]
   );
-  const [discount, setDiscount] = useState<number>(draftInvoicePreFill?.discount || 115.0);
-  const [vatRate, setVatRate] = useState<number>(draftInvoicePreFill?.vatRate !== undefined ? draftInvoicePreFill.vatRate : 14);
+  const [discount, setDiscount] = useState<number>(draftInvoicePreFill?.discount || 0);
+  const [vatRate, setVatRate] = useState<number>(
+    draftInvoicePreFill?.vatRate !== undefined ? draftInvoicePreFill.vatRate : (business.defaultVatRate ?? 14)
+  );
   const [paymentTerms, setPaymentTerms] = useState<string>("Due in 15 days");
-  const [notes, setNotes] = useState<string>(
-    draftInvoicePreFill?.notes || "Egyptian Tax Authority e-Invoice ready. Thank you for your business!"
-  );
+  const [notes, setNotes] = useState<string>(draftInvoicePreFill?.notes || "");
 
   // New item modal
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
-  const [newItemPrice, setNewItemPrice] = useState(100);
+  const [newItemPrice, setNewItemPrice] = useState(0);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [showDiscount, setShowDiscount] = useState<boolean>((draftInvoicePreFill?.discount || 0) > 0);
 
   // Calculations
   const subtotal = items.reduce((acc, item) => acc + item.quantity * item.price, 0);
@@ -99,8 +99,19 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
   };
 
   const handleCreateAndShare = async () => {
-    const cust = customers.find((c) => c.id === selectedCustomerId) || customers[0];
-    if (!cust) return;
+    const cust = customers.find((c) => c.id === selectedCustomerId);
+    const validItems = items.filter((i) => i.name.trim() && i.price > 0);
+
+    // Validate rather than silently invent a customer or a line item.
+    if (!cust) {
+      setFormError(isAr ? "اختر عميلاً أولاً." : "Please choose a customer first.");
+      return;
+    }
+    if (validItems.length === 0) {
+      setFormError(isAr ? "أضف صنفاً واحداً على الأقل باسم وسعر." : "Add at least one item with a name and price.");
+      return;
+    }
+    setFormError(null);
 
     const newInvoice = await addInvoice({
       customerId: cust.id,
@@ -110,7 +121,7 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
       customerEmail: cust.email,
       issueDate: new Date().toISOString().split("T")[0],
       dueDate: new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
-      items: items.length > 0 ? items : [{ id: "i-default", name: "General Services", quantity: 1, price: 500 }],
+      items: validItems,
       subtotal,
       discount,
       vatRate,
@@ -153,6 +164,13 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
         </button>
       </div>
 
+      {formError && (
+        <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
+          <X className="w-4 h-4 shrink-0" />
+          <span>{formError}</span>
+        </div>
+      )}
+
       {/* Customer Selector */}
       <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
@@ -175,6 +193,7 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
           onChange={(e) => setSelectedCustomerId(e.target.value)}
           className="w-full px-4 py-3 rounded-2xl bg-[#0A0A0A] border border-white/10 text-xs font-bold text-white focus:outline-none focus:border-white/30"
         >
+          <option value="">{isAr ? "اختر عميلاً…" : "Choose a customer…"}</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
               {isAr && c.nameAr ? c.nameAr : c.name} ({c.code}) - {c.phone}
@@ -341,22 +360,42 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
           </span>
         </div>
 
-        {/* Discount */}
-        <div className="flex items-center justify-between text-white/60">
-          <div className="flex items-center gap-2">
-            <span>{isAr ? "الخصم" : "Discount"}</span>
-            <input
-              type="number"
-              min="0"
-              value={discount}
-              onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
-              className="w-20 px-2 py-1 rounded-lg bg-[#0A0A0A] border border-white/10 text-xs font-bold text-rose-400"
-            />
+        {/* Discount — hidden by default to keep the form simple */}
+        {showDiscount ? (
+          <div className="flex items-center justify-between text-white/60">
+            <div className="flex items-center gap-2">
+              <span>{isAr ? "الخصم" : "Discount"}</span>
+              <input
+                type="number"
+                min="0"
+                autoFocus
+                value={discount || ""}
+                onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                className="w-20 px-2 py-1 rounded-lg bg-[#0A0A0A] border border-white/10 text-xs font-bold text-rose-400"
+              />
+              <button
+                type="button"
+                onClick={() => { setDiscount(0); setShowDiscount(false); }}
+                className="text-white/30 hover:text-white/60"
+                title={isAr ? "إزالة الخصم" : "Remove discount"}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <span className="font-bold text-rose-400">
+              -{formatCurrency(discount, currency, isAr)}
+            </span>
           </div>
-          <span className="font-bold text-rose-400">
-            -{formatCurrency(discount, currency, isAr)}
-          </span>
-        </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowDiscount(true)}
+            className="flex items-center gap-1.5 text-brand-teal hover:opacity-80 transition-opacity text-xs font-bold"
+          >
+            <Percent className="w-3.5 h-3.5" />
+            <span>{isAr ? "إضافة خصم" : "Add discount"}</span>
+          </button>
+        )}
 
         {/* VAT Rate 14% Egyptian Tax */}
         <div className="flex items-center justify-between text-white/60">

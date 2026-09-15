@@ -22,7 +22,6 @@ import { AuthModal } from "./components/modals/AuthModal";
 import { SubscriptionModal } from "./components/modals/SubscriptionModal";
 import { ReceiptScanModal } from "./components/modals/ReceiptScanModal";
 import { PaymobCheckoutModal } from "./components/modals/PaymobCheckoutModal";
-import { PaymobArchitectureGuideModal } from "./components/modals/PaymobArchitectureGuideModal";
 import { X } from "lucide-react";
 
 function getPublicTokenFromUrl(): string | null {
@@ -65,8 +64,6 @@ const MainApp: React.FC = () => {
     setIsReceiptScanModalOpen,
     isPaymobModalOpen,
     setIsPaymobModalOpen,
-    isPaymobGuideModalOpen,
-    setIsPaymobGuideModalOpen,
     business,
   } = useApp();
   const [showContactPicker, setShowContactPicker] = useState(false);
@@ -236,10 +233,6 @@ const MainApp: React.FC = () => {
         onClose={() => setIsPaymobModalOpen(false)}
         tier={business.subscriptionTier === "business" ? "business" : "pro"}
         billingCycle="monthly"
-      />
-      <PaymobArchitectureGuideModal
-        isOpen={isPaymobGuideModalOpen}
-        onClose={() => setIsPaymobGuideModalOpen(false)}
       />
     </div>
   );

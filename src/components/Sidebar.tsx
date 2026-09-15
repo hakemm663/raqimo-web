@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp, NavTab } from "../context/AppContext";
+import { RaqimoLogo } from "./RaqimoLogo";
 import {
   LayoutDashboard,
   FileText,
@@ -71,7 +72,7 @@ export const Sidebar: React.FC<{
     },
     {
       id: "ai" as NavTab,
-      label: isAr ? "محاسب احسبها الذكي" : "AI Accountant Agent",
+      label: isAr ? "محاسب رقيمو الذكي" : "AI Accountant Agent",
       icon: Sparkles,
       badge: isAr ? "نشط" : "LIVE",
     },
@@ -99,17 +100,16 @@ export const Sidebar: React.FC<{
       {/* Brand Logo Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-black font-black text-base shadow-md">
-            H
-          </div>
+          {/* Raqimo brand mark — one shared source (matches the mobile app icon). */}
+          <RaqimoLogo className="w-9 h-9" />
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-white font-mono">
               RAQIMO
             </h1>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">
-                {isSupabaseOnline ? "Cloud Sync Active" : "Live Workspace"}
+                {isSupabaseOnline ? (isAr ? "محدّث" : "Up to date") : (isAr ? "غير متصل" : "Offline")}
               </span>
             </div>
           </div>
@@ -205,7 +205,7 @@ export const Sidebar: React.FC<{
         {/* Tier Card with Paymob Upgrade Modal Trigger */}
         <div
           onClick={() => setIsPaymobModalOpen(true)}
-          className="bg-gradient-to-br from-[#141E18] to-[#0A0A0A] p-3.5 rounded-2xl border border-emerald-500/30 relative cursor-pointer hover:border-emerald-500/60 transition-all group"
+          className="bg-emerald-500/5 p-3.5 rounded-2xl border border-emerald-500/30 relative cursor-pointer hover:border-emerald-500/60 transition-all group"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

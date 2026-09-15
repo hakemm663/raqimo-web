@@ -84,12 +84,15 @@ export interface ContactImportItem {
   email?: string;
 }
 
-export type AiActionType = 
-  | "none" 
-  | "create_invoice" 
-  | "request_missing_info" 
-  | "draft_whatsapp_reminder" 
-  | "add_expense" 
+export type AiActionType =
+  | "none"
+  | "create_invoice"
+  | "request_missing_info"
+  | "draft_whatsapp_reminder"
+  | "add_expense"
+  | "create_expense"
+  | "record_payment"
+  | "create_customer"
   | "financial_insight";
 
 export interface AiChatMessage {
