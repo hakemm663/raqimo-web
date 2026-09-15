@@ -69,7 +69,7 @@ export const AiCopilotPanel: React.FC = () => {
   };
 
   return (
-    <div className="bg-gradient-to-b from-[#1A1A1A] to-[#0A0A0A] rounded-3xl border border-white/10 p-5 h-full flex flex-col relative overflow-hidden shadow-2xl">
+    <div className="ai-panel bg-gradient-to-b from-[#1A1A1A] to-[#0A0A0A] rounded-3xl border border-white/10 p-5 h-full flex flex-col relative overflow-hidden shadow-2xl">
       {/* Background Accent Glow */}
       <div className="absolute top-0 right-0 w-36 h-36 bg-blue-500/10 blur-[60px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-32 h-32 bg-emerald-500/10 blur-[50px] rounded-full pointer-events-none" />
@@ -82,10 +82,10 @@ export const AiCopilotPanel: React.FC = () => {
           </div>
           <div>
             <span className="text-xs font-bold tracking-widest text-white/90 font-mono block">
-              {isAr ? "محاسب احسبها الذكي" : "RAQIMO AI AGENT"}
+              {isAr ? "محاسب رقيمو الذكي" : "RAQIMO AI AGENT"}
             </span>
             <span className="text-[10px] text-emerald-400 font-mono">
-              {isAr ? "مستعد للأوامر الصوتية" : "Autonomous Copilot"}
+              {isAr ? "مساعدك الذكي" : "Your AI assistant"}
             </span>
           </div>
         </div>
@@ -187,6 +187,29 @@ export const AiCopilotPanel: React.FC = () => {
           <div className="bg-white/5 p-3 rounded-2xl border border-white/5 flex items-center gap-2 text-xs text-white/50">
             <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-spin" />
             <span>{isAr ? "جاري التفكير والتنفيذ..." : "AI Agent is processing..."}</span>
+          </div>
+        )}
+
+        {/* Suggested questions when the chat is still fresh — fills the space usefully. */}
+        {aiMessages.length <= 1 && !isAiThinking && (
+          <div className="pt-2 space-y-2">
+            <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold">
+              {isAr ? "جرّب أن تسأل" : "Try asking"}
+            </p>
+            {[
+              isAr ? "مين عليه فلوس ليا؟" : "Who owes me money?",
+              isAr ? "عملت كام الشهر ده؟" : "How much did I make this month?",
+              isAr ? "أركّز على إيه دلوقتي؟" : "What should I focus on?",
+            ].map((q) => (
+              <button
+                key={q}
+                onClick={() => sendAiMessage(q)}
+                className="w-full text-left rtl:text-right text-xs px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-white/70 hover:text-white transition-colors flex items-center gap-2"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>{q}</span>
+              </button>
+            ))}
           </div>
         )}
       </div>

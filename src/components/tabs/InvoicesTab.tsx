@@ -13,10 +13,9 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  MoreVertical,
-  ExternalLink,
   Scan,
   FileSpreadsheet,
+  Trash2,
 } from "lucide-react";
 import {
   formatCurrency,
@@ -37,6 +36,7 @@ export const InvoicesTab: React.FC = () => {
     language,
     currency,
     updateInvoiceStatus,
+    deleteInvoice,
     setShareModalInvoice,
     setPublicPreviewInvoice,
     setActiveTab,
@@ -48,6 +48,7 @@ export const InvoicesTab: React.FC = () => {
   const [subTab, setSubTab] = useState<"invoices" | "expenses">("invoices");
   const [statusFilter, setStatusFilter] = useState<"all" | InvoiceStatus>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filteredInvoices = invoices.filter((inv) => {
     const matchesStatus = statusFilter === "all" || inv.status === statusFilter;
@@ -268,19 +269,48 @@ export const InvoicesTab: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Status Toggle Button */}
-                      {inv.status !== "paid" ? (
-                        <button
-                          onClick={() => updateInvoiceStatus(inv.id, "paid", "InstaPay")}
-                          className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-sm"
-                        >
-                          {isAr ? "تم التحصيل ✓" : "Mark Paid ✓"}
-                        </button>
+                      {/* Right side: delete + status toggle (or inline delete confirm) */}
+                      {confirmDeleteId === inv.id ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-white/60 font-mono hidden sm:inline">
+                            {isAr ? "حذف الفاتورة؟" : "Delete invoice?"}
+                          </span>
+                          <button
+                            onClick={() => { deleteInvoice(inv.id); setConfirmDeleteId(null); }}
+                            className="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition-all"
+                          >
+                            {isAr ? "تأكيد" : "Delete"}
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 text-xs font-bold transition-all"
+                          >
+                            {isAr ? "إلغاء" : "Cancel"}
+                          </button>
+                        </div>
                       ) : (
-                        <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5 font-mono">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          {inv.paymentMethod || "InstaPay"}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setConfirmDeleteId(inv.id)}
+                            className="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/15 text-white/40 hover:text-rose-400 transition-colors"
+                            title={isAr ? "حذف الفاتورة" : "Delete invoice"}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          {inv.status !== "paid" ? (
+                            <button
+                              onClick={() => updateInvoiceStatus(inv.id, "paid", "InstaPay")}
+                              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-sm"
+                            >
+                              {isAr ? "تم التحصيل ✓" : "Mark Paid ✓"}
+                            </button>
+                          ) : (
+                            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5 font-mono">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {inv.paymentMethod || "InstaPay"}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

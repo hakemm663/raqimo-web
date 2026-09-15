@@ -59,7 +59,7 @@ export const PhoneContactPickerModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
-  const { customers, addCustomer, language } = useApp();
+  const { customers, addCustomer, language, currency } = useApp();
   const isAr = language === "ar";
   const [search, setSearch] = useState("");
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
@@ -92,6 +92,7 @@ export const PhoneContactPickerModal: React.FC<{
           phone: contact.phone,
           email: contact.email,
           address: contact.address,
+          currency,
         });
       }
     }
@@ -108,6 +109,7 @@ export const PhoneContactPickerModal: React.FC<{
       name: customName,
       nameAr: customName,
       phone: customPhone,
+      currency,
     });
 
     setCustomName("");

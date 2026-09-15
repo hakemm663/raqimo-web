@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* ── Raqimo brand system ──────────────────────────────────────────────────
+   One brand spectrum: blue → blue-teal → emerald. Registering these with
+   Tailwind's @theme generates utilities (bg-brand, text-brand-teal,
+   border-brand-emerald, …) so the palette lives in one place instead of
+   being hardcoded per component. */
+@theme {
+  --color-brand: #2680EB;         /* primary — brand blue */
+  --color-brand-blue: #2680EB;
+  --color-brand-teal: #1FA6C9;    /* blue-teal midpoint */
+  --color-brand-emerald: #10B981; /* success / accent */
+
+  --color-brand-hover: #1c6fd0;
+  --color-brand-subtle: #2680EB1a; /* 10% — tints, chips, rings */
+}
+
 @layer utilities {
   /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
@@ -10,6 +25,17 @@
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
   }
+
+  /* The Raqimo brand gradient — use sparingly on brand marks / hero accents. */
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, #2680EB 0%, #1FA6C9 50%, #10B981 100%);
+  }
+  .text-brand-gradient {
+    background-image: linear-gradient(135deg, #2680EB 0%, #1FA6C9 50%, #10B981 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 body {
@@ -17,3 +43,59 @@ body {
   color: #f0f0f0;
   font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
 }
+
+/* ── Light theme ───────────────────────────────────────────────────────────
+   The app is authored dark-first with hardcoded color utilities. Rather than
+   rewrite ~800 of them, [data-theme="light"] remaps the neutral dark surfaces,
+   white text, borders and overlays to a light palette. Colored brand surfaces
+   and buttons keep their white text via the explicit exceptions at the end. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="light"] body { background-color: #F4F6F8; color: #0B1220; }
+
+/* Surfaces */
+:root[data-theme="light"] :is(.bg-\[\#0F0F0F\], .bg-\[\#0D0D0D\], .bg-\[\#0C0C0C\], .bg-\[\#121814\]) { background-color: #FFFFFF !important; }
+:root[data-theme="light"] :is(.bg-\[\#050505\], .bg-\[\#080808\], .bg-\[\#060606\]) { background-color: #F4F6F8 !important; }
+:root[data-theme="light"] :is(.bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#121212\], .bg-\[\#1A1A1A\]) { background-color: #EEF1F4 !important; }
+
+/* Text */
+:root[data-theme="light"] :is(.text-white, .text-\[\#F0F0F0\], .text-\[\#f0f0f0\]) { color: #0B1220 !important; }
+:root[data-theme="light"] .text-white\/90 { color: rgba(11,18,32,.92) !important; }
+:root[data-theme="light"] .text-white\/80 { color: rgba(11,18,32,.82) !important; }
+:root[data-theme="light"] .text-white\/70 { color: rgba(11,18,32,.72) !important; }
+:root[data-theme="light"] .text-white\/60 { color: rgba(11,18,32,.60) !important; }
+:root[data-theme="light"] .text-white\/50 { color: rgba(11,18,32,.52) !important; }
+:root[data-theme="light"] .text-white\/40 { color: rgba(11,18,32,.46) !important; }
+:root[data-theme="light"] .text-white\/30 { color: rgba(11,18,32,.40) !important; }
+:root[data-theme="light"] .text-white\/20 { color: rgba(11,18,32,.32) !important; }
+
+/* Borders */
+:root[data-theme="light"] .border-white\/5 { border-color: rgba(11,18,32,.08) !important; }
+:root[data-theme="light"] .border-white\/10 { border-color: rgba(11,18,32,.12) !important; }
+:root[data-theme="light"] .border-white\/20 { border-color: rgba(11,18,32,.18) !important; }
+
+/* White overlays → subtle dark tints */
+:root[data-theme="light"] .bg-white\/5 { background-color: rgba(11,18,32,.04) !important; }
+:root[data-theme="light"] .bg-white\/10 { background-color: rgba(11,18,32,.07) !important; }
+:root[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(11,18,32,.05) !important; }
+:root[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(11,18,32,.08) !important; }
+
+/* Selected pills (white → brand) */
+:root[data-theme="light"] .bg-white.text-black { background-color: #2680EB !important; color: #fff !important; }
+
+/* Exceptions — colored surfaces keep white text */
+:root[data-theme="light"] .bg-brand-gradient,
+:root[data-theme="light"] .bg-brand-gradient .text-white,
+:root[data-theme="light"] :is(.bg-brand, .bg-brand-hover, .bg-emerald-500, .bg-emerald-400, .bg-rose-500, .bg-rose-400, .bg-blue-500, .bg-blue-600).text-white { color: #fff !important; }
+
+/* The AI copilot panel is a dark surface in BOTH themes (like the mobile AI
+   agent), so keep its text/borders/overlays light on that dark ground. */
+:root[data-theme="light"] .ai-panel :is(.text-white, .text-\[\#F0F0F0\]) { color: #fff !important; }
+:root[data-theme="light"] .ai-panel .text-white\/90 { color: rgba(255,255,255,.9) !important; }
+:root[data-theme="light"] .ai-panel .text-white\/80 { color: rgba(255,255,255,.8) !important; }
+:root[data-theme="light"] .ai-panel .text-white\/70 { color: rgba(255,255,255,.7) !important; }
+:root[data-theme="light"] .ai-panel .text-white\/60 { color: rgba(255,255,255,.6) !important; }
+:root[data-theme="light"] .ai-panel .text-white\/50 { color: rgba(255,255,255,.5) !important; }
+:root[data-theme="light"] .ai-panel .text-white\/40 { color: rgba(255,255,255,.4) !important; }
+:root[data-theme="light"] .ai-panel :is(.border-white\/5, .border-white\/10) { border-color: rgba(255,255,255,.1) !important; }
+:root[data-theme="light"] .ai-panel :is(.bg-white\/5, .bg-white\/10) { background-color: rgba(255,255,255,.06) !important; }
+:root[data-theme="light"] .ai-panel :is(.bg-\[\#0A0A0A\], .bg-\[\#0F0F0F\], .bg-\[\#141414\], .bg-\[\#0D0D0D\], .bg-\[\#060606\]) { background-color: #141414 !important; }

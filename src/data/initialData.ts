@@ -1,23 +1,26 @@
 import { BusinessProfile, Customer, Expense, Invoice } from "../types";
 
+// Neutral, non-identifying defaults. Real values come from the backend once it
+// loads; we never show a fake business identity (name, owner, bank, tax) before
+// then — that would look like real data that isn't there.
 export const initialBusinessProfile: BusinessProfile = {
-  businessName: "Raqimo Tech Solutions",
-  businessNameAr: "حلول احسبها للتقنية",
-  ownerName: "Karim",
-  ownerNameAr: "كريم",
-  taxNumber: "948-283-102",
-  commercialRegister: "CR-104928",
-  phone: "+20 100 892 4719",
-  email: "karim@raqimo.app",
-  address: "Building 14, Smart Village, Giza, Egypt",
+  businessName: "",
+  businessNameAr: "",
+  ownerName: "",
+  ownerNameAr: "",
+  taxNumber: "",
+  commercialRegister: "",
+  phone: "",
+  email: "",
+  address: "",
   defaultCurrency: "EGP",
   defaultVatRate: 14,
   bankDetails: {
-    bankName: "Commercial International Bank (CIB)",
-    accountNumber: "1000 4829 1928",
-    iban: "EG3800100048291928392019482",
-    instaPayHandle: "karim.business@instapay",
-    vodafoneCashNumber: "01008924719",
+    bankName: "",
+    accountNumber: "",
+    iban: "",
+    instaPayHandle: "",
+    vodafoneCashNumber: "",
   },
 };
 
