@@ -390,7 +390,7 @@ export const SettingsTab: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={user?.email || (demoMode ? "demo-owner@raqimo.app" : "workspace-owner@raqimo.app")}
+                value={user?.email || (demoMode ? "demo-owner@raqmio.com" : "workspace-owner@raqmio.com")}
                 disabled
                 className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/40 font-mono cursor-not-allowed"
               />
