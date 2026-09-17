@@ -13,6 +13,9 @@ import {
   Trash2,
   AlertTriangle,
   X,
+  ShieldCheck,
+  Link2,
+  Unlink,
 } from "lucide-react";
 
 export const SettingsTab: React.FC = () => {
@@ -23,6 +26,9 @@ export const SettingsTab: React.FC = () => {
     demoMode,
     signOut,
     deleteAccount,
+    isGoogleLinked,
+    linkGoogle,
+    unlinkGoogle,
     updateBusinessProfile,
     isSupabaseOnline,
     currency,
@@ -30,12 +36,29 @@ export const SettingsTab: React.FC = () => {
 
   const isAr = language === "ar";
 
-  // Account deletion (irreversible) — gated behind a typed confirmation.
+  // Account deletion (irreversible) — gated behind a confirm dialog.
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const CONFIRM_WORD = isAr ? "حذف" : "DELETE";
+
+  // Google sign-in linking.
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
+
+  const handleLinkGoogle = async () => {
+    setGoogleBusy(true);
+    setGoogleError(null);
+    const { error } = isGoogleLinked ? await unlinkGoogle() : await linkGoogle();
+    if (error) {
+      setGoogleError(
+        (typeof error === "string" ? error : error?.message) ||
+          (isAr ? "تعذّر تحديث ربط Google." : "Couldn't update Google linking.")
+      );
+      setGoogleBusy(false);
+    }
+    // On link, the browser redirects to Google; on unlink, the context refreshes
+    // the user and this card re-renders.
+  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -464,7 +487,74 @@ export const SettingsTab: React.FC = () => {
         </div>
       </form>
 
-      {/* SECTION 5: Danger Zone — permanent account deletion */}
+      {/* SECTION 5: Sign-in methods — link/unlink Google */}
+      {!demoMode && (
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
+            <ShieldCheck className="w-4 h-4 text-brand-teal" />
+            <h3 className="text-sm font-bold text-white font-mono">
+              {isAr ? "طرق تسجيل الدخول" : "Sign-in Methods"}
+            </h3>
+          </div>
+
+          {googleError && (
+            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{googleError}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#050505] border border-white/10">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/google_icon.png" alt="" className="w-6 h-6 shrink-0" draggable={false} />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white">Google</p>
+                <p className="text-[11px] text-white/50 truncate">
+                  {isGoogleLinked
+                    ? isAr ? "مربوط — يمكنك الدخول عبر Google" : "Connected — you can sign in with Google"
+                    : isAr ? "غير مربوط" : "Not connected"}
+                </p>
+              </div>
+            </div>
+            {isGoogleLinked ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden sm:flex items-center gap-1 text-[11px] text-emerald-400 font-mono">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {isAr ? "مربوط" : "Linked"}
+                </span>
+                <button
+                  onClick={handleLinkGoogle}
+                  disabled={googleBusy}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 border border-white/10 text-[11px] font-bold font-mono transition-all disabled:opacity-60"
+                >
+                  <Unlink className="w-3.5 h-3.5" />
+                  <span>{isAr ? "إلغاء الربط" : "Unlink"}</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleLinkGoogle}
+                disabled={googleBusy}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-[11px] font-bold font-mono transition-all disabled:opacity-60 shrink-0"
+              >
+                {googleBusy ? (
+                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Link2 className="w-3.5 h-3.5" />
+                )}
+                <span>{isAr ? "ربط Google" : "Connect Google"}</span>
+              </button>
+            )}
+          </div>
+          <p className="text-[10px] text-white/40 leading-relaxed">
+            {isAr
+              ? "بعد الربط، يمكنك تسجيل الدخول بضغطة واحدة عبر Google بالإضافة إلى بريدك وكلمة المرور."
+              : "Once connected, you can sign in with one tap via Google in addition to your email & password."}
+          </p>
+        </div>
+      )}
+
+      {/* SECTION 6: Danger Zone — permanent account deletion */}
       {!demoMode && (
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-rose-500/20 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
@@ -485,7 +575,7 @@ export const SettingsTab: React.FC = () => {
               </p>
             </div>
             <button
-              onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); setDeleteError(null); }}
+              onClick={() => { setShowDeleteConfirm(true); setDeleteError(null); }}
               className="self-start shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold font-mono transition-all"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -495,7 +585,7 @@ export const SettingsTab: React.FC = () => {
         </div>
       )}
 
-      {/* Confirmation dialog */}
+      {/* Confirmation dialog — the second "are you sure?" ask */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
           <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
@@ -507,20 +597,19 @@ export const SettingsTab: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-rose-500/15 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-rose-400" />
+            <div className="flex flex-col items-center text-center gap-3 mb-5">
+              <div className="w-14 h-14 rounded-2xl bg-rose-500/15 flex items-center justify-center">
+                <AlertTriangle className="w-7 h-7 text-rose-400" />
               </div>
               <h3 className="text-lg font-black text-white">
-                {isAr ? "تأكيد حذف الحساب" : "Delete account?"}
+                {isAr ? "هل أنت متأكد من حذف هذا الحساب؟" : "Are you sure you want to delete this account?"}
               </h3>
+              <p className="text-xs text-white/60 leading-relaxed">
+                {isAr
+                  ? "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم حذف حسابك وكل منشآتك وبياناتك (الفواتير، العملاء، المصروفات، المدفوعات) بشكل دائم."
+                  : "This is permanent and cannot be undone. Your account and every business you own — invoices, customers, expenses and payments — will be deleted for good."}
+              </p>
             </div>
-
-            <p className="text-xs text-white/60 leading-relaxed mb-4">
-              {isAr
-                ? "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم حذف حسابك وجميع بياناتك ومنشآتك بشكل دائم."
-                : "This is permanent and irreversible. Your account and all of its data and businesses will be deleted for good."}
-            </p>
 
             {deleteError && (
               <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
@@ -528,23 +617,6 @@ export const SettingsTab: React.FC = () => {
                 <span>{deleteError}</span>
               </div>
             )}
-
-            <label className="block text-[11px] text-white/50 font-mono mb-1.5">
-              {isAr ? (
-                <>اكتب <span className="text-rose-400 font-bold">حذف</span> للتأكيد</>
-              ) : (
-                <>Type <span className="text-rose-400 font-bold">DELETE</span> to confirm</>
-              )}
-            </label>
-            <input
-              type="text"
-              value={deleteConfirmText}
-              onChange={(e) => setDeleteConfirmText(e.target.value)}
-              autoFocus
-              disabled={isDeleting}
-              placeholder={CONFIRM_WORD}
-              className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-rose-500 transition-colors mb-4"
-            />
 
             <div className="flex items-center gap-3">
               <button
@@ -556,8 +628,8 @@ export const SettingsTab: React.FC = () => {
               </button>
               <button
                 onClick={handleDeleteAccount}
-                disabled={isDeleting || deleteConfirmText.trim().toUpperCase() !== CONFIRM_WORD.toUpperCase()}
-                className="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={isDeleting}
+                className="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isDeleting ? (
                   <>
@@ -567,7 +639,7 @@ export const SettingsTab: React.FC = () => {
                 ) : (
                   <>
                     <Trash2 className="w-4 h-4" />
-                    <span>{isAr ? "حذف نهائيًا" : "Delete forever"}</span>
+                    <span>{isAr ? "حذف الحساب نهائيًا" : "Delete account"}</span>
                   </>
                 )}
               </button>

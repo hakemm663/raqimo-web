@@ -11,10 +11,6 @@ import {
   TrendingUp,
   CheckCircle,
   ArrowRight,
-  Lock,
-  Mail,
-  UserCheck,
-  Building,
   DollarSign,
   QrCode,
   Layers,
@@ -26,46 +22,11 @@ import { navigate } from "../lib/navigation";
 export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
   onExploreDemo,
 }) => {
-  const {
-    signInWithEmail,
-    signUpWithEmail,
-    signInWithGoogle,
-    language,
-    setLanguage,
-    isSupabaseOnline,
-    setSubscriptionTier,
-  } = useApp();
+  const { language, setLanguage } = useApp();
 
   const isAr = language === "ar";
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [businessName, setBusinessName] = useState("");
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<"free" | "pro" | "business">("pro");
-
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    setIsSubmitting(true);
-
-    try {
-      if (authMode === "signin") {
-        const { error } = await signInWithEmail(email, password);
-        if (error) setAuthError(error.message);
-      } else {
-        // New accounts start on the free plan. Paid plans activate only after
-        // a real payment (billing is not live yet) — never fake-activate here.
-        const { error } = await signUpWithEmail(email, password, businessName);
-        if (error) setAuthError(error.message);
-      }
-    } catch (err: any) {
-      setAuthError(err.message || "Authentication failed");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  // Pricing CTAs remember the plan the visitor picked before routing to /auth.
+  const [, setSelectedPlan] = useState<"free" | "pro" | "business">("pro");
 
   return (
     <div
@@ -395,161 +356,31 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
         </div>
       </section>
 
-      {/* Auth & Onboarding Section */}
-      <section id="auth-section" className="py-16 px-4 sm:px-6 lg:px-8 bg-[#080808] border-t border-white/5">
-        <div className="max-w-md mx-auto">
-          <div className="bg-[#0D0D0D] p-8 rounded-3xl border border-white/10 shadow-2xl space-y-6">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto font-bold font-mono text-lg">
-                R
-              </div>
-              <h2 className="text-xl font-bold text-white">
-                {authMode === "signin"
-                  ? isAr ? "تسجيل الدخول إلى رقيمو" : "Sign In to Raqimo"
-                  : isAr ? "إنشاء حساب تجاري جديد" : "Create Business Account"}
-              </h2>
-              <p className="text-xs text-white/40">
-                {isAr
-                  ? "متصل مباشرة بنفس قاعدة بيانات تطبيق الموبايل"
-                  : "Works seamlessly with the Raqimo mobile app"}
-              </p>
-            </div>
-
-            {/* Auth Mode Toggle */}
-            <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#050505] border border-white/5 text-xs font-mono">
-              <button
-                type="button"
-                onClick={() => setAuthMode("signup")}
-                className={`py-2 rounded-xl font-bold transition-all ${
-                  authMode === "signup"
-                    ? "bg-emerald-500 text-black shadow-md"
-                    : "text-white/60 hover:text-white"
-                }`}
-              >
-                {isAr ? "حساب جديد" : "Sign Up"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthMode("signin")}
-                className={`py-2 rounded-xl font-bold transition-all ${
-                  authMode === "signin"
-                    ? "bg-emerald-500 text-black shadow-md"
-                    : "text-white/60 hover:text-white"
-                }`}
-              >
-                {isAr ? "تسجيل دخول" : "Sign In"}
-              </button>
-            </div>
-
-            {authError && (
-              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-mono">
-                {authError}
-              </div>
-            )}
-
-            <form onSubmit={handleAuthSubmit} className="space-y-4 text-xs font-mono">
-              {authMode === "signup" && (
-                <div className="space-y-1.5">
-                  <label className="text-white/60 text-[11px] block">
-                    {isAr ? "اسم الشركة / النشاط التجاري" : "Business / Brand Name"}
-                  </label>
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-[#050505] border border-white/10 focus-within:border-emerald-500">
-                    <Building className="w-4 h-4 text-white/40 shrink-0" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Karim Fouad Design"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      className="w-full bg-transparent text-white focus:outline-none text-xs"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label className="text-white/60 text-[11px] block">
-                  {isAr ? "البريد الإلكتروني" : "Email Address"}
-                </label>
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-[#050505] border border-white/10 focus-within:border-emerald-500">
-                  <Mail className="w-4 h-4 text-white/40 shrink-0" />
-                  <input
-                    type="email"
-                    required
-                    placeholder="owner@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-transparent text-white focus:outline-none text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-white/60 text-[11px] block">
-                  {isAr ? "كلمة المرور" : "Password"}
-                </label>
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-[#050505] border border-white/10 focus-within:border-emerald-500">
-                  <Lock className="w-4 h-4 text-white/40 shrink-0" />
-                  <input
-                    type="password"
-                    required
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-transparent text-white focus:outline-none text-xs"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all mt-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                    <span>{isAr ? "جاري التحقق..." : "Authenticating..."}</span>
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="w-4 h-4" />
-                    <span>
-                      {authMode === "signup"
-                        ? isAr ? "إنشاء حساب والدخول للوحة" : "Create Account & Launch"
-                        : isAr ? "تسجيل الدخول" : "Sign In to Dashboard"}
-                    </span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-white/5"></div>
-              <span className="flex-shrink mx-3 text-white/30 text-[10px] font-mono">
-                {isAr ? "أو المتابعة عبر" : "OR CONTINUE WITH"}
-              </span>
-              <div className="flex-grow border-t border-white/5"></div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={signInWithGoogle}
-                className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 transition-colors"
-              >
-                <span>Google</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onExploreDemo}
-                className="py-3 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 font-bold text-xs font-mono flex items-center justify-center gap-2 transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{isAr ? "استكشاف Demo" : "Explore Demo"}</span>
-              </button>
-            </div>
+      {/* Final call-to-action → the dedicated /auth experience */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[#080808] border-t border-white/5">
+        <div className="max-w-2xl mx-auto text-center space-y-6">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+            {isAr ? "جاهز للبدء؟" : "Ready to get started?"}
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            {isAr
+              ? "أنشئ حساب منشأتك في دقائق — بريد إلكتروني أو حساب Google. لا حاجة لبطاقة."
+              : "Create your business account in minutes — email or Google. No card required."}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              onClick={() => navigate("/auth?mode=signup")}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-brand hover:bg-brand-hover text-white font-extrabold text-sm shadow-xl shadow-brand/20 flex items-center justify-center gap-2 transition-all"
+            >
+              <span>{isAr ? "إنشاء حساب" : "Create account"}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+            </button>
+            <button
+              onClick={() => navigate("/auth")}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-sm transition-all"
+            >
+              {isAr ? "تسجيل الدخول" : "Sign in"}
+            </button>
           </div>
         </div>
       </section>

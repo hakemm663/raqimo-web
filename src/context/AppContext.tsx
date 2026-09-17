@@ -72,6 +72,12 @@ interface AppContextType {
   signOut: () => Promise<void>;
   /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
+  /** Whether the signed-in user has a Google identity linked. */
+  isGoogleLinked: boolean;
+  /** Start linking a Google identity to the current account (redirects out). */
+  linkGoogle: () => Promise<{ error: any }>;
+  /** Unlink the Google identity from the current account. */
+  unlinkGoogle: () => Promise<{ error: any }>;
   setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
 
@@ -598,6 +604,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
+  const isGoogleLinked = Boolean(
+    user?.identities?.some((i) => i.provider === "google")
+  );
+
+  const linkGoogle = async () => {
+    if (!isSupabaseConfigured) return { error: null };
+    // Requires "Manual linking" enabled for the Supabase project. Redirects to
+    // Google and returns to /auth/callback, which completes the session.
+    const res = await supabase.auth.linkIdentity({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth/callback" },
+    });
+    return { error: res.error };
+  };
+
+  const unlinkGoogle = async () => {
+    if (!isSupabaseConfigured) return { error: null };
+    const google = user?.identities?.find((i) => i.provider === "google");
+    if (!google) return { error: { message: "No Google account is linked." } };
+    const res = await supabase.auth.unlinkIdentity(google);
+    if (!res.error) {
+      // Refresh the local user so the UI reflects the removed identity.
+      const { data } = await supabase.auth.getUser();
+      if (data.user) setUser(data.user);
+    }
+    return { error: res.error };
+  };
+
   const setSubscriptionTier = async (tier: "free" | "pro" | "business") => {
     setBusiness((prev) => ({ ...prev, subscriptionTier: tier }));
   };
@@ -1057,6 +1091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         demoMode, setDemoMode,
         signInWithEmail, signUpWithEmail, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
+        isGoogleLinked, linkGoogle, unlinkGoogle,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,

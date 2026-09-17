@@ -50,18 +50,29 @@ export const PasswordChecklist: React.FC<{ password: string; isAr: boolean }> = 
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
         {PASSWORD_RULES.map((rule) => {
           const ok = results[rule.id];
+          // Before typing, rules are neutral; once typing starts, each rule is
+          // green (met) or red (not met) and flips live as the user types.
+          const state = !password ? "idle" : ok ? "ok" : "bad";
           return (
             <li
               key={rule.id}
               className={`flex items-center gap-1.5 text-[10.5px] font-mono transition-colors ${
-                ok ? "text-emerald-400" : "text-white/40"
+                state === "ok" ? "text-emerald-400" : state === "bad" ? "text-rose-400" : "text-white/40"
               }`}
             >
-              {ok ? (
-                <Check className="w-3 h-3 shrink-0" />
-              ) : (
-                <X className="w-3 h-3 shrink-0 opacity-60" />
-              )}
+              <span
+                className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                  state === "ok" ? "bg-emerald-500/15" : state === "bad" ? "bg-rose-500/15" : "bg-white/5"
+                }`}
+              >
+                {state === "ok" ? (
+                  <Check className="w-2.5 h-2.5" />
+                ) : state === "bad" ? (
+                  <X className="w-2.5 h-2.5" />
+                ) : (
+                  <span className="w-1 h-1 rounded-full bg-white/40" />
+                )}
+              </span>
               <span>{isAr ? rule.labelAr : rule.label}</span>
             </li>
           );

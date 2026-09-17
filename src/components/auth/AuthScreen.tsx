@@ -128,9 +128,13 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     setLoading(true);
     try {
       const { error } = await sendPasswordResetOtp(email);
-      if (error) setError(errMsg(error, isAr ? "تعذّر إرسال الرمز." : "Couldn't send the reset code."));
+      if (error) setError(errMsg(error, isAr ? "تعذّر إرسال الرمز." : "Couldn't send the reset email."));
       else {
-        setInfo(isAr ? `أرسلنا رمزًا إلى ${email}` : `We sent a code to ${email}`);
+        setInfo(
+          isAr
+            ? `أرسلنا بريدًا إلى ${email}. اضغط الرابط داخله أو أدخل الرمز أدناه.`
+            : `We emailed ${email}. Click the link in it, or enter the code below.`
+        );
         setResetStep("otp");
       }
     } finally {
@@ -252,7 +256,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 ? resetStep === "email"
                   ? isAr ? "أدخل بريدك وسنرسل لك رمزًا." : "Enter your email and we'll send you a code."
                   : resetStep === "otp"
-                  ? isAr ? "أدخل الرمز المرسل إلى بريدك." : "Enter the code we emailed you."
+                  ? isAr ? "اضغط الرابط في البريد، أو أدخل الرمز المكوّن من ٦ أرقام." : "Click the link in the email, or enter the 6-digit code."
                   : isAr ? "اختر كلمة مرور جديدة." : "Choose a new password."
                 : mode === "signin"
                 ? isAr ? "سجّل الدخول إلى مساحة عملك." : "Sign in to your workspace."
