@@ -129,8 +129,18 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     setLoading(true);
     try {
       const { error } = await sendPasswordResetOtp(email);
-      if (error) setError(errMsg(error, isAr ? "تعذّر إرسال الرمز." : "Couldn't send the reset email."));
-      else {
+      if (error) {
+        // Email delivery can fail server-side (e.g. SMTP not configured). Show a
+        // calm, actionable message instead of a raw 500 — and keep it graceful
+        // so a transient hiccup never looks like the app is broken.
+        const raw = (typeof error === "string" ? error : error?.message) || "";
+        const rate = /rate limit/i.test(raw);
+        setError(
+          rate
+            ? isAr ? "لقد طلبت الرمز كثيرًا. انتظر قليلًا ثم حاول مجددًا." : "Too many requests — please wait a moment and try again."
+            : isAr ? "تعذّر إرسال بريد الاستعادة الآن. حاول لاحقًا أو تواصل مع الدعم." : "We couldn't send the reset email right now. Please try again shortly or contact support."
+        );
+      } else {
         setInfo(
           isAr
             ? `أرسلنا بريدًا إلى ${email}. اضغط الرابط داخله أو أدخل الرمز أدناه.`
