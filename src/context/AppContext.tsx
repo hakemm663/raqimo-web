@@ -667,7 +667,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (bd.bankName !== undefined) payload.bankName = bd.bankName;
       if (bd.accountNumber !== undefined) payload.bankAccountNumber = bd.accountNumber;
       if (bd.iban !== undefined) payload.bankIban = bd.iban;
-      if (bd.instaPayHandle !== undefined) payload.instaPayHandle = bd.instaPayHandle;
+      // Backend DTO field is `instapayHandle` (lowercase p) — a mismatch here was
+      // the "Failed to save profile" 400 (forbidNonWhitelisted rejects it).
+      if (bd.instaPayHandle !== undefined) payload.instapayHandle = bd.instaPayHandle;
       if (bd.vodafoneCashNumber !== undefined) payload.walletNumber = bd.vodafoneCashNumber;
     }
 

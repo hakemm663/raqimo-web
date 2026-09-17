@@ -1,0 +1,21 @@
+<!-- Supabase → Authentication → Emails → "Invite user" → Body (Source).
+     Subject suggestion: You've been invited to Raqimo -->
+<div style="margin:0;padding:0;background:#F4F6F8;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F8;padding:32px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <tr><td align="center">
+      <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E6EAEE;">
+        <tr><td style="background:linear-gradient(135deg,#2680EB 0%,#1FA6C9 50%,#10B981 100%);padding:28px 32px;text-align:center;">
+          <img src="https://app.raqmio.com/raqimo_logo.png" alt="Raqimo" width="48" height="48" style="border-radius:12px;display:inline-block;" />
+          <div style="color:#ffffff;font-size:20px;font-weight:800;margin-top:10px;letter-spacing:-0.3px;">Raqimo · رقيمو</div>
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <h1 style="margin:0 0 12px;font-size:20px;color:#0B1220;">You've been invited</h1>
+          <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4A5568;">You've been invited to join a business workspace on Raqimo. Accept the invitation to set up your account.</p>
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#2680EB;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:12px;">Accept invitation</a>
+          <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#8A94A6;">If you weren't expecting this invitation, you can ignore this email.</p>
+        </td></tr>
+        <tr><td style="padding:18px 32px;border-top:1px solid #EEF1F4;text-align:center;color:#A0AAB8;font-size:11px;">© Raqimo · رقيمو — app.raqmio.com</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</div>
