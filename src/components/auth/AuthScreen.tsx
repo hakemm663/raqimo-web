@@ -45,9 +45,14 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
   } = useApp();
   const isAr = language === "ar";
 
+  // Arriving from a recovery email LINK (?recovery=1) drops the user straight on
+  // the "set new password" step — the recovery session is already active.
+  const isRecoveryLink =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("recovery") === "1";
+
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [forgot, setForgot] = useState(false);
-  const [resetStep, setResetStep] = useState<ResetStep>("email");
+  const [forgot, setForgot] = useState(isRecoveryLink);
+  const [resetStep, setResetStep] = useState<ResetStep>(isRecoveryLink ? "reset" : "email");
 
   const [businessName, setBusinessName] = useState("");
   const [ownerName, setOwnerName] = useState("");

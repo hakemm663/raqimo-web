@@ -21,7 +21,7 @@ import {
 } from "../types";
 import { initialBusinessProfile, samplePhoneContacts } from "../data/initialData";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { raqimoApi, resolveBusinessId, ensureBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
+import { raqimoApi, resolveBusinessId, ensureBusinessId, setActiveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
 import { parseAccountingPrompt } from "../utils/formatters";
 
 export type NavTab =
@@ -70,6 +70,8 @@ interface AppContextType {
   /** Set a new password for the currently-recovered session. */
   updatePassword: (password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
+  /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
+  deleteAccount: () => Promise<{ success: boolean; error?: string }>;
   setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
 
@@ -356,23 +358,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const fetchApiData = useCallback(async () => {
     setIsDataLoading(true);
     try {
-      // 1. Business profile. Bootstrap is GET /businesses (the backend has no
-      //    GET /me). A brand-new account has no business yet, so ensureBusinessId
-      //    creates one from the name captured at signup (Supabase user metadata).
+      // 1. Bootstrap the account. Preferred call is GET /me (profile + the
+      //    businesses the user belongs to). Older deployed backends have no
+      //    /me and return 404 — in that case fall back to GET /businesses
+      //    (+ create-if-missing) so this keeps working during the rollout.
       const { data: sessionData } = await supabase.auth.getSession();
       const meta = (sessionData.session?.user?.user_metadata ?? {}) as Record<string, any>;
       const fallbackName =
         meta.business_name || meta.full_name || sessionData.session?.user?.email?.split("@")[0];
-      const { id: bizId, error: bizErr } = await ensureBusinessId({
-        name: fallbackName,
-        ownerName: meta.full_name || undefined,
-      });
+
+      let bizId: string | null = null;
+      const meRes = await raqimoApi.getMe();
+      if (meRes.success && meRes.data) {
+        const first = (meRes.data.businesses || [])[0];
+        if (first?.id) {
+          bizId = first.id;
+          setActiveBusinessId(bizId);
+        }
+      }
+      // /me missing (404) or the account has no business yet → resolve/create.
       if (!bizId) {
-        // Couldn't reach the backend (or couldn't create a business). Flag it
-        // so the UI can show an honest "can't connect" state instead of blanks.
-        console.warn(`[AppContext] fetchApiData: no business ID — data fetch aborted. ${bizErr || ""}`);
-        setDataError(true);
-        return;
+        const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
+        bizId = ensured.id;
+        if (!bizId) {
+          console.warn(`[AppContext] fetchApiData: no business ID — data fetch aborted. ${ensured.error || meRes.error || ""}`);
+          setDataError(true);
+          return;
+        }
       }
 
       const bizRes = await raqimoApi.getBusiness(bizId);
@@ -568,6 +580,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setInvoices([]); setCustomers([]); setExpenses([]);
     setBusiness(initialBusinessProfile);
     setDemoMode(false); setShowLandingPage(true); setActiveTab("dashboard");
+  };
+
+  const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
+    if (!isSupabaseConfigured) {
+      // Demo/offline: nothing to delete server-side — just return to landing.
+      await signOut();
+      return { success: true };
+    }
+    const res = await raqimoApi.deleteAccount();
+    if (!res.success) {
+      return { success: false, error: res.error || "We couldn't delete your account. Please try again." };
+    }
+    // Account (and owned businesses) are gone. Clear the now-orphaned session
+    // and land on the marketing page.
+    await signOut();
+    return { success: true };
   };
 
   const setSubscriptionTier = async (tier: "free" | "pro" | "business") => {
@@ -1028,7 +1056,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         dataError, retryDataLoad: fetchApiData,
         demoMode, setDemoMode,
         signInWithEmail, signUpWithEmail, signInWithGoogle,
-        sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut,
+        sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,

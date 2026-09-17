@@ -17,6 +17,18 @@ export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
   error?: string;
+  /** HTTP status on failure (used to distinguish e.g. 404 from 401/500). */
+  status?: number;
+}
+
+/** Shape of GET /me (profile + businesses the user belongs to). */
+export interface MeResponse {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  phone: string | null;
+  locale: 'ar' | 'en';
+  businesses: Array<{ id: string; name: string | null; name_ar: string | null; role: string }>;
 }
 
 let cachedBusinessId: string | null = null;
@@ -184,6 +196,36 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   return { success: true, data: (json?.data ?? json) as T };
 }
 
+/** Authenticated request that does NOT resolve/attach a business id. Used for
+ *  account-level endpoints (`/me`) where business scoping is irrelevant and,
+ *  for the bootstrap call, must not depend on a prior `/businesses` lookup. */
+async function authedRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const token = await currentToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers as Record<string, string>),
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+  } catch (e) {
+    return { success: false, error: `Network error: ${(e as Error).message}` };
+  }
+  const json = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = (json && (json.message || json.error)) || `HTTP ${response.status}`;
+    const errStr = Array.isArray(message) ? message.join(', ') : String(message);
+    return { success: false, error: errStr, status: response.status } as ApiResponse<T>;
+  }
+  return { success: true, data: (json?.data ?? json) as T };
+}
+
+/** Seed the active business id from outside this module (e.g. after GET /me). */
+export function setActiveBusinessId(id: string) {
+  primeBusinessId(id);
+}
+
 /** Build a `?from=&to=&limit=` query string for report endpoints (omits blanks). */
 function reportQuery(params: { from?: string; to?: string; limit?: number }): string {
   const q = new URLSearchParams();
@@ -195,6 +237,23 @@ function reportQuery(params: { from?: string; to?: string; limit?: number }): st
 }
 
 export const raqimoApi = {
+  // --- Account (the signed-in user) ---
+  /** Bootstrap after login: the user's profile + the businesses they belong to. */
+  async getMe() {
+    return authedRequest<MeResponse>('/me');
+  },
+
+  /** Update the signed-in user's own profile (full name, phone, locale). */
+  async updateMe(data: { fullName?: string; phone?: string; locale?: 'ar' | 'en' }) {
+    return authedRequest<any>('/me', { method: 'PATCH', body: JSON.stringify(data) });
+  },
+
+  /** Permanently delete the signed-in user's account and the businesses they
+   *  own. Irreversible. Backend runs delete_own_account() under the caller JWT. */
+  async deleteAccount() {
+    return authedRequest<{ deleted: boolean }>('/me', { method: 'DELETE' });
+  },
+
   // --- Businesses ---
   /** List the businesses the signed-in user belongs to (the bootstrap call —
    *  the backend has no `GET /me`). */

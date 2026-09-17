@@ -21,6 +21,16 @@ export const AuthCallback: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
 
+    // A recovery link (Supabase's default "reset password" email sends a link,
+    // not an OTP code) establishes a short-lived recovery session and fires
+    // PASSWORD_RECOVERY. Route the user to the "set new password" step instead
+    // of the dashboard.
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" && !cancelled) {
+        navigate("/auth?recovery=1", true);
+      }
+    });
+
     const readError = (): string | null => {
       const q = new URLSearchParams(window.location.search);
       const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -66,12 +76,18 @@ export const AuthCallback: React.FC = () => {
 
     const finish = () => {
       if (cancelled) return;
+      // Recovery link (implicit flow) exposes type=recovery in the URL hash.
+      const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      if (h.get("type") === "recovery") {
+        navigate("/auth?recovery=1", true);
+        return;
+      }
       // Strip the callback URL from history and land on the dashboard.
       navigate("/", true);
     };
 
     complete();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
   }, [isAr]);
 
   return (

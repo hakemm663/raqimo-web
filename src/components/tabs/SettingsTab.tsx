@@ -3,20 +3,16 @@ import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
 import {
   Building2,
-  CreditCard,
-  User,
-  Mail,
-  Phone,
-  MapPin,
   Save,
   CheckCircle2,
   AlertCircle,
   LogOut,
-  ShieldCheck,
   Zap,
-  Globe,
   DollarSign,
-  Smartphone,
+  User,
+  Trash2,
+  AlertTriangle,
+  X,
 } from "lucide-react";
 
 export const SettingsTab: React.FC = () => {
@@ -26,12 +22,33 @@ export const SettingsTab: React.FC = () => {
     user,
     demoMode,
     signOut,
+    deleteAccount,
     updateBusinessProfile,
     isSupabaseOnline,
     currency,
   } = useApp();
 
   const isAr = language === "ar";
+
+  // Account deletion (irreversible) — gated behind a typed confirmation.
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const CONFIRM_WORD = isAr ? "حذف" : "DELETE";
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+    const res = await deleteAccount();
+    if (!res.success) {
+      setDeleteError(res.error || (isAr ? "تعذّر حذف الحساب." : "Couldn't delete your account."));
+      setIsDeleting(false);
+      return;
+    }
+    // On success the context signs out and returns to the landing page; this
+    // component unmounts, so no further state updates are needed.
+  };
 
   const [form, setForm] = useState({
     businessName: business.businessName || "",
@@ -446,6 +463,118 @@ export const SettingsTab: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* SECTION 5: Danger Zone — permanent account deletion */}
+      {!demoMode && (
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-rose-500/20 shadow-xl space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
+            <AlertTriangle className="w-4 h-4 text-rose-400" />
+            <h3 className="text-sm font-bold text-white font-mono">
+              {isAr ? "منطقة الخطر" : "Danger Zone"}
+            </h3>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="text-xs font-bold text-white/80">
+                {isAr ? "حذف الحساب نهائيًا" : "Delete your account"}
+              </p>
+              <p className="text-[11px] text-white/50 mt-1 leading-relaxed">
+                {isAr
+                  ? "سيتم حذف حسابك وكل المنشآت التي تملكها (الفواتير، العملاء، المصروفات، المدفوعات) نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+                  : "This permanently deletes your account and every business you own — invoices, customers, expenses and payments. This cannot be undone."}
+              </p>
+            </div>
+            <button
+              onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); setDeleteError(null); }}
+              className="self-start shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold font-mono transition-all"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? "حذف الحساب" : "Delete Account"}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
+            <button
+              onClick={() => !isDeleting && setShowDeleteConfirm(false)}
+              className="absolute top-4 right-4 rtl:right-auto rtl:left-4 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-2xl bg-rose-500/15 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-rose-400" />
+              </div>
+              <h3 className="text-lg font-black text-white">
+                {isAr ? "تأكيد حذف الحساب" : "Delete account?"}
+              </h3>
+            </div>
+
+            <p className="text-xs text-white/60 leading-relaxed mb-4">
+              {isAr
+                ? "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم حذف حسابك وجميع بياناتك ومنشآتك بشكل دائم."
+                : "This is permanent and irreversible. Your account and all of its data and businesses will be deleted for good."}
+            </p>
+
+            {deleteError && (
+              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <label className="block text-[11px] text-white/50 font-mono mb-1.5">
+              {isAr ? (
+                <>اكتب <span className="text-rose-400 font-bold">حذف</span> للتأكيد</>
+              ) : (
+                <>Type <span className="text-rose-400 font-bold">DELETE</span> to confirm</>
+              )}
+            </label>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              autoFocus
+              disabled={isDeleting}
+              placeholder={CONFIRM_WORD}
+              className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-rose-500 transition-colors mb-4"
+            />
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 text-xs font-bold font-mono transition-all disabled:opacity-60"
+              >
+                {isAr ? "إلغاء" : "Cancel"}
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={isDeleting || deleteConfirmText.trim().toUpperCase() !== CONFIRM_WORD.toUpperCase()}
+                className="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isDeleting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>{isAr ? "جارٍ الحذف..." : "Deleting..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>{isAr ? "حذف نهائيًا" : "Delete forever"}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
