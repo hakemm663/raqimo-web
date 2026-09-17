@@ -26,6 +26,7 @@ export const SettingsTab: React.FC = () => {
     demoMode,
     signOut,
     deleteAccount,
+    googleAuthEnabled,
     isGoogleLinked,
     linkGoogle,
     unlinkGoogle,
@@ -487,8 +488,9 @@ export const SettingsTab: React.FC = () => {
         </div>
       </form>
 
-      {/* SECTION 5: Sign-in methods — link/unlink Google */}
-      {!demoMode && (
+      {/* SECTION 5: Sign-in methods — link/unlink Google (only when the
+          Google provider is actually enabled on the project) */}
+      {!demoMode && googleAuthEnabled && (
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <ShieldCheck className="w-4 h-4 text-brand-teal" />

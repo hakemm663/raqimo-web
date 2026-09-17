@@ -23,6 +23,7 @@ import { initialBusinessProfile, samplePhoneContacts } from "../data/initialData
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { raqimoApi, resolveBusinessId, ensureBusinessId, setActiveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
 import { parseAccountingPrompt } from "../utils/formatters";
+import { fetchAuthProviders } from "../lib/authSettings";
 
 export type NavTab =
   | "dashboard"
@@ -72,6 +73,9 @@ interface AppContextType {
   signOut: () => Promise<void>;
   /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
+  /** Whether the Google provider is enabled on the Supabase project (so the UI
+   *  only offers Google sign-in / linking when it actually works). */
+  googleAuthEnabled: boolean;
   /** Whether the signed-in user has a Google identity linked. */
   isGoogleLinked: boolean;
   /** Start linking a Google identity to the current account (redirects out). */
@@ -253,6 +257,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dataError, setDataError] = useState<boolean>(false);
   const [isSupabaseOnline] = useState<boolean>(isSupabaseConfigured);
   const [demoMode, setDemoMode] = useState<boolean>(false);
+  const [googleAuthEnabled, setGoogleAuthEnabled] = useState<boolean>(false);
 
   const [business, setBusiness] = useState<BusinessProfile>(initialBusinessProfile);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -463,6 +468,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setIsDataLoading(false);
     }
+  }, []);
+
+  // Learn which sign-in providers are actually enabled on the project, so the
+  // UI only offers ones that work (no dead "Continue with Google" button).
+  useEffect(() => {
+    let alive = true;
+    if (!isSupabaseConfigured) return;
+    fetchAuthProviders().then((p) => { if (alive) setGoogleAuthEnabled(p.google); });
+    return () => { alive = false; };
   }, []);
 
   // ── Auth ─────────────────────────────────────────────────────────────────────
@@ -1093,7 +1107,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         demoMode, setDemoMode,
         signInWithEmail, signUpWithEmail, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
-        isGoogleLinked, linkGoogle, unlinkGoogle,
+        googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,

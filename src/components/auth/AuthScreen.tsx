@@ -40,6 +40,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     verifyRecoveryOtp,
     updatePassword,
     isSupabaseOnline,
+    googleAuthEnabled,
     setDemoMode,
     setShowLandingPage,
   } = useApp();
@@ -336,13 +337,16 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           ) : (
             /* ── Sign in / Sign up ── */
             <>
-              <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
-
-              <div className="flex items-center gap-3 my-5">
-                <div className="h-px flex-1 bg-white/10" />
-                <span className="text-[10px] text-white/30 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
-                <div className="h-px flex-1 bg-white/10" />
-              </div>
+              {googleAuthEnabled && (
+                <>
+                  <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
+                  <div className="flex items-center gap-3 my-5">
+                    <div className="h-px flex-1 bg-white/10" />
+                    <span className="text-[10px] text-white/30 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
+                    <div className="h-px flex-1 bg-white/10" />
+                  </div>
+                </>
+              )}
 
               <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-3.5">
                 {mode === "signup" && (
