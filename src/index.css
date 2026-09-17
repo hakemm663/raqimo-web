@@ -99,3 +99,17 @@ body {
 :root[data-theme="light"] .ai-panel :is(.border-white\/5, .border-white\/10) { border-color: rgba(255,255,255,.1) !important; }
 :root[data-theme="light"] .ai-panel :is(.bg-white\/5, .bg-white\/10) { background-color: rgba(255,255,255,.06) !important; }
 :root[data-theme="light"] .ai-panel :is(.bg-\[\#0A0A0A\], .bg-\[\#0F0F0F\], .bg-\[\#141414\], .bg-\[\#0D0D0D\], .bg-\[\#060606\]) { background-color: #141414 !important; }
+
+/* ── Landing page, light theme ─────────────────────────────────────────────
+   The features section uses a translucent dark ground (bg-[#0A0A0A]/40) that
+   the surface remaps above don't catch — tint it light. */
+:root[data-theme="light"] .bg-\[\#0A0A0A\]\/40 { background-color: #EEF1F4 !important; }
+
+/* The "Professional" pricing card is a deliberately dark, featured card in BOTH
+   themes — keep its text/borders light on that dark ground (like .ai-panel). */
+:root[data-theme="light"] .pro-card :is(.text-white, .text-\[\#F0F0F0\]) { color: #fff !important; }
+:root[data-theme="light"] .pro-card .text-white\/80 { color: rgba(255,255,255,.8) !important; }
+:root[data-theme="light"] .pro-card .text-white\/70 { color: rgba(255,255,255,.7) !important; }
+:root[data-theme="light"] .pro-card .text-white\/60 { color: rgba(255,255,255,.6) !important; }
+:root[data-theme="light"] .pro-card .text-white\/50 { color: rgba(255,255,255,.5) !important; }
+:root[data-theme="light"] .pro-card :is(.border-white\/5, .border-white\/10) { border-color: rgba(255,255,255,.12) !important; }

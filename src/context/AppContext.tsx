@@ -21,8 +21,9 @@ import {
 } from "../types";
 import { initialBusinessProfile, samplePhoneContacts } from "../data/initialData";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { raqimoApi, resolveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
+import { raqimoApi, resolveBusinessId, ensureBusinessId, setActiveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
 import { parseAccountingPrompt } from "../utils/formatters";
+import { fetchAuthProviders } from "../lib/authSettings";
 
 export type NavTab =
   | "dashboard"
@@ -61,9 +62,26 @@ interface AppContextType {
   demoMode: boolean;
   setDemoMode: (demo: boolean) => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
-  signUpWithEmail: (email: string, pass: string, businessName?: string) => Promise<{ error: any }>;
+  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<void>;
+  /** Send a password-reset email carrying a one-time code (email OTP flow). */
+  sendPasswordResetOtp: (email: string) => Promise<{ error: any }>;
+  /** Verify the 6-digit recovery code the user received by email. */
+  verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: any }>;
+  /** Set a new password for the currently-recovered session. */
+  updatePassword: (password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
+  /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
+  deleteAccount: () => Promise<{ success: boolean; error?: string }>;
+  /** Whether the Google provider is enabled on the Supabase project (so the UI
+   *  only offers Google sign-in / linking when it actually works). */
+  googleAuthEnabled: boolean;
+  /** Whether the signed-in user has a Google identity linked. */
+  isGoogleLinked: boolean;
+  /** Start linking a Google identity to the current account (redirects out). */
+  linkGoogle: () => Promise<{ error: any }>;
+  /** Unlink the Google identity from the current account. */
+  unlinkGoogle: () => Promise<{ error: any }>;
   setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
 
@@ -239,6 +257,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dataError, setDataError] = useState<boolean>(false);
   const [isSupabaseOnline] = useState<boolean>(isSupabaseConfigured);
   const [demoMode, setDemoMode] = useState<boolean>(false);
+  const [googleAuthEnabled, setGoogleAuthEnabled] = useState<boolean>(false);
 
   const [business, setBusiness] = useState<BusinessProfile>(initialBusinessProfile);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -350,14 +369,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const fetchApiData = useCallback(async () => {
     setIsDataLoading(true);
     try {
-      // 1. Business profile — resolveBusinessId retries internally (handles token refresh race)
-      const bizId = await resolveBusinessId();
+      // 1. Bootstrap the account. Preferred call is GET /me (profile + the
+      //    businesses the user belongs to). Older deployed backends have no
+      //    /me and return 404 — in that case fall back to GET /businesses
+      //    (+ create-if-missing) so this keeps working during the rollout.
+      const { data: sessionData } = await supabase.auth.getSession();
+      const meta = (sessionData.session?.user?.user_metadata ?? {}) as Record<string, any>;
+      const fallbackName =
+        meta.business_name || meta.full_name || sessionData.session?.user?.email?.split("@")[0];
+
+      let bizId: string | null = null;
+      const meRes = await raqimoApi.getMe();
+      if (meRes.success && meRes.data) {
+        const first = (meRes.data.businesses || [])[0];
+        if (first?.id) {
+          bizId = first.id;
+          setActiveBusinessId(bizId);
+        }
+      }
+      // /me missing (404) or the account has no business yet → resolve/create.
       if (!bizId) {
-        // Couldn't reach the backend (or no business for this account). Flag it
-        // so the UI can show an honest "can't connect" state instead of blanks.
-        console.warn('[AppContext] fetchApiData: no business ID — data fetch aborted.');
-        setDataError(true);
-        return;
+        const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
+        bizId = ensured.id;
+        if (!bizId) {
+          console.warn(`[AppContext] fetchApiData: no business ID — data fetch aborted. ${ensured.error || meRes.error || ""}`);
+          setDataError(true);
+          return;
+        }
       }
 
       const bizRes = await raqimoApi.getBusiness(bizId);
@@ -432,6 +470,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // Learn which sign-in providers are actually enabled on the project, so the
+  // UI only offers ones that work (no dead "Continue with Google" button).
+  useEffect(() => {
+    let alive = true;
+    if (!isSupabaseConfigured) return;
+    fetchAuthProviders().then((p) => { if (alive) setGoogleAuthEnabled(p.google); });
+    return () => { alive = false; };
+  }, []);
+
   // ── Auth ─────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -476,16 +523,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { error: res.error };
   };
 
-  const signUpWithEmail = async (email: string, pass: string, businessName?: string) => {
+  const signUpWithEmail = async (email: string, pass: string, businessName?: string, ownerName?: string) => {
     if (!isSupabaseConfigured) {
       setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
       return { error: null };
     }
     const res = await supabase.auth.signUp({
       email, password: pass,
-      options: { data: { business_name: businessName || "My Business" } },
+      options: {
+        // full_name → Supabase user metadata (used as the account display name
+        // and, on first load, to seed the new business's ownerName).
+        // business_name is read by ensureBusinessId to create the workspace.
+        data: {
+          full_name: ownerName || businessName || "",
+          business_name: businessName || "My Business",
+        },
+        emailRedirectTo: window.location.origin + "/auth/callback",
+      },
     });
-    if (!res.error && res.data.user) {
+    if (!res.error && res.data.user && res.data.session) {
+      // Session present → email confirmation is off; sign the user straight in.
       setUser(res.data.user); setSession(res.data.session);
       setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
@@ -498,16 +555,95 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
       return;
     }
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth/callback" },
+    });
+  };
+
+  const sendPasswordResetOtp = async (email: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    // Supabase emails a recovery link + a one-time code; we use the code (OTP).
+    const res = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + "/auth/callback",
+    });
+    return { error: res.error };
+  };
+
+  const verifyRecoveryOtp = async (email: string, token: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    const res = await supabase.auth.verifyOtp({ email, token: token.trim(), type: "recovery" });
+    if (!res.error && res.data.user) {
+      setUser(res.data.user); setSession(res.data.session);
+    }
+    return { error: res.error };
+  };
+
+  const updatePassword = async (password: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    const res = await supabase.auth.updateUser({ password });
+    if (!res.error && res.data.user) {
+      setUser(res.data.user);
+      setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
+      await fetchApiData();
+    }
+    return { error: res.error };
   };
 
   const signOut = async () => {
+    // Best-effort: de-register this device's push token before the token is
+    // cleared. Never let a failure here block sign-out.
+    try { await raqimoApi.deleteNotificationToken(); } catch { /* ignore */ }
     if (isSupabaseConfigured) await supabase.auth.signOut();
     clearBusinessIdCache();
     setUser(null); setSession(null);
     setInvoices([]); setCustomers([]); setExpenses([]);
     setBusiness(initialBusinessProfile);
     setDemoMode(false); setShowLandingPage(true); setActiveTab("dashboard");
+  };
+
+  const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
+    if (!isSupabaseConfigured) {
+      // Demo/offline: nothing to delete server-side — just return to landing.
+      await signOut();
+      return { success: true };
+    }
+    const res = await raqimoApi.deleteAccount();
+    if (!res.success) {
+      return { success: false, error: res.error || "We couldn't delete your account. Please try again." };
+    }
+    // Account (and owned businesses) are gone. Clear the now-orphaned session
+    // and land on the marketing page.
+    await signOut();
+    return { success: true };
+  };
+
+  const isGoogleLinked = Boolean(
+    user?.identities?.some((i) => i.provider === "google")
+  );
+
+  const linkGoogle = async () => {
+    if (!isSupabaseConfigured) return { error: null };
+    // Requires "Manual linking" enabled for the Supabase project. Redirects to
+    // Google and returns to /auth/callback, which completes the session.
+    const res = await supabase.auth.linkIdentity({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth/callback" },
+    });
+    return { error: res.error };
+  };
+
+  const unlinkGoogle = async () => {
+    if (!isSupabaseConfigured) return { error: null };
+    const google = user?.identities?.find((i) => i.provider === "google");
+    if (!google) return { error: { message: "No Google account is linked." } };
+    const res = await supabase.auth.unlinkIdentity(google);
+    if (!res.error) {
+      // Refresh the local user so the UI reflects the removed identity.
+      const { data } = await supabase.auth.getUser();
+      if (data.user) setUser(data.user);
+    }
+    return { error: res.error };
   };
 
   const setSubscriptionTier = async (tier: "free" | "pro" | "business") => {
@@ -524,7 +660,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (updates.defaultCurrency) setCurrency(updates.defaultCurrency);
 
     const bizId = business.id || (await resolveBusinessId());
-    if (!bizId) return { success: true };
+    if (!bizId) {
+      return { success: false, error: "We couldn't reach your workspace to save. Please try again." };
+    }
 
     const payload: Record<string, any> = {};
     if (updates.businessName !== undefined) payload.name = updates.businessName;
@@ -543,7 +681,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (bd.bankName !== undefined) payload.bankName = bd.bankName;
       if (bd.accountNumber !== undefined) payload.bankAccountNumber = bd.accountNumber;
       if (bd.iban !== undefined) payload.bankIban = bd.iban;
-      if (bd.instaPayHandle !== undefined) payload.instaPayHandle = bd.instaPayHandle;
+      // Backend DTO field is `instapayHandle` (lowercase p) — a mismatch here was
+      // the "Failed to save profile" 400 (forbidNonWhitelisted rejects it).
+      if (bd.instaPayHandle !== undefined) payload.instapayHandle = bd.instaPayHandle;
       if (bd.vodafoneCashNumber !== undefined) payload.walletNumber = bd.vodafoneCashNumber;
     }
 
@@ -965,7 +1105,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
         dataError, retryDataLoad: fetchApiData,
         demoMode, setDemoMode,
-        signInWithEmail, signUpWithEmail, signInWithGoogle, signOut,
+        signInWithEmail, signUpWithEmail, signInWithGoogle,
+        sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
+        googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,

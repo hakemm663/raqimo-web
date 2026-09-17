@@ -18,10 +18,12 @@ import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
 import { PublicInvoiceModal } from "./components/modals/PublicInvoiceModal";
 import { PhoneContactPickerModal } from "./components/modals/PhoneContactPickerModal";
 import { MobileAppModal } from "./components/modals/MobileAppModal";
-import { AuthModal } from "./components/modals/AuthModal";
+import { AuthScreen } from "./components/auth/AuthScreen";
+import { AuthCallback } from "./components/auth/AuthCallback";
 import { SubscriptionModal } from "./components/modals/SubscriptionModal";
 import { ReceiptScanModal } from "./components/modals/ReceiptScanModal";
 import { PaymobCheckoutModal } from "./components/modals/PaymobCheckoutModal";
+import { currentPath } from "./lib/navigation";
 import { X } from "lucide-react";
 
 function getPublicTokenFromUrl(): string | null {
@@ -54,10 +56,9 @@ const MainApp: React.FC = () => {
     user,
     activeTab,
     isLoadingAuth,
+    demoMode,
     showLandingPage,
     setShowLandingPage,
-    isAuthModalOpen,
-    setIsAuthModalOpen,
     isSubscriptionModalOpen,
     setIsSubscriptionModalOpen,
     isReceiptScanModalOpen,
@@ -70,10 +71,12 @@ const MainApp: React.FC = () => {
   const [showMobileAppModal, setShowMobileAppModal] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [publicToken, setPublicToken] = useState<string | null>(getPublicTokenFromUrl());
+  const [path, setPath] = useState<string>(currentPath());
 
   useEffect(() => {
     const handleHashOrPop = () => {
       setPublicToken(getPublicTokenFromUrl());
+      setPath(currentPath());
     };
     window.addEventListener("popstate", handleHashOrPop);
     window.addEventListener("hashchange", handleHashOrPop);
@@ -82,6 +85,14 @@ const MainApp: React.FC = () => {
       window.removeEventListener("hashchange", handleHashOrPop);
     };
   }, []);
+
+  const isAuthPath = path.startsWith("/auth");
+  const isCallback = path.startsWith("/auth/callback");
+
+  // 0. OAuth / email-link return — complete the session, then route home.
+  if (isCallback) {
+    return <AuthCallback />;
+  }
 
   // 1. If public invoice link is requested
   if (publicToken) {
@@ -108,9 +119,23 @@ const MainApp: React.FC = () => {
     );
   }
 
-  // 3. If user clicked to view the SaaS Landing Page & Pricing
-  if (showLandingPage && !user) {
+  // 3. Dedicated auth experience at /auth (sign in / sign up / reset). Rendered
+  //    even mid password-recovery (a verified OTP briefly signs the user in
+  //    before they set a new password), so it is not gated on `!user`.
+  if (isAuthPath) {
+    const mode = new URLSearchParams(window.location.search).get("mode");
+    return <AuthScreen initialMode={mode === "signup" ? "signup" : "signin"} />;
+  }
+
+  // 4. Marketing landing page (only before sign-in / demo).
+  if (showLandingPage && !user && !demoMode) {
     return <LandingPage onExploreDemo={() => setShowLandingPage(false)} />;
+  }
+
+  // 5. Route guard: no session and not in the demo → force the auth screen
+  //    instead of leaking the (empty) dashboard shell.
+  if (!user && !demoMode) {
+    return <AuthScreen initialMode="signin" />;
   }
 
   // 4. Authenticated / Live SaaS Dashboard Layout
@@ -215,10 +240,6 @@ const MainApp: React.FC = () => {
       <MobileAppModal
         isOpen={showMobileAppModal}
         onClose={() => setShowMobileAppModal(false)}
-      />
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
       />
       <SubscriptionModal
         isOpen={isSubscriptionModalOpen}

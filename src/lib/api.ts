@@ -17,6 +17,18 @@ export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
   error?: string;
+  /** HTTP status on failure (used to distinguish e.g. 404 from 401/500). */
+  status?: number;
+}
+
+/** Shape of GET /me (profile + businesses the user belongs to). */
+export interface MeResponse {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  phone: string | null;
+  locale: 'ar' | 'en';
+  businesses: Array<{ id: string; name: string | null; name_ar: string | null; role: string }>;
 }
 
 let cachedBusinessId: string | null = null;
@@ -62,10 +74,7 @@ export async function resolveBusinessId(): Promise<string | null> {
 
     if (id) {
       console.log(`[raqimoApi] business resolved: ${id} (${first?.name || ''})`);
-      cachedBusinessId = id;
-      localStorage.setItem('raqimo_business_id', id);
-      businessIdListeners.forEach(cb => cb(id));
-      businessIdListeners = [];
+      primeBusinessId(id);
     } else {
       console.warn('[raqimoApi] resolveBusinessId: /businesses returned no business records');
     }
@@ -76,10 +85,83 @@ export async function resolveBusinessId(): Promise<string | null> {
   return null;
 }
 
+/** Seed the resolved business id (after a fetch or a fresh create) and notify
+ *  any waiters. Keeps localStorage + the in-memory cache in sync. */
+function primeBusinessId(id: string) {
+  cachedBusinessId = id;
+  try { localStorage.setItem('raqimo_business_id', id); } catch { /* storage unavailable */ }
+  businessIdListeners.forEach((cb) => cb(id));
+  businessIdListeners = [];
+}
+
 /** Clear the cached business ID (call on sign-out). */
 export function clearBusinessIdCache() {
   cachedBusinessId = null;
-  localStorage.removeItem('raqimo_business_id');
+  try { localStorage.removeItem('raqimo_business_id'); } catch { /* storage unavailable */ }
+}
+
+/**
+ * Resolve the active business id, creating a business for a brand-new account
+ * that doesn't have one yet.
+ *
+ * The mobile app and this web app share the backend; a first-time signup lands
+ * with zero businesses, so after the first sign-in we create one from the name
+ * captured at signup (Supabase user metadata). Returns the id plus whether it
+ * was freshly created and, on failure, a human-readable reason.
+ *
+ * NOTE: the backend exposes no `GET /me` (it 404s on the live API); the
+ * authoritative "who am I + which businesses" bootstrap is `GET /businesses`,
+ * which is what this uses.
+ */
+export async function ensureBusinessId(
+  fallback: { name?: string; ownerName?: string } = {}
+): Promise<{ id: string | null; created: boolean; error?: string }> {
+  if (cachedBusinessId) return { id: cachedBusinessId, created: false };
+
+  // Wait for the session token — a fresh OAuth/refresh can lag the first render.
+  let token = '';
+  for (let attempt = 0; attempt < 3 && !token; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+    token = await currentToken();
+  }
+  if (!token) return { id: null, created: false, error: 'No session token yet.' };
+
+  const authHeader = { Authorization: `Bearer ${token}` };
+
+  // 1. List existing businesses for this account.
+  const listRes = await fetch(`${API_BASE_URL}/businesses`, { headers: authHeader }).catch(() => null);
+  if (!listRes) return { id: null, created: false, error: 'Network error reaching the server.' };
+  if (!listRes.ok) return { id: null, created: false, error: `Server returned ${listRes.status}.` };
+
+  const list = await listRes.json().catch(() => []);
+  const arr: any[] = Array.isArray(list) ? list : list?.data ?? [];
+  if (arr[0]?.id) {
+    primeBusinessId(arr[0].id);
+    return { id: arr[0].id, created: false };
+  }
+
+  // 2. None yet → create one from the signup metadata.
+  if (!fallback.name) {
+    return { id: null, created: false, error: 'No business found and no name available to create one.' };
+  }
+  const createRes = await fetch(`${API_BASE_URL}/businesses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader },
+    body: JSON.stringify({ name: fallback.name, ...(fallback.ownerName ? { ownerName: fallback.ownerName } : {}) }),
+  }).catch(() => null);
+  if (!createRes) return { id: null, created: false, error: 'Network error creating your business.' };
+  if (!createRes.ok) {
+    const body = await createRes.json().catch(() => null);
+    const msg = (body && (body.message || body.error)) || `Server returned ${createRes.status}.`;
+    return { id: null, created: false, error: Array.isArray(msg) ? msg.join(', ') : String(msg) };
+  }
+  const created = await createRes.json().catch(() => null);
+  const id: string | null = created?.id ?? created?.data?.id ?? null;
+  if (id) {
+    primeBusinessId(id);
+    return { id, created: true };
+  }
+  return { id: null, created: false, error: 'Business created but no id was returned.' };
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
@@ -114,6 +196,36 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   return { success: true, data: (json?.data ?? json) as T };
 }
 
+/** Authenticated request that does NOT resolve/attach a business id. Used for
+ *  account-level endpoints (`/me`) where business scoping is irrelevant and,
+ *  for the bootstrap call, must not depend on a prior `/businesses` lookup. */
+async function authedRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const token = await currentToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers as Record<string, string>),
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+  } catch (e) {
+    return { success: false, error: `Network error: ${(e as Error).message}` };
+  }
+  const json = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = (json && (json.message || json.error)) || `HTTP ${response.status}`;
+    const errStr = Array.isArray(message) ? message.join(', ') : String(message);
+    return { success: false, error: errStr, status: response.status } as ApiResponse<T>;
+  }
+  return { success: true, data: (json?.data ?? json) as T };
+}
+
+/** Seed the active business id from outside this module (e.g. after GET /me). */
+export function setActiveBusinessId(id: string) {
+  primeBusinessId(id);
+}
+
 /** Build a `?from=&to=&limit=` query string for report endpoints (omits blanks). */
 function reportQuery(params: { from?: string; to?: string; limit?: number }): string {
   const q = new URLSearchParams();
@@ -125,7 +237,34 @@ function reportQuery(params: { from?: string; to?: string; limit?: number }): st
 }
 
 export const raqimoApi = {
+  // --- Account (the signed-in user) ---
+  /** Bootstrap after login: the user's profile + the businesses they belong to. */
+  async getMe() {
+    return authedRequest<MeResponse>('/me');
+  },
+
+  /** Update the signed-in user's own profile (full name, phone, locale). */
+  async updateMe(data: { fullName?: string; phone?: string; locale?: 'ar' | 'en' }) {
+    return authedRequest<any>('/me', { method: 'PATCH', body: JSON.stringify(data) });
+  },
+
+  /** Permanently delete the signed-in user's account and the businesses they
+   *  own. Irreversible. Backend runs delete_own_account() under the caller JWT. */
+  async deleteAccount() {
+    return authedRequest<{ deleted: boolean }>('/me', { method: 'DELETE' });
+  },
+
   // --- Businesses ---
+  /** List the businesses the signed-in user belongs to (the bootstrap call —
+   *  the backend has no `GET /me`). */
+  async listBusinesses() {
+    return request<any[]>('/businesses');
+  },
+
+  async createBusiness(data: { name: string; ownerName?: string; ownerNameAr?: string }) {
+    return request<any>('/businesses', { method: 'POST', body: JSON.stringify(data) });
+  },
+
   async updateBusiness(id: string, data: Record<string, any>) {
     return request<any>(`/businesses/${id}`, {
       method: 'PATCH',
@@ -320,6 +459,15 @@ export const raqimoApi = {
 
   async rejectAiProposal(proposalId: string) {
     return request<any>(`/ai/reject/${proposalId}`, { method: 'POST' });
+  },
+
+  // --- Notifications ---
+  /** Best-effort de-registration of this device's push token on sign-out. */
+  async deleteNotificationToken(token?: string) {
+    return request<any>('/notifications/token', {
+      method: 'DELETE',
+      ...(token ? { body: JSON.stringify({ token }) } : {}),
+    });
   },
 };
 

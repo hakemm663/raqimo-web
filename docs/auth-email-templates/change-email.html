@@ -1,0 +1,23 @@
+<!-- Supabase → Authentication → Emails → "Change Email Address" → Body (Source).
+     Subject suggestion: Confirm your new Raqimo email
+     {{ .NewEmail }} is only available on this template. -->
+<div style="margin:0;padding:0;background:#F4F6F8;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F8;padding:32px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <tr><td align="center">
+      <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E6EAEE;">
+        <tr><td style="background:linear-gradient(135deg,#2680EB 0%,#1FA6C9 50%,#10B981 100%);padding:28px 32px;text-align:center;">
+          <img src="https://app.raqmio.com/raqimo_logo.png" alt="Raqimo" width="48" height="48" style="border-radius:12px;display:inline-block;" />
+          <div style="color:#ffffff;font-size:20px;font-weight:800;margin-top:10px;letter-spacing:-0.3px;">Raqimo · رقيمو</div>
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <h1 style="margin:0 0 12px;font-size:20px;color:#0B1220;">Confirm your new email</h1>
+          <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4A5568;">Confirm changing your Raqimo email to <strong>{{ .NewEmail }}</strong>. If you didn't ask for this, ignore this email — nothing changes.</p>
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#2680EB;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:12px;">Confirm new email</a>
+          <p style="margin:24px 0 8px;font-size:13px;color:#4A5568;">Or enter this code in the app:</p>
+          <div style="font-size:28px;font-weight:800;letter-spacing:8px;color:#0B1220;background:#F4F6F8;border:1px solid #E6EAEE;border-radius:12px;padding:14px 0;text-align:center;">{{ .Token }}</div>
+        </td></tr>
+        <tr><td style="padding:18px 32px;border-top:1px solid #EEF1F4;text-align:center;color:#A0AAB8;font-size:11px;">© Raqimo · رقيمو — app.raqmio.com</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</div>
