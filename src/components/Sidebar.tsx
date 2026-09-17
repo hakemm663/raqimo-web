@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp, NavTab } from "../context/AppContext";
+import { navigate } from "../lib/navigation";
 import { RaqimoLogo } from "./RaqimoLogo";
 import {
   LayoutDashboard,
@@ -32,7 +33,6 @@ export const Sidebar: React.FC<{
     signOut,
     isSupabaseOnline,
     unreadNotificationsCount,
-    setIsAuthModalOpen,
     setIsPaymobModalOpen,
   } = useApp();
   const isAr = language === "ar";
@@ -231,7 +231,7 @@ export const Sidebar: React.FC<{
               if (user) {
                 setActiveTab("settings");
               } else {
-                setIsAuthModalOpen(true);
+                navigate("/auth");
               }
             }}
             className="truncate max-w-[150px] cursor-pointer hover:text-white transition-colors"
@@ -250,7 +250,7 @@ export const Sidebar: React.FC<{
             </button>
           ) : (
             <button
-              onClick={() => setIsAuthModalOpen(true)}
+              onClick={() => navigate("/auth")}
               className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold"
             >
               {isAr ? "دخول" : "Sign In"}

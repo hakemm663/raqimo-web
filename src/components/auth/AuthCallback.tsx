@@ -1,0 +1,122 @@
+import React, { useEffect, useState } from "react";
+import { AlertCircle, ArrowRight } from "lucide-react";
+import { supabase } from "../../lib/supabase";
+import { navigate } from "../../lib/navigation";
+import { RaqimoLogo } from "../RaqimoLogo";
+import { useApp } from "../../context/AppContext";
+
+/**
+ * /auth/callback — completes an OAuth (Google) or email-link sign-in.
+ *
+ * With `detectSessionInUrl: true` the Supabase client parses tokens from the URL
+ * automatically on load; for the PKCE flow we also call exchangeCodeForSession
+ * as a fallback. Any provider error (?error / error_description in the query or
+ * hash fragment) is surfaced clearly instead of silently dropping the user.
+ */
+export const AuthCallback: React.FC = () => {
+  const { language } = useApp();
+  const isAr = language === "ar";
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // A recovery link (Supabase's default "reset password" email sends a link,
+    // not an OTP code) establishes a short-lived recovery session and fires
+    // PASSWORD_RECOVERY. Route the user to the "set new password" step instead
+    // of the dashboard.
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" && !cancelled) {
+        navigate("/auth?recovery=1", true);
+      }
+    });
+
+    const readError = (): string | null => {
+      const q = new URLSearchParams(window.location.search);
+      const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const desc =
+        q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+      return desc ? decodeURIComponent(desc.replace(/\+/g, " ")) : null;
+    };
+
+    const complete = async () => {
+      const providerError = readError();
+      if (providerError) {
+        if (!cancelled) setError(providerError);
+        return;
+      }
+
+      // Session may already be established by detectSessionInUrl.
+      const { data: existing } = await supabase.auth.getSession();
+      if (existing.session) {
+        finish();
+        return;
+      }
+
+      // PKCE fallback: exchange the ?code=… for a session.
+      const code = new URLSearchParams(window.location.search).get("code");
+      if (code) {
+        const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (exErr) {
+          if (!cancelled) setError(exErr.message);
+          return;
+        }
+        finish();
+        return;
+      }
+
+      // Give detectSessionInUrl a moment (hash-based implicit flow), then check.
+      setTimeout(async () => {
+        const { data } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (data.session) finish();
+        else setError(isAr ? "تعذّر إكمال تسجيل الدخول." : "Couldn't complete sign-in.");
+      }, 800);
+    };
+
+    const finish = () => {
+      if (cancelled) return;
+      // Recovery link (implicit flow) exposes type=recovery in the URL hash.
+      const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      if (h.get("type") === "recovery") {
+        navigate("/auth?recovery=1", true);
+        return;
+      }
+      // Strip the callback URL from history and land on the dashboard.
+      navigate("/", true);
+    };
+
+    complete();
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
+  }, [isAr]);
+
+  return (
+    <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white font-sans p-4">
+      <div className="w-full max-w-sm text-center space-y-5">
+        <RaqimoLogo className="w-12 h-12 mx-auto" />
+        {error ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-start gap-2 text-left rtl:text-right">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+            <button
+              onClick={() => navigate("/auth", true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-brand hover:bg-brand-hover text-white text-xs font-bold font-mono"
+            >
+              <span>{isAr ? "العودة لتسجيل الدخول" : "Back to sign in"}</span>
+              <ArrowRight className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`} />
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs text-white/50 font-mono">
+              {isAr ? "جارٍ إكمال تسجيل الدخول..." : "Completing sign-in..."}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
