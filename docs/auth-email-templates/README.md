@@ -22,13 +22,23 @@ can expire a one-time token before the user clicks. Shipping the `{{ .Token }}`
 OTP alongside the link (as these templates do) is the recommended mitigation and
 is exactly what the app's OTP entry screen uses.
 
-## 2. Email delivery (fixes "Error sending recovery email")
-That error is the **email service failing to send** — not a template problem.
-The built-in Supabase email sender is meant for testing and is easily rate-limited.
-For reliable sign-up/reset emails, configure **custom SMTP**:
-Authentication → **Emails → SMTP Settings** → enable and add a provider
-(Resend, SendGrid, Postmark, Amazon SES, …). Until SMTP is set, reset emails may
-not arrive; sign-up/sign-in still work because email confirmation is **off**.
+## 2. Email delivery — custom SMTP (fixes "Error sending recovery email")
+Authentication → **Emails → SMTP Settings** (verified working with Mailjet on
+2026-09-18 via a live test send):
+
+| Field | Value |
+| --- | --- |
+| Host | `in-v3.mailjet.com` |
+| Port | `587` |
+| **Sender email** | `no-reply@raqmio.com` — **must** be on the SPF/DKIM-authenticated domain; a `@gmail.com` sender is rejected |
+| Sender name | `Raqimo` |
+| **Username** | the Mailjet **API Key** (from Mailjet → API Key Management) — not the literal text "MAILJET_API_KEY" |
+| **Password** | the Mailjet **Secret Key** |
+
+Keep the Mailjet **Secret Key** out of git and out of chat; rotate it in Mailjet
+if it was ever pasted somewhere. Once saved, reset/confirm/magic-link emails send
+immediately (Supabase-side — no app redeploy). Sign-up/sign-in don't need email
+(auto-confirm is on).
 
 ## 3. Redirect URLs — Authentication → URL Configuration
 - **Site URL:** `https://app.raqmio.com`
