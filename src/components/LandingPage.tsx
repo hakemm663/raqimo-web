@@ -260,7 +260,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             </div>
 
             {/* Pro Plan (Highlighted) */}
-            <div className="p-8 rounded-3xl bg-gradient-to-b from-[#141E18] to-[#0A0A0A] border-2 border-emerald-500/50 relative flex flex-col justify-between space-y-6 shadow-2xl shadow-emerald-500/10">
+            <div className="pro-card p-8 rounded-3xl bg-gradient-to-b from-[#141E18] to-[#0A0A0A] border-2 border-emerald-500/50 relative flex flex-col justify-between space-y-6 shadow-2xl shadow-emerald-500/10">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-emerald-500 text-black text-[10px] font-bold font-mono uppercase tracking-wider">
                 {isAr ? "الأكثر طلباً للشركات" : "Most Popular"}
               </div>
