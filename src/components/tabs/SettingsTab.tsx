@@ -82,8 +82,9 @@ export const SettingsTab: React.FC = () => {
         },
       });
 
-      if (res.error) {
-        setErrorMessage(res.error.message || "Failed to save profile");
+      if (!res.success) {
+        const msg = typeof res.error === "string" ? res.error : res.error?.message;
+        setErrorMessage(msg || (isAr ? "تعذّر حفظ الملف التعريفي." : "Failed to save profile."));
       } else {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);

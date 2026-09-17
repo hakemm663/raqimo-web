@@ -21,7 +21,7 @@ import {
 } from "../types";
 import { initialBusinessProfile, samplePhoneContacts } from "../data/initialData";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { raqimoApi, resolveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
+import { raqimoApi, resolveBusinessId, ensureBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
 import { parseAccountingPrompt } from "../utils/formatters";
 
 export type NavTab =
@@ -61,8 +61,14 @@ interface AppContextType {
   demoMode: boolean;
   setDemoMode: (demo: boolean) => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
-  signUpWithEmail: (email: string, pass: string, businessName?: string) => Promise<{ error: any }>;
+  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<void>;
+  /** Send a password-reset email carrying a one-time code (email OTP flow). */
+  sendPasswordResetOtp: (email: string) => Promise<{ error: any }>;
+  /** Verify the 6-digit recovery code the user received by email. */
+  verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: any }>;
+  /** Set a new password for the currently-recovered session. */
+  updatePassword: (password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
@@ -350,12 +356,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const fetchApiData = useCallback(async () => {
     setIsDataLoading(true);
     try {
-      // 1. Business profile — resolveBusinessId retries internally (handles token refresh race)
-      const bizId = await resolveBusinessId();
+      // 1. Business profile. Bootstrap is GET /businesses (the backend has no
+      //    GET /me). A brand-new account has no business yet, so ensureBusinessId
+      //    creates one from the name captured at signup (Supabase user metadata).
+      const { data: sessionData } = await supabase.auth.getSession();
+      const meta = (sessionData.session?.user?.user_metadata ?? {}) as Record<string, any>;
+      const fallbackName =
+        meta.business_name || meta.full_name || sessionData.session?.user?.email?.split("@")[0];
+      const { id: bizId, error: bizErr } = await ensureBusinessId({
+        name: fallbackName,
+        ownerName: meta.full_name || undefined,
+      });
       if (!bizId) {
-        // Couldn't reach the backend (or no business for this account). Flag it
+        // Couldn't reach the backend (or couldn't create a business). Flag it
         // so the UI can show an honest "can't connect" state instead of blanks.
-        console.warn('[AppContext] fetchApiData: no business ID — data fetch aborted.');
+        console.warn(`[AppContext] fetchApiData: no business ID — data fetch aborted. ${bizErr || ""}`);
         setDataError(true);
         return;
       }
@@ -476,16 +491,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { error: res.error };
   };
 
-  const signUpWithEmail = async (email: string, pass: string, businessName?: string) => {
+  const signUpWithEmail = async (email: string, pass: string, businessName?: string, ownerName?: string) => {
     if (!isSupabaseConfigured) {
       setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
       return { error: null };
     }
     const res = await supabase.auth.signUp({
       email, password: pass,
-      options: { data: { business_name: businessName || "My Business" } },
+      options: {
+        // full_name → Supabase user metadata (used as the account display name
+        // and, on first load, to seed the new business's ownerName).
+        // business_name is read by ensureBusinessId to create the workspace.
+        data: {
+          full_name: ownerName || businessName || "",
+          business_name: businessName || "My Business",
+        },
+        emailRedirectTo: window.location.origin + "/auth/callback",
+      },
     });
-    if (!res.error && res.data.user) {
+    if (!res.error && res.data.user && res.data.session) {
+      // Session present → email confirmation is off; sign the user straight in.
       setUser(res.data.user); setSession(res.data.session);
       setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
@@ -498,10 +523,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
       return;
     }
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth/callback" },
+    });
+  };
+
+  const sendPasswordResetOtp = async (email: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    // Supabase emails a recovery link + a one-time code; we use the code (OTP).
+    const res = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + "/auth/callback",
+    });
+    return { error: res.error };
+  };
+
+  const verifyRecoveryOtp = async (email: string, token: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    const res = await supabase.auth.verifyOtp({ email, token: token.trim(), type: "recovery" });
+    if (!res.error && res.data.user) {
+      setUser(res.data.user); setSession(res.data.session);
+    }
+    return { error: res.error };
+  };
+
+  const updatePassword = async (password: string) => {
+    if (!isSupabaseConfigured) return { error: null };
+    const res = await supabase.auth.updateUser({ password });
+    if (!res.error && res.data.user) {
+      setUser(res.data.user);
+      setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
+      await fetchApiData();
+    }
+    return { error: res.error };
   };
 
   const signOut = async () => {
+    // Best-effort: de-register this device's push token before the token is
+    // cleared. Never let a failure here block sign-out.
+    try { await raqimoApi.deleteNotificationToken(); } catch { /* ignore */ }
     if (isSupabaseConfigured) await supabase.auth.signOut();
     clearBusinessIdCache();
     setUser(null); setSession(null);
@@ -524,7 +584,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (updates.defaultCurrency) setCurrency(updates.defaultCurrency);
 
     const bizId = business.id || (await resolveBusinessId());
-    if (!bizId) return { success: true };
+    if (!bizId) {
+      return { success: false, error: "We couldn't reach your workspace to save. Please try again." };
+    }
 
     const payload: Record<string, any> = {};
     if (updates.businessName !== undefined) payload.name = updates.businessName;
@@ -965,7 +1027,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
         dataError, retryDataLoad: fetchApiData,
         demoMode, setDemoMode,
-        signInWithEmail, signUpWithEmail, signInWithGoogle, signOut,
+        signInWithEmail, signUpWithEmail, signInWithGoogle,
+        sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,

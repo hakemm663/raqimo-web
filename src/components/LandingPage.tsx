@@ -21,6 +21,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { navigate } from "../lib/navigation";
 
 export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
   onExploreDemo,
@@ -107,13 +108,13 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <span>{isAr ? "جرّبها الآن" : "Live Demo"}</span>
             </button>
 
-            <a
-              href="#auth-section"
+            <button
+              onClick={() => navigate("/auth")}
               className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-extrabold shadow-lg shadow-brand/20 transition-all flex items-center gap-1.5"
             >
               <span>{isAr ? "تسجيل الدخول" : "Sign In"}</span>
               <ChevronRight className="w-4 h-4 rtl:rotate-180" />
-            </a>
+            </button>
           </div>
         </div>
       </header>
@@ -289,8 +290,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <button
                 onClick={() => {
                   setSelectedPlan("free");
-                  const el = document.getElementById("auth-section");
-                  el?.scrollIntoView({ behavior: "smooth" });
+                  navigate("/auth?mode=signup");
                 }}
                 className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs font-mono transition-colors"
               >
@@ -341,8 +341,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <button
                 onClick={() => {
                   setSelectedPlan("pro");
-                  const el = document.getElementById("auth-section");
-                  el?.scrollIntoView({ behavior: "smooth" });
+                  navigate("/auth?mode=signup");
                 }}
                 className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs font-mono shadow-xl shadow-emerald-500/20 transition-all"
               >
@@ -385,8 +384,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <button
                 onClick={() => {
                   setSelectedPlan("business");
-                  const el = document.getElementById("auth-section");
-                  el?.scrollIntoView({ behavior: "smooth" });
+                  navigate("/auth?mode=signup");
                 }}
                 className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs font-mono transition-colors"
               >
