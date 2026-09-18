@@ -267,7 +267,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 ? resetStep === "email"
                   ? isAr ? "أدخل بريدك وسنرسل لك رمزًا." : "Enter your email and we'll send you a code."
                   : resetStep === "otp"
-                  ? isAr ? "اضغط الرابط في البريد، أو أدخل الرمز المكوّن من ٦ أرقام." : "Click the link in the email, or enter the 6-digit code."
+                  ? isAr ? "أدخل رمز التحقق المُرسَل إلى بريدك." : "Enter the verification code we emailed you."
                   : isAr ? "اختر كلمة مرور جديدة." : "Choose a new password."
                 : mode === "signin"
                 ? isAr ? "سجّل الدخول إلى مساحة عملك." : "Sign in to your workspace."
@@ -316,7 +316,8 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                         autoComplete="one-time-code"
                         required
                         autoFocus
-                        placeholder="123456"
+                        placeholder="12345678"
+                        maxLength={8}
                         value={otp}
                         onChange={(e) => setOtp(e.target.value.replace(/\s/g, ""))}
                         className={`${inputCls} tracking-[0.4em] font-mono`}
