@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import confetti from "canvas-confetti";
 import { User, Session } from "@supabase/supabase-js";
@@ -24,6 +25,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { raqimoApi, resolveBusinessId, ensureBusinessId, setActiveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
 import { parseAccountingPrompt } from "../utils/formatters";
 import { fetchAuthProviders } from "../lib/authSettings";
+import { getWebPushToken } from "../lib/firebase";
 
 export type NavTab =
   | "dashboard"
@@ -75,6 +77,8 @@ interface AppContextType {
   signOut: () => Promise<void>;
   /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
+  /** Request notification permission and register this browser for web push. */
+  enableWebPush: () => Promise<{ success: boolean; error?: string }>;
   /** Whether the Google provider is enabled on the Supabase project (so the UI
    *  only offers Google sign-in / linking when it actually works). */
   googleAuthEnabled: boolean;
@@ -595,7 +599,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signOut = async () => {
     // Best-effort: de-register this device's push token before the token is
     // cleared. Never let a failure here block sign-out.
-    try { await raqimoApi.deleteNotificationToken(); } catch { /* ignore */ }
+    try { await raqimoApi.deleteNotificationToken(fcmTokenRef.current || undefined); } catch { /* ignore */ }
+    fcmTokenRef.current = null;
     if (isSupabaseConfigured) await supabase.auth.signOut();
     clearBusinessIdCache();
     setUser(null); setSession(null);
@@ -619,6 +624,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await signOut();
     return { success: true };
   };
+
+  // ── Web push (FCM) ────────────────────────────────────────────────────────
+  const fcmTokenRef = useRef<string | null>(null);
+  const enableWebPush = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const token = await getWebPushToken();
+      if (!token) return { success: false, error: "Notifications are blocked or unsupported in this browser." };
+      fcmTokenRef.current = token;
+      const res = await raqimoApi.registerNotificationToken(token);
+      return res.success ? { success: true } : { success: false, error: res.error };
+    } catch (e) {
+      return { success: false, error: (e as Error).message };
+    }
+  }, []);
+
+  // On login, silently re-register the push token if permission is already granted.
+  useEffect(() => {
+    if (!user) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      enableWebPush();
+    }
+  }, [user, enableWebPush]);
 
   const isGoogleLinked = Boolean(
     user?.identities?.some((i) => i.provider === "google")
@@ -1109,6 +1136,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         demoMode, setDemoMode,
         signInWithEmail, signUpWithEmail, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
+        enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
         setSubscriptionTier, updateBusinessProfile,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
