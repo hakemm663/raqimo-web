@@ -18,9 +18,7 @@ import {
 import { formatCurrency, generateWhatsAppLink, getStatusBadge } from "../../utils/formatters";
 import { Customer } from "../../types";
 
-export const CustomersTab: React.FC<{ onOpenContactImport: () => void }> = ({
-  onOpenContactImport,
-}) => {
+export const CustomersTab: React.FC = () => {
   const {
     customers,
     invoices,
@@ -108,14 +106,6 @@ export const CustomersTab: React.FC<{ onOpenContactImport: () => void }> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenContactImport}
-            className="px-3.5 py-2 rounded-2xl bg-white/5 text-white/80 hover:bg-white/10 font-bold text-xs flex items-center gap-2 transition-all border border-white/10 font-mono"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>{isAr ? "استيراد جهات الاتصال" : "Import Contacts"}</span>
-          </button>
-
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-500/20 font-mono"

@@ -16,9 +16,7 @@ import {
 import { formatCurrency } from "../../utils/formatters";
 import { InvoiceItem } from "../../types";
 
-export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = ({
-  onOpenContactImport,
-}) => {
+export const CreateInvoiceTab: React.FC = () => {
   const {
     customers,
     business,
@@ -177,15 +175,6 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
           <label className="text-xs font-bold text-white/40 uppercase tracking-widest font-mono">
             {isAr ? "العميل المستهدف" : "Target Client"}
           </label>
-          {onOpenContactImport && (
-            <button
-              onClick={onOpenContactImport}
-              className="text-xs font-semibold text-emerald-400 flex items-center gap-1 hover:text-emerald-300 transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>{isAr ? "استيراد من جهات الاتصال" : "Import Phone Contacts"}</span>
-            </button>
-          )}
         </div>
 
         <select

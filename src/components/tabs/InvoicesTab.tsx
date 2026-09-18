@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useApp } from "../../context/AppContext";
 import {
   FileText,
@@ -28,7 +28,7 @@ import {
 import { generateInvoicePdf } from "../../utils/pdfGenerator";
 import { InvoiceStatus } from "../../types";
 
-export const InvoicesTab: React.FC = () => {
+export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode }) => {
   const {
     invoices,
     expenses,
@@ -45,7 +45,9 @@ export const InvoicesTab: React.FC = () => {
   } = useApp();
 
   const isAr = language === "ar";
-  const [subTab, setSubTab] = useState<"invoices" | "expenses">("invoices");
+  // `mode` locks the view (Invoices and Expenses are now separate menu items).
+  const [subTab, setSubTab] = useState<"invoices" | "expenses">(mode ?? "invoices");
+  useEffect(() => { if (mode) setSubTab(mode); }, [mode]);
   const [statusFilter, setStatusFilter] = useState<"all" | InvoiceStatus>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -69,32 +71,30 @@ export const InvoicesTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Sub-tab Pill Switcher */}
-      <div className="p-1 bg-[#0A0A0A] rounded-2xl flex items-center gap-1 border border-white/5">
-        <button
-          onClick={() => setSubTab("invoices")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
-            subTab === "invoices"
-              ? "bg-white text-black shadow-lg"
-              : "text-white/40 hover:text-white"
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          <span>{isAr ? "الفواتير والمطالبات" : "Invoices"} ({invoices.length})</span>
-        </button>
-
-        <button
-          onClick={() => setSubTab("expenses")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
-            subTab === "expenses"
-              ? "bg-white text-black shadow-lg"
-              : "text-white/40 hover:text-white"
-          }`}
-        >
-          <TrendingDown className="w-3.5 h-3.5" />
-          <span>{isAr ? "سجل المصروفات" : "Expenses"} ({expenses.length})</span>
-        </button>
-      </div>
+      {/* Sub-tab switcher — only when not locked to a single view via `mode`
+          (Invoices and Expenses are now separate menu items). */}
+      {!mode && (
+        <div className="p-1 bg-[#0A0A0A] rounded-2xl flex items-center gap-1 border border-white/5">
+          <button
+            onClick={() => setSubTab("invoices")}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
+              subTab === "invoices" ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>{isAr ? "الفواتير والمطالبات" : "Invoices"} ({invoices.length})</span>
+          </button>
+          <button
+            onClick={() => setSubTab("expenses")}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
+              subTab === "expenses" ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"
+            }`}
+          >
+            <TrendingDown className="w-3.5 h-3.5" />
+            <span>{isAr ? "سجل المصروفات" : "Expenses"} ({expenses.length})</span>
+          </button>
+        </div>
+      )}
 
       {/* Search Bar & Actions */}
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">

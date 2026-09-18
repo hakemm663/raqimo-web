@@ -28,9 +28,11 @@ import { fetchAuthProviders } from "../lib/authSettings";
 export type NavTab =
   | "dashboard"
   | "invoices"
+  | "expenses"
   | "create"
   | "insights"
   | "customers"
+  | "products"
   | "ai"
   | "notifications"
   | "settings";
