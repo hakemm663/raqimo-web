@@ -217,7 +217,11 @@ export const NotificationsTab: React.FC = () => {
                     )}
                   </div>
                   <span className="text-[10px] text-white/40 font-mono shrink-0">
-                    {notif.timestamp}
+                    {(() => {
+                      const t = new Date(notif.timestamp).getTime();
+                      if (isNaN(t)) return notif.timestamp;
+                      return new Date(t).toLocaleString(isAr ? "ar-EG" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+                    })()}
                   </span>
                 </div>
 

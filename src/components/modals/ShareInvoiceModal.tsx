@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useApp } from "../../context/AppContext";
+import { raqimoApi } from "../../lib/api";
+import { publicInvoiceUrl } from "../../lib/publicUrl";
 import {
   Share2,
   Copy,
@@ -27,10 +29,26 @@ export const ShareInvoiceModal: React.FC = () => {
 
   const isAr = language === "ar";
   const [copied, setCopied] = useState(false);
+  // Canonical share URL comes from the backend (flips draft→sent, logs "sent",
+  // returns the /i/:token link). Fall back to the token we already have.
+  const [invoiceUrl, setInvoiceUrl] = useState<string>(
+    publicInvoiceUrl(shareModalInvoice?.publicShareToken)
+  );
+
+  useEffect(() => {
+    if (!shareModalInvoice) return;
+    setInvoiceUrl(publicInvoiceUrl(shareModalInvoice.publicShareToken));
+    let alive = true;
+    (async () => {
+      // Try share first (already-sent); fall back to send (drafts → sent).
+      let res = await raqimoApi.shareInvoice(shareModalInvoice.id);
+      if (!res.success) res = await raqimoApi.sendInvoice(shareModalInvoice.id);
+      if (alive && res.success && res.data?.url) setInvoiceUrl(res.data.url);
+    })();
+    return () => { alive = false; };
+  }, [shareModalInvoice?.id]);
 
   if (!shareModalInvoice) return null;
-
-  const invoiceUrl = `https://raqmio.com/pay/${shareModalInvoice.invoiceNumber}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(invoiceUrl);
