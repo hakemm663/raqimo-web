@@ -30,6 +30,7 @@ import { generateInvoicePdf } from "../../utils/pdfGenerator";
 import { InvoiceStatus, Invoice } from "../../types";
 import { MarkPaidModal } from "../modals/MarkPaidModal";
 import { InvoiceTimelineModal } from "../modals/InvoiceTimelineModal";
+import { publicInvoiceUrl } from "../../lib/publicUrl";
 
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode }) => {
   const {
@@ -265,8 +266,8 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                             href={generateWhatsAppLink(
                               inv.customerPhone,
                               isAr
-                                ? `مرحباً ${inv.customerName}، تذكير باستحقاق فاتورة ${inv.invoiceNumber} بقيمة ${formatCurrency(inv.total, inv.currency, true)}. رابط الدفع: https://raqmio.com/pay/${inv.invoiceNumber}`
-                                : `Hi ${inv.customerName}, gentle reminder regarding invoice ${inv.invoiceNumber} for ${formatCurrency(inv.total, inv.currency, false)}. View & pay: https://raqmio.com/pay/${inv.invoiceNumber}`
+                                ? `مرحباً ${inv.customerName}، تذكير باستحقاق فاتورة ${inv.invoiceNumber} بقيمة ${formatCurrency(inv.total, inv.currency, true)}. رابط الدفع: ${publicInvoiceUrl(inv.publicShareToken)}`
+                                : `Hi ${inv.customerName}, gentle reminder regarding invoice ${inv.invoiceNumber} for ${formatCurrency(inv.total, inv.currency, false)}. View & pay: ${publicInvoiceUrl(inv.publicShareToken)}`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"

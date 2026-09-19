@@ -240,6 +240,20 @@ function mapApiExpense(e: any): Expense {
   };
 }
 
+function mapApiNotification(n: any): AppNotification {
+  return {
+    id: n.id,
+    title: n.title_en || n.title || "",
+    titleAr: n.title_ar || n.title_en || "",
+    message: n.body_en || n.body || "",
+    messageAr: n.body_ar || n.body_en || "",
+    type: (n.type || "system") as any,
+    timestamp: (n.created_at || new Date().toISOString()),
+    isRead: !!n.read_at,
+    relatedId: n.data?.invoiceId || n.data?.invoice_id || undefined,
+  };
+}
+
 // ── Provider ──────────────────────────────────────────────────────────────────
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -277,11 +291,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addNotification = (notif: Omit<AppNotification, "id" | "timestamp" | "isRead">) => {
     setNotifications((prev) => [{ ...notif, id: `notif-${Date.now()}`, timestamp: "Just now", isRead: false }, ...prev]);
   };
-  const markNotificationAsRead = (id: string) =>
+  const markNotificationAsRead = (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-  const markAllNotificationsAsRead = () =>
+    // Persist for real (backend) notifications; skip purely-local optimistic ones.
+    if (!id.startsWith("notif-")) raqimoApi.markNotificationRead(id).catch(() => {});
+  };
+  const markAllNotificationsAsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    raqimoApi.markAllNotificationsRead().catch(() => {});
+  };
   const clearAllNotifications = () => setNotifications([]);
+
+  // Load the persisted notification feed from the backend (single source of
+  // truth for both the header bell and the Notifications page).
+  const loadNotifications = useCallback(async () => {
+    const res = await raqimoApi.listNotifications();
+    if (!res.success || !res.data) return;
+    const arr: any[] = Array.isArray(res.data) ? res.data : (res.data as any).data || [];
+    setNotifications(arr.map(mapApiNotification));
+  }, []);
 
   // Modals
   const [quickActionOpen, setQuickActionOpen] = useState(false);
@@ -646,6 +674,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       enableWebPush();
     }
   }, [user, enableWebPush]);
+
+  // Load + live-subscribe the persisted notification feed (bell + page share it).
+  useEffect(() => {
+    if (!user) { setNotifications([]); return; }
+    loadNotifications();
+    const channel = supabase
+      .channel(`notif-app-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        (payload) => setNotifications((prev) => [mapApiNotification(payload.new), ...prev]))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        () => loadNotifications())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, loadNotifications]);
 
   const isGoogleLinked = Boolean(
     user?.identities?.some((i) => i.provider === "google")
