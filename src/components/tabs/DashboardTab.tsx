@@ -21,6 +21,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { formatCurrency, formatDate, getStatusBadge, generateWhatsAppLink } from "../../utils/formatters";
+import { CfoSnapshot } from "../dashboard/CfoSnapshot";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -93,6 +94,9 @@ export const DashboardTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* CFO snapshot — plain-language money stories (self-hides if unavailable). */}
+      <CfoSnapshot />
+
       {/* Honest connection-error banner — we couldn't reach the backend. */}
       {dataError && (
         <div className="p-4 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">

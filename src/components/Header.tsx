@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
+import { NotificationBell } from "./NotificationBell";
 import {
   Bell,
   Sparkles,
@@ -34,7 +35,6 @@ export const Header: React.FC<{
     activeTab,
     setActiveTab,
     netProfit,
-    unreadNotificationsCount,
     setIsPaymobModalOpen,
     signOut,
     user,
@@ -157,23 +157,8 @@ export const Header: React.FC<{
           </button>
         )}
 
-        {/* Notifications Icon Button */}
-        <button
-          onClick={() => setActiveTab("notifications")}
-          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center transition-all relative ${
-            activeTab === "notifications"
-              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-lg shadow-emerald-500/10"
-              : "bg-white/5 border-white/10 text-white/80 hover:text-white hover:border-white/20"
-          }`}
-          title={isAr ? "مركز الإشعارات والتنبيهات" : "Notifications Center"}
-        >
-          <Bell className="w-4 h-4" />
-          {unreadNotificationsCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-black font-extrabold text-[10px] font-mono flex items-center justify-center border-2 border-[#050505] animate-pulse">
-              {unreadNotificationsCount}
-            </span>
-          )}
-        </button>
+        {/* Live notifications bell + panel */}
+        <NotificationBell />
       </div>
     </header>
   );

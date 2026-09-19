@@ -10,13 +10,13 @@ import { InvoicesTab } from "./components/tabs/InvoicesTab";
 import { CreateInvoiceTab } from "./components/tabs/CreateInvoiceTab";
 import { InsightsTab } from "./components/tabs/InsightsTab";
 import { CustomersTab } from "./components/tabs/CustomersTab";
+import { ProductsTab } from "./components/tabs/ProductsTab";
 import { AiAccountantTab } from "./components/tabs/AiAccountantTab";
 import { NotificationsTab } from "./components/tabs/NotificationsTab";
 import { SettingsTab } from "./components/tabs/SettingsTab";
 import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
 import { PublicInvoiceModal } from "./components/modals/PublicInvoiceModal";
-import { PhoneContactPickerModal } from "./components/modals/PhoneContactPickerModal";
 import { MobileAppModal } from "./components/modals/MobileAppModal";
 import { AuthScreen } from "./components/auth/AuthScreen";
 import { AuthCallback } from "./components/auth/AuthCallback";
@@ -24,13 +24,18 @@ import { SubscriptionModal } from "./components/modals/SubscriptionModal";
 import { ReceiptScanModal } from "./components/modals/ReceiptScanModal";
 import { PaymobCheckoutModal } from "./components/modals/PaymobCheckoutModal";
 import { currentPath } from "./lib/navigation";
+import { Analytics } from "@vercel/analytics/react";
 import { X } from "lucide-react";
 
 function getPublicTokenFromUrl(): string | null {
   if (typeof window === "undefined") return null;
 
-  // 1. Path: /pay/:token
+  // 1. Path: /i/:token (canonical share URL) or legacy /pay/:token
   const path = window.location.pathname;
+  if (path.startsWith("/i/")) {
+    const segment = path.replace("/i/", "").trim();
+    if (segment) return segment;
+  }
   if (path.startsWith("/pay/")) {
     const segment = path.replace("/pay/", "").trim();
     if (segment) return segment;
@@ -67,7 +72,6 @@ const MainApp: React.FC = () => {
     setIsPaymobModalOpen,
     business,
   } = useApp();
-  const [showContactPicker, setShowContactPicker] = useState(false);
   const [showMobileAppModal, setShowMobileAppModal] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [publicToken, setPublicToken] = useState<string | null>(getPublicTokenFromUrl());
@@ -203,18 +207,12 @@ const MainApp: React.FC = () => {
                 {/* Primary Content View */}
                 <div className="col-span-12 xl:col-span-8 space-y-6">
                   {activeTab === "dashboard" && <DashboardTab />}
-                  {activeTab === "invoices" && <InvoicesTab />}
-                  {activeTab === "create" && (
-                    <CreateInvoiceTab
-                      onOpenContactImport={() => setShowContactPicker(true)}
-                    />
-                  )}
+                  {activeTab === "invoices" && <InvoicesTab mode="invoices" />}
+                  {activeTab === "expenses" && <InvoicesTab mode="expenses" />}
+                  {activeTab === "create" && <CreateInvoiceTab />}
                   {activeTab === "insights" && <InsightsTab />}
-                  {activeTab === "customers" && (
-                    <CustomersTab
-                      onOpenContactImport={() => setShowContactPicker(true)}
-                    />
-                  )}
+                  {activeTab === "customers" && <CustomersTab />}
+                  {activeTab === "products" && <ProductsTab />}
                   {activeTab === "notifications" && <NotificationsTab />}
                   {activeTab === "settings" && <SettingsTab />}
                 </div>
@@ -230,13 +228,9 @@ const MainApp: React.FC = () => {
       </div>
 
       {/* Global Modals */}
-      <QuickActionModal onOpenContactImport={() => setShowContactPicker(true)} />
+      <QuickActionModal />
       <ShareInvoiceModal />
       <PublicInvoiceModal />
-      <PhoneContactPickerModal
-        isOpen={showContactPicker}
-        onClose={() => setShowContactPicker(false)}
-      />
       <MobileAppModal
         isOpen={showMobileAppModal}
         onClose={() => setShowMobileAppModal(false)}
@@ -263,6 +257,7 @@ export default function App() {
   return (
     <AppProvider>
       <MainApp />
+      <Analytics />
     </AppProvider>
   );
 }

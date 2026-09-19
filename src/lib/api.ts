@@ -322,7 +322,7 @@ export const raqimoApi = {
     discountAmount?: number;
     vatRate?: number;
     notes?: string;
-    items: Array<{ description: string; descriptionAr?: string; quantity: number; unitPrice: number }>;
+    items: Array<{ description: string; descriptionAr?: string; quantity: number; unitPrice: number; productId?: string; costPrice?: number }>;
   }) {
     return request<any>('/invoices', { method: 'POST', body: JSON.stringify(data) });
   },
@@ -461,12 +461,111 @@ export const raqimoApi = {
     return request<any>(`/ai/reject/${proposalId}`, { method: 'POST' });
   },
 
+  // ── Intelligence Engine ─────────────────────────────────────────────────────
+  // (raqimo-backend@feat/raqimo-intelligence-engine). See docs/intelligence-engine-brief.md.
+
+  // --- Invoices: send / share / timeline / pay ---
+  /** Flip a draft to sent; returns the shareable /i/:token url. */
+  async sendInvoice(id: string) {
+    return request<{ url: string; token: string; invoiceNumber: string; total: number; currency: string }>(
+      `/invoices/${id}/send`, { method: 'POST' });
+  },
+  async shareInvoice(id: string) {
+    return request<{ url: string; token: string; invoiceNumber: string; total: number; currency: string }>(
+      `/invoices/${id}/share`, { method: 'POST' });
+  },
+  /** Live customer-preview events, newest first. */
+  async getInvoiceTimeline(id: string) {
+    return request<Array<{ id: string; type: string; channel?: string; meta?: any; created_at: string }>>(
+      `/invoices/${id}/timeline`);
+  },
+  /** Record a payment (full or partial; partial schedules the remainder). */
+  async payInvoice(id: string, data: {
+    amount: number;
+    method: 'cash' | 'instapay' | 'mobile_wallet' | 'bank_transfer' | 'card' | 'cheque' | 'other';
+    currency?: string; reference?: string; paidAt?: string;
+    remainderDueDate?: string; remainderNote?: string;
+  }) {
+    return request<any>(`/invoices/${id}/pay`, { method: 'POST', body: JSON.stringify(data) });
+  },
+
+  // --- Installments ---
+  async listInstallments(invoiceId?: string) {
+    const q = invoiceId ? `?invoiceId=${invoiceId}` : '';
+    return request<any[]>(`/installments${q}`);
+  },
+
+  // --- Products intelligence ---
+  async getProductInsights() {
+    return request<{
+      totals: { products: number; sold: number; revenue: number };
+      bestSellers: any[]; marginLeaders: any[]; slowMovers: any[]; missingCost: any[];
+    }>('/products/insights');
+  },
+  async listProducts(params: { search?: string; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    if (params.search) q.set('search', params.search);
+    if (params.limit) q.set('limit', String(params.limit));
+    return request<any>(`/products?${q.toString()}`);
+  },
+  async createProduct(data: Record<string, any>) {
+    return request<any>('/products', { method: 'POST', body: JSON.stringify(data) });
+  },
+  async updateProduct(id: string, data: Record<string, any>) {
+    return request<any>(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  },
+  async deleteProduct(id: string) {
+    return request<any>(`/products/${id}`, { method: 'DELETE' });
+  },
+
+  // --- CFO reports ---
+  async getCashFlowForecast(days = 90) {
+    return request<{ expected_total: number; overdue_amount: number; from_installments: number; from_open_invoices: number }>(
+      `/reports/cash-flow-forecast?days=${days}`);
+  },
+  async getBurnRate() {
+    return request<{
+      period: { from: string; to: string }; currency: string;
+      monthly_revenue: number; monthly_expenses: number; monthly_net: number;
+      burning: boolean; monthly_burn: number; runway_months: number | null; expected_inflow_90d: number;
+    }>('/reports/burn-rate');
+  },
+  async getFiscalSettings() {
+    return request<{ business_id: string; fiscal_year_start_month: number; monthly_budget: number | null; currency: string }>(
+      '/reports/fiscal-settings');
+  },
+  async updateFiscalSettings(data: { fiscalYearStartMonth?: number; monthlyBudget?: number | null; currency?: string }) {
+    return request<any>('/reports/fiscal-settings', { method: 'PUT', body: JSON.stringify(data) });
+  },
+
+  // --- Notifications inbox ---
+  async listNotifications() {
+    return request<{
+      data: Array<{ id: string; type: string; title_en: string; title_ar: string; body_en: string; body_ar: string; data: any; read_at: string | null; created_at: string }>;
+      unread: number;
+    }>('/notifications');
+  },
+  async markNotificationRead(id: string) {
+    return request<any>(`/notifications/${id}/read`, { method: 'PATCH' });
+  },
+  async markAllNotificationsRead() {
+    return request<any>('/notifications/read-all', { method: 'PATCH' });
+  },
+  async getAccountHealth() {
+    return request<{ percent: number; completed: number; total: number; missing: Array<{ key: string; done?: boolean; labelEn: string; labelAr: string }> }>(
+      '/notifications/account-health');
+  },
+  /** Register this browser's FCM push token. */
+  async registerNotificationToken(fcmToken: string) {
+    return request<any>('/notifications/token', { method: 'POST', body: JSON.stringify({ fcmToken, platform: 'web' }) });
+  },
+
   // --- Notifications ---
   /** Best-effort de-registration of this device's push token on sign-out. */
   async deleteNotificationToken(token?: string) {
     return request<any>('/notifications/token', {
       method: 'DELETE',
-      ...(token ? { body: JSON.stringify({ token }) } : {}),
+      ...(token ? { body: JSON.stringify({ fcmToken: token }) } : {}),
     });
   },
 };
