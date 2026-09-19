@@ -14,9 +14,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { ExpenseCategory } from "../types";
 
-export const QuickActionModal: React.FC<{
-  onOpenContactImport: () => void;
-}> = ({ onOpenContactImport }) => {
+export const QuickActionModal: React.FC = () => {
   const {
     quickActionOpen,
     setQuickActionOpen,
@@ -217,24 +215,6 @@ export const QuickActionModal: React.FC<{
                   </span>
                 </button>
 
-                {/* Import Contact */}
-                <button
-                  onClick={() => {
-                    setQuickActionOpen(false);
-                    onOpenContactImport();
-                  }}
-                  className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex flex-col items-start hover:border-white/20 transition-all text-left rtl:text-right group"
-                >
-                  <div className="w-10 h-10 rounded-2xl bg-white/5 text-white/80 border border-white/10 flex items-center justify-center mb-3">
-                    <UserPlus className="w-5 h-5" />
-                  </div>
-                  <span className="font-bold text-xs text-white">
-                    {isAr ? "استيراد جهات اتصال" : "Import Contacts"}
-                  </span>
-                  <span className="text-[10px] text-white/40 mt-0.5">
-                    {isAr ? "إضافة عميل من الهاتف" : "From phone contacts"}
-                  </span>
-                </button>
               </div>
             )}
           </motion.div>

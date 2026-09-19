@@ -9,6 +9,9 @@ export interface InvoiceItem {
   quantity: number;
   price: number;
   discount?: number;
+  /** Owner's private cost / buying price. Powers profit & margin intelligence.
+   *  NEVER shown to the customer or on the invoice/PDF. */
+  costPrice?: number;
 }
 
 export interface Invoice {

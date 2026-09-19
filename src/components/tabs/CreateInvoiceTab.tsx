@@ -9,16 +9,14 @@ import {
   Send,
   X,
   FileText,
-  UserPlus,
+  Lock,
   CheckCircle2,
   Percent,
 } from "lucide-react";
 import { formatCurrency } from "../../utils/formatters";
 import { InvoiceItem } from "../../types";
 
-export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = ({
-  onOpenContactImport,
-}) => {
+export const CreateInvoiceTab: React.FC = () => {
   const {
     customers,
     business,
@@ -53,6 +51,7 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
   const [newItemPrice, setNewItemPrice] = useState(0);
+  const [newItemCost, setNewItemCost] = useState<number>(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [showDiscount, setShowDiscount] = useState<boolean>((draftInvoicePreFill?.discount || 0) > 0);
 
@@ -73,12 +72,14 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
         name: newItemName,
         quantity: Number(newItemQty) || 1,
         price: Number(newItemPrice) || 0,
+        costPrice: Number(newItemCost) || 0,
       },
     ]);
 
     setNewItemName("");
     setNewItemQty(1);
     setNewItemPrice(100);
+    setNewItemCost(0);
     setIsAddingItem(false);
   };
 
@@ -177,15 +178,6 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
           <label className="text-xs font-bold text-white/40 uppercase tracking-widest font-mono">
             {isAr ? "العميل المستهدف" : "Target Client"}
           </label>
-          {onOpenContactImport && (
-            <button
-              onClick={onOpenContactImport}
-              className="text-xs font-semibold text-emerald-400 flex items-center gap-1 hover:text-emerald-300 transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>{isAr ? "استيراد من جهات الاتصال" : "Import Phone Contacts"}</span>
-            </button>
-          )}
         </div>
 
         <select
@@ -338,6 +330,23 @@ export const CreateInvoiceTab: React.FC<{ onOpenContactImport?: () => void }> = 
                   className="w-full px-3 py-2 rounded-xl bg-black border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-white/30"
                 />
               </div>
+            </div>
+
+            {/* Private cost / buying price — powers profit intelligence, never shown to the customer */}
+            <div>
+              <label className="block text-[10px] text-brand-teal/80 mb-1 font-mono flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                {isAr ? `تكلفتك / سعر الشراء (${currency}) — خاص` : `Your cost / buying price (${currency}) — private`}
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newItemCost || ""}
+                onChange={(e) => setNewItemCost(parseFloat(e.target.value) || 0)}
+                placeholder={isAr ? "اختياري — يساعدنا في حساب ربحك الحقيقي" : "Optional — helps Raqimo track your real profit"}
+                className="w-full px-3 py-2 rounded-xl bg-black border border-brand/20 text-xs text-white font-mono placeholder:text-white/25 focus:outline-none focus:border-brand/50"
+              />
             </div>
 
             <button
