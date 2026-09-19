@@ -760,6 +760,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           description: it.name,
           quantity: it.quantity,
           unitPrice: it.price,
+          // Private cost — powers product margins, never shown to the customer.
+          ...(it.costPrice != null && it.costPrice > 0 ? { costPrice: it.costPrice } : {}),
         })),
       });
       if (res.success && res.data) {

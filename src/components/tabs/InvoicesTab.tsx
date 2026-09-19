@@ -16,6 +16,7 @@ import {
   Scan,
   FileSpreadsheet,
   Trash2,
+  Activity,
 } from "lucide-react";
 import {
   formatCurrency,
@@ -26,7 +27,9 @@ import {
   exportExpensesToCsv,
 } from "../../utils/formatters";
 import { generateInvoicePdf } from "../../utils/pdfGenerator";
-import { InvoiceStatus } from "../../types";
+import { InvoiceStatus, Invoice } from "../../types";
+import { MarkPaidModal } from "../modals/MarkPaidModal";
+import { InvoiceTimelineModal } from "../modals/InvoiceTimelineModal";
 
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode }) => {
   const {
@@ -51,6 +54,8 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
   const [statusFilter, setStatusFilter] = useState<"all" | InvoiceStatus>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
+  const [timelineInvoice, setTimelineInvoice] = useState<Invoice | null>(null);
 
   const filteredInvoices = invoices.filter((inv) => {
     const matchesStatus = statusFilter === "all" || inv.status === statusFilter;
@@ -199,9 +204,14 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     {/* Header: Customer & Status */}
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-[10px] font-mono text-white/30">
+                        <button
+                          onClick={() => setTimelineInvoice(inv)}
+                          className="text-[10px] font-mono text-white/30 hover:text-brand-teal transition-colors flex items-center gap-1"
+                          title={isAr ? "تتبّع رحلة الفاتورة" : "Track invoice activity"}
+                        >
                           {inv.invoiceNumber}
-                        </span>
+                          <Activity className="w-3 h-3" />
+                        </button>
                         <h4
                           onClick={() => setPublicPreviewInvoice(inv)}
                           className="font-bold text-sm text-white cursor-pointer hover:text-emerald-400 transition-colors mt-0.5"
@@ -299,10 +309,10 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                           </button>
                           {inv.status !== "paid" ? (
                             <button
-                              onClick={() => updateInvoiceStatus(inv.id, "paid", "InstaPay")}
+                              onClick={() => setPayingInvoice(inv)}
                               className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-sm"
                             >
-                              {isAr ? "تم التحصيل ✓" : "Mark Paid ✓"}
+                              {isAr ? "تسجيل تحصيل" : "Mark Paid"}
                             </button>
                           ) : (
                             <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5 font-mono">
@@ -374,6 +384,9 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           </div>
         </div>
       )}
+
+      <MarkPaidModal invoice={payingInvoice} onClose={() => setPayingInvoice(null)} />
+      <InvoiceTimelineModal invoice={timelineInvoice} onClose={() => setTimelineInvoice(null)} />
     </div>
   );
 };

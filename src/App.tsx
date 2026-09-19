@@ -24,13 +24,18 @@ import { SubscriptionModal } from "./components/modals/SubscriptionModal";
 import { ReceiptScanModal } from "./components/modals/ReceiptScanModal";
 import { PaymobCheckoutModal } from "./components/modals/PaymobCheckoutModal";
 import { currentPath } from "./lib/navigation";
+import { Analytics } from "@vercel/analytics/react";
 import { X } from "lucide-react";
 
 function getPublicTokenFromUrl(): string | null {
   if (typeof window === "undefined") return null;
 
-  // 1. Path: /pay/:token
+  // 1. Path: /i/:token (canonical share URL) or legacy /pay/:token
   const path = window.location.pathname;
+  if (path.startsWith("/i/")) {
+    const segment = path.replace("/i/", "").trim();
+    if (segment) return segment;
+  }
   if (path.startsWith("/pay/")) {
     const segment = path.replace("/pay/", "").trim();
     if (segment) return segment;
@@ -252,6 +257,7 @@ export default function App() {
   return (
     <AppProvider>
       <MainApp />
+      <Analytics />
     </AppProvider>
   );
 }

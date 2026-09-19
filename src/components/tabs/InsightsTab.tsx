@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useApp } from "../../context/AppContext";
+import { FiscalSettings } from "../dashboard/FiscalSettings";
 import {
   TrendingUp,
   TrendingDown,
@@ -171,6 +172,7 @@ export const InsightsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <FiscalSettings />
       {/* Top Header & Range selector */}
       <div className="flex items-center justify-between">
         <div>

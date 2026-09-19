@@ -146,13 +146,13 @@ export const Sidebar: React.FC<{
                 onClick={() => handleNavClick(item.id)}
                 className={`w-full flex items-center justify-between p-3 rounded-xl transition-all text-xs font-medium text-left rtl:text-right group ${
                   isActive
-                    ? "bg-white/10 text-white border border-white/10 shadow-sm"
+                    ? "bg-brand/10 text-white border border-brand/25 shadow-sm"
                     : "text-white/40 hover:text-white hover:bg-white/[0.02]"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   {isActive ? (
-                    <div className="w-1.5 h-4 bg-emerald-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-brand-gradient rounded-full" />
                   ) : (
                     <Icon className="w-4 h-4 text-white/30 group-hover:text-white/60 transition-colors" />
                   )}

@@ -322,7 +322,7 @@ export const raqimoApi = {
     discountAmount?: number;
     vatRate?: number;
     notes?: string;
-    items: Array<{ description: string; descriptionAr?: string; quantity: number; unitPrice: number }>;
+    items: Array<{ description: string; descriptionAr?: string; quantity: number; unitPrice: number; productId?: string; costPrice?: number }>;
   }) {
     return request<any>('/invoices', { method: 'POST', body: JSON.stringify(data) });
   },
