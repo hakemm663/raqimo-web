@@ -1,0 +1,148 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Raqimo — marketing & trust pages design tokens.
+   The ONLY place colors/scale live for the new pages. Author pages with these
+   custom properties (var(--…)) — never hard-code hex. Dark is the default;
+   light applies via prefers-color-scheme and an explicit [data-theme].
+   See docs/landing/TOKENS.md.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Brand spectrum */
+  --brand: #2680eb;
+  --brand-blue: #2680eb;
+  --brand-teal: #1fa6c9;
+  --brand-emerald: #10b981;
+  --brand-hover: #1c6fd0;
+  --brand-gradient: linear-gradient(135deg, #2680eb 0%, #1fa6c9 50%, #10b981 100%);
+
+  /* Surfaces & text — dark (default) */
+  --bg: #050505;
+  --surface: #0f0f0f;
+  --surface-sunken: #0a0a0a;
+  --text: #f0f0f0;
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --text-faint: rgba(255, 255, 255, 0.4);
+  --border: rgba(255, 255, 255, 0.1);
+  --hairline: rgba(255, 255, 255, 0.05);
+  --overlay: rgba(255, 255, 255, 0.05);
+
+  /* Link color chosen for AA on dark ground */
+  --link: #1fa6c9;
+  --focus-ring: #2680eb;
+
+  /* Feedback */
+  --positive: #10b981;
+  --warning: #f59e0b;
+  --danger: #f43f5e;
+
+  /* Type */
+  --font-latin: "Plus Jakarta Sans", "Cairo", system-ui, -apple-system, sans-serif;
+  --font-arabic: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+
+  --fs-display: clamp(2.25rem, 6vw, 3.75rem);
+  --fs-h2: clamp(1.5rem, 3.5vw, 2.25rem);
+  --fs-h3: 1.25rem;
+  --fs-lead: clamp(1.0625rem, 1.6vw, 1.125rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-eyebrow: 0.75rem;
+
+  --lh-display: 1.15;
+  --lh-heading: 1.3;
+  --lh-body: 1.6;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --gutter: 16px;
+  --content-max: 1152px;
+
+  /* Radius */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 10px 30px rgba(38, 128, 235, 0.25);
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-enter: 500ms;
+
+  color-scheme: dark;
+}
+
+/* Light theme — via system preference (unless user forced dark) … */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-sunken: #eef1f4;
+    --text: #0b1220;
+    --text-muted: rgba(11, 18, 32, 0.6);
+    --text-faint: rgba(11, 18, 32, 0.46);
+    --border: rgba(11, 18, 32, 0.12);
+    --hairline: rgba(11, 18, 32, 0.08);
+    --overlay: rgba(11, 18, 32, 0.04);
+    --link: #1c6fd0; /* darker for AA on light */
+    color-scheme: light;
+  }
+}
+
+/* … and via explicit toggle (persisted, mirrors the app's raqimo_theme). */
+:root[data-theme="light"] {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-sunken: #eef1f4;
+  --text: #0b1220;
+  --text-muted: rgba(11, 18, 32, 0.6);
+  --text-faint: rgba(11, 18, 32, 0.46);
+  --border: rgba(11, 18, 32, 0.12);
+  --hairline: rgba(11, 18, 32, 0.08);
+  --overlay: rgba(11, 18, 32, 0.04);
+  --link: #1c6fd0;
+  color-scheme: light;
+}
+
+/* Base element defaults for the marketing/trust pages. */
+.site {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-latin);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.site[dir="rtl"],
+.site:lang(ar) {
+  font-family: var(--font-arabic);
+}
+.site a {
+  color: var(--link);
+}
+.site :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site *::before,
+  .site *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
