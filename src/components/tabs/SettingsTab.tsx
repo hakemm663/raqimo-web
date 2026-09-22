@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
 import {
@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Link2,
   Unlink,
+  Image as ImageIcon,
+  UploadCloud,
 } from "lucide-react";
 
 export const SettingsTab: React.FC = () => {
@@ -31,11 +33,37 @@ export const SettingsTab: React.FC = () => {
     linkGoogle,
     unlinkGoogle,
     updateBusinessProfile,
+    uploadBusinessLogo,
+    removeBusinessLogo,
     isSupabaseOnline,
     currency,
   } = useApp();
 
   const isAr = language === "ar";
+
+  // Business logo upload.
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  const handleLogoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoBusy(true);
+    setLogoError(null);
+    const res = await uploadBusinessLogo(file);
+    if (!res.success) setLogoError(res.error || (isAr ? "تعذّر رفع الشعار." : "Couldn't upload the logo."));
+    setLogoBusy(false);
+    if (logoInputRef.current) logoInputRef.current.value = "";
+  };
+
+  const handleLogoRemove = async () => {
+    setLogoBusy(true);
+    setLogoError(null);
+    const res = await removeBusinessLogo();
+    if (!res.success) setLogoError(res.error || (isAr ? "تعذّر حذف الشعار." : "Couldn't remove the logo."));
+    setLogoBusy(false);
+  };
 
   // Account deletion (irreversible) — gated behind a confirm dialog.
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -168,6 +196,64 @@ export const SettingsTab: React.FC = () => {
           <LogOut className="w-3.5 h-3.5" />
           <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
         </button>
+      </div>
+
+      {/* Business logo */}
+      <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5">
+        <div className="flex items-center gap-2 mb-4">
+          <ImageIcon className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-sm font-bold text-white font-mono">
+            {isAr ? "شعار المنشأة" : "Business logo"}
+          </h3>
+        </div>
+        <div className="flex items-center gap-5 flex-wrap">
+          <div className="w-20 h-20 rounded-2xl bg-[#141414] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+            {business.logoUrl ? (
+              <img src={business.logoUrl} alt={isAr ? "شعار المنشأة" : "Business logo"} className="w-full h-full object-contain" />
+            ) : (
+              <ImageIcon className="w-7 h-7 text-white/25" />
+            )}
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                onChange={handleLogoFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={logoBusy}
+                onClick={() => logoInputRef.current?.click()}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold transition-all disabled:opacity-50"
+              >
+                <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{logoBusy ? (isAr ? "جارٍ الرفع…" : "Uploading…") : business.logoUrl ? (isAr ? "تغيير الشعار" : "Change logo") : (isAr ? "رفع شعار" : "Upload logo")}</span>
+              </button>
+              {business.logoUrl && (
+                <button
+                  type="button"
+                  disabled={logoBusy}
+                  onClick={handleLogoRemove}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-bold transition-all disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{isAr ? "إزالة" : "Remove"}</span>
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-white/40 font-sans max-w-xs">
+              {isAr ? "PNG أو JPG أو SVG، بحد أقصى 5 ميجابايت. يظهر على فواتيرك." : "PNG, JPG, WEBP or SVG, up to 5MB. Appears on your invoices."}
+            </p>
+            {logoError && (
+              <p className="text-[11px] text-rose-400 font-sans flex items-center gap-1.5">
+                <AlertCircle className="w-3 h-3 shrink-0" /> {logoError}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Status Notifications */}
