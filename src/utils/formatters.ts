@@ -343,8 +343,8 @@ export function parseAccountingPrompt(
   return {
     action: "none" as const,
     replyText: isAr
-      ? `أهلاً بك! معك حاسبها AI، محاسبك الذكي المتخصص في الضرائب المصرية (ضريبة القيمة المضافة 14% ومنظومة الفاتورة الإلكترونية ETA). يمكنني إنشاء الفواتير بالصوت، تسجيل المصروفات، وإرسال تذكيرات الواتساب فوراً. ما الذي تود القيام به؟`
-      : `Hello! I am Raqimo AI, your dedicated financial accountant copilot compliant with Egyptian ETA tax laws. I can create invoices by voice, record expenses, and dispatch instant WhatsApp payment reminders. How may I assist you today?`,
+      ? `أهلاً بك! أنا رقيمو، مساعدك الذكي. يمكنني إنشاء الفواتير، وتسجيل المصروفات، وتجهيز رسائل تذكير للعملاء عبر واتساب لترسلها بنفسك. بماذا أساعدك؟`
+      : `Hello! I'm Raqimo, your smart assistant. I can create invoices, record expenses, and prepare WhatsApp payment reminders for you to send. How can I help?`,
     actionData: {},
   };
 }

@@ -125,6 +125,7 @@ export interface FinancialAnalysisData {
 
 export interface BusinessProfile {
   id?: string;
+  logoUrl?: string;
   businessName: string;
   businessNameAr: string;
   ownerName: string;

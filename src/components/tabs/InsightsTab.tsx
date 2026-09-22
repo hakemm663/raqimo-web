@@ -461,7 +461,7 @@ export const InsightsTab: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-widest font-mono">
-                {isAr ? "تحليل حاسبها الذكي للأعمال" : "Raqimo AI Executive Financial Audit"}
+                {isAr ? "تحليل رقيمو الذكي للأعمال" : "Raqimo AI Executive Financial Audit"}
               </h4>
               <span className="text-[10px] text-white/40 font-mono">
                 {isAr ? "تشخيص فوري للأعمال والنصائح التنبؤية" : "Instant business health diagnosis & forecasting"}

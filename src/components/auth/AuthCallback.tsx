@@ -83,7 +83,7 @@ export const AuthCallback: React.FC = () => {
         return;
       }
       // Strip the callback URL from history and land on the dashboard.
-      navigate("/", true);
+      navigate("/app", true);
     };
 
     complete();
