@@ -79,11 +79,11 @@ export const home = {
     "On your phone and on your desk — your business in one place",
     "على هاتفك وعلى مكتبك — أعمالك في مكان واحد"
   ),
-  h1a: bi("Your Business,", "أعمالك،"),
-  h1b: bi("Clearly.", "بوضوح."),
+  h1a: bi("Send invoices, get paid,", "أرسل فواتيرك، حصّل مستحقاتك،"),
+  h1b: bi("know your numbers.", "واعرف أرقامك."),
   sub: bi(
-    "Invoices, expenses, collections, and AI-powered insights — in one place. In Arabic and English, on web and mobile.",
-    "الفواتير والمصروفات والتحصيل ورؤى مدعومة بالذكاء الاصطناعي — في مكان واحد. بالعربية والإنجليزية، على الويب والموبايل."
+    "The simple money app for freelancers, photographers, shops, and small businesses — invoices, expenses, and clear insights, in Arabic and English, on web and mobile.",
+    "التطبيق الأبسط لإدارة أموالك — للمستقلين والمصوّرين وأصحاب المحلات والأعمال الصغيرة: فواتير ومصروفات ورؤية واضحة، بالعربية والإنجليزية، على الويب والموبايل."
   ),
   ctaPrimary: bi("Start free", "ابدأ مجانًا"),
   ctaSecondary: bi("See how it works", "شاهد كيف يعمل"),
@@ -129,10 +129,10 @@ export const home = {
     },
     {
       icon: "sparkles",
-      t: bi("Ask about your money", "اسأل عن أموالك"),
+      t: bi("Just say “create an invoice”", "قُل فقط: «اعمل فاتورة»"),
       d: bi(
-        "Ask questions in plain words. The assistant can also draft invoices and expenses for you to approve.",
-        "اطرح أسئلتك بلغة بسيطة. ويمكن للمساعد أيضًا تجهيز فواتير ومصروفات لتوافق عليها."
+        "Talk or type to the assistant — it drafts invoices and expenses for you to approve, and answers questions about your money in plain words.",
+        "تحدّث أو اكتب للمساعد — يجهّز لك الفواتير والمصروفات لتوافق عليها، ويجيب عن أسئلتك حول أموالك بلغة بسيطة."
       ),
     },
     {

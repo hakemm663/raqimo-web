@@ -116,7 +116,7 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
-<script>(function(){try{var t=localStorage.getItem("raqimo_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("raqimo_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-reveal");}catch(e){}})();</script>
 ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n")}
 </head>`;
 }
@@ -189,7 +189,9 @@ function footer(page: PageKey, lang: Lang): string {
     <span>© ${new Date().getFullYear()} ${esc(site.legalEntityName)}. ${esc(t(f.rights, lang))}</span>
   </div>
 </footer>
-<script>(function(){try{var b=document.querySelector("[data-theme-toggle]");if(!b)return;b.addEventListener("click",function(){var d=document.documentElement;var cur=d.getAttribute("data-theme")|| (matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var n=cur==="light"?"dark":"light";d.setAttribute("data-theme",n);try{localStorage.setItem("raqimo_theme",n);}catch(e){}});}catch(e){}})();</script>`;
+<script>(function(){try{var b=document.querySelector("[data-theme-toggle]");if(b)b.addEventListener("click",function(){var d=document.documentElement;var cur=d.getAttribute("data-theme")|| (matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var n=cur==="light"?"dark":"light";d.setAttribute("data-theme",n);try{localStorage.setItem("raqimo_theme",n);}catch(e){}});}catch(e){}
+try{var els=document.querySelectorAll(".reveal");if(document.documentElement.classList.contains("js-reveal")){if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.05});els.forEach(function(el){io.observe(el);});}else{els.forEach(function(el){el.classList.add("in");});}}}catch(e){}
+try{var plans=document.querySelectorAll(".plan");plans.forEach(function(p){p.addEventListener("click",function(e){if(e.target.closest("a"))return;plans.forEach(function(x){x.classList.remove("selected");});p.classList.add("selected");});});}catch(e){}})();</script>`;
 }
 
 function shell(page: PageKey, lang: Lang, title: string, desc: string, body: string): string {
@@ -209,7 +211,7 @@ function homeBody(lang: Lang): string {
   const c = home;
   const cap = c.capabilities
     .map(
-      (x) => `<article class="card cap">
+      (x) => `<article class="card cap reveal">
       <span class="cap-ic">${icon(x.icon)}</span>
       <h3>${esc(t(x.t, lang))}</h3>
       <p>${esc(t(x.d, lang))}</p>
@@ -217,7 +219,7 @@ function homeBody(lang: Lang): string {
     )
     .join("\n");
   const steps = c.howSteps
-    .map((s, i) => `<li><span class="step-n">${i + 1}</span><span>${esc(t(s, lang))}</span></li>`)
+    .map((s, i) => `<li class="reveal"><span class="step-n">${i + 1}</span><span>${esc(t(s, lang))}</span></li>`)
     .join("\n");
   const chips = c.aiExamples.map((e) => `<span class="chip">${esc(t(e, lang))}</span>`).join("\n");
   const pillars = c.pillars.map((p) => `<span class="pillar">${esc(t(p, lang))}</span>`).join('<span class="dot">·</span>');
@@ -230,7 +232,7 @@ function homeBody(lang: Lang): string {
       <div class="plans">
         ${c.plans
           .map(
-            (p) => `<article class="card plan${(p as any).popular ? " plan-pop" : ""}">
+            (p) => `<article class="card plan reveal${(p as any).popular ? " plan-pop" : ""}" tabindex="0">
           ${(p as any).popular ? `<span class="badge">${lang === "ar" ? "الأكثر شيوعًا" : "Most popular"}</span>` : ""}
           <h3>${esc(t(p.name, lang))}</h3>
           <p class="price"><b>${esc(t(p.price, lang))}</b> <span>${esc(t(p.per, lang))}</span></p>
