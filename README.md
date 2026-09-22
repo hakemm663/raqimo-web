@@ -1,4 +1,4 @@
-# Raqimo Web | احسبها
+# Raqimo Web | رقيمو
 
 The web dashboard for Raqimo — a business finance & invoicing SaaS for Egyptian
 businesses, with an AI Accountant. Invoices, customers, expenses, insights, and
