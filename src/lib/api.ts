@@ -276,6 +276,26 @@ export const raqimoApi = {
     return request<any>(`/businesses/${id}`);
   },
 
+  // Business logo (mirrors the expense-receipt signed-upload flow). Contract is
+  // documented for the backend in docs/handoff/BACKEND_PROMPT.md.
+  async getBusinessLogoUploadUrl(id: string, fileName: string, contentType: string, fileSizeBytes?: number) {
+    return request<{ signedUrl: string; token?: string; storagePath: string; expiresInSeconds?: number }>(
+      `/businesses/${id}/logo/upload-url`,
+      { method: 'POST', body: JSON.stringify({ fileName, contentType, fileSizeBytes }) }
+    );
+  },
+
+  async completeBusinessLogoUpload(id: string, storagePath: string) {
+    return request<{ logoUrl?: string; storagePath?: string }>(`/businesses/${id}/logo/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ storagePath }),
+    });
+  },
+
+  async deleteBusinessLogo(id: string) {
+    return request<any>(`/businesses/${id}/logo`, { method: 'DELETE' });
+  },
+
   // --- Customers ---
   async listCustomers(params: { search?: string; isArchived?: boolean; page?: number; limit?: number } = {}) {
     const q = new URLSearchParams();

@@ -196,7 +196,7 @@ export const PublicInvoiceView: React.FC<PublicInvoiceViewProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-bold text-white font-sans">
-                {isArabic ? "بوابة سداد الفواتير - حاسبها" : "Raqimo Secure Invoicing Gateway"}
+                {isArabic ? "بوابة سداد الفواتير - رقيمو" : "Raqimo Secure Invoicing Gateway"}
               </span>
             </div>
           </div>

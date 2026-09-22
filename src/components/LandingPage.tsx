@@ -161,7 +161,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               </h3>
               <p className="text-xs text-white/50 leading-relaxed">
                 {isAr
-                  ? "تحدث فقط باللغة العامية أو الفصحى، وسيقوم حاسبها AI بإنشاء فاتورة ضريبية كاملة بالأصناف والأسعار."
+                  ? "تحدث فقط باللغة العامية أو الفصحى، وسيقوم رقيمو AI بإنشاء فاتورة ضريبية كاملة بالأصناف والأسعار."
                   : "Speak naturally in Arabic or English to generate complete tax-compliant invoices with automatic VAT calculations."}
               </p>
             </div>

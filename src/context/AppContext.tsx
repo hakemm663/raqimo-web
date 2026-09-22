@@ -90,6 +90,8 @@ interface AppContextType {
   unlinkGoogle: () => Promise<{ error: any }>;
   setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
+  uploadBusinessLogo: (file: File) => Promise<{ success: boolean; error?: string }>;
+  removeBusinessLogo: () => Promise<{ success: boolean; error?: string }>;
 
   business: BusinessProfile;
   setBusiness: React.Dispatch<React.SetStateAction<BusinessProfile>>;
@@ -438,6 +440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const b = bizRes.data;
         setBusiness({
           id: b.id,
+          logoUrl: b.logo_url || b.logoUrl || "",
           businessName: b.name || b.businessName || "My Business",
           businessNameAr: b.name_ar || b.nameAr || "مؤسستي",
           ownerName: b.owner_name || b.ownerName || "Owner",
@@ -761,6 +764,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const res = await raqimoApi.updateBusiness(bizId, payload);
     if (!res.success) console.warn("Business update failed:", res.error);
     return { success: res.success, error: res.error };
+  };
+
+  // ── Business logo (signed-upload flow, mirrors expense receipts) ─────────────
+  const uploadBusinessLogo = async (file: File): Promise<{ success: boolean; error?: string }> => {
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/svg+xml"];
+    if (!allowed.includes(file.type)) return { success: false, error: "Use a PNG, JPG, WEBP or SVG image." };
+    if (file.size > 5 * 1024 * 1024) return { success: false, error: "Max logo size is 5MB." };
+    const bizId = business.id || (await resolveBusinessId());
+    if (!bizId) return { success: false, error: "We couldn't reach your workspace. Please try again." };
+    try {
+      const urlRes = await raqimoApi.getBusinessLogoUploadUrl(bizId, file.name, file.type, file.size);
+      if (!urlRes.success || !urlRes.data) throw new Error(urlRes.error || "Upload init failed.");
+      const { signedUrl, storagePath } = urlRes.data;
+      if (signedUrl?.startsWith("http")) {
+        const up = await fetch(signedUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        if (!up.ok) throw new Error(`Upload failed (${up.status})`);
+      }
+      const done = await raqimoApi.completeBusinessLogoUpload(bizId, storagePath);
+      if (!done.success) throw new Error(done.error || "Failed to save the logo.");
+      setBusiness((prev) => ({ ...prev, logoUrl: done.data?.logoUrl || prev.logoUrl }));
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message || "Logo upload failed." };
+    }
+  };
+
+  const removeBusinessLogo = async (): Promise<{ success: boolean; error?: string }> => {
+    const bizId = business.id || (await resolveBusinessId());
+    if (!bizId) return { success: false, error: "We couldn't reach your workspace." };
+    const res = await raqimoApi.deleteBusinessLogo(bizId).catch(() => ({ success: false, error: "Network error." }));
+    if (res.success) setBusiness((prev) => ({ ...prev, logoUrl: "" }));
+    return { success: res.success, error: (res as any).error };
   };
 
   // ── Derived metrics ───────────────────────────────────────────────────────────
@@ -1182,7 +1217,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
-        setSubscriptionTier, updateBusinessProfile,
+        setSubscriptionTier, updateBusinessProfile, uploadBusinessLogo, removeBusinessLogo,
         business, setBusiness, invoices, expenses, customers, phoneContacts,
         refreshData: fetchApiData,
         addInvoice, updateInvoiceStatus, deleteInvoice,

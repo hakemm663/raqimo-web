@@ -83,7 +83,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     try {
       const { error } = await signInWithEmail(email, password);
       if (error) setError(errMsg(error, isAr ? "بيانات الدخول غير صحيحة." : "Invalid email or password."));
-      else navigate("/");
+      else navigate("/app");
     } finally {
       setLoading(false);
     }
@@ -115,7 +115,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
             ? "تحقّق من بريدك الإلكتروني لتأكيد الحساب إن لزم — وإلا فأنت الآن مسجّل الدخول."
             : "If email confirmation is required, check your inbox to confirm. Otherwise you're signed in."
         );
-        navigate("/");
+        navigate("/app");
       }
     } finally {
       setLoading(false);
@@ -181,7 +181,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     try {
       const { error } = await updatePassword(password);
       if (error) setError(errMsg(error, isAr ? "تعذّر تحديث كلمة المرور." : "Couldn't update your password."));
-      else navigate("/");
+      else navigate("/app");
     } finally {
       setLoading(false);
     }
@@ -439,7 +439,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           {/* Demo / marketing escape hatch */}
           <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
             <button
-              onClick={() => { setDemoMode(true); navigate("/"); }}
+              onClick={() => { setDemoMode(true); navigate("/app"); }}
               className="text-white/50 hover:text-white transition-colors"
             >
               {isAr ? "استكشاف بحساب تجريبي" : "Explore the demo"}

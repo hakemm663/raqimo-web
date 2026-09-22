@@ -208,7 +208,7 @@ export const QuickActionModal: React.FC = () => {
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <span className="font-bold text-xs text-white">
-                    {isAr ? "محاسب حاسبها AI" : "Raqimo AI"}
+                    {isAr ? "محاسب رقيمو AI" : "Raqimo AI"}
                   </span>
                   <span className="text-[10px] text-white/40 mt-0.5">
                     {isAr ? "أمر صوتي لإنشاء الفواتير" : "Voice-to-invoice"}

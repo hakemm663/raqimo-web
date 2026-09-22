@@ -124,6 +124,20 @@ const MainApp: React.FC = () => {
     );
   }
 
+  // 2b. Marketing routes (/, /en, /ar and their sub-pages) are served as static,
+  //     crawlable HTML in production. If we ever land on one inside the SPA
+  //     (only via client-side navigation), hand off to the static site.
+  if (
+    import.meta.env.PROD &&
+    (path === "/" || path === "/en" || path === "/ar" ||
+      path.startsWith("/en/") || path.startsWith("/ar/"))
+  ) {
+    if (typeof window !== "undefined") {
+      window.location.replace(path === "/" ? "/en" : path);
+    }
+    return null;
+  }
+
   // 3. Dedicated auth experience at /auth (sign in / sign up / reset). Rendered
   //    even mid password-recovery (a verified OTP briefly signs the user in
   //    before they set a new password), so it is not gated on `!user`.
@@ -132,8 +146,9 @@ const MainApp: React.FC = () => {
     return <AuthScreen initialMode={mode === "signup" ? "signup" : "signin"} />;
   }
 
-  // 4. Marketing landing page (only before sign-in / demo).
-  if (showLandingPage && !user && !demoMode) {
+  // 4. Marketing landing page — dev only. In production the crawlable static
+  //    site at /en owns "/", so this in-app landing renders only under `vite dev`.
+  if (!import.meta.env.PROD && path === "/" && showLandingPage && !user && !demoMode) {
     return <LandingPage onExploreDemo={() => setShowLandingPage(false)} />;
   }
 

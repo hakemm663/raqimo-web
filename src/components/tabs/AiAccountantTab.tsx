@@ -161,7 +161,7 @@ export const AiAccountantTab: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-xs text-white font-mono">
-                {isAr ? "حاسبها AI الوكيل المالي" : "Raqimo Autonomous AI"}
+                {isAr ? "رقيمو AI الوكيل المالي" : "Raqimo Autonomous AI"}
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold text-[9px] font-mono">
                 {isAr ? "وكيل تنفيذي نشط" : "Autonomous Agent"}
@@ -413,7 +413,7 @@ export const AiAccountantTab: React.FC = () => {
         {isAiThinking && (
           <div className="flex items-center gap-2.5 text-xs text-white/60 bg-[#0F0F0F] p-3.5 rounded-2xl border border-white/5 w-fit font-mono">
             <Sparkles className="w-4 h-4 text-emerald-400 animate-spin" />
-            <span>{isAr ? "حاسبها AI يفكر ويجهز الإجراءات..." : "Raqimo AI is processing action..."}</span>
+            <span>{isAr ? "رقيمو AI يفكر ويجهز الإجراءات..." : "Raqimo AI is processing action..."}</span>
           </div>
         )}
 
