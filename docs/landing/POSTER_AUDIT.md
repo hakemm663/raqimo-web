@@ -1,9 +1,13 @@
 # Poster Audit — `public/Raqimo_poster.png` (Phase 2)
 
-**Verdict: DO NOT use the poster as the hero image, and do not publish it as-is.**
-It leaks personal identity and shows numbers/claims that aren't true. Rebuild the
-hero from real app screenshots (below). The poster may be reused as the social
-share image **only after** it is regenerated with the fixes here.
+> **Owner decision (2026-09-22):** use the poster as the hero **as-is** for now,
+> identity included; a new poster will be made later. So the hero uses the
+> original poster (optimized to `raqimo-hero.webp` for performance; `raqimo-og.png`
+> for social). The residual issues below still apply to the **next** poster.
+
+**Original assessment (kept for the redo):** the poster leaks personal identity
+and shows numbers/claims that aren't true — regenerate before it's the permanent
+hero.
 
 ## Problems found (each is a real trust/accuracy risk)
 
