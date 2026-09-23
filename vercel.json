@@ -3,7 +3,6 @@
   "framework": "vite",
   "buildCommand": "vite build && tsx scripts/prerender-site.ts",
   "outputDirectory": "dist",
-  "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
     { "source": "/", "destination": "/en", "permanent": false }
