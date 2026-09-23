@@ -10,12 +10,7 @@
   ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://api.raqmio.com/api/v1/:path*" },
-    { "source": "/auth", "destination": "/index.html" },
-    { "source": "/auth/:path*", "destination": "/index.html" },
-    { "source": "/app", "destination": "/index.html" },
-    { "source": "/app/:path*", "destination": "/index.html" },
-    { "source": "/i/:path*", "destination": "/index.html" },
-    { "source": "/pay/:path*", "destination": "/index.html" }
+    { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
     {
