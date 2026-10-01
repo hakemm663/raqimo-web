@@ -4,21 +4,42 @@
  * backend of its own — it shares raqimo-backend (and therefore the same
  * database) with the mobile app, so both stay in sync.
  *
- * Base URL: VITE_API_URL (defaults to the local backend on :3001).
+ * Base URL: VITE_API_URL (defaults to api.raqmio.com in production builds, :3001 in dev).
  * Auth: the live Supabase session's access token.
  * Tenant: the active business id, resolved once from GET /businesses.
  */
 import { supabase } from './supabase';
 
-const API_BASE_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001/api/v1';
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  // A production build must never silently talk to a developer's laptop.
+  (import.meta.env.PROD ? 'https://api.raqmio.com/api/v1' : 'http://localhost:3001/api/v1');
 
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
+  /** A message that is safe to show the user. */
   error?: string;
   /** HTTP status on failure (used to distinguish e.g. 404 from 401/500). */
   status?: number;
+  /** Stable machine-readable reason from the backend, e.g. "free_plan_limit",
+   *  "invoice_has_payments", "overpayment", "too_many_requests", "network". */
+  code?: string;
+  /** Backend request id — quote it to support to find the server log. */
+  requestId?: string;
+  /** Present on list endpoints. */
+  pagination?: { total: number; limit: number; offset: number };
+}
+
+/** Friendly text for failures that carry no useful server message. */
+function fallbackMessage(status: number | undefined): string {
+  if (!status) return "We couldn't reach Raqimo. Check your internet connection and try again.";
+  if (status === 401) return 'Your session has ended. Please sign in again.';
+  if (status === 403) return "You don't have permission to do that.";
+  if (status === 404) return 'That item no longer exists.';
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+  if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+  return 'Something went wrong. Please try again.';
 }
 
 /** Shape of GET /me (profile + businesses the user belongs to). */
@@ -174,26 +195,69 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string>),
   };
+  return send<T>(endpoint, { ...options, headers });
+}
 
+/** Shared fetch + error normalisation. 30 s timeout so nothing spins forever. */
+async function send<T>(endpoint: string, options: RequestInit): Promise<ApiResponse<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, signal: controller.signal });
   } catch (e) {
-    return { success: false, error: `Network error: ${(e as Error).message}` };
+    const aborted = (e as Error).name === 'AbortError';
+    return {
+      success: false,
+      code: aborted ? 'timeout' : 'network',
+      error: aborted ? 'Raqimo is taking too long to respond. Please try again.' : fallbackMessage(undefined),
+    };
+  } finally {
+    clearTimeout(timer);
   }
 
   const json = await response.json().catch(() => null);
+  const requestId = (json && json.requestId) || response.headers.get('x-request-id') || undefined;
 
   if (!response.ok) {
-    const message = (json && (json.message || json.error)) || `HTTP ${response.status}`;
-    const errStr = Array.isArray(message) ? message.join(', ') : String(message);
-    console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status}: ${errStr}`);
-    return { success: false, error: errStr };
+    const raw = json && (json.message || json.error);
+    const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
+    // 5xx bodies are generic by design; keep the friendly text.
+    const error = response.status >= 500 ? fallbackMessage(response.status) : message;
+    if (import.meta.env.DEV) console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status} (${requestId}): ${message}`);
+    return { success: false, error, status: response.status, code: json?.code, requestId };
   }
 
-  // Backend may return { data: [...], pagination: {...} } or raw data.
-  // Strip the pagination wrapper so callers always get the data array/object.
-  return { success: true, data: (json?.data ?? json) as T };
+  // Lists come as { data, pagination }; everything else is the object itself.
+  const isPage = json && typeof json === 'object' && 'data' in json && 'pagination' in json;
+  return {
+    success: true,
+    data: (isPage ? json.data : json) as T,
+    pagination: isPage ? json.pagination : undefined,
+    requestId,
+  };
+}
+
+/**
+ * Fetches every page of a list endpoint (100 per request) up to `max` rows.
+ * Small businesses rarely exceed a few hundred records; the cap keeps a very
+ * large account from loading forever, and callers show "showing N of M".
+ */
+export async function fetchAllPages<T>(path: string, max = 1000): Promise<ApiResponse<T[]>> {
+  const out: T[] = [];
+  let offset = 0;
+  let total = 0;
+  for (;;) {
+    const sep = path.includes('?') ? '&' : '?';
+    const res = await request<T[]>(`${path}${sep}limit=100&offset=${offset}`);
+    if (!res.success) return res as ApiResponse<T[]>;
+    const page = res.data ?? [];
+    out.push(...page);
+    total = res.pagination?.total ?? out.length;
+    offset += page.length;
+    if (!page.length || offset >= total || out.length >= max) break;
+  }
+  return { success: true, data: out, pagination: { total, limit: out.length, offset: 0 } };
 }
 
 /** Authenticated request that does NOT resolve/attach a business id. Used for
@@ -206,19 +270,7 @@ async function authedRequest<T>(endpoint: string, options: RequestInit = {}): Pr
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string>),
   };
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
-  } catch (e) {
-    return { success: false, error: `Network error: ${(e as Error).message}` };
-  }
-  const json = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = (json && (json.message || json.error)) || `HTTP ${response.status}`;
-    const errStr = Array.isArray(message) ? message.join(', ') : String(message);
-    return { success: false, error: errStr, status: response.status } as ApiResponse<T>;
-  }
-  return { success: true, data: (json?.data ?? json) as T };
+  return send<T>(endpoint, { ...options, headers });
 }
 
 /** Seed the active business id from outside this module (e.g. after GET /me). */
@@ -227,8 +279,10 @@ export function setActiveBusinessId(id: string) {
 }
 
 /** Build a `?from=&to=&limit=` query string for report endpoints (omits blanks). */
-function reportQuery(params: { from?: string; to?: string; limit?: number }): string {
+type ReportParams = { from?: string; to?: string; limit?: number; period?: 'month' | '30d' | 'quarter' | 'ytd' | 'all' };
+function reportQuery(params: ReportParams): string {
   const q = new URLSearchParams();
+  if (params.period) q.set('period', params.period);
   if (params.from) q.set('from', params.from);
   if (params.to) q.set('to', params.to);
   if (params.limit) q.set('limit', String(params.limit));
@@ -323,6 +377,7 @@ export const raqimoApi = {
     const q = new URLSearchParams();
     if (params.status && params.status !== 'ALL') q.set('status', params.status);
     if (params.customerId) q.set('customerId', params.customerId);
+    if (params.search) q.set('search', params.search);
     if (params.from) q.set('from', params.from);
     if (params.to) q.set('to', params.to);
     if (params.page) q.set('page', String(params.page));
@@ -342,6 +397,7 @@ export const raqimoApi = {
     discountAmount?: number;
     vatRate?: number;
     notes?: string;
+    status?: "draft" | "sent";
     items: Array<{ description: string; descriptionAr?: string; quantity: number; unitPrice: number; productId?: string; costPrice?: number }>;
   }) {
     return request<any>('/invoices', { method: 'POST', body: JSON.stringify(data) });
@@ -355,30 +411,54 @@ export const raqimoApi = {
     return request<any>(`/invoices/${id}`, { method: 'DELETE' });
   },
 
-  async recordInvoicePayment(invoiceId: string, payment: {
-    amount: number;
-    paymentMethod?: string;
-    reference?: string;
-    currency?: string;
-    paidAt?: string;
-  }) {
-    // The backend rejects unknown fields (forbidNonWhitelisted). Its
-    // CreatePaymentDto is { invoiceId, amount, currency?, method?, reference?,
-    // paidAt? } — so map paymentMethod → method and send nothing extra.
-    const body: Record<string, any> = { invoiceId, amount: payment.amount };
-    if (payment.paymentMethod) body.method = payment.paymentMethod;
-    if (payment.reference) body.reference = payment.reference;
-    if (payment.currency) body.currency = payment.currency;
-    if (payment.paidAt) body.paidAt = payment.paidAt;
-    return request<any>('/payments', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+  /** Payments recorded against one invoice (or all, newest first). */
+  async listPayments(params: { invoiceId?: string; from?: string; to?: string; limit?: number; offset?: number } = {}) {
+    const q = new URLSearchParams();
+    if (params.invoiceId) q.set('invoiceId', params.invoiceId);
+    if (params.from) q.set('from', params.from);
+    if (params.to) q.set('to', params.to);
+    if (params.limit) q.set('limit', String(params.limit));
+    if (params.offset) q.set('offset', String(params.offset));
+    return request<any[]>(`/payments?${q.toString()}`);
+  },
+
+  /** Remove a recorded payment (a correction or refund) — re-opens the balance. */
+  async deletePayment(id: string) {
+    return request<any>(`/payments/${id}`, { method: 'DELETE' });
+  },
+
+  /** Free-plan usage this month. */
+  async getInvoiceQuota() {
+    return request<{ plan: string; limit: number | null; used: number; remaining: number | null; resets_at: string }>('/invoices/quota');
+  },
+
+  /** Download the official PDF (same design the customer gets). */
+  async downloadInvoicePdf(id: string): Promise<ApiResponse<Blob>> {
+    const token = await currentToken();
+    const businessId = await resolveBusinessId();
+    try {
+      const res = await fetch(`${API_BASE_URL}/invoices/${id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}`, ...(businessId ? { 'x-business-id': businessId } : {}) },
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        return { success: false, status: res.status, code: json?.code, error: res.status >= 500 ? 'We could not create the PDF right now. Please try again.' : (json?.message || fallbackMessage(res.status)) };
+      }
+      return { success: true, data: await res.blob() };
+    } catch {
+      return { success: false, code: 'network', error: fallbackMessage(undefined) };
+    }
+  },
+
+  /** Tell the backend the owner shared the invoice (adds "delivered" to the timeline). */
+  async recordInvoiceShared(id: string, channel: 'whatsapp' | 'email' | 'sms' | 'web' | 'manual') {
+    return request<any>(`/invoices/${id}/shared`, { method: 'POST', body: JSON.stringify({ channel }) });
   },
 
   // --- Expenses ---
-  async listExpenses(params: { category?: string; from?: string; to?: string; search?: string; limit?: number } = {}) {
+  async listExpenses(params: { category?: string; from?: string; to?: string; search?: string; limit?: number; offset?: number } = {}) {
     const q = new URLSearchParams();
+    if (params.offset) q.set('offset', String(params.offset));
     if (params.category) q.set('category', params.category);
     if (params.from) q.set('from', params.from);
     if (params.to) q.set('to', params.to);
@@ -428,11 +508,58 @@ export const raqimoApi = {
     return request<any>(`/expenses/${id}/receipt`, { method: 'DELETE' });
   },
 
+  /** Read a receipt photo into a DRAFT expense. Saves nothing. */
+  async scanReceipt(imageBase64: string, contentType: string) {
+    return request<{
+      isReceipt: boolean;
+      confidence: 'high' | 'medium' | 'low';
+      draft: { amount: number | null; currency: string; spentAt: string | null; category: string | null; description: string | null };
+    }>('/expenses/receipt/scan', { method: 'POST', body: JSON.stringify({ imageBase64, contentType }) });
+  },
+
+  async listExpenseCategories() {
+    return request<Array<{ category: string; uses: number }>>('/expenses/categories');
+  },
+
   // --- Reports ---
   // All reports are computed by the backend (single source of truth). The web
   // never recomputes financial figures — it only displays these results.
+  /** THE Home analytics (same numbers as mobile and Raqimo AI). */
+  async getHome(params: { period?: 'month' | '30d' | 'quarter' | 'ytd' | 'all'; from?: string; to?: string } = {}) {
+    const q = new URLSearchParams();
+    if (params.period) q.set('period', params.period);
+    if (params.from) q.set('from', params.from);
+    if (params.to) q.set('to', params.to);
+    const qs = q.toString();
+    return request<any>(`/reports/home${qs ? `?${qs}` : ''}`);
+  },
+
+  /** @deprecated use getHome — kept for components not yet migrated. */
   async getHomeDashboard(params: { from?: string; to?: string } = {}) {
     return request<any>(`/reports/home-dashboard${reportQuery(params)}`);
+  },
+
+  async getTopProducts(params: ReportParams = {}) {
+    return request<any[]>(`/reports/top-products${reportQuery(params)}`);
+  },
+
+  async getInsights(limit = 3) {
+    return request<{ insights: any[] }>(`/ai/insights?limit=${limit}`);
+  },
+
+  /** Plain-language executive summary of the month (grounded in /reports/home). */
+  async getAiAudit() {
+    return request<{
+      source: 'ai' | 'fallback' | 'welcome';
+      headline: { en: string; ar: string };
+      summary: { en: string; ar: string };
+      actions: Array<{ en: string; ar: string }>;
+    }>('/ai/audit');
+  },
+
+  async getCollectionSpeed(params: ReportParams = {}) {
+    return request<{ paid_invoice_count: number; avg_days: number | null; median_days: number | null; on_time_count: number }>(
+      `/reports/collection-speed${reportQuery(params)}`);
   },
 
   async getReportSummary(params: { from?: string; to?: string } = {}) {
@@ -443,7 +570,7 @@ export const raqimoApi = {
     return request<any>(`/reports/cash-flow${reportQuery(params)}`);
   },
 
-  async getExpensesByCategory(params: { from?: string; to?: string } = {}) {
+  async getExpensesByCategory(params: ReportParams = {}) {
     return request<any>(`/reports/expenses-by-category${reportQuery(params)}`);
   },
 
@@ -451,7 +578,7 @@ export const raqimoApi = {
     return request<any>(`/reports/receivables-aging${reportQuery(params)}`);
   },
 
-  async getTopCustomers(params: { from?: string; to?: string; limit?: number } = {}) {
+  async getTopCustomers(params: ReportParams = {}) {
     return request<any>(`/reports/top-customers${reportQuery(params)}`);
   },
 
@@ -471,6 +598,30 @@ export const raqimoApi = {
       method: 'POST',
       body: JSON.stringify(params),
     });
+  },
+
+  // --- Billing ---
+  async getBillingPlans() {
+    return request<Array<{ id: 'free' | 'pro' | 'business'; nameEn: string; nameAr: string; priceEgp: number; invoiceLimit: number | null; cardPaymentsAvailable: boolean }>>(
+      '/billing/plans');
+  },
+  async getSubscription() {
+    return request<{ plan: 'free' | 'pro' | 'business'; status: string; current_period_end: string | null; cancel_at_period_end: boolean; card_last4?: string | null; card_brand?: string | null }>(
+      '/billing/subscription');
+  },
+  /** Starts a Paymob checkout; the browser is then sent to `checkoutUrl`. */
+  async startCheckout(plan: 'pro' | 'business') {
+    return request<{ checkoutUrl: string; merchantOrderId: string; plan: string; amountEgp: number }>(
+      '/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+  },
+  async cancelSubscription() {
+    return request<any>('/billing/cancel', { method: 'POST' });
+  },
+
+  /** Restore the most recent conversation (last 24h) after a reload / on another device. */
+  async getLatestAiConversation() {
+    return request<{ conversationId: string | null; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; createdAt: string }> }>(
+      '/ai/conversations/latest');
   },
 
   async confirmAiProposal(proposalId: string) {

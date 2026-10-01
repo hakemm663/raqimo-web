@@ -1,4 +1,4 @@
-import { CurrencyCode, InvoiceStatus, Invoice, Expense, Customer, ExpenseCategory } from "../types";
+import { CurrencyCode, InvoiceStatus, Invoice, Expense, PaymentMethod } from "../types";
 
 export function formatCurrency(
   amount: number,
@@ -43,15 +43,19 @@ export function formatCurrency(
   }
 }
 
-export function formatDate(dateString: string, isArabic: boolean = false): string {
+export function formatDate(dateString: string | null | undefined, isArabic: boolean = false): string {
   if (!dateString) return "";
   try {
-    const date = new Date(dateString);
+    // A bare YYYY-MM-DD is a calendar date; parse at noon UTC so no timezone
+    // can shift it to the previous/next day.
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
+    const date = dateOnly ? new Date(`${dateString}T12:00:00Z`) : new Date(dateString);
     if (isNaN(date.getTime())) return dateString;
     return new Intl.DateTimeFormat(isArabic ? "ar-EG" : "en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
+      timeZone: dateOnly ? "UTC" : "Africa/Cairo",
     }).format(date);
   } catch (e) {
     return dateString;
@@ -61,291 +65,86 @@ export function formatDate(dateString: string, isArabic: boolean = false): strin
 export function getStatusBadge(status: InvoiceStatus, isArabic: boolean = false) {
   switch (status) {
     case "paid":
-      return {
-        label: isArabic ? "مدفوع" : "Paid",
-        bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-        dot: "bg-emerald-400",
-      };
-    case "outstanding":
-      return {
-        label: isArabic ? "متبقي" : "Outstanding",
-        bg: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-        dot: "bg-amber-400",
-      };
+      return { label: isArabic ? "مدفوعة" : "Paid", bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", dot: "bg-emerald-400" };
+    case "partial":
+      return { label: isArabic ? "مدفوعة جزئيًا" : "Partly paid", bg: "bg-sky-500/10 text-sky-300 border-sky-500/20", dot: "bg-sky-400" };
+    case "sent":
+      return { label: isArabic ? "بانتظار الدفع" : "Awaiting payment", bg: "bg-amber-500/10 text-amber-400 border-amber-500/20", dot: "bg-amber-400" };
     case "overdue":
-      return {
-        label: isArabic ? "متأخر" : "Overdue",
-        bg: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-        dot: "bg-rose-400",
-      };
+      return { label: isArabic ? "متأخرة" : "Overdue", bg: "bg-rose-500/10 text-rose-400 border-rose-500/20", dot: "bg-rose-400" };
+    case "void":
+      return { label: isArabic ? "ملغاة" : "Void", bg: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20 line-through", dot: "bg-zinc-500" };
     case "draft":
-      return {
-        label: isArabic ? "مسودة" : "Draft",
-        bg: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
-        dot: "bg-zinc-400",
-      };
+    default:
+      return { label: isArabic ? "مسودة" : "Draft", bg: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20", dot: "bg-zinc-400" };
   }
+}
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, { en: string; ar: string }> = {
+  cash: { en: "Cash", ar: "نقدًا" },
+  instapay: { en: "InstaPay", ar: "إنستاباي" },
+  mobile_wallet: { en: "Mobile wallet", ar: "محفظة إلكترونية" },
+  bank_transfer: { en: "Bank transfer", ar: "تحويل بنكي" },
+  card: { en: "Card", ar: "بطاقة" },
+  cheque: { en: "Cheque", ar: "شيك" },
+  other: { en: "Other", ar: "أخرى" },
+};
+
+/** Normalise a phone for wa.me (digits only; Egyptian local 01… → 201…). */
+export function waPhone(phone: string): string {
+  let digits = (phone || "").replace(/[^0-9]/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("01")) digits = `2${digits}`;
+  return digits;
 }
 
 export function generateWhatsAppLink(phone: string, text: string): string {
-  const cleanPhone = phone.replace(/[^0-9]/g, "");
-  const encodedText = encodeURIComponent(text);
-  return `https://wa.me/${cleanPhone}?text=${encodedText}`;
+  const p = waPhone(phone);
+  return p ? `https://wa.me/${p}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-/**
- * Generate ETA / ZATCA Compliant QR Code Text Data (TLV format compatible)
- */
-export function generateTaxQrData(invoice: Invoice, sellerName: string, taxNumber: string): string {
-  const seller = sellerName || "Raqimo Merchant";
-  const taxId = taxNumber || "123-456-789";
-  const timestamp = invoice.issueDate ? `${invoice.issueDate}T12:00:00Z` : new Date().toISOString();
-  const total = invoice.total.toFixed(2);
-  const vat = invoice.vatAmount.toFixed(2);
-
-  // Return formatted ETA E-Invoice structured payload
-  return `ETA-EINV|Seller:${seller}|TaxID:${taxId}|Inv:${invoice.invoiceNumber}|Time:${timestamp}|Total:${total}|VAT:${vat}|Hash:${invoice.publicShareToken}`;
+/** Spreadsheet-safe CSV cell: quotes escaped, and formulas neutralised
+ *  (a customer named "=HYPERLINK(...)" must not execute in Excel). */
+function csvCell(v: unknown): string {
+  let s = v === null || v === undefined ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
-/**
- * Export Invoices to CSV
- */
+function downloadCsv(filename: string, rows: unknown[][]) {
+  const csv = "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const filePrefix = (businessName?: string) =>
+  businessName ? `${businessName.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/gi, "_")}_` : "raqimo_";
+
 export function exportInvoicesToCsv(invoices: Invoice[], businessName?: string) {
-  const headers = [
-    "Invoice Number",
-    "Customer Name",
-    "Customer Phone",
-    "Issue Date",
-    "Due Date",
-    "Subtotal",
-    "Discount",
-    "VAT Rate (%)",
-    "VAT Amount",
-    "Total",
-    "Currency",
-    "Status",
-    "Payment Method",
-  ];
-
-  const rows = invoices.map((inv) => [
-    `"${inv.invoiceNumber}"`,
-    `"${inv.customerName}"`,
-    `"${inv.customerPhone}"`,
-    `"${inv.issueDate}"`,
-    `"${inv.dueDate}"`,
-    inv.subtotal,
-    inv.discount,
-    inv.vatRate,
-    inv.vatAmount,
-    inv.total,
-    `"${inv.currency}"`,
-    `"${inv.status}"`,
-    `"${inv.paymentMethod || "N/A"}"`,
+  downloadCsv(`${filePrefix(businessName)}invoices_${new Date().toISOString().slice(0, 10)}.csv`, [
+    ["Invoice", "Customer", "Phone", "Issue date", "Due date", "Status", "Currency", "Subtotal", "Discount", "VAT %", "VAT", "Total", "Paid", "Balance due"],
+    ...invoices.map((i) => [
+      i.invoiceNumber, i.customerName, i.customerPhone, i.issueDate, i.dueDate ?? "", i.status, i.currency,
+      i.subtotal, i.discount, i.vatRate, i.vatAmount, i.total, i.amountPaid, i.balanceDue,
+    ]),
   ]);
-
-  const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  const prefix = businessName ? `${businessName.toLowerCase().replace(/\s+/g, "_")}_` : "raqimo_";
-  link.setAttribute("download", `${prefix}invoices_${new Date().toISOString().split("T")[0]}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
 }
 
-/**
- * Export Expenses to CSV
- */
 export function exportExpensesToCsv(expenses: Expense[], businessName?: string) {
-  const headers = ["Title", "Category", "Amount", "Currency", "Date", "Payment Method", "Notes"];
-
-  const rows = expenses.map((exp) => [
-    `"${exp.title}"`,
-    `"${exp.category}"`,
-    exp.amount,
-    `"${exp.currency}"`,
-    `"${exp.date}"`,
-    `"${exp.paymentMethod}"`,
-    `"${exp.notes || ""}"`,
+  downloadCsv(`${filePrefix(businessName)}expenses_${new Date().toISOString().slice(0, 10)}.csv`, [
+    ["Date", "Category", "Description", "Amount", "Currency", "Receipt"],
+    ...expenses.map((e) => [e.date, e.category, e.title, e.amount, e.currency, e.hasReceipt ? "yes" : "no"]),
   ]);
-
-  const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  const prefix = businessName ? `${businessName.toLowerCase().replace(/\s+/g, "_")}_` : "raqimo_";
-  link.setAttribute("download", `${prefix}expenses_${new Date().toISOString().split("T")[0]}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
 }
 
-/**
- * High-craft Intelligent Local NLP Parser for Voice & Text Accounting Commands
- */
-export function parseAccountingPrompt(
-  prompt: string,
-  existingCustomers: Customer[],
-  language: "en" | "ar" = "ar"
-) {
-  const clean = prompt.trim();
-  const lower = clean.toLowerCase();
-  const isAr = language === "ar";
-
-  // 1. INVOICE CREATION
-  if (
-    lower.includes("فاتورة") ||
-    lower.includes("invoice") ||
-    lower.includes("اعمل") ||
-    lower.includes("انشئ") ||
-    lower.includes("create") ||
-    lower.includes("bill")
-  ) {
-    // Extract numbers
-    const numbers = clean.match(/\d+(\.\d+)?/g)?.map(Number) || [];
-    let price = numbers.length > 0 ? numbers[numbers.length - 1] : 1500;
-    let qty = numbers.length > 1 ? numbers[0] : 1;
-    if (numbers.length === 1 && numbers[0] < 10) {
-      qty = numbers[0];
-      price = 1200;
-    }
-
-    // Try matching customer name from prompt
-    let customerName = isAr ? "عميل جديد" : "New Client";
-    let customerPhone = "+20 101 234 5678";
-
-    for (const c of existingCustomers) {
-      if (
-        clean.includes(c.name) ||
-        (c.nameAr && clean.includes(c.nameAr)) ||
-        clean.toLowerCase().includes(c.name.toLowerCase())
-      ) {
-        customerName = c.name;
-        customerPhone = c.phone;
-        break;
-      }
-    }
-
-    if (customerName === (isAr ? "عميل جديد" : "New Client")) {
-      const matchAr = clean.match(/(?:لشركة|للعميل|لـ|لأستاذ|لـ |لـ)\s*([^\d,،\n]+?)(?:\s+(?:بقيمة|بسعر|فيها|مع|و|بـ))/);
-      if (matchAr && matchAr[1]) {
-        customerName = matchAr[1].trim();
-      }
-    }
-
-    // Extract item description
-    let itemName = isAr ? "استشارات وخدمات تقنية" : "Professional Consulting & Goods";
-    const itemMatch = clean.match(/(?:فيها|بند|صنف|خدمة|عن|item|for)\s*([^\d,،\n]+)/i);
-    if (itemMatch && itemMatch[1]) {
-      itemName = itemMatch[1].trim();
-    }
-
-    const subtotal = price * qty;
-    const vatRate = 14;
-    const vatAmount = (subtotal * vatRate) / 100;
-    const total = subtotal + vatAmount;
-
-    return {
-      action: "create_invoice" as const,
-      replyText: isAr
-        ? `تم استخراج بيانات الفاتورة لـ (${customerName}) بقيمة ${formatCurrency(total, "EGP", true)} شاملاً ضريبة القيمة المضافة 14%! هل ترغب في اعتمادها ومشاركتها مع العميل؟`
-        : `Extracted invoice draft for ${customerName} totalling ${formatCurrency(total, "EGP", false)} (inc. 14% VAT). Ready to create and send!`,
-      actionData: {
-        customerName,
-        customerPhone,
-        items: [{ name: itemName, quantity: qty, price }],
-        discount: 0,
-        vatRate,
-        notes: isAr ? "تم الإنشاء بواسطة رقيمو AI" : "Generated by Raqimo AI Accountant",
-        subtotal,
-        vatAmount,
-        total,
-      },
-    };
-  }
-
-  // 2. EXPENSE RECORDING
-  if (
-    lower.includes("مصروف") ||
-    lower.includes("expense") ||
-    lower.includes("صرفت") ||
-    lower.includes("اشتريت") ||
-    lower.includes("شراء") ||
-    lower.includes("دفعت")
-  ) {
-    const numbers = clean.match(/\d+(\.\d+)?/g)?.map(Number) || [];
-    const amount = numbers.length > 0 ? numbers[0] : 450;
-
-    let category: ExpenseCategory = "Purchases";
-    if (lower.includes("تسويق") || lower.includes("اعلان") || lower.includes("facebook") || lower.includes("marketing") || lower.includes("ads")) {
-      category = "Marketing";
-    } else if (lower.includes("بنزين") || lower.includes("شحن") || lower.includes("مواصلات") || lower.includes("transport") || lower.includes("uber")) {
-      category = "Transport";
-    } else if (lower.includes("كهرباء") || lower.includes("نت") || lower.includes("فاتورة") || lower.includes("utilities") || lower.includes("internet")) {
-      category = "Utilities";
-    } else if (lower.includes("راتب") || lower.includes("مرتب") || lower.includes("اجور") || lower.includes("salary")) {
-      category = "Salaries";
-    } else if (lower.includes("ايجار") || lower.includes("rent")) {
-      category = "Rent";
-    }
-
-    let title = isAr ? `مصروف ${category}` : `${category} Expense`;
-    const titleMatch = clean.match(/(?:مصروف|شراء|دفع|على|بـ|for)\s*([^\d,،\n]+)/i);
-    if (titleMatch && titleMatch[1]) {
-      title = titleMatch[1].trim();
-    }
-
-    return {
-      action: "add_expense" as const,
-      replyText: isAr
-        ? `تم تسجيل المصروف: ${title} بقيمة ${formatCurrency(amount, "EGP", true)} وتصنيفه ضمن (${category}) في دفتر الأستاذ.`
-        : `Logged expense: ${title} for ${formatCurrency(amount, "EGP", false)} categorized under ${category}.`,
-      actionData: {
-        title,
-        amount,
-        category,
-        date: new Date().toISOString().split("T")[0],
-        notes: isAr ? "مسجل عبر الأوامر الصوتية الذكية" : "Voice/Text smart logged",
-      },
-    };
-  }
-
-  // 3. WHATSAPP REMINDER
-  if (
-    lower.includes("تذكير") ||
-    lower.includes("واتساب") ||
-    lower.includes("whatsapp") ||
-    lower.includes("remind") ||
-    lower.includes("تحصيل") ||
-    lower.includes("متأخر")
-  ) {
-    const cust = existingCustomers[0] || { name: "Ahmed Trading", phone: "+20 101 234 5678" };
-    return {
-      action: "draft_whatsapp_reminder" as const,
-      replyText: isAr
-        ? `أنشأت لك رسالة تذكير واتساب مهذبة مع رابط السداد الفوري عبر إنستاباي. اضغط لإرسالها بلمسة واحدة!`
-        : `Prepared a polite WhatsApp payment reminder with instant InstaPay settlement link. Ready to dispatch!`,
-      actionData: {
-        customerName: cust.name,
-        customerPhone: cust.phone,
-        invoiceId: "INV-2026-003",
-        amountDue: 8900,
-        currency: "EGP",
-        reminderMessage: isAr
-          ? `مرحباً أستاذ ${cust.name}، تحية طيبة من فريق العمل 🌸\nنود تذكيركم بلطف بموعد استحقاق الفاتورة بقيمة 8,900 ج.م.\nيمكنكم السداد مباشرة عبر رابط الدفع الإلكتروني أو إنستاباي:\nhttps://raqmio.com/pay/INV-2026-003\nشاكرين ومقدرين لتعاونكم الدائم معنا!`
-          : `Dear ${cust.name},\nGentle reminder regarding your pending invoice for 8,900 EGP.\nYou can settle instantly via InstaPay / Online link:\nhttps://raqmio.com/pay/INV-2026-003\nThank you for your business!`,
-      },
-    };
-  }
-
-  // 4. GENERAL FINANCIAL ADVICE & TAX (14% VAT / ETA)
-  return {
-    action: "none" as const,
-    replyText: isAr
-      ? `أهلاً بك! أنا رقيمو، مساعدك الذكي. يمكنني إنشاء الفواتير، وتسجيل المصروفات، وتجهيز رسائل تذكير للعملاء عبر واتساب لترسلها بنفسك. بماذا أساعدك؟`
-      : `Hello! I'm Raqimo, your smart assistant. I can create invoices, record expenses, and prepare WhatsApp payment reminders for you to send. How can I help?`,
-    actionData: {},
-  };
+/** YYYY-MM-DD for "today" in Cairo (the business calendar used by the backend). */
+export function businessToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 }
-

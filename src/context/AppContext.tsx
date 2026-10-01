@@ -11,21 +11,30 @@ import { User, Session } from "@supabase/supabase-js";
 import {
   AiChatMessage,
   AiChatSession,
-  AppNotification,
+  InboxNotification,
   BusinessProfile,
   CurrencyCode,
   Customer,
   Expense,
+  HomeReport,
   Invoice,
   InvoiceItem,
   InvoiceStatus,
+  PaymentMethod,
 } from "../types";
-import { initialBusinessProfile, samplePhoneContacts } from "../data/initialData";
+import { initialBusinessProfile } from "../data/initialData";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { raqimoApi, resolveBusinessId, ensureBusinessId, setActiveBusinessId, clearBusinessIdCache, onBusinessIdResolved } from "../lib/api";
-import { parseAccountingPrompt } from "../utils/formatters";
+import {
+  raqimoApi,
+  fetchAllPages,
+  resolveBusinessId,
+  ensureBusinessId,
+  setActiveBusinessId,
+  clearBusinessIdCache,
+  onBusinessIdResolved,
+} from "../lib/api";
 import { fetchAuthProviders } from "../lib/authSettings";
-import { getWebPushToken } from "../lib/firebase";
+import { getWebPushToken, onForegroundMessage } from "../lib/firebase";
 
 export type NavTab =
   | "dashboard"
@@ -38,17 +47,60 @@ export type NavTab =
   | "ai"
   | "notifications"
   | "settings";
-export type DeviceFrameType = "iphone" | "android" | "tablet" | "fullscreen";
+
+/** Result of every write: either it happened on the server, or it did not and
+ *  `error` says why in words a person understands. There is no third option —
+ *  the UI never shows an action as done until the server confirmed it. */
+export type ActionResult<T = undefined> =
+  | { ok: true; data: T; error?: undefined; code?: undefined }
+  | { ok: false; data?: undefined; error: string; code?: string };
+
+export type HomePeriod = "month" | "30d" | "quarter" | "ytd" | "all";
+
+export interface NewInvoiceInput {
+  customerId?: string;
+  issueDate?: string;
+  dueDate?: string | null;
+  currency?: CurrencyCode;
+  discount?: number;
+  vatRate?: number;
+  notes?: string;
+  status?: "draft" | "sent";
+  items: Array<{ name: string; quantity: number; price: number; costPrice?: number; productId?: string }>;
+}
+
+export interface PaymentInput {
+  amount: number;
+  method: PaymentMethod;
+  paidAt?: string;
+  reference?: string;
+  remainderDueDate?: string;
+}
+
+export interface NewExpenseInput {
+  title?: string;
+  amount: number;
+  category: string;
+  date?: string;
+  currency?: CurrencyCode;
+}
+
+export interface NewCustomerInput {
+  name: string;
+  nameAr?: string;
+  phone?: string;
+  email?: string;
+  company?: string;
+  address?: string;
+}
 
 interface AppContextType {
   language: "en" | "ar";
   setLanguage: (lang: "en" | "ar") => void;
   isDark: boolean;
   setIsDark: (dark: boolean) => void;
+  /** The business's default currency (from Settings). Read-only here. */
   currency: CurrencyCode;
-  setCurrency: (cur: CurrencyCode) => void;
-  deviceFrame: DeviceFrameType;
-  setDeviceFrame: (frame: DeviceFrameType) => void;
 
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
@@ -63,77 +115,76 @@ interface AppContextType {
   /** True when we're signed in but couldn't reach the backend to load data. */
   dataError: boolean;
   retryDataLoad: () => void;
-  demoMode: boolean;
-  setDemoMode: (demo: boolean) => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
   signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<void>;
-  /** Send a password-reset email carrying a one-time code (email OTP flow). */
   sendPasswordResetOtp: (email: string) => Promise<{ error: any }>;
-  /** Verify the 6-digit recovery code the user received by email. */
   verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: any }>;
-  /** Set a new password for the currently-recovered session. */
   updatePassword: (password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
-  /** Permanently delete the account (DELETE /me), then sign out to the landing page. */
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
-  /** Request notification permission and register this browser for web push. */
   enableWebPush: () => Promise<{ success: boolean; error?: string }>;
-  /** Whether the Google provider is enabled on the Supabase project (so the UI
-   *  only offers Google sign-in / linking when it actually works). */
   googleAuthEnabled: boolean;
-  /** Whether the signed-in user has a Google identity linked. */
   isGoogleLinked: boolean;
-  /** Start linking a Google identity to the current account (redirects out). */
   linkGoogle: () => Promise<{ error: any }>;
-  /** Unlink the Google identity from the current account. */
   unlinkGoogle: () => Promise<{ error: any }>;
-  setSubscriptionTier: (tier: "free" | "pro" | "business") => Promise<void>;
   updateBusinessProfile: (updates: Partial<BusinessProfile>) => Promise<{ success: boolean; error?: any }>;
   uploadBusinessLogo: (file: File) => Promise<{ success: boolean; error?: string }>;
   removeBusinessLogo: () => Promise<{ success: boolean; error?: string }>;
 
   business: BusinessProfile;
-  setBusiness: React.Dispatch<React.SetStateAction<BusinessProfile>>;
   invoices: Invoice[];
   expenses: Expense[];
   customers: Customer[];
-  phoneContacts: Customer[];
+  /** Totals reported by the server for each list (for "showing N of M"). */
+  listTotals: { invoices: number; expenses: number; customers: number };
+  /** Increments after every successful write — screens that fetch their own
+   *  data (reports, detail drawers) re-fetch when it changes. */
+  dataVersion: number;
 
   refreshData: () => Promise<void>;
 
-  addInvoice: (invoice: Omit<Invoice, "id" | "invoiceNumber" | "publicShareToken">) => Promise<Invoice>;
-  updateInvoiceStatus: (id: string, status: InvoiceStatus, paymentMethod?: string) => Promise<void>;
-  deleteInvoice: (id: string) => Promise<void>;
-  addExpense: (expense: Omit<Expense, "id">) => Promise<Expense>;
-  deleteExpense: (id: string) => Promise<void>;
-  uploadExpenseReceipt: (expenseId: string, file: File) => Promise<{ success: boolean; storagePath?: string; signedUrl?: string; error?: string }>;
+  /** THE Home numbers (same as mobile and Raqimo AI). */
+  home: HomeReport | null;
+  homeLoading: boolean;
+  homeError: string | null;
+  homePeriod: HomePeriod;
+  setHomePeriod: (p: HomePeriod) => void;
+
+  addInvoice: (input: NewInvoiceInput) => Promise<ActionResult<Invoice>>;
+  sendInvoice: (id: string) => Promise<ActionResult<{ url: string }>>;
+  recordPayment: (invoiceId: string, input: PaymentInput) => Promise<ActionResult<Invoice>>;
+  deletePayment: (paymentId: string, invoiceId?: string | null) => Promise<ActionResult>;
+  voidInvoice: (id: string) => Promise<ActionResult>;
+  refreshInvoice: (id: string) => Promise<Invoice | null>;
+
+  addExpense: (input: NewExpenseInput) => Promise<ActionResult<Expense>>;
+  updateExpense: (id: string, input: Partial<NewExpenseInput>) => Promise<ActionResult<Expense>>;
+  deleteExpense: (id: string) => Promise<ActionResult>;
+  uploadExpenseReceipt: (expenseId: string, file: File) => Promise<{ success: boolean; storagePath?: string; error?: string }>;
   getExpenseReceiptUrl: (expenseId: string) => Promise<string | null>;
   deleteExpenseReceipt: (expenseId: string) => Promise<boolean>;
-  addCustomer: (customer: Omit<Customer, "id" | "code" | "createdAt" | "totalInvoiced" | "outstandingBalance">) => Promise<Customer>;
-  importContacts: (selectedIds: string[]) => Promise<void>;
 
-  netProfit: number;
-  totalRevenue: number;
-  totalCollected: number;
-  totalExpenses: number;
-  totalOutstanding: number;
-  collectionRate: number;
-  avgDaysToGetPaid: number;
+  addCustomer: (input: NewCustomerInput) => Promise<ActionResult<Customer>>;
+  updateCustomer: (id: string, input: Partial<NewCustomerInput>) => Promise<ActionResult<Customer>>;
+  removeCustomer: (id: string) => Promise<ActionResult<null>>;
 
-  notifications: AppNotification[];
+  /** The real notification inbox (GET /notifications), live via Realtime. */
+  notifications: InboxNotification[];
+  notificationsLoaded: boolean;
   unreadNotificationsCount: number;
-  addNotification: (notif: Omit<AppNotification, "id" | "timestamp" | "isRead">) => void;
-  markNotificationAsRead: (id: string) => void;
-  markAllNotificationsAsRead: () => void;
-  clearAllNotifications: () => void;
+  reloadNotifications: () => Promise<void>;
+  markNotificationAsRead: (id: string) => Promise<void>;
+  markAllNotificationsAsRead: () => Promise<void>;
 
   aiMessages: AiChatMessage[];
   aiSessions: AiChatSession[];
   currentSessionId: string;
   isAiThinking: boolean;
   sendAiMessage: (message: string, isVoice?: boolean) => Promise<void>;
-  executeAiAction: (action: string, actionData: any) => Promise<void>;
+  /** Confirm (execute) or reject a proposal the AI prepared. */
+  executeAiAction: (messageId: string, proposalId: string) => Promise<void>;
+  rejectAiAction: (messageId: string, proposalId: string) => Promise<void>;
   clearAiChat: () => void;
   createNewAiSession: () => void;
   switchAiSession: (sessionId: string) => void;
@@ -145,10 +196,8 @@ interface AppContextType {
   setShareModalInvoice: (invoice: Invoice | null) => void;
   publicPreviewInvoice: Invoice | null;
   setPublicPreviewInvoice: (invoice: Invoice | null) => void;
-  architectureModalOpen: boolean;
-  setArchitectureModalOpen: (open: boolean) => void;
-  isAuthModalOpen: boolean;
-  setIsAuthModalOpen: (open: boolean) => void;
+  detailInvoiceId: string | null;
+  setDetailInvoiceId: (id: string | null) => void;
   isSubscriptionModalOpen: boolean;
   setIsSubscriptionModalOpen: (open: boolean) => void;
   isReceiptScanModalOpen: boolean;
@@ -156,105 +205,153 @@ interface AppContextType {
   isPaymobModalOpen: boolean;
   setIsPaymobModalOpen: (open: boolean) => void;
 
-  simulateRealTimePayment: (invoiceId: string) => void;
-
-  draftInvoicePreFill: Partial<Invoice> | null;
-  setDraftInvoicePreFill: (data: Partial<Invoice> | null) => void;
+  draftInvoicePreFill: Partial<NewInvoiceInput> | null;
+  setDraftInvoicePreFill: (data: Partial<NewInvoiceInput> | null) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 // ── Field mappers ─────────────────────────────────────────────────────────────
-// Backend returns snake_case DB columns. These normalize to the app's types.
+// The backend returns snake_case rows. These map them 1:1 — nothing is
+// invented: a missing due date stays missing, a void invoice stays void.
 
-function mapApiCustomer(c: any): Customer {
+export function mapApiCustomer(c: any): Customer {
   return {
     id: c.id,
-    code: c.code || `CUST-${c.id.substring(0, 4).toUpperCase()}`,
-    name: c.name || "Unnamed Customer",
-    nameAr: c.name_ar || c.nameAr || undefined,
+    code: c.code || "",
+    name: c.name || "",
+    nameAr: c.name_ar || undefined,
     phone: c.phone || "",
     email: c.email || undefined,
     company: c.company || undefined,
     address: c.address || undefined,
-    totalInvoiced: Number(c.total_invoiced ?? c.totalInvoiced ?? 0),
-    outstandingBalance: Number(c.outstanding_balance ?? c.outstandingBalance ?? 0),
+    totalInvoiced: Number(c.total_invoiced ?? 0),
+    totalPaid: Number(c.total_paid ?? 0),
+    outstandingBalance: Number(c.outstanding_balance ?? 0),
+    openInvoices: Number(c.open_invoices ?? 0),
+    overdueInvoices: Number(c.overdue_invoices ?? 0),
+    lastInvoiceDate: c.last_invoice_date ?? null,
     currency: (c.currency || "EGP") as CurrencyCode,
-    avatarColor: "bg-emerald-600",
-    createdAt: (c.created_at || c.createdAt || new Date().toISOString()).split("T")[0],
+    createdAt: (c.created_at || "").split("T")[0],
   };
 }
 
-function mapApiInvoice(inv: any): Invoice {
-  const items: InvoiceItem[] = (inv.items || inv.invoice_items || []).map((it: any) => ({
-    id: it.id || `it-${Math.random().toString(36).substring(2, 7)}`,
-    name: it.description || it.name || "Item",
-    quantity: Number(it.quantity || 1),
-    price: Number(it.unit_price ?? it.unitPrice ?? it.price ?? 0),
-  }));
+const STATUSES: InvoiceStatus[] = ["draft", "sent", "partial", "paid", "overdue", "void"];
 
-  const rawStatus = (inv.status || "").toLowerCase();
-  let status: InvoiceStatus = "outstanding";
-  if (rawStatus === "paid") status = "paid";
-  else if (rawStatus === "overdue") status = "overdue";
-  else if (rawStatus === "draft") status = "draft";
-  else if (rawStatus === "void") status = "draft";
-  // sent / partial / outstanding → outstanding
-
+export function mapApiInvoice(inv: any): Invoice {
+  const items: InvoiceItem[] = (inv.items || [])
+    .slice()
+    .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
+    .map((it: any) => ({
+      id: it.id,
+      name: it.description || "",
+      nameAr: it.description_ar || undefined,
+      quantity: Number(it.quantity ?? 0),
+      price: Number(it.unit_price ?? 0),
+    }));
+  const raw = String(inv.status || "").toLowerCase();
+  const status: InvoiceStatus = raw === "cancelled" ? "void" : (STATUSES.includes(raw as InvoiceStatus) ? (raw as InvoiceStatus) : "sent");
+  const total = Number(inv.total ?? 0);
+  const amountPaid = Number(inv.amount_paid ?? 0);
   const customer = inv.customer || {};
   return {
     id: inv.id,
-    invoiceNumber: inv.invoice_number || inv.invoiceNumber || `INV-${inv.id?.substring(0, 6).toUpperCase()}`,
-    customerId: inv.customer_id || inv.customerId || customer.id || "",
-    customerName: customer.name || inv.customer_name || inv.customerName || "Client",
-    customerPhone: customer.phone || inv.customer_phone || inv.customerPhone || "",
-    customerEmail: customer.email || inv.customer_email || inv.customerEmail || undefined,
-    issueDate: (inv.issue_date || inv.issueDate || inv.created_at || "").split("T")[0] || new Date().toISOString().split("T")[0],
-    dueDate: (inv.due_date || inv.dueDate || inv.due_at || "").split("T")[0] || new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
-    items: items.length > 0 ? items : [{ id: "it-1", name: "Services", quantity: 1, price: Number(inv.total || 0) }],
-    subtotal: Number(inv.subtotal ?? inv.total ?? 0),
-    discount: Number(inv.discount_amount ?? inv.discount ?? 0),
-    vatRate: Number(inv.vat_rate ?? inv.vatRate ?? inv.tax_rate ?? 14),
-    vatAmount: Number(inv.vat_amount ?? inv.vatAmount ?? inv.tax ?? 0),
-    total: Number(inv.total ?? 0),
+    invoiceNumber: inv.invoice_number || "",
+    customerId: inv.customer_id || customer.id || "",
+    customerName: customer.name || "",
+    customerNameAr: customer.name_ar || undefined,
+    customerPhone: customer.phone || "",
+    customerEmail: customer.email || undefined,
+    issueDate: (inv.issue_date || "").slice(0, 10),
+    dueDate: inv.due_date ? String(inv.due_date).slice(0, 10) : null,
+    items,
+    subtotal: Number(inv.subtotal ?? 0),
+    discount: Number(inv.discount_amount ?? 0),
+    vatRate: Number(inv.vat_rate ?? 0),
+    vatAmount: Number(inv.vat_amount ?? 0),
+    total,
+    amountPaid,
+    balanceDue: Number(inv.balance_due ?? Math.max(total - amountPaid, 0)),
     currency: (inv.currency || "EGP") as CurrencyCode,
     status,
     notes: inv.notes || "",
-    paymentTerms: inv.payment_terms || inv.paymentTerms || "Due in 15 days",
-    paidAt: inv.paid_at || inv.paidAt || undefined,
-    paymentMethod: (inv.payment_method || inv.paymentMethod || "InstaPay") as any,
-    publicShareToken: inv.public_share_token || inv.publicShareToken || inv.share_token || inv.id,
+    paidAt: inv.paid_at || undefined,
+    publicShareToken: inv.public_share_token || "",
+    createdAt: inv.created_at || undefined,
+    canEditItems: inv.can_edit_items ?? (status !== "void" && amountPaid === 0),
+    canVoid: inv.can_void ?? (status !== "void" && amountPaid === 0),
+    canRecordPayment: inv.can_record_payment ?? !["void", "draft", "paid"].includes(status),
   };
 }
 
-function mapApiExpense(e: any): Expense {
+export function mapApiExpense(e: any): Expense {
   return {
     id: e.id,
-    title: e.description || e.title || e.category || "Expense",
-    amount: Number(e.amount || 0),
-    category: (e.category || "Purchases") as any,
-    date: (e.spent_at || e.expense_date || e.expenseDate || e.created_at || "").split("T")[0] || new Date().toISOString().split("T")[0],
+    title: e.description || e.category || "",
+    amount: Number(e.amount ?? 0),
+    category: e.category || "Other",
+    date: (e.spent_at || e.created_at || "").slice(0, 10),
     currency: (e.currency || "EGP") as CurrencyCode,
-    notes: e.notes || e.description || "",
-    receiptUrl: e.receipt_url || e.receiptUrl || undefined,
-    receiptStoragePath: e.receipt_storage_path || e.receiptStoragePath || undefined,
-    paymentMethod: e.payment_method || e.paymentMethod || "Cash",
+    notes: e.description || "",
+    receiptStoragePath: e.receipt_path || undefined,
+    hasReceipt: Boolean(e.receipt_path),
   };
 }
+
+function mapBusiness(b: any): BusinessProfile {
+  return {
+    id: b.id,
+    logoUrl: b.logo_url || "",
+    businessName: b.name || "",
+    businessNameAr: b.name_ar || "",
+    ownerName: b.owner_name || "",
+    ownerNameAr: b.owner_name_ar || "",
+    taxNumber: b.tax_number || "",
+    commercialRegister: b.commercial_register || "",
+    phone: b.phone || "",
+    email: b.email || "",
+    address: b.address || "",
+    defaultCurrency: (b.default_currency || "EGP") as CurrencyCode,
+    defaultVatRate: Number(b.default_vat_rate ?? 14),
+    bankDetails: {
+      bankName: b.bank_name || "",
+      accountNumber: b.bank_account_number || "",
+      iban: b.bank_iban || "",
+      instaPayHandle: b.instapay_handle || "",
+      vodafoneCashNumber: b.wallet_number || "",
+    },
+  };
+}
+
+const fail = (res: { error?: string; code?: string }, fallback: string): { ok: false; error: string; code?: string } =>
+  ({ ok: false, error: res.error || fallback, code: res.code });
+
+const nowTime = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<"en" | "ar">("en");
+  const [language, setLanguageState] = useState<"en" | "ar">(() => {
+    try {
+      const saved = localStorage.getItem("raqimo_lang");
+      if (saved === "ar" || saved === "en") return saved;
+    } catch { /* storage unavailable */ }
+    return typeof navigator !== "undefined" && navigator.language?.startsWith("ar") ? "ar" : "en";
+  });
+  const setLanguage = (lang: "en" | "ar") => {
+    setLanguageState(lang);
+    try { localStorage.setItem("raqimo_lang", lang); } catch { /* ignore */ }
+    // Keep the account's language in sync so push notifications and emails
+    // arrive in the same language (best-effort).
+    raqimoApi.updateMe({ locale: lang }).catch(() => undefined);
+  };
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("raqimo_theme") !== "light"; // default dark
+      return localStorage.getItem("raqimo_theme") !== "light";
     } catch {
       return true;
     }
   });
-  const [currency, setCurrency] = useState<CurrencyCode>("EGP");
-  const [deviceFrame, setDeviceFrame] = useState<DeviceFrameType>("iphone");
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showLandingPage, setShowLandingPage] = useState<boolean>(true);
 
@@ -264,99 +361,129 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
   const [dataError, setDataError] = useState<boolean>(false);
   const [isSupabaseOnline] = useState<boolean>(isSupabaseConfigured);
-  const [demoMode, setDemoMode] = useState<boolean>(false);
   const [googleAuthEnabled, setGoogleAuthEnabled] = useState<boolean>(false);
 
   const [business, setBusiness] = useState<BusinessProfile>(initialBusinessProfile);
+  const currency = business.defaultCurrency || "EGP";
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [phoneContacts] = useState<Customer[]>(samplePhoneContacts);
+  const [listTotals, setListTotals] = useState({ invoices: 0, expenses: 0, customers: 0 });
+  const [dataVersion, setDataVersion] = useState(0);
+  const bump = () => setDataVersion((v) => v + 1);
 
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+  const [home, setHome] = useState<HomeReport | null>(null);
+  const [homeLoading, setHomeLoading] = useState(false);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const [homePeriod, setHomePeriod] = useState<HomePeriod>("month");
 
-  const addNotification = (notif: Omit<AppNotification, "id" | "timestamp" | "isRead">) => {
-    setNotifications((prev) => [{ ...notif, id: `notif-${Date.now()}`, timestamp: "Just now", isRead: false }, ...prev]);
+  const [notifications, setNotifications] = useState<InboxNotification[]>([]);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
+  const unreadNotificationsCount = notifications.filter((n) => !n.read_at).length;
+  const reloadNotifications = useCallback(async () => {
+    const res = await raqimoApi.listNotifications();
+    if (!res.success || !res.data) return;
+    const arr = (Array.isArray(res.data) ? res.data : (res.data as any).data || []) as InboxNotification[];
+    setNotifications(arr);
+    setNotificationsLoaded(true);
+  }, []);
+  const markNotificationAsRead = async (id: string) => {
+    const n = notifications.find((x) => x.id === id);
+    if (!n || n.read_at) return;
+    setNotifications((prev) => prev.map((x) => (x.id === id ? { ...x, read_at: new Date().toISOString() } : x)));
+    await raqimoApi.markNotificationRead(id);
   };
-  const markNotificationAsRead = (id: string) =>
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-  const markAllNotificationsAsRead = () =>
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  const clearAllNotifications = () => setNotifications([]);
+  const markAllNotificationsAsRead = async () => {
+    const now = new Date().toISOString();
+    setNotifications((prev) => prev.map((x) => ({ ...x, read_at: x.read_at || now })));
+    await raqimoApi.markAllNotificationsRead();
+  };
 
-  // Modals
+  // Modals / drawers
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [shareModalInvoice, setShareModalInvoice] = useState<Invoice | null>(null);
   const [publicPreviewInvoice, setPublicPreviewInvoice] = useState<Invoice | null>(null);
-  const [architectureModalOpen, setArchitectureModalOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [detailInvoiceId, setDetailInvoiceId] = useState<string | null>(null);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [isReceiptScanModalOpen, setIsReceiptScanModalOpen] = useState(false);
   const [isPaymobModalOpen, setIsPaymobModalOpen] = useState(false);
-  const [draftInvoicePreFill, setDraftInvoicePreFill] = useState<Partial<Invoice> | null>(null);
+  const [draftInvoicePreFill, setDraftInvoicePreFill] = useState<Partial<NewInvoiceInput> | null>(null);
 
-  // AI chat (UI state; backend manages conversation persistence via conversationId)
+  // ── AI chat ───────────────────────────────────────────────────────────────────
+  const welcome = (lang: "en" | "ar"): AiChatMessage => ({
+    id: `welcome-${Date.now()}`,
+    role: "assistant",
+    content: lang === "ar"
+      ? "أهلاً! أنا رقيمو AI. اسألني عن أموالك — مثل «كم لي عند العملاء؟» — أو اطلب مني تجهيز فاتورة أو مصروف وسأعرضه عليك للتأكيد قبل الحفظ."
+      : "Hi! I'm Raqimo AI. Ask me about your money — like “How much am I waiting to collect?” — or ask me to prepare an invoice or expense. I'll show it to you to confirm before anything is saved.",
+    timestamp: nowTime(),
+    action: "none",
+  });
   const [aiConversationId, setAiConversationId] = useState<string | undefined>(undefined);
   const [currentSessionId, setCurrentSessionId] = useState<string>("session-1");
   const [aiSessions, setAiSessions] = useState<AiChatSession[]>([
-    {
-      id: "session-1",
-      title: "AI Accountant",
-      titleAr: "المحاسب الذكي",
-      createdAt: new Date().toISOString().split("T")[0],
-      updatedAt: new Date().toISOString().split("T")[0],
-      messagesCount: 1,
-    },
+    { id: "session-1", title: "Raqimo AI", titleAr: "رقيمو AI", createdAt: new Date().toISOString().slice(0, 10), messagesCount: 1 },
   ]);
-  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([
-    {
-      id: "welcome-ai",
-      role: "assistant",
-      content: "Hello! 👋 I am Raqimo AI, your dedicated accountant agent. I can create invoices, record expenses, and analyze your cash flow. What would you like to do?",
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      action: "none",
-    },
-  ]);
+  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>(() => [welcome(language)]);
   const [isAiThinking, setIsAiThinking] = useState(false);
 
+  // Notification inbox: load once signed in, then stay live via Realtime
+  // (RLS-scoped to this user) and refresh on foreground push messages.
+  useEffect(() => {
+    if (!user) { setNotifications([]); setNotificationsLoaded(false); return; }
+    reloadNotifications();
+    const retry = setTimeout(reloadNotifications, 1500); // the session token can lag first paint
+    const channel = supabase
+      .channel(`notif-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        (payload) => setNotifications((prev) => [payload.new as InboxNotification, ...prev.filter((n) => n.id !== (payload.new as any).id)]))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        (payload) => setNotifications((prev) => prev.map((n) => (n.id === (payload.new as any).id ? (payload.new as InboxNotification) : n))))
+      .subscribe();
+    let off = () => {};
+    onForegroundMessage(() => reloadNotifications()).then((fn) => { off = fn; }).catch(() => {});
+    return () => { clearTimeout(retry); supabase.removeChannel(channel); off(); };
+  }, [user?.id, reloadNotifications]);
+
+  // Restore the latest conversation once the business is known, so the chat
+  // survives reloads and continues what was started on mobile.
+  const aiRestoredFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!business.id || aiRestoredFor.current === business.id) return;
+    aiRestoredFor.current = business.id;
+    raqimoApi.getLatestAiConversation().then((res) => {
+      if (!res.success || !res.data?.conversationId || !res.data.messages.length) return;
+      setAiConversationId(res.data.conversationId);
+      setAiMessages([
+        welcome(language),
+        ...res.data.messages.map<AiChatMessage>((m) => ({
+          id: `h-${m.id}`, role: m.role, content: m.content,
+          timestamp: new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          action: "none",
+        })),
+      ]);
+    });
+  }, [business.id]);
+
+  const clearAiChat = () => {
+    setAiConversationId(undefined);
+    setAiMessages([welcome(language)]);
+  };
   const createNewAiSession = () => {
     const newId = `session-${Date.now()}`;
     setAiSessions((prev) => [
-      {
-        id: newId,
-        title: `Session #${prev.length + 1}`,
-        titleAr: `جلسة #${prev.length + 1}`,
-        createdAt: new Date().toISOString().split("T")[0],
-        updatedAt: new Date().toISOString().split("T")[0],
-        messagesCount: 1,
-      },
+      { id: newId, title: `Chat ${prev.length + 1}`, titleAr: `محادثة ${prev.length + 1}`, createdAt: new Date().toISOString().slice(0, 10), messagesCount: 1 },
       ...prev,
     ]);
     setCurrentSessionId(newId);
-    setAiConversationId(undefined); // start fresh conversation with backend
-    setAiMessages([
-      {
-        id: `welcome-${newId}`,
-        role: "assistant",
-        content: language === "ar"
-          ? "بدأنا جلسة جديدة! أنا جاهز لتنفيذ أي عملية محاسبية."
-          : "New session started. Ready to create invoices, log expenses, or answer financial questions.",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        action: "none",
-      },
-    ]);
+    clearAiChat();
   };
-
   const switchAiSession = (sessionId: string) => setCurrentSessionId(sessionId);
-
   const deleteAiSession = (sessionId: string) => {
     if (aiSessions.length <= 1) return;
-    setAiSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    if (currentSessionId === sessionId) {
-      const remaining = aiSessions.filter((s) => s.id !== sessionId);
-      if (remaining.length > 0) setCurrentSessionId(remaining[0].id);
-    }
+    const remaining = aiSessions.filter((s) => s.id !== sessionId);
+    setAiSessions(remaining);
+    if (currentSessionId === sessionId && remaining[0]) setCurrentSessionId(remaining[0].id);
   };
 
   useEffect(() => {
@@ -364,120 +491,132 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.lang = language;
   }, [language]);
 
-  // Apply and persist the light/dark theme. The default is dark; light is opt-in
-  // and drives a semantic override layer in index.css via [data-theme="light"].
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
     try {
       localStorage.setItem("raqimo_theme", isDark ? "dark" : "light");
-    } catch { /* storage unavailable — fall back to dark visuals */ }
+    } catch { /* storage unavailable */ }
   }, [isDark]);
 
-  // ── Data fetch from REST API ─────────────────────────────────────────────────
-  const fetchApiData = useCallback(async () => {
-    setIsDataLoading(true);
-    try {
-      // 1. Bootstrap the account. Preferred call is GET /me (profile + the
-      //    businesses the user belongs to). Older deployed backends have no
-      //    /me and return 404 — in that case fall back to GET /businesses
-      //    (+ create-if-missing) so this keeps working during the rollout.
-      const { data: sessionData } = await supabase.auth.getSession();
-      const meta = (sessionData.session?.user?.user_metadata ?? {}) as Record<string, any>;
-      const fallbackName =
-        meta.business_name || meta.full_name || sessionData.session?.user?.email?.split("@")[0];
+  // ── Data loading ──────────────────────────────────────────────────────────────
+  const loadedForUserRef = useRef<string | null>(null);
+  const inFlightRef = useRef<Promise<void> | null>(null);
 
-      let bizId: string | null = null;
-      const meRes = await raqimoApi.getMe();
-      if (meRes.success && meRes.data) {
-        const first = (meRes.data.businesses || [])[0];
-        if (first?.id) {
-          bizId = first.id;
-          setActiveBusinessId(bizId);
+  const reloadBusiness = useCallback(async () => {
+    const id = await resolveBusinessId();
+    if (!id) return;
+    const res = await raqimoApi.getBusiness(id);
+    if (res.success && res.data) setBusiness(mapBusiness(res.data));
+  }, []);
+
+  const loadLists = useCallback(async () => {
+    const [cust, inv, exp] = await Promise.all([
+      fetchAllPages<any>("/customers"),
+      fetchAllPages<any>("/invoices"),
+      fetchAllPages<any>("/expenses"),
+    ]);
+    if (cust.success) setCustomers((cust.data ?? []).map(mapApiCustomer));
+    if (inv.success) setInvoices((inv.data ?? []).map(mapApiInvoice));
+    if (exp.success) setExpenses((exp.data ?? []).map(mapApiExpense));
+    setListTotals({
+      customers: cust.pagination?.total ?? 0,
+      invoices: inv.pagination?.total ?? 0,
+      expenses: exp.pagination?.total ?? 0,
+    });
+    return cust.success && inv.success && exp.success;
+  }, []);
+
+  const loadHome = useCallback(async (period: HomePeriod) => {
+    setHomeLoading(true);
+    const res = await raqimoApi.getHome({ period });
+    if (res.success && res.data) {
+      setHome(res.data as HomeReport);
+      setHomeError(null);
+    } else {
+      setHomeError(res.error || "We couldn't load your numbers.");
+    }
+    setHomeLoading(false);
+  }, []);
+
+  const fetchApiData = useCallback(async () => {
+    if (inFlightRef.current) return inFlightRef.current;
+    const run = (async () => {
+      setIsDataLoading(true);
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sUser = sessionData.session?.user;
+        if (!sUser) return;
+        const meta = (sUser.user_metadata ?? {}) as Record<string, any>;
+        const fallbackName = meta.business_name || meta.full_name || sUser.email?.split("@")[0];
+
+        let bizId: string | null = null;
+        const meRes = await raqimoApi.getMe();
+        if (meRes.success && meRes.data) {
+          const first = (meRes.data.businesses || [])[0];
+          if (first?.id) {
+            bizId = first.id;
+            setActiveBusinessId(first.id);
+          }
+          if (meRes.data.locale === "ar" || meRes.data.locale === "en") {
+            try {
+              if (!localStorage.getItem("raqimo_lang")) setLanguageState(meRes.data.locale);
+            } catch { /* ignore */ }
+          }
         }
-      }
-      // /me missing (404) or the account has no business yet → resolve/create.
-      if (!bizId) {
-        const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
-        bizId = ensured.id;
         if (!bizId) {
-          console.warn(`[AppContext] fetchApiData: no business ID — data fetch aborted. ${ensured.error || meRes.error || ""}`);
+          const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
+          bizId = ensured.id;
+          if (!bizId) {
+            setDataError(true);
+            return;
+          }
+        }
+
+        const bizRes = await raqimoApi.getBusiness(bizId);
+        if (!bizRes.success || !bizRes.data) {
           setDataError(true);
           return;
         }
+        setBusiness(mapBusiness(bizRes.data));
+        const [listsOk] = await Promise.all([loadLists(), loadHome(homePeriodRef.current)]);
+        setDataError(!listsOk);
+        loadedForUserRef.current = sUser.id;
+      } catch (err) {
+        if (import.meta.env.DEV) console.error("[AppContext] load failed:", err);
+        setDataError(true);
+      } finally {
+        setIsDataLoading(false);
       }
+    })();
+    inFlightRef.current = run;
+    try { await run; } finally { inFlightRef.current = null; }
+  }, [loadLists, loadHome]);
 
-      const bizRes = await raqimoApi.getBusiness(bizId);
-      if (bizRes.success && bizRes.data) {
-        setDataError(false);
-        const b = bizRes.data;
-        setBusiness({
-          id: b.id,
-          logoUrl: b.logo_url || b.logoUrl || "",
-          businessName: b.name || b.businessName || "My Business",
-          businessNameAr: b.name_ar || b.nameAr || "مؤسستي",
-          ownerName: b.owner_name || b.ownerName || "Owner",
-          ownerNameAr: b.owner_name_ar || b.ownerNameAr || "صاحب العمل",
-          taxNumber: b.tax_number || b.taxNumber || "",
-          commercialRegister: b.commercial_register || b.commercialRegister || "",
-          phone: b.phone || "",
-          email: b.email || "",
-          address: b.address || "",
-          defaultCurrency: (b.default_currency || b.defaultCurrency || "EGP") as CurrencyCode,
-          defaultVatRate: b.default_vat_rate ?? b.defaultVatRate ?? 14,
-          subscriptionTier: (b.subscription_tier || b.subscriptionTier || "free") as any,
-          bankDetails: {
-            bankName: b.bank_name || b.bankDetails?.bankName || "",
-            accountNumber: b.bank_account_number || b.bankDetails?.accountNumber || "",
-            iban: b.bank_iban || b.iban || b.bankDetails?.iban || "",
-            instaPayHandle: b.instapay_handle || b.bankDetails?.instaPayHandle || "",
-            vodafoneCashNumber: b.wallet_number || b.vodafoneCashNumber || b.bankDetails?.vodafoneCashNumber || "",
-          },
-        });
-        const cur = b.default_currency || b.defaultCurrency;
-        if (cur) setCurrency(cur as CurrencyCode);
-      } else {
-        console.warn('[AppContext] getBusiness failed:', bizRes.error);
-      }
+  const homePeriodRef = useRef<HomePeriod>(homePeriod);
+  useEffect(() => {
+    homePeriodRef.current = homePeriod;
+    if (loadedForUserRef.current) loadHome(homePeriod);
+  }, [homePeriod, loadHome]);
 
-      // 2. Customers
-      const custRes = await raqimoApi.listCustomers({ limit: 100 });
-      if (custRes.success && custRes.data != null) {
-        const list: any[] = Array.isArray(custRes.data) ? custRes.data : custRes.data.items || [];
-        setCustomers(list.map(mapApiCustomer));
-        console.log(`[AppContext] customers loaded: ${list.length}`);
-      } else {
-        console.warn('[AppContext] listCustomers failed:', custRes.error);
-      }
+  /** After a write: reload lists + home numbers so every screen agrees. */
+  const afterWrite = useCallback(async () => {
+    bump();
+    await Promise.all([loadLists(), loadHome(homePeriodRef.current)]);
+  }, [loadLists, loadHome]);
 
-      // 3. Invoices
-      const invRes = await raqimoApi.listInvoices({ limit: 100 });
-      if (invRes.success && invRes.data != null) {
-        const list: any[] = Array.isArray(invRes.data) ? invRes.data : invRes.data.items || [];
-        // Deleting an invoice voids it on the backend (records are kept for audit,
-        // never hard-deleted). Voided invoices are hidden from the app's lists so
-        // "delete" behaves as the user expects — gone, and staying gone.
-        const visible = list.filter((i) => (i.status || "").toLowerCase() !== "void");
-        setInvoices(visible.map(mapApiInvoice));
-        console.log(`[AppContext] invoices loaded: ${visible.length} (of ${list.length})`);
-      } else {
-        console.warn('[AppContext] listInvoices failed:', invRes.error);
-      }
-
-      // 4. Expenses
-      const expRes = await raqimoApi.listExpenses({ limit: 100 });
-      if (expRes.success && expRes.data != null) {
-        const list: any[] = Array.isArray(expRes.data) ? expRes.data : expRes.data.items || [];
-        setExpenses(list.map(mapApiExpense));
-        console.log(`[AppContext] expenses loaded: ${list.length}`);
-      } else {
-        console.warn('[AppContext] listExpenses failed:', expRes.error);
-      }
-    } catch (err) {
-      console.error("[AppContext] fetchApiData error:", err);
-    } finally {
-      setIsDataLoading(false);
-    }
-  }, []);
+  // Keep data fresh when the owner comes back to the tab (e.g. after a
+  // customer paid, or after using the mobile app).
+  useEffect(() => {
+    let last = Date.now();
+    const onFocus = () => {
+      if (!loadedForUserRef.current || document.visibilityState !== "visible") return;
+      if (Date.now() - last < 60_000) return;
+      last = Date.now();
+      afterWrite();
+    };
+    document.addEventListener("visibilitychange", onFocus);
+    return () => document.removeEventListener("visibilitychange", onFocus);
+  }, [afterWrite]);
 
   // Learn which sign-in providers are actually enabled on the project, so the
   // UI only offers ones that work (no dead "Continue with Google" button).
@@ -498,45 +637,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Safety net: if the first fetchApiData runs before the session is stable
     // (business ID can't be resolved), this fires once the ID is available.
-    const unsub = onBusinessIdResolved(() => { if (isMounted) fetchApiData(); });
+    const unsub = onBusinessIdResolved(() => { if (isMounted && !loadedForUserRef.current) fetchApiData(); });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isMounted) return;
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoadingAuth(false);
-      if (session?.user) fetchApiData();
+      if (session?.user && session.user.id !== loadedForUserRef.current) fetchApiData();
     }).catch(() => { if (isMounted) setIsLoadingAuth(false); });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!isMounted) return;
       setSession(session);
       setUser(session?.user ?? null);
-      if (session?.user) fetchApiData();
+      // Token refreshes fire this every hour; only (re)load data when the
+      // signed-in person actually changes.
+      const uid = session?.user?.id ?? null;
+      if (uid && uid !== loadedForUserRef.current && (_event === "SIGNED_IN" || _event === "INITIAL_SESSION" || _event === "USER_UPDATED")) {
+        fetchApiData();
+      }
+      if (!uid) loadedForUserRef.current = null;
     });
 
     return () => { isMounted = false; subscription.unsubscribe(); unsub(); };
   }, [fetchApiData]);
 
   const signInWithEmail = async (email: string, pass: string) => {
-    if (!isSupabaseConfigured) {
-      setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
-      return { error: null };
-    }
+    if (!isSupabaseConfigured) return { error: { message: "Sign-in is not available right now." } };
     const res = await supabase.auth.signInWithPassword({ email, password: pass });
     if (!res.error && res.data.user) {
       setUser(res.data.user); setSession(res.data.session);
-      setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
+      setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
     }
     return { error: res.error };
   };
 
   const signUpWithEmail = async (email: string, pass: string, businessName?: string, ownerName?: string) => {
-    if (!isSupabaseConfigured) {
-      setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
-      return { error: null };
-    }
+    if (!isSupabaseConfigured) return { error: { message: "Sign-up is not available right now." } };
     const res = await supabase.auth.signUp({
       email, password: pass,
       options: {
@@ -553,17 +692,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!res.error && res.data.user && res.data.session) {
       // Session present → email confirmation is off; sign the user straight in.
       setUser(res.data.user); setSession(res.data.session);
-      setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
+      setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
     }
     return { error: res.error };
   };
 
   const signInWithGoogle = async () => {
-    if (!isSupabaseConfigured) {
-      setDemoMode(true); setShowLandingPage(false); setActiveTab("dashboard");
-      return;
-    }
+    if (!isSupabaseConfigured) return;
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin + "/auth/callback" },
@@ -593,7 +729,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const res = await supabase.auth.updateUser({ password });
     if (!res.error && res.data.user) {
       setUser(res.data.user);
-      setDemoMode(false); setShowLandingPage(false); setActiveTab("dashboard");
+      setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
     }
     return { error: res.error };
@@ -607,9 +743,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isSupabaseConfigured) await supabase.auth.signOut();
     clearBusinessIdCache();
     setUser(null); setSession(null);
-    setInvoices([]); setCustomers([]); setExpenses([]);
+    setInvoices([]); setCustomers([]); setExpenses([]); setHome(null);
     setBusiness(initialBusinessProfile);
-    setDemoMode(false); setShowLandingPage(true); setActiveTab("dashboard");
+    clearAiChat();
+    setShowLandingPage(true); setActiveTab("dashboard");
   };
 
   const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
@@ -678,10 +815,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { error: res.error };
   };
 
-  const setSubscriptionTier = async (tier: "free" | "pro" | "business") => {
-    setBusiness((prev) => ({ ...prev, subscriptionTier: tier }));
-  };
-
   const updateBusinessProfile = async (updates: Partial<BusinessProfile>): Promise<{ success: boolean; error?: any }> => {
     // Optimistic local update
     setBusiness((prev) => ({
@@ -689,7 +822,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...updates,
       bankDetails: { ...prev.bankDetails, ...(updates.bankDetails || {}) },
     }));
-    if (updates.defaultCurrency) setCurrency(updates.defaultCurrency);
 
     const bizId = business.id || (await resolveBusinessId());
     if (!bizId) {
@@ -720,14 +852,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const res = await raqimoApi.updateBusiness(bizId, payload);
-    if (!res.success) console.warn("Business update failed:", res.error);
-    return { success: res.success, error: res.error };
+    if (!res.success) {
+      // Put the saved values back — the server did not accept the change.
+      await reloadBusiness();
+      return { success: false, error: res.error };
+    }
+    bump();
+    return { success: true };
   };
 
   // ── Business logo (signed-upload flow, mirrors expense receipts) ─────────────
   const uploadBusinessLogo = async (file: File): Promise<{ success: boolean; error?: string }> => {
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/svg+xml"];
-    if (!allowed.includes(file.type)) return { success: false, error: "Use a PNG, JPG, WEBP or SVG image." };
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) return { success: false, error: "Use a PNG, JPG or WEBP image." };
     if (file.size > 5 * 1024 * 1024) return { success: false, error: "Max logo size is 5MB." };
     const bizId = business.id || (await resolveBusinessId());
     if (!bizId) return { success: false, error: "We couldn't reach your workspace. Please try again." };
@@ -756,446 +893,284 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: res.success, error: (res as any).error };
   };
 
-  // ── Derived metrics ───────────────────────────────────────────────────────────
-  const totalRevenue = invoices.reduce((acc, inv) => acc + inv.total, 0);
-  const totalCollected = invoices.filter((i) => i.status === "paid").reduce((acc, i) => acc + i.total, 0);
-  const totalExpenses = expenses.reduce((acc, e) => acc + e.amount, 0);
-  const totalOutstanding = invoices
-    .filter((i) => i.status === "outstanding" || i.status === "overdue")
-    .reduce((acc, i) => acc + i.total, 0);
-  const netProfit = totalCollected - totalExpenses;
-  const collectionRate = totalRevenue > 0 ? Math.round((totalCollected / totalRevenue) * 100) : 0;
-  const paidInvoices = invoices.filter((i) => i.status === "paid" && i.paidAt && i.issueDate);
-  const avgDaysToGetPaid =
-    paidInvoices.length > 0
-      ? Math.round(
-          paidInvoices.reduce((acc, inv) => {
-            const days = Math.max(1, Math.round((new Date(inv.paidAt!).getTime() - new Date(inv.issueDate).getTime()) / 86400000));
-            return acc + days;
-          }, 0) / paidInvoices.length
-        )
-      : 0;
-
   // ── Invoice actions ───────────────────────────────────────────────────────────
-  const addInvoice = async (data: Omit<Invoice, "id" | "invoiceNumber" | "publicShareToken">): Promise<Invoice> => {
-    const optId = `inv-${Date.now()}`;
-    const optimistic: Invoice = { ...data, id: optId, invoiceNumber: `INV-${Date.now()}`, publicShareToken: optId };
-    setInvoices((prev) => [optimistic, ...prev]);
-
-    try {
-      const res = await raqimoApi.createInvoice({
-        customerId: data.customerId,
-        dueDate: data.dueDate,
-        issueDate: data.issueDate,
-        currency: data.currency,
-        discountAmount: data.discount,
-        vatRate: data.vatRate,
-        notes: data.notes,
-        items: data.items.map((it) => ({
-          description: it.name,
-          quantity: it.quantity,
-          unitPrice: it.price,
-          // Private cost — powers product margins, never shown to the customer.
-          ...(it.costPrice != null && it.costPrice > 0 ? { costPrice: it.costPrice } : {}),
-        })),
-      });
-      if (res.success && res.data) {
-        const created = mapApiInvoice(res.data);
-        setInvoices((prev) => prev.map((inv) => (inv.id === optId ? created : inv)));
-        return created;
-      }
-    } catch (e) {
-      console.warn("createInvoice error:", e);
-    }
-    return optimistic;
+  const addInvoice = async (input: NewInvoiceInput): Promise<ActionResult<Invoice>> => {
+    const res = await raqimoApi.createInvoice({
+      customerId: input.customerId || undefined,
+      issueDate: input.issueDate,
+      dueDate: input.dueDate || undefined,
+      currency: input.currency,
+      discountAmount: input.discount || 0,
+      vatRate: input.vatRate,
+      notes: input.notes || undefined,
+      status: input.status,
+      items: input.items.map((it) => ({
+        description: it.name.trim(),
+        quantity: it.quantity,
+        unitPrice: it.price,
+        ...(it.productId ? { productId: it.productId } : {}),
+        // Private cost — powers product margins, never shown to the customer.
+        ...(it.costPrice != null && it.costPrice > 0 ? { costPrice: it.costPrice } : {}),
+      })),
+    } as any);
+    if (!res.success || !res.data) return fail(res, "The invoice was not saved.");
+    const created = mapApiInvoice(res.data);
+    await afterWrite();
+    return { ok: true, data: created };
   };
 
-  const updateInvoiceStatus = async (id: string, status: InvoiceStatus, paymentMethod?: string) => {
-    const target = invoices.find((i) => i.id === id);
-    if (!target) return;
-
-    // Optimistic update, remembered so we can roll back if the server rejects it.
-    const snapshot = target;
-    setInvoices((prev) =>
-      prev.map((inv) =>
-        inv.id === id
-          ? { ...inv, status, paidAt: status === "paid" ? new Date().toISOString() : undefined, paymentMethod: (paymentMethod as any) || inv.paymentMethod }
-          : inv
-      )
-    );
-
-    // Persist to the backend and WAIT for the result — never assume success.
-    const res =
-      status === "paid"
-        ? await raqimoApi.recordInvoicePayment(id, {
-            amount: target.total,
-            paymentMethod: paymentMethod || "InstaPay",
-            currency: target.currency,
-          })
-        : await raqimoApi.updateInvoice(id, { status });
-
-    if (!res.success) {
-      // Roll back the optimistic change and tell the user the truth.
-      setInvoices((prev) => prev.map((inv) => (inv.id === id ? snapshot : inv)));
-      addNotification({
-        title: "Couldn't update invoice",
-        titleAr: "تعذّر تحديث الفاتورة",
-        message: `Invoice #${target.invoiceNumber} was not updated: ${res.error || "please try again."}`,
-        messageAr: `لم يتم تحديث الفاتورة #${target.invoiceNumber}: ${res.error || "يرجى المحاولة مرة أخرى."}`,
-        type: "system",
-        relatedId: id,
-      });
-      return;
-    }
-
-    // Success. Re-sync the invoice from the server — a DB trigger recomputes the
-    // amount paid and status, so the authoritative record wins over our guess.
-    const fresh = await raqimoApi.getInvoiceById(id);
-    if (fresh.success && fresh.data) {
-      const mapped = mapApiInvoice(fresh.data);
-      setInvoices((prev) => prev.map((inv) => (inv.id === id ? mapped : inv)));
-    }
-
-    if (status === "paid") {
-      setCustomers((prev) =>
-        prev.map((c) =>
-          c.id === target.customerId
-            ? { ...c, outstandingBalance: Math.max(0, c.outstandingBalance - target.total) }
-            : c
-        )
-      );
-      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } }).catch(() => {});
-      addNotification({
-        title: "Payment Collected",
-        titleAr: "تم تحصيل الفاتورة",
-        message: `Invoice #${target.invoiceNumber} (${target.total.toLocaleString()} ${target.currency}) collected via ${paymentMethod || "InstaPay"}.`,
-        messageAr: `تم سداد الفاتورة #${target.invoiceNumber} بقيمة ${target.total.toLocaleString()} ${target.currency}.`,
-        type: "payment_received",
-        relatedId: id,
-      });
-    }
+  const refreshInvoice = async (id: string): Promise<Invoice | null> => {
+    const res = await raqimoApi.getInvoiceById(id);
+    if (!res.success || !res.data) return null;
+    const fresh = mapApiInvoice(res.data);
+    setInvoices((prev) => prev.map((i) => (i.id === id ? fresh : i)));
+    return fresh;
   };
 
-  const deleteInvoice = async (id: string) => {
-    // Confirm with the backend FIRST, then update the UI. No optimistic removal —
-    // if the delete endpoint is unavailable, the list is left exactly as it was
-    // (never a disappear-then-reappear that looks like a crash).
+  const sendInvoice = async (id: string): Promise<ActionResult<{ url: string }>> => {
+    const res = await raqimoApi.sendInvoice(id);
+    if (!res.success || !res.data) return fail(res, "The invoice was not sent.");
+    await afterWrite();
+    return { ok: true, data: { url: res.data.url } };
+  };
+
+  const recordPayment = async (invoiceId: string, input: PaymentInput): Promise<ActionResult<Invoice>> => {
+    const res = await raqimoApi.payInvoice(invoiceId, {
+      amount: input.amount,
+      method: input.method,
+      paidAt: input.paidAt,
+      reference: input.reference || undefined,
+      remainderDueDate: input.remainderDueDate || undefined,
+    });
+    if (!res.success) return fail(res, "The payment was not recorded.");
+    await afterWrite();
+    const fresh = await refreshInvoice(invoiceId);
+    if (fresh?.status === "paid") {
+      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })?.catch?.(() => undefined);
+    }
+    return fresh ? { ok: true, data: fresh } : { ok: false, error: "Payment saved — refresh to see the latest status." };
+  };
+
+  const deletePayment = async (paymentId: string, invoiceId?: string | null): Promise<ActionResult> => {
+    const res = await raqimoApi.deletePayment(paymentId);
+    if (!res.success) return fail(res, "The payment was not removed.");
+    await afterWrite();
+    if (invoiceId) await refreshInvoice(invoiceId);
+    return { ok: true, data: undefined };
+  };
+
+  const voidInvoice = async (id: string): Promise<ActionResult> => {
     const res = await raqimoApi.deleteInvoice(id);
-    if (res.success) {
-      setInvoices((prev) => prev.filter((i) => i.id !== id));
-    } else {
-      addNotification({
-        title: "Couldn't delete invoice",
-        titleAr: "تعذّر حذف الفاتورة",
-        message: res.error || "The invoice could not be deleted. Please try again.",
-        messageAr: res.error || "تعذّر حذف الفاتورة. يرجى المحاولة مرة أخرى.",
-        type: "system",
-      });
-    }
+    if (!res.success) return fail(res, "The invoice was not voided.");
+    await afterWrite();
+    return { ok: true, data: undefined };
   };
 
   // ── Expense actions ───────────────────────────────────────────────────────────
-  const addExpense = async (data: Omit<Expense, "id">): Promise<Expense> => {
-    const optId = `exp-${Date.now()}`;
-    const optimistic: Expense = { ...data, id: optId };
-    setExpenses((prev) => [optimistic, ...prev]);
-
-    try {
-      const res = await raqimoApi.createExpense({
-        description: data.title,
-        amount: data.amount,
-        category: data.category,
-        spentAt: data.date,
-        currency: data.currency,
-      });
-      if (res.success && res.data) {
-        const created = mapApiExpense(res.data);
-        setExpenses((prev) => prev.map((e) => (e.id === optId ? created : e)));
-        return created;
-      }
-    } catch (err) {
-      console.warn("createExpense error:", err);
-    }
-    return optimistic;
+  const addExpense = async (input: NewExpenseInput): Promise<ActionResult<Expense>> => {
+    const res = await raqimoApi.createExpense({
+      description: input.title?.trim() || undefined,
+      amount: input.amount,
+      category: input.category.trim() || "Other",
+      spentAt: input.date,
+      currency: input.currency,
+    });
+    if (!res.success || !res.data) return fail(res, "The expense was not saved.");
+    await afterWrite();
+    return { ok: true, data: mapApiExpense(res.data) };
   };
 
-  const deleteExpense = async (id: string) => {
-    setExpenses((prev) => prev.filter((e) => e.id !== id));
-    raqimoApi.deleteExpense(id).catch((err) => console.warn("deleteExpense error:", err));
+  const updateExpense = async (id: string, input: Partial<NewExpenseInput>): Promise<ActionResult<Expense>> => {
+    const patch: Record<string, unknown> = {};
+    if (input.title !== undefined) patch.description = input.title;
+    if (input.amount !== undefined) patch.amount = input.amount;
+    if (input.category !== undefined) patch.category = input.category;
+    if (input.date !== undefined) patch.spentAt = input.date;
+    const res = await raqimoApi.updateExpense(id, patch);
+    if (!res.success || !res.data) return fail(res, "The expense was not updated.");
+    await afterWrite();
+    return { ok: true, data: mapApiExpense(res.data) };
   };
 
-  const uploadExpenseReceipt = async (expenseId: string, file: File): Promise<{ success: boolean; storagePath?: string; signedUrl?: string; error?: string }> => {
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) return { success: false, error: "Only JPG, PNG, WEBP supported." };
-    if (file.size > 10 * 1024 * 1024) return { success: false, error: "Max file size is 10MB." };
+  const deleteExpense = async (id: string): Promise<ActionResult> => {
+    const res = await raqimoApi.deleteExpense(id);
+    if (!res.success) return fail(res, "The expense was not deleted.");
+    await afterWrite();
+    return { ok: true, data: undefined };
+  };
 
+  const uploadExpenseReceipt = async (expenseId: string, file: File): Promise<{ success: boolean; storagePath?: string; error?: string }> => {
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
+    if (!allowed.includes(file.type)) return { success: false, error: "Use a photo (JPG, PNG, WEBP, HEIC) or a PDF." };
+    if (file.size > 8 * 1024 * 1024) return { success: false, error: "The file must be 8 MB or smaller." };
+    const urlRes = await raqimoApi.getExpenseReceiptUploadUrl(expenseId, file.name, file.type, file.size);
+    if (!urlRes.success || !urlRes.data) return { success: false, error: urlRes.error || "The upload could not start." };
+    const { signedUrl, storagePath } = urlRes.data;
     try {
-      const urlRes = await raqimoApi.getExpenseReceiptUploadUrl(expenseId, file.name, file.type, file.size);
-      if (!urlRes.success || !urlRes.data) throw new Error(urlRes.error || "Upload init failed.");
-      const { signedUrl, storagePath } = urlRes.data;
-
-      if (signedUrl.startsWith("http")) {
-        const up = await fetch(signedUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-        if (!up.ok) throw new Error(`Upload failed (${up.status})`);
-      }
-
-      const completeRes = await raqimoApi.completeExpenseReceiptUpload(expenseId, storagePath);
-      if (!completeRes.success) throw new Error(completeRes.error || "Failed to link receipt.");
-
-      const signedDownload = completeRes.data?.receiptSignedUrl;
-      setExpenses((prev) =>
-        prev.map((e) => (e.id === expenseId ? { ...e, receiptStoragePath: storagePath, receiptSignedUrl: signedDownload } : e))
-      );
-      return { success: true, storagePath, signedUrl: signedDownload };
-    } catch (err: any) {
-      return { success: false, error: err.message || "Upload failed." };
+      const up = await fetch(signedUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!up.ok) return { success: false, error: "The upload did not finish. Please try again." };
+    } catch {
+      return { success: false, error: "The upload did not finish. Check your connection and try again." };
     }
+    const done = await raqimoApi.completeExpenseReceiptUpload(expenseId, storagePath);
+    if (!done.success) return { success: false, error: done.error || "The receipt was not attached." };
+    setExpenses((prev) => prev.map((e) => (e.id === expenseId ? { ...e, receiptStoragePath: storagePath, hasReceipt: true } : e)));
+    bump();
+    return { success: true, storagePath };
   };
 
   const getExpenseReceiptUrl = async (expenseId: string): Promise<string | null> => {
-    const res = await raqimoApi.getExpenseReceiptUrl(expenseId).catch(() => ({ success: false }));
-    return res.success && (res as any).data?.signedUrl ? (res as any).data.signedUrl : null;
+    const res = await raqimoApi.getExpenseReceiptUrl(expenseId);
+    return res.success && res.data?.signedUrl ? res.data.signedUrl : null;
   };
 
   const deleteExpenseReceipt = async (expenseId: string): Promise<boolean> => {
-    const res = await raqimoApi.deleteExpenseReceipt(expenseId).catch(() => ({ success: false }));
+    const res = await raqimoApi.deleteExpenseReceipt(expenseId);
     if (res.success) {
-      setExpenses((prev) =>
-        prev.map((e) => (e.id === expenseId ? { ...e, receiptStoragePath: undefined, receiptSignedUrl: undefined } : e))
-      );
+      setExpenses((prev) => prev.map((e) => (e.id === expenseId ? { ...e, receiptStoragePath: undefined, hasReceipt: false } : e)));
+      bump();
     }
     return res.success;
   };
 
   // ── Customer actions ──────────────────────────────────────────────────────────
-  const addCustomer = async (data: Omit<Customer, "id" | "code" | "createdAt" | "totalInvoiced" | "outstandingBalance">): Promise<Customer> => {
-    const optId = `cust-${Date.now()}`;
-    const optimistic: Customer = {
-      ...data,
-      id: optId,
-      code: `CUST-${String(customers.length + 1).padStart(4, "0")}`,
-      totalInvoiced: 0,
-      outstandingBalance: 0,
-      createdAt: new Date().toISOString().split("T")[0],
-      avatarColor: "bg-emerald-600",
-    };
-    setCustomers((prev) => [...prev, optimistic]);
-
-    try {
-      const res = await raqimoApi.createCustomer({ name: data.name, nameAr: data.nameAr, phone: data.phone, email: data.email, company: data.company });
-      if (res.success && res.data) {
-        const created = mapApiCustomer(res.data);
-        setCustomers((prev) => prev.map((c) => (c.id === optId ? created : c)));
-        return created;
-      }
-    } catch (err) {
-      console.warn("createCustomer error:", err);
-    }
-    return optimistic;
+  const addCustomer = async (input: NewCustomerInput): Promise<ActionResult<Customer>> => {
+    const body: Record<string, string> = { name: input.name.trim() };
+    if (input.nameAr?.trim()) body.nameAr = input.nameAr.trim();
+    if (input.phone?.trim()) body.phone = input.phone.trim();
+    if (input.email?.trim()) body.email = input.email.trim();
+    if (input.company?.trim()) body.company = input.company.trim();
+    if (input.address?.trim()) body.address = input.address.trim();
+    const res = await raqimoApi.createCustomer(body as any);
+    if (!res.success || !res.data) return fail(res, "The customer was not saved.");
+    const created = mapApiCustomer(res.data);
+    setCustomers((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    bump();
+    return { ok: true, data: created };
   };
 
-  const importContacts = async (selectedIds: string[]) => {
-    const toImport = phoneContacts.filter((c) => selectedIds.includes(c.id));
-    for (const c of toImport) {
-      await addCustomer({ name: c.name, nameAr: c.nameAr, phone: c.phone, email: c.email, company: c.company, currency });
-    }
+  const updateCustomer = async (id: string, input: Partial<NewCustomerInput>): Promise<ActionResult<Customer>> => {
+    const res = await raqimoApi.updateCustomer(id, input);
+    if (!res.success || !res.data) return fail(res, "The customer was not updated.");
+    await afterWrite();
+    return { ok: true, data: mapApiCustomer(res.data) };
   };
 
-  const simulateRealTimePayment = (invoiceId: string) => {
-    updateInvoiceStatus(invoiceId, "paid", "InstaPay");
-    confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } }).catch(() => {});
+  /** Deletes a customer with no invoices (the backend refuses otherwise so the
+   *  invoice history stays auditable). */
+  const removeCustomer = async (id: string): Promise<ActionResult<null>> => {
+    const res = await raqimoApi.archiveCustomer(id);
+    if (!res.success) return fail(res, "The customer was not deleted.");
+    setCustomers((prev) => prev.filter((c) => c.id !== id));
+    bump();
+    return { ok: true, data: null };
   };
 
   // ── AI ────────────────────────────────────────────────────────────────────────
-  const executeAiAction = async (action: string, actionData: any) => {
-    // If backend returned a proposalId, confirm it and refresh
-    if (actionData?.proposalId) {
-      try {
-        await raqimoApi.confirmAiProposal(actionData.proposalId);
-        await fetchApiData();
-      } catch (err) {
-        console.warn("AI proposal confirm error:", err);
-      }
-      return;
-    }
-
-    // Local execution for NLP-parsed actions
-    if (action === "create_invoice") {
-      let cust = customers.find((c) => c.name.toLowerCase() === (actionData.customerName || "").toLowerCase());
-      if (!cust) cust = await addCustomer({ name: actionData.customerName || "New Client", phone: actionData.customerPhone || "+20 100 000 0000", currency });
-
-      const items: InvoiceItem[] = (actionData.items || []).map((it: any, idx: number) => ({
-        id: `item-${Date.now()}-${idx}`, name: it.name || "Service", quantity: Number(it.quantity) || 1, price: Number(it.price) || 500,
-      }));
-      const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
-      const discount = Number(actionData.discount) || 0;
-      const vatRate = actionData.vatRate !== undefined ? Number(actionData.vatRate) : 14;
-      const vatAmount = ((subtotal - discount) * vatRate) / 100;
-      const total = subtotal - discount + vatAmount;
-
-      const created = await addInvoice({
-        customerId: cust.id, customerName: cust.name, customerPhone: cust.phone, customerEmail: cust.email,
-        issueDate: new Date().toISOString().split("T")[0],
-        dueDate: actionData.dueDate || new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
-        items: items.length > 0 ? items : [{ id: "i1", name: "Consulting", quantity: 1, price: 1000 }],
-        subtotal: subtotal || 1000, discount, vatRate, vatAmount: vatAmount || 140, total: total || 1140,
-        currency, status: "outstanding", paymentTerms: "Due in 15 days",
-        notes: actionData.notes || "Created by Raqimo AI",
-      });
-      setShareModalInvoice(created);
-    } else if (action === "add_expense" || action === "create_expense" || action === "record_expense") {
-      await addExpense({
-        title: actionData.description || actionData.title || "Expense",
-        amount: Number(actionData.amount) || 100,
-        category: actionData.category || "Purchases",
-        date: actionData.spent_at || actionData.date || new Date().toISOString().split("T")[0],
-        currency,
-        paymentMethod: "Cash",
-        notes: actionData.notes || "",
-      });
-    } else if (action === "record_payment") {
-      if (actionData.invoiceId) await updateInvoiceStatus(actionData.invoiceId, "paid", actionData.method || "InstaPay");
-    } else if (action === "create_customer") {
-      await addCustomer({ name: actionData.name || "New Client", nameAr: actionData.nameAr, phone: actionData.phone, email: actionData.email, company: actionData.company, currency });
-    }
-  };
+  const updateAiMessage = (id: string, patch: Partial<AiChatMessage>) =>
+    setAiMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   const sendAiMessage = async (userPrompt: string, isVoice: boolean = false) => {
-    if (!userPrompt.trim()) return;
-    const userMsg: AiChatMessage = {
-      id: `msg-${Date.now()}`,
-      role: "user",
-      content: userPrompt,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      isVoiceInput: isVoice,
-    };
-    setAiMessages((prev) => [...prev, userMsg]);
+    const question = userPrompt.trim();
+    if (!question || isAiThinking) return;
+    setAiMessages((prev) => [
+      ...prev,
+      { id: `msg-${Date.now()}`, role: "user", content: question, timestamp: nowTime(), isVoiceInput: isVoice },
+    ]);
     setIsAiThinking(true);
-
     try {
-      let replyText = "";
-      let action: any = "none";
-      let actionData: any = {};
-      let gotResult = false;
-
-      // Primary: NestJS backend /ai/ask
-      const backendRes = await raqimoApi.sendAiMessage({
-        question: userPrompt,
-        conversationId: aiConversationId,
-        history: !aiConversationId
-          ? aiMessages.slice(-8).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))
-          : undefined,
-      });
-
-      if (backendRes.success && backendRes.data) {
-        const d = backendRes.data;
-        // Persist conversationId for threading
-        if (d.conversationId) setAiConversationId(d.conversationId);
-
-        if (d.type === "answer") {
-          replyText = d.answer || "";
-          gotResult = true;
-        } else if (d.type === "proposal" && Array.isArray(d.proposals) && d.proposals.length > 0) {
-          // Map backend proposal to UI action format
-          const proposal = d.proposals[0];
-          replyText = d.message || "I've prepared the following action. Confirm to execute, or reject to cancel.";
-          action = proposal.tool; // e.g. "create_invoice", "record_expense", "record_payment"
-          actionData = { ...proposal.arguments, proposalId: proposal.id };
-          // Also store other proposals if multiple
-          if (d.proposals.length > 1) {
-            actionData._allProposals = d.proposals;
-          }
-          gotResult = true;
-        }
+      const res = await raqimoApi.sendAiMessage({ question, conversationId: aiConversationId });
+      if (!res.success || !res.data) {
+        const isAr = /[؀-ۿ]/.test(question) || language === "ar";
+        const content =
+          res.code === "ai_daily_limit" || res.code === "too_many_requests" ? (res.error as string)
+          : res.status === 503 ? (isAr ? "رقيمو AI غير متاح الآن. يمكنك متابعة عملك من الشاشات العادية، وحاول لاحقًا." : "Raqimo AI isn't available right now. Everything else in Raqimo works — please try again later.")
+          : (isAr ? "لم أتمكن من الرد. حاول مرة أخرى." : "I couldn't answer that. Please try again.");
+        setAiMessages((prev) => [...prev, { id: `ai-err-${Date.now()}`, role: "assistant", content, timestamp: nowTime(), isError: true } as AiChatMessage]);
+        return;
       }
-
-      // Fallback: local NLP parser
-      if (!gotResult) {
-        const parsed = parseAccountingPrompt(userPrompt, customers, language);
-        replyText = parsed.replyText;
-        action = parsed.action;
-        actionData = parsed.actionData;
+      const d = res.data;
+      if (d.conversationId) setAiConversationId(d.conversationId);
+      if (d.type === "proposal" && Array.isArray(d.proposals) && d.proposals.length) {
+        setAiMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${Date.now()}`,
+            role: "assistant",
+            content: d.message || "",
+            timestamp: nowTime(),
+            action: d.proposals[0].tool,
+            actionData: { proposals: d.proposals },
+            actionStatus: "pending",
+          },
+        ]);
+      } else {
+        setAiMessages((prev) => [
+          ...prev,
+          { id: `ai-${Date.now()}`, role: "assistant", content: d.answer || "", timestamp: nowTime(), action: "none" },
+        ]);
       }
-
-      setAiMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
-          role: "assistant",
-          content: replyText,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          action,
-          actionData,
-          actionStatus: action !== "none" ? "pending" : undefined,
-        },
-      ]);
-    } catch (err: any) {
-      console.error("AI chat error:", err);
-      setAiMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-err-${Date.now()}`,
-          role: "assistant",
-          content: language === "ar"
-            ? "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى."
-            : "Sorry, an error occurred. Please try again.",
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        },
-      ]);
     } finally {
       setIsAiThinking(false);
     }
   };
 
-  const clearAiChat = () => {
-    setAiConversationId(undefined);
-    setAiMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        role: "assistant",
-        content: language === "ar"
-          ? "مرحباً! 👋 أنا رقيمو AI. كيف أساعدك اليوم؟"
-          : "Hello! 👋 I am Raqimo AI. How can I help today?",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        action: "none",
-      },
-    ]);
+  const proposalStates = (msg: AiChatMessage | undefined) => (msg?.actionData?.states ?? {}) as Record<string, any>;
+
+  const executeAiAction = async (messageId: string, proposalId: string) => {
+    const msg = aiMessages.find((m) => m.id === messageId);
+    updateAiMessage(messageId, { actionData: { ...msg?.actionData, states: { ...proposalStates(msg), [proposalId]: { status: "working" } } } });
+    const res = await raqimoApi.confirmAiProposal(proposalId);
+    setAiMessages((prev) => prev.map((m) => {
+      if (m.id !== messageId) return m;
+      const states = { ...proposalStates(m), [proposalId]: res.success ? { status: "done", result: res.data?.result } : { status: "failed", error: res.error } };
+      const all = (m.actionData?.proposals ?? []).every((p: any) => ["done", "rejected"].includes(states[p.id]?.status));
+      return { ...m, actionData: { ...m.actionData, states }, actionStatus: all ? "executed" : m.actionStatus };
+    }));
+    if (res.success) await afterWrite();
+  };
+
+  const rejectAiAction = async (messageId: string, proposalId: string) => {
+    const res = await raqimoApi.rejectAiProposal(proposalId);
+    setAiMessages((prev) => prev.map((m) => {
+      if (m.id !== messageId) return m;
+      const states = { ...proposalStates(m), [proposalId]: res.success ? { status: "rejected" } : { status: "failed", error: res.error } };
+      const all = (m.actionData?.proposals ?? []).every((p: any) => ["done", "rejected"].includes(states[p.id]?.status));
+      return { ...m, actionData: { ...m.actionData, states }, actionStatus: all ? "dismissed" : m.actionStatus };
+    }));
   };
 
   return (
     <AppContext.Provider
       value={{
-        language, setLanguage, isDark, setIsDark, currency, setCurrency,
-        deviceFrame, setDeviceFrame, activeTab, setActiveTab,
+        language, setLanguage, isDark, setIsDark, currency,
+        activeTab, setActiveTab,
         showLandingPage, setShowLandingPage,
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
-        dataError, retryDataLoad: fetchApiData,
-        demoMode, setDemoMode,
+        dataError, retryDataLoad: () => { loadedForUserRef.current = null; fetchApiData(); },
         signInWithEmail, signUpWithEmail, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
-        setSubscriptionTier, updateBusinessProfile, uploadBusinessLogo, removeBusinessLogo,
-        business, setBusiness, invoices, expenses, customers, phoneContacts,
-        refreshData: fetchApiData,
-        addInvoice, updateInvoiceStatus, deleteInvoice,
-        addExpense, deleteExpense, uploadExpenseReceipt, getExpenseReceiptUrl, deleteExpenseReceipt,
-        addCustomer, importContacts,
-        netProfit, totalRevenue, totalCollected, totalExpenses, totalOutstanding, collectionRate, avgDaysToGetPaid,
-        notifications, unreadNotificationsCount,
-        addNotification, markNotificationAsRead, markAllNotificationsAsRead, clearAllNotifications,
+        updateBusinessProfile, uploadBusinessLogo, removeBusinessLogo,
+        business, invoices, expenses, customers, listTotals, dataVersion,
+        refreshData: afterWrite,
+        home, homeLoading, homeError, homePeriod, setHomePeriod,
+        addInvoice, sendInvoice, recordPayment, deletePayment, voidInvoice, refreshInvoice,
+        addExpense, updateExpense, deleteExpense, uploadExpenseReceipt, getExpenseReceiptUrl, deleteExpenseReceipt,
+        addCustomer, updateCustomer, removeCustomer,
+        notifications, notificationsLoaded, unreadNotificationsCount,
+        reloadNotifications, markNotificationAsRead, markAllNotificationsAsRead,
         aiMessages, aiSessions, currentSessionId, isAiThinking,
-        sendAiMessage, executeAiAction, clearAiChat,
+        sendAiMessage, executeAiAction, rejectAiAction, clearAiChat,
         createNewAiSession, switchAiSession, deleteAiSession,
         quickActionOpen, setQuickActionOpen,
         shareModalInvoice, setShareModalInvoice,
         publicPreviewInvoice, setPublicPreviewInvoice,
-        architectureModalOpen, setArchitectureModalOpen,
-        isAuthModalOpen, setIsAuthModalOpen,
+        detailInvoiceId, setDetailInvoiceId,
         isSubscriptionModalOpen, setIsSubscriptionModalOpen,
         isReceiptScanModalOpen, setIsReceiptScanModalOpen,
         isPaymobModalOpen, setIsPaymobModalOpen,
-        simulateRealTimePayment,
         draftInvoicePreFill, setDraftInvoicePreFill,
       }}
     >

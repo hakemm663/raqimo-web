@@ -115,8 +115,8 @@ export const MobileAppModal: React.FC<{
             </h4>
             <p className="text-[11px] text-white/50 leading-normal">
               {isAr
-                ? "شارك روابط إنستاباي والمحافظ ليدفع عميلك بضغطة واحدة."
-                : "Share InstaPay & wallet links so customers pay you in one tap."}
+                ? "شارك رابط الفاتورة ببيانات الدفع الخاصة بك ليعرف عميلك كيف يدفع."
+                : "Share invoice links with your payment details so customers know how to pay."}
             </p>
           </div>
         </div>

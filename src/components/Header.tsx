@@ -17,7 +17,6 @@ import {
   Moon,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formatters";
-import { CurrencyCode } from "../types";
 
 export const Header: React.FC<{
   onOpenFlutterArch?: () => void;
@@ -29,14 +28,12 @@ export const Header: React.FC<{
     setLanguage,
     isDark,
     setIsDark,
-    currency,
-    setCurrency,
     business,
-    activeTab,
     setActiveTab,
-    netProfit,
-    setIsPaymobModalOpen,
-    signOut,
+    home,
+    isDataLoading,
+    dataError,
+    setIsSubscriptionModalOpen,
     user,
   } = useApp();
 
@@ -55,7 +52,8 @@ export const Header: React.FC<{
           <button
             onClick={onToggleMobileMenu}
             className="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 transition-colors"
-            title="Open Menu"
+            title={isAr ? "القائمة" : "Open menu"}
+            aria-label={isAr ? "فتح القائمة" : "Open menu"}
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -74,7 +72,7 @@ export const Header: React.FC<{
 
         <div>
           <h2 className="text-sm lg:text-base font-light text-white/90">
-            {isAr ? "أهلاً، " : "Ahlan, "}
+            {isAr ? "أهلاً، " : "Hello, "}
             <span className="font-semibold text-white">
               {ownerDisplay}
             </span>
@@ -84,37 +82,33 @@ export const Header: React.FC<{
               {businessDisplay}
             </span>
             <span>•</span>
-            <span className="text-brand-teal font-medium flex items-center gap-0.5 shrink-0">
-              <CheckCircle2 className="w-3 h-3 inline" />
-              {isAr ? "محدّث" : "Up to date"}
-            </span>
+            {dataError ? (
+              <span className="text-amber-400 font-medium shrink-0">{isAr ? "غير متصل" : "Offline"}</span>
+            ) : isDataLoading ? (
+              <span className="text-white/50 font-medium shrink-0">{isAr ? "جارٍ المزامنة…" : "Syncing…"}</span>
+            ) : (
+              <span className="text-brand-teal font-medium flex items-center gap-0.5 shrink-0">
+                <CheckCircle2 className="w-3 h-3 inline" aria-hidden="true" />
+                {isAr ? "متزامن" : "Synced"}
+              </span>
+            )}
           </p>
         </div>
       </div>
 
       {/* Right: Net Cash Flow & Controls */}
       <div className="flex items-center gap-2 sm:gap-3 lg:gap-5">
-        {/* Net Cash Flow Metric Banner */}
-        <div className="text-right rtl:text-left hidden md:block">
-          <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
-            {isAr ? "صافي التدفق النقدي" : "Net Cash Flow"}
-          </p>
-          <p className="text-base lg:text-lg font-mono font-bold text-emerald-400">
-            {netProfit > 0 ? "+" : ""}{formatCurrency(netProfit, currency, isAr)}
-          </p>
-        </div>
-
-        {/* Currency Switcher */}
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-          className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2 py-1.5 text-[11px] font-mono font-bold text-white/80 focus:outline-none transition-colors cursor-pointer"
-        >
-          <option value="EGP" className="bg-[#0A0A0A] text-white">EGP (ج.م)</option>
-          <option value="SAR" className="bg-[#0A0A0A] text-white">SAR (ر.س)</option>
-          <option value="USD" className="bg-[#0A0A0A] text-white">USD ($)</option>
-          <option value="AED" className="bg-[#0A0A0A] text-white">AED (د.إ)</option>
-        </select>
+        {/* Net cash this month (money received − money spent), from the server. */}
+        {home && (
+          <div className="text-right rtl:text-left hidden md:block">
+            <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
+              {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
+            </p>
+            <p className={`text-base lg:text-lg font-mono font-bold ${home.net_profit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+              {home.net_profit > 0 ? "+" : ""}{formatCurrency(home.net_profit, home.currency_code, isAr)}
+            </p>
+          </div>
+        )}
 
         {/* Theme Toggle (light / dark) */}
         <button
@@ -130,7 +124,8 @@ export const Header: React.FC<{
         <button
           onClick={() => setLanguage(language === "en" ? "ar" : "en")}
           className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 text-[11px] font-bold flex items-center gap-1.5 transition-colors font-mono"
-          title="Switch Language"
+          title={language === "en" ? "التبديل إلى العربية" : "Switch to English"}
+          aria-label={language === "en" ? "التبديل إلى العربية" : "Switch to English"}
         >
           <Globe className="w-3.5 h-3.5 text-white/60" />
           <span>{language === "en" ? "العربية" : "EN"}</span>
@@ -138,12 +133,12 @@ export const Header: React.FC<{
 
         {/* Paymob Upgrade Button */}
         <button
-          onClick={() => setIsPaymobModalOpen(true)}
+          onClick={() => setIsSubscriptionModalOpen(true)}
           className="px-3 py-1.5 rounded-xl bg-brand/10 hover:bg-brand/20 border border-brand/30 text-brand-teal text-[11px] font-bold font-mono transition-all hidden sm:flex items-center gap-1.5"
           title={isAr ? "إدارة الاشتراك" : "Manage subscription"}
         >
           <CreditCard className="w-3.5 h-3.5" />
-          <span>{business.subscriptionTier === "business" ? "Business Plan" : isAr ? "الترقية للـ Pro" : "Upgrade Pro"}</span>
+          <span>{isAr ? "الخطط" : "Plans"}</span>
         </button>
 
         {/* iOS & Android Mobile Apps Trigger */}

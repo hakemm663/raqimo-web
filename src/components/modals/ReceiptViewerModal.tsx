@@ -27,7 +27,6 @@ export const ReceiptViewerModal: React.FC<{
     getExpenseReceiptUrl,
     uploadExpenseReceipt,
     deleteExpenseReceipt,
-    addNotification,
   } = useApp();
   const isAr = language === "ar";
 
@@ -56,7 +55,7 @@ export const ReceiptViewerModal: React.FC<{
     }
 
     // Otherwise, fetch fresh tenant-scoped signed download URL
-    if (expense.receiptStoragePath || expense.id) {
+    if (expense.hasReceipt || expense.receiptStoragePath) {
       getExpenseReceiptUrl(expense.id)
         .then((url) => {
           if (isMounted) {
@@ -117,21 +116,21 @@ export const ReceiptViewerModal: React.FC<{
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
     if (!allowedTypes.includes(file.type.toLowerCase())) {
       setErrorMessage(
         isAr
-          ? "صيغة غير مدعومة. يرجى اختيار ملف JPG أو PNG أو WEBP."
-          : "Unsupported format. Please select JPG, PNG, or WEBP."
+          ? "صيغة غير مدعومة. اختر صورة JPG أو PNG أو WEBP أو ملف PDF."
+          : "Unsupported format. Choose a JPG, PNG, WEBP photo or a PDF."
       );
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 8 * 1024 * 1024) {
       setErrorMessage(
         isAr
-          ? "حجم الصورة يتجاوز الحد الأقصى 10 ميجابايت."
-          : "Image size exceeds 10MB limit."
+          ? "حجم الملف يتجاوز 8 ميجابايت."
+          : "The file is larger than 8 MB."
       );
       return;
     }
@@ -140,15 +139,9 @@ export const ReceiptViewerModal: React.FC<{
     setErrorMessage(null);
 
     const result = await uploadExpenseReceipt(expense.id, file);
-    if (result.success && result.signedUrl) {
-      setSignedUrl(result.signedUrl);
-      addNotification({
-        title: "Receipt Replaced",
-        titleAr: "تم استبدال الإيصال بنجاح",
-        message: `Updated receipt for "${expense.title}" was securely stored.`,
-        messageAr: `تم تحديث وحفظ الإيصال الجديد للمصروف "${expense.title}".`,
-        type: "system",
-      });
+    const fresh = result.success ? await getExpenseReceiptUrl(expense.id) : null;
+    if (result.success && fresh) {
+      setSignedUrl(fresh);
     } else {
       setErrorMessage(result.error || "Failed to replace receipt.");
     }
@@ -189,10 +182,12 @@ export const ReceiptViewerModal: React.FC<{
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-base text-white">{expense.title}</h3>
-                <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <Lock className="w-2.5 h-2.5" />
-                  {isAr ? "محفوظ بأمان" : "Stored securely"}
-                </span>
+                {expense.hasReceipt && (
+                  <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                    <Lock className="w-2.5 h-2.5" />
+                    {isAr ? "إيصال مرفق" : "Receipt attached"}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-white/60 font-sans mt-0.5">
                 {expense.date} • {formatCurrency(expense.amount, expense.currency || currency, isAr)} ({expense.category})
@@ -224,11 +219,17 @@ export const ReceiptViewerModal: React.FC<{
                 </p>
               </div>
             ) : signedUrl ? (
-              <img
-                src={signedUrl}
-                alt="Receipt Attachment"
-                className="max-h-96 w-auto max-w-full object-contain rounded-xl shadow-lg"
-              />
+              (expense.receiptStoragePath ?? "").toLowerCase().endsWith(".pdf") ? (
+                <a href={signedUrl} target="_blank" rel="noopener noreferrer" className="px-4 py-3 rounded-xl bg-white/10 text-sm font-bold">
+                  {isAr ? "فتح ملف PDF" : "Open the PDF"}
+                </a>
+              ) : (
+                <img
+                  src={signedUrl}
+                  alt={isAr ? "صورة الإيصال" : "Receipt"}
+                  className="max-h-96 w-auto max-w-full object-contain rounded-xl shadow-lg"
+                />
+              )
             ) : (
               <div className="py-12 text-center text-white/40 space-y-2">
                 <FileImage className="w-12 h-12 mx-auto text-white/20" />
@@ -244,7 +245,7 @@ export const ReceiptViewerModal: React.FC<{
                 <ShieldCheck className="w-3 h-3" />
                 {isAr ? "خصوصية وحماية كاملة" : "Private & secure"}
               </span>
-              <span>{isAr ? "تخزين مشفّر" : "Encrypted storage"}</span>
+              <span>{isAr ? "خاص — يراه فريقك فقط" : "Private — only your team can see it"}</span>
             </div>
             <div className="truncate text-white/70">
               <span className="text-white/40">{isAr ? "مسار التخزين الخاص: " : "Storage Path: "}</span>

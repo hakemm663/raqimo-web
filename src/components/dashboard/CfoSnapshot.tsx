@@ -18,7 +18,7 @@ interface Health { percent: number; completed: number; total: number; missing: A
  * (e.g. an older backend deploy), so it's safe in every environment.
  */
 export const CfoSnapshot: React.FC = () => {
-  const { language, currency, demoMode } = useApp();
+  const { language, currency, dataVersion } = useApp();
   const isAr = language === "ar";
   const [burn, setBurn] = useState<BurnRate | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -26,7 +26,6 @@ export const CfoSnapshot: React.FC = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (demoMode) return;
     let alive = true;
     (async () => {
       const [b, f, h] = await Promise.all([
@@ -42,9 +41,9 @@ export const CfoSnapshot: React.FC = () => {
       setReady(Boolean(b.success || f.success || h.success));
     })();
     return () => { alive = false; };
-  }, [demoMode]);
+  }, [dataVersion]);
 
-  if (demoMode || !ready) return null;
+  if (!ready) return null;
 
   const cur = (burn?.currency || currency || "EGP") as any;
   const money = (n: number) => formatCurrency(n, cur, isAr);

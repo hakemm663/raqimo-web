@@ -1,6 +1,12 @@
 export type CurrencyCode = "EGP" | "USD" | "SAR" | "AED" | "EUR";
 
-export type InvoiceStatus = "paid" | "outstanding" | "overdue" | "draft";
+/** Mirrors the backend exactly. "partial" = some money received; "overdue" =
+ *  past due with a balance left. Status is derived by the database from
+ *  payments and due dates — the UI never sets paid/partial/overdue itself. */
+export type InvoiceStatus = "draft" | "sent" | "partial" | "paid" | "overdue" | "void";
+
+/** Statuses that still expect money. */
+export const OPEN_STATUSES: InvoiceStatus[] = ["sent", "partial", "overdue"];
 
 export interface InvoiceItem {
   id: string;
@@ -23,30 +29,84 @@ export interface Invoice {
   customerPhone: string;
   customerEmail?: string;
   issueDate: string;
-  dueDate: string;
+  /** null when the invoice has no due date (never invented by the UI). */
+  dueDate: string | null;
   items: InvoiceItem[];
   subtotal: number;
   discount: number;
   vatRate: number; // e.g. 14 for Egyptian VAT
   vatAmount: number;
   total: number;
+  /** Money received so far (sum of recorded payments). */
+  amountPaid: number;
+  /** total − amountPaid, never negative. */
+  balanceDue: number;
   currency: CurrencyCode;
   status: InvoiceStatus;
   notes?: string;
-  paymentTerms: string; // e.g. "Due in 15 days"
   paidAt?: string;
-  paymentMethod?: "InstaPay" | "Vodafone Cash" | "Bank Transfer" | "Credit Card" | "Cash";
   publicShareToken: string;
+  createdAt?: string;
+  /** What the owner may still do — the same rules the database enforces. */
+  canEditItems: boolean;
+  canVoid: boolean;
+  canRecordPayment: boolean;
 }
 
-export type ExpenseCategory = 
-  | "Purchases" 
-  | "Marketing" 
-  | "Transport" 
-  | "Utilities" 
-  | "Salaries" 
-  | "Rent" 
-  | "Other";
+export type PaymentMethod = "cash" | "instapay" | "mobile_wallet" | "bank_transfer" | "card" | "cheque" | "other";
+
+export interface Payment {
+  id: string;
+  invoiceId: string | null;
+  invoiceNumber?: string;
+  customerName?: string;
+  amount: number;
+  currency: CurrencyCode;
+  method: PaymentMethod;
+  reference?: string;
+  paidAt: string;
+}
+
+export interface InvoiceEvent {
+  id: string;
+  type: "sent" | "delivered" | "link_opened" | "viewed" | "pdf_downloaded" | "paid";
+  channel: "whatsapp" | "email" | "sms" | "web" | "manual" | "system";
+  createdAt: string;
+}
+
+/** Canonical Home analytics (GET /reports/home) — same numbers as mobile and AI. */
+export interface HomeReport {
+  period: { kind: string; from: string; to: string; granularity: "day" | "month" };
+  currency_code: CurrencyCode;
+  revenue: number;
+  revenue_change_pct: number | null;
+  collected: number;
+  collected_change_pct: number | null;
+  expenses: number;
+  expenses_change_pct: number | null;
+  net_profit: number;
+  net_profit_change_pct: number | null;
+  collection_rate: number;
+  invoice_count: number;
+  other_currency_invoice_count: number;
+  outstanding: number;
+  outstanding_invoice_count: number;
+  trend: { date: string; income: number; expenses: number }[];
+}
+
+export interface InvoiceQuota {
+  plan: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  resets_at: string;
+}
+
+/** Suggested categories; owners can use their own words too. */
+export type ExpenseCategory = string;
+export const SUGGESTED_EXPENSE_CATEGORIES = [
+  "Rent", "Salaries", "Utilities", "Supplies", "Software", "Marketing", "Transport", "Maintenance", "Other",
+] as const;
 
 export interface Expense {
   id: string;
@@ -60,7 +120,8 @@ export interface Expense {
   receiptUrl?: string;
   receiptStoragePath?: string;
   receiptSignedUrl?: string;
-  paymentMethod: string;
+  /** True when a receipt file is actually stored for this expense. */
+  hasReceipt: boolean;
 }
 
 export interface Customer {
@@ -73,7 +134,11 @@ export interface Customer {
   company?: string;
   address?: string;
   totalInvoiced: number;
+  totalPaid: number;
   outstandingBalance: number;
+  openInvoices: number;
+  overdueInvoices: number;
+  lastInvoiceDate?: string | null;
   currency: CurrencyCode;
   avatarColor?: string;
   createdAt: string;
@@ -107,20 +172,8 @@ export interface AiChatMessage {
   actionData?: any;
   actionStatus?: "pending" | "executed" | "dismissed";
   isVoiceInput?: boolean;
-}
-
-export interface FinancialAnalysisData {
-  healthScore: number;
-  healthStatus: string;
-  executiveSummary: string;
-  keyStrengths: string[];
-  actionableRecommendations: string[];
-  cashFlowForecast: {
-    month: string;
-    projectedRevenue: number;
-    projectedExpenses: number;
-    projectedNet: number;
-  }[];
+  /** The request failed — shown as an error, never as an answer. */
+  isError?: boolean;
 }
 
 export interface BusinessProfile {
@@ -155,6 +208,7 @@ export interface BusinessProfile {
   };
 }
 
+
 export type NotificationType =
   | "payment_received"
   | "invoice_viewed"
@@ -163,17 +217,17 @@ export type NotificationType =
   | "ai_recommendation"
   | "system";
 
-export interface AppNotification {
+/** A row of the user's notification inbox (GET /notifications). */
+export interface InboxNotification {
   id: string;
-  title: string;
-  titleAr: string;
-  message: string;
-  messageAr: string;
-  type: NotificationType;
-  timestamp: string;
-  isRead: boolean;
-  actionUrl?: string;
-  relatedId?: string;
+  type: string;
+  title_en: string;
+  title_ar: string;
+  body_en: string;
+  body_ar: string;
+  data: Record<string, any> | null;
+  read_at: string | null;
+  created_at: string;
 }
 
 export interface AiChatSession {

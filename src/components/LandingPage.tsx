@@ -115,8 +115,8 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
           <p className="text-sm sm:text-base text-white/60 max-w-2xl mx-auto leading-relaxed">
             {isAr
-              ? "أرسل الفواتير، اعرف من يدين لك، تتبّع مصروفاتك، واحصل على إجابات واضحة عن أموالك — مع تذكيرات فورية للدفع عبر إنستاباي والواتساب."
-              : "Send invoices, see who owes you, track what you spend, and get plain-language answers about your money — with instant InstaPay & WhatsApp payment reminders."}
+              ? "أرسل الفواتير، اعرف من يدين لك، تتبّع مصروفاتك، واحصل على إجابات واضحة عن أموالك — مع تذكيرات واتساب."
+              : "Send invoices, see who owes you, track what you spend, and get plain-language answers about your money — with WhatsApp reminders."}
           </p>
 
           {/* Quick Dual Platform Badges */}
@@ -176,7 +176,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <p className="text-xs text-white/50 leading-relaxed">
                 {isAr
                   ? "إرسال رسائل تذكير مهذبة عبر واتساب بضغطة زر مع رابط ويب مباشر للسداد الفوري عبر انستاباي وفودافون كاش."
-                  : "Draft high-converting polite WhatsApp reminders with 1-click customer payment links supporting InstaPay & Vodafone Cash."}
+                  : "Send polite WhatsApp reminders with the invoice link, showing your InstaPay and wallet details."}
               </p>
             </div>
 
@@ -239,7 +239,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>PDF Generation & InstaPay links</span>
+                    <span>PDF invoices & shareable links</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />

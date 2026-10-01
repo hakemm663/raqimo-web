@@ -25,7 +25,6 @@ export const SettingsTab: React.FC = () => {
     language,
     business,
     user,
-    demoMode,
     signOut,
     deleteAccount,
     googleAuthEnabled,
@@ -185,7 +184,7 @@ export const SettingsTab: React.FC = () => {
           <p className="text-xs text-white/50 mt-1 max-w-xl">
             {isAr
               ? "بيانات الدفع المحددة هنا (إنستاباي، المحافظ الإلكترونية، الحساب البنكي) ستظهر مباشرة على فواتيرك ورسائل التذكير."
-              : "Payment details saved here (InstaPay handle, mobile wallet, bank account) will automatically populate all client invoices & payment links."}
+              : "Payment details saved here (InstaPay handle, mobile wallet, bank account) appear on your invoices and invoice links so customers know how to pay you."}
           </p>
         </div>
 
@@ -342,7 +341,7 @@ export const SettingsTab: React.FC = () => {
 
             <div>
               <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
-                {isAr ? "الرقم الضريبي (ETA / VAT)" : "Tax Registration Number (ETA)"}
+                {isAr ? "الرقم الضريبي (اختياري)" : "Tax registration number (optional)"}
               </label>
               <input
                 type="text"
@@ -374,7 +373,7 @@ export const SettingsTab: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <Zap className="w-4 h-4 text-emerald-400" />
               <h3 className="text-sm font-bold text-white font-mono">
-                {isAr ? "بيانات السداد الفوري (إنستاباي والمحافظ)" : "Instant Payment Methods (InstaPay & Wallets)"}
+                {isAr ? "طرق الدفع لعملائك (إنستاباي والمحافظ)" : "How customers can pay you (InstaPay & wallets)"}
               </h3>
             </div>
             <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
@@ -395,7 +394,7 @@ export const SettingsTab: React.FC = () => {
                 placeholder="yourbusiness@instapay"
               />
               <span className="text-[10px] text-white/40 mt-1 block">
-                {isAr ? "سيتمكن عملاؤك من نسخ المعرف أو السداد برابط مباشر" : "Clients can copy or tap to pay via InstaPay app directly"}
+                {isAr ? "يظهر على رابط الفاتورة ليتمكن عميلك من نسخه في تطبيق إنستاباي" : "Shown on your invoice link so customers can copy it into their InstaPay app"}
               </span>
             </div>
 
@@ -518,7 +517,7 @@ export const SettingsTab: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={user?.email || (demoMode ? "demo-owner@raqmio.com" : "workspace-owner@raqmio.com")}
+                value={user?.email || ""}
                 disabled
                 className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/40 font-mono cursor-not-allowed"
               />
@@ -576,7 +575,7 @@ export const SettingsTab: React.FC = () => {
 
       {/* SECTION 5: Sign-in methods — link/unlink Google (only when the
           Google provider is actually enabled on the project) */}
-      {!demoMode && googleAuthEnabled && (
+      {googleAuthEnabled && (
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <ShieldCheck className="w-4 h-4 text-brand-teal" />
@@ -643,7 +642,7 @@ export const SettingsTab: React.FC = () => {
       )}
 
       {/* SECTION 6: Danger Zone — permanent account deletion */}
-      {!demoMode && (
+      {(
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-rose-500/20 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <AlertTriangle className="w-4 h-4 text-rose-400" />

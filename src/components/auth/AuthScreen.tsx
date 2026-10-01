@@ -41,7 +41,6 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     updatePassword,
     isSupabaseOnline,
     googleAuthEnabled,
-    setDemoMode,
     setShowLandingPage,
   } = useApp();
   const isAr = language === "ar";
@@ -76,14 +75,39 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     (typeof e === "string" ? e : e?.message) || fallback;
 
   // ── Sign in ────────────────────────────────────────────────────────────────
+  // A client-side cooldown after repeated failures. The real protection is
+  // Supabase Auth's server-side rate limits + CAPTCHA (see docs/SECURITY.md);
+  // this just stops the form from being hammered and tells the user why.
+  const COOLDOWN_KEY = "raqimo.signin.failures";
+  const readFailures = (): { n: number; until: number } => {
+    try { return JSON.parse(localStorage.getItem(COOLDOWN_KEY) || "") || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; }
+  };
+  const writeFailures = (v: { n: number; until: number }) => {
+    try { localStorage.setItem(COOLDOWN_KEY, JSON.stringify(v)); } catch { /* storage unavailable */ }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     reset();
+    const f = readFailures();
+    const wait = Math.ceil((f.until - Date.now()) / 1000);
+    if (wait > 0) {
+      setError(isAr ? `محاولات كثيرة. حاول مرة أخرى بعد ${wait} ثانية.` : `Too many attempts. Try again in ${wait} seconds.`);
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await signInWithEmail(email, password);
-      if (error) setError(errMsg(error, isAr ? "بيانات الدخول غير صحيحة." : "Invalid email or password."));
-      else navigate("/app");
+      if (error) {
+        const n = f.n + 1;
+        // 5 free tries, then 30s, 60s, 120s … capped at 15 minutes.
+        const until = n >= 5 ? Date.now() + Math.min(30_000 * 2 ** (n - 5), 900_000) : 0;
+        writeFailures({ n, until });
+        setError(errMsg(error, isAr ? "بيانات الدخول غير صحيحة." : "Invalid email or password."));
+      } else {
+        writeFailures({ n: 0, until: 0 });
+        navigate("/app");
+      }
     } finally {
       setLoading(false);
     }
@@ -225,8 +249,8 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           </h1>
           <p className="text-white/80 text-sm leading-relaxed">
             {isAr
-              ? "أنشئ الفواتير، حصّل مدفوعاتك عبر إنستاباي والمحافظ، وتابع أرباحك — بالعربية والإنجليزية."
-              : "Create invoices, collect payments via InstaPay & wallets, and track your profit — in Arabic and English."}
+              ? "أنشئ الفواتير، اعرف من يدين لك، وتابع مصروفاتك وأرباحك — بالعربية والإنجليزية."
+              : "Create invoices, see who owes you, and track your spending and profit — in Arabic and English."}
           </p>
           <div className="flex items-center gap-2 text-white/70 text-xs font-mono">
             <ShieldCheck className="w-4 h-4" />
@@ -248,8 +272,8 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           {!isSupabaseOnline && (
             <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-mono">
               {isAr
-                ? "لم يتم ضبط الاتصال بمزوّد الدخول. يمكنك تجربة العرض التوضيحي فقط."
-                : "Sign-in isn't configured in this environment — only the demo is available."}
+                ? "تسجيل الدخول غير متاح الآن. حاول مرة أخرى بعد قليل."
+                : "Sign-in is unavailable right now. Please try again shortly."}
             </div>
           )}
 
@@ -436,15 +460,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
             </>
           )}
 
-          {/* Demo / marketing escape hatch */}
           <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
-            <button
-              onClick={() => { setDemoMode(true); navigate("/app"); }}
-              className="text-white/50 hover:text-white transition-colors"
-            >
-              {isAr ? "استكشاف بحساب تجريبي" : "Explore the demo"}
-            </button>
-            <span className="text-white/20">•</span>
             <button
               onClick={() => { setShowLandingPage(true); navigate("/"); }}
               className="text-white/50 hover:text-white transition-colors flex items-center gap-1"

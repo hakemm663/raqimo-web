@@ -1,258 +1,124 @@
 import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import {
-  Bell,
-  CheckCircle2,
-  AlertCircle,
-  Eye,
-  DollarSign,
-  Calendar,
-  Sparkles,
-  CheckCheck,
-  Trash2,
-  ExternalLink,
-  Flame,
-  ArrowRight,
-  Filter,
-} from "lucide-react";
-import { formatDate } from "../../utils/formatters";
-import { NotificationType, AppNotification } from "../../types";
+import { Bell, AlertCircle, Eye, DollarSign, Calendar, CheckCheck, BellRing, Sparkles, Loader2, ChevronRight } from "lucide-react";
+import { InboxNotification } from "../../types";
+import { useNotificationTarget, timeAgo } from "../notifications/useNotificationTarget";
 
+type Filter = "all" | "unread" | "payments" | "views" | "overdue";
+
+const ICONS: Record<string, React.ReactNode> = {
+  payment_received: <DollarSign className="w-5 h-5 text-emerald-400" aria-hidden="true" />,
+  invoice_viewed: <Eye className="w-5 h-5 text-cyan-400" aria-hidden="true" />,
+  overdue_alert: <AlertCircle className="w-5 h-5 text-amber-400" aria-hidden="true" />,
+  overdue_digest: <AlertCircle className="w-5 h-5 text-amber-400" aria-hidden="true" />,
+  installment_due: <Calendar className="w-5 h-5 text-sky-400" aria-hidden="true" />,
+  subscription_activated: <Sparkles className="w-5 h-5 text-emerald-400" aria-hidden="true" />,
+};
+
+/**
+ * The owner's notification inbox — every row is a real event the backend
+ * recorded (a customer opened an invoice, a payment was recorded, an invoice
+ * went overdue, …). Live via Realtime; the same items arrive as push on mobile.
+ */
 export const NotificationsTab: React.FC = () => {
-  const {
-    notifications,
-    markNotificationAsRead,
-    markAllNotificationsAsRead,
-    clearAllNotifications,
-    language,
-    setActiveTab,
-    setShareModalInvoice,
-    invoices,
-  } = useApp();
-
+  const { notifications, notificationsLoaded, unreadNotificationsCount, markAllNotificationsAsRead, language, enableWebPush } = useApp();
   const isAr = language === "ar";
-  const [filter, setFilter] = useState<"all" | "unread" | "payments" | "tax">("all");
+  const openTarget = useNotificationTarget();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [push, setPush] = useState<"idle" | "asking" | "on" | "off">(
+    typeof Notification === "undefined" ? "off" : Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "off" : "idle",
+  );
 
-  const filteredNotifications = notifications.filter((item) => {
-    if (filter === "unread") return !item.isRead;
-    if (filter === "payments") return item.type === "payment_received";
-    if (filter === "tax") return item.type === "tax_deadline" || item.type === "overdue_alert";
-    return true;
-  });
+  const match = (n: InboxNotification) =>
+    filter === "unread" ? !n.read_at
+    : filter === "payments" ? n.type === "payment_received"
+    : filter === "views" ? n.type === "invoice_viewed"
+    : filter === "overdue" ? ["overdue_alert", "overdue_digest", "installment_due"].includes(n.type)
+    : true;
+  const list = notifications.filter(match);
 
-  const getNotificationIcon = (type: NotificationType) => {
-    switch (type) {
-      case "payment_received":
-        return <DollarSign className="w-5 h-5 text-emerald-400" />;
-      case "invoice_viewed":
-        return <Eye className="w-5 h-5 text-cyan-400" />;
-      case "overdue_alert":
-        return <AlertCircle className="w-5 h-5 text-amber-400" />;
-      case "tax_deadline":
-        return <Calendar className="w-5 h-5 text-rose-400" />;
-      case "ai_recommendation":
-        return <Sparkles className="w-5 h-5 text-purple-400" />;
-      default:
-        return <Bell className="w-5 h-5 text-white/60" />;
-    }
+  const chips: { key: Filter; en: string; ar: string }[] = [
+    { key: "all", en: "All", ar: "الكل" },
+    { key: "unread", en: `Unread${unreadNotificationsCount ? ` (${unreadNotificationsCount})` : ""}`, ar: `غير مقروء${unreadNotificationsCount ? ` (${unreadNotificationsCount})` : ""}` },
+    { key: "payments", en: "Payments", ar: "المدفوعات" },
+    { key: "views", en: "Invoice opened", ar: "فتح الفاتورة" },
+    { key: "overdue", en: "Overdue", ar: "المتأخرات" },
+  ];
+
+  const turnOnPush = async () => {
+    setPush("asking");
+    const r = await enableWebPush();
+    setPush(r.success ? "on" : "off");
   };
-
-  const handleNotificationAction = (notification: AppNotification) => {
-    markNotificationAsRead(notification.id);
-    if (notification.relatedId) {
-      const inv = invoices.find((i) => i.id === notification.relatedId || i.invoiceNumber === notification.relatedId);
-      if (inv) {
-        setShareModalInvoice(inv);
-        return;
-      }
-    }
-    if (notification.type === "tax_deadline" || notification.type === "ai_recommendation") {
-      setActiveTab("insights");
-    } else {
-      setActiveTab("invoices");
-    }
-  };
-
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <div className="space-y-6 max-w-4xl pb-12 font-sans">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-2xl">
+    <div className="space-y-5 max-w-3xl pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
-              {isAr ? "مركز الإشعارات والتنبيهات الحية" : "REAL-TIME NOTIFICATION CENTER"}
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] text-white/40 font-mono">
-              Firebase Cloud Messaging (FCM) Connected
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white mt-1">
-            {isAr ? "تنبيهات الفواتير والتحصيلات والضرائب" : "Invoices, Payments & Tax Alerts"}
-          </h2>
-          <p className="text-xs text-white/50 mt-1 max-w-xl">
-            {isAr
-              ? "متابعة فورية لحظة بلحظة لكل عملية سداد، مشاهدات العملاء للفواتير، المواعيد الضريبية، وتوصيات الذكاء الاصطناعي."
-              : "Live notifications for incoming InstaPay settlements, client invoice views, ETA VAT deadlines, and autonomous AI recommendations."}
+          <h2 className="text-base font-bold text-white">{isAr ? "الإشعارات" : "Notifications"}</h2>
+          <p className="text-[11px] text-white/40">
+            {isAr ? "متى فتح عميلك فاتورة، ومتى سُجّلت دفعة، وما الذي تأخر." : "When a customer opens an invoice, when a payment is recorded, and what's overdue."}
           </p>
         </div>
-
         <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllNotificationsAsRead}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-bold font-mono transition-all"
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
-              <span>{isAr ? "تحديد الكل كمقروء" : "Mark All Read"}</span>
+          {push === "idle" || push === "asking" ? (
+            <button onClick={turnOnPush} disabled={push === "asking"}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 disabled:opacity-50">
+              {push === "asking" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <BellRing className="w-3.5 h-3.5" aria-hidden="true" />}
+              {isAr ? "تنبيهات المتصفح" : "Browser alerts"}
             </button>
-          )}
-          {notifications.length > 0 && (
-            <button
-              onClick={clearAllNotifications}
-              className="p-2 rounded-2xl bg-white/5 hover:bg-white/10 text-white/40 hover:text-rose-400 transition-colors"
-              title={isAr ? "مسح جميع الإشعارات" : "Clear All"}
-            >
-              <Trash2 className="w-4 h-4" />
+          ) : null}
+          {unreadNotificationsCount > 0 && (
+            <button onClick={markAllNotificationsAsRead}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-bold">
+              <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "تحديد الكل كمقروء" : "Mark all read"}
             </button>
           )}
         </div>
       </div>
 
-      {/* Filter Chips */}
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-        <button
-          onClick={() => setFilter("all")}
-          className={`px-3.5 py-1.5 rounded-xl font-bold transition-all ${
-            filter === "all"
-              ? "bg-emerald-500 text-black shadow-lg shadow-emerald-500/20"
-              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          {isAr ? "الكل" : "All"} ({notifications.length})
-        </button>
-
-        <button
-          onClick={() => setFilter("unread")}
-          className={`px-3.5 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-            filter === "unread"
-              ? "bg-emerald-500 text-black shadow-lg shadow-emerald-500/20"
-              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          <span>{isAr ? "غير مقروء" : "Unread"}</span>
-          {unreadCount > 0 && (
-            <span className="w-4 h-4 rounded-full bg-emerald-400 text-black font-extrabold text-[10px] flex items-center justify-center">
-              {unreadCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setFilter("payments")}
-          className={`px-3.5 py-1.5 rounded-xl font-bold transition-all ${
-            filter === "payments"
-              ? "bg-emerald-500 text-black shadow-lg shadow-emerald-500/20"
-              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          {isAr ? "المدفوعات والمبالغ المستلمة" : "Payments Received"}
-        </button>
-
-        <button
-          onClick={() => setFilter("tax")}
-          className={`px-3.5 py-1.5 rounded-xl font-bold transition-all ${
-            filter === "tax"
-              ? "bg-emerald-500 text-black shadow-lg shadow-emerald-500/20"
-              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          {isAr ? "تنبيهات الضرائب والمتأخرات" : "Tax & Overdue"}
-        </button>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={isAr ? "تصفية" : "Filter"}>
+        {chips.map((c) => (
+          <button key={c.key} role="tab" aria-selected={filter === c.key} onClick={() => setFilter(c.key)}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${filter === c.key ? "bg-emerald-500 text-black border-emerald-500" : "bg-white/5 text-white/60 border-white/10 hover:text-white"}`}>
+            {isAr ? c.ar : c.en}
+          </button>
+        ))}
       </div>
 
-      {/* Notifications List */}
-      <div className="space-y-3">
-        {filteredNotifications.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl bg-[#0C0C0C] border border-white/5 space-y-3 font-mono">
-            <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mx-auto text-white/30">
-              <Bell className="w-6 h-6" />
-            </div>
-            <p className="text-sm font-bold text-white/80">
-              {isAr ? "لا توجد إشعارات في هذا التصنيف حالياً" : "No notifications in this category"}
+      {!notificationsLoaded ? (
+        <div className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />)}</div>
+      ) : list.length === 0 ? (
+        <div className="p-10 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center space-y-2">
+          <Bell className="w-8 h-8 text-white/20 mx-auto" aria-hidden="true" />
+          <p className="text-sm font-bold text-white">{filter === "all" ? (isAr ? "لا توجد إشعارات بعد" : "No notifications yet") : isAr ? "لا شيء هنا" : "Nothing here"}</p>
+          {filter === "all" && (
+            <p className="text-xs text-white/40 max-w-sm mx-auto">
+              {isAr ? "شارك رابط فاتورة مع عميل وسنخبرك هنا عندما يفتحها." : "Share an invoice link with a customer and we'll tell you here when they open it."}
             </p>
-            <p className="text-xs text-white/40">
-              {isAr
-                ? "سيتم إعلامك تلقائياً عند استلام مدفوعات جديدة أو تذكيرات الفواتير."
-                : "You will be alerted instantly when invoices are settled or viewed."}
-            </p>
-          </div>
-        ) : (
-          filteredNotifications.map((notif) => (
-            <div
-              key={notif.id}
-              onClick={() => handleNotificationAction(notif)}
-              className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer flex items-start gap-4 ${
-                !notif.isRead
-                  ? "bg-[#121814] border-emerald-500/30 hover:border-emerald-500/60 shadow-lg"
-                  : "bg-[#0C0C0C] border-white/5 hover:bg-[#121212] hover:border-white/10 opacity-80"
-              }`}
-            >
-              {/* Icon */}
-              <div className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                {getNotificationIcon(notif.type)}
-              </div>
-
-              {/* Text content */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-bold text-white truncate">
-                      {isAr ? notif.titleAr : notif.title}
-                    </h4>
-                    {!notif.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                    )}
+          )}
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {list.map((n) => (
+            <li key={n.id}>
+              <button onClick={() => openTarget(n)}
+                className={`w-full text-start p-4 rounded-2xl border flex items-start gap-3.5 transition-colors ${n.read_at ? "bg-[#0B0B0B] border-white/5 hover:border-white/10" : "bg-[#101010] border-emerald-500/20 hover:border-emerald-500/40"}`}>
+                <div className="w-10 h-10 rounded-2xl bg-white/5 flex items-center justify-center shrink-0">{ICONS[n.type] ?? <Bell className="w-5 h-5 text-white/60" aria-hidden="true" />}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-xs truncate ${n.read_at ? "text-white/70 font-semibold" : "text-white font-bold"}`}>{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
+                    <span className="text-[10px] text-white/30 shrink-0">{timeAgo(n.created_at, isAr)}</span>
                   </div>
-                  <span className="text-[10px] text-white/40 font-mono shrink-0">
-                    {notif.timestamp}
-                  </span>
+                  <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
                 </div>
-
-                <p className="text-xs text-white/70 mt-1 leading-relaxed">
-                  {isAr ? notif.messageAr : notif.message}
-                </p>
-
-                <div className="mt-3 flex items-center gap-3 text-[11px] font-mono text-emerald-400 font-bold">
-                  <span className="flex items-center gap-1 hover:underline">
-                    <span>{isAr ? "عرض التفاصيل والإجراء" : "View Details & Action"}</span>
-                    <ArrowRight className="w-3 h-3 rtl:rotate-180" />
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Notifications info card */}
-      <div className="p-5 rounded-3xl bg-[#0A0A0A] border border-white/5 text-xs text-white/50 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-white/80 font-bold">
-            {isAr ? "الإشعارات" : "Notifications"}
-          </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">
-            {isAr ? "مفعّلة" : "On"}
-          </span>
-        </div>
-        <p className="text-[11px] leading-relaxed">
-          {isAr
-            ? "نُنبّهك فوراً — هنا وعلى هاتفك — عند تحصيل دفعة، أو فتح فاتورة، أو اقتراب موعد استحقاق."
-            : "We alert you instantly — here and on your phone — when you get paid, when an invoice is opened, and when a payment is due."}
-        </p>
-      </div>
+                {!n.read_at && <span className="mt-1.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-label={isAr ? "غير مقروء" : "Unread"} />}
+                <ChevronRight className="w-4 h-4 text-white/20 shrink-0 mt-3 rtl:rotate-180" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };
