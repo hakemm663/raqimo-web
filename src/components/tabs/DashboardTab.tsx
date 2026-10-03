@@ -437,7 +437,7 @@ export const DashboardTab: React.FC = () => {
                 <button
                   key={inv.id}
                   onClick={() => setDetailInvoiceId(inv.id)}
-                  className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 hover:border-white/15 transition-all"
+                  className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/60 shrink-0">
@@ -494,7 +494,7 @@ export const DashboardTab: React.FC = () => {
         ) : (
           <div className="space-y-2.5">
             {recentExpenses.map((exp) => (
-              <div key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
+              <div key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0">
                     <Receipt className="w-5 h-5" aria-hidden="true" />

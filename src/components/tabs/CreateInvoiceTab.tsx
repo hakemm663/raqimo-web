@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Package, Info } from "lucide-react";
+import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Info, X, ChevronDown, Lock } from "lucide-react";
 import { formatCurrency, businessToday } from "../../utils/formatters";
 import { CurrencyCode, InvoiceQuota } from "../../types";
 import { raqimoApi } from "../../lib/api";
@@ -35,8 +35,13 @@ export const CreateInvoiceTab: React.FC = () => {
   const [lines, setLines] = useState<Line[]>(() =>
     draftInvoicePreFill?.items?.length
       ? draftInvoicePreFill.items.map((it) => ({ ...newLine(), name: it.name, quantity: String(it.quantity), price: String(it.price) }))
-      : [newLine()]
+      : []
   );
+  // Two ways to add a line: a free "Add Line Item" form (for a brand-new item,
+  // works even with an empty product list) and a "What did you sell?" menu of
+  // saved products/services.
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newItem, setNewItem] = useState({ name: "", quantity: "1", price: "", cost: "" });
   const [issueDate, setIssueDate] = useState(today);
   const [dueDate, setDueDate] = useState<string>(draftInvoicePreFill?.dueDate ?? addDays(today, 15));
   const [cur, setCur] = useState<CurrencyCode>(currency);
@@ -72,23 +77,20 @@ export const CreateInvoiceTab: React.FC = () => {
 
   const productByName = useMemo(() => new Map(products.map((p) => [String(p.name).toLowerCase(), p])), [products]);
 
-  const update = (key: string, patch: Partial<Line>) =>
-    setLines((prev) => prev.map((l) => {
-      if (l.key !== key) return l;
-      const next = { ...l, ...patch };
-      // Picking a saved product fills its price (and private cost) once.
-      if (patch.name !== undefined) {
-        const p = productByName.get(patch.name.trim().toLowerCase());
-        if (p) {
-          next.productId = p.id;
-          if (!l.price) next.price = String(p.unit_price ?? "");
-          if (!l.cost && p.cost_price != null) next.cost = String(p.cost_price);
-        } else {
-          next.productId = undefined;
-        }
-      }
-      return next;
-    }));
+  const confirmNewItem = () => {
+    const name = newItem.name.trim();
+    if (!name) return;
+    const p = productByName.get(name.toLowerCase());
+    setLines((prev) => [...prev, { ...newLine(), name, quantity: newItem.quantity || "1", price: newItem.price, cost: newItem.cost, productId: p?.id }]);
+    setNewItem({ name: "", quantity: "1", price: "", cost: "" });
+    setShowAddForm(false);
+  };
+
+  const pickSavedProduct = (id: string) => {
+    const p = products.find((x) => String(x.id) === id);
+    if (!p) return;
+    setLines((prev) => [...prev, { ...newLine(), name: p.name, quantity: "1", price: String(p.unit_price ?? ""), cost: p.cost_price != null ? String(p.cost_price) : "", productId: p.id }]);
+  };
 
   const quickAddCustomer = async () => {
     if (!newCustName.trim()) return;
@@ -176,11 +178,14 @@ export const CreateInvoiceTab: React.FC = () => {
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
         <label htmlFor="inv-customer" className="text-[11px] font-bold text-white/60">{isAr ? "العميل" : "Customer"}</label>
         <div className="flex gap-2">
-          <select id="inv-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
-            className="flex-1 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-            <option value="">{isAr ? "— بدون عميل —" : "— No customer —"}</option>
-            {customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
-          </select>
+          <div className="relative flex-1">
+            <select id="inv-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
+              className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="">{isAr ? "— بدون عميل —" : "— No customer —"}</option>
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
+            </select>
+            <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+          </div>
           <button type="button" onClick={() => setAddingCustomer((v) => !v)} className="px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 hover:bg-white/10" aria-label={isAr ? "عميل جديد" : "New customer"} title={isAr ? "عميل جديد" : "New customer"}>
             <UserPlus className="w-4 h-4" />
           </button>
@@ -198,45 +203,82 @@ export const CreateInvoiceTab: React.FC = () => {
         )}
       </section>
 
-      {/* Items */}
+      {/* Items — two ways to add: a free "Add Line Item" form, or pick a saved product. */}
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-bold text-white/60">{isAr ? "البنود" : "Items"}</h2>
-          <span className="text-[10.5px] text-white/60 flex items-center gap-1"><Package className="w-3 h-3" />{products.length > 0 ? (isAr ? "اكتب بندًا جديدًا أو اختر منتجًا محفوظًا" : "Type a new item, or pick a saved one") : (isAr ? "اكتب ما بعته — يُحفظ تلقائيًا" : "Type what you sold — it's saved automatically")}</span>
-        </div>
+        <h2 className="text-[11px] font-bold text-white/60">{isAr ? "البنود" : "Items"}</h2>
         <datalist id="product-names">{products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.name} />)}</datalist>
-        <div className="space-y-2">
-          {lines.map((l, idx) => {
-            const lineTotal = Number(l.quantity) * Number(l.price);
-            return (
-              <div key={l.key} className="grid grid-cols-12 gap-2 items-start">
-                <input list="product-names" aria-label={isAr ? `البند ${idx + 1}` : `Item ${idx + 1}`} placeholder={isAr ? "ما الذي بعته؟" : "What did you sell?"} value={l.name} maxLength={300}
-                  onChange={(e) => update(l.key, { name: e.target.value })}
-                  className="col-span-12 sm:col-span-5 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
-                <input inputMode="decimal" aria-label={isAr ? "الكمية" : "Quantity"} placeholder={isAr ? "الكمية" : "Qty"} value={l.quantity}
-                  onChange={(e) => update(l.key, { quantity: e.target.value.replace(/[^0-9.]/g, "") })}
-                  className="col-span-3 sm:col-span-2 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
-                <input inputMode="decimal" aria-label={isAr ? "السعر" : "Price"} placeholder={isAr ? "السعر" : "Price"} value={l.price}
-                  onChange={(e) => update(l.key, { price: e.target.value.replace(/[^0-9.]/g, "") })}
-                  className="col-span-4 sm:col-span-2 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
-                <div className="col-span-4 sm:col-span-2 py-2.5 text-sm font-mono text-white/70 text-end truncate">{Number.isFinite(lineTotal) ? money(round2(lineTotal)) : "—"}</div>
-                <button type="button" onClick={() => setLines((p) => (p.length > 1 ? p.filter((x) => x.key !== l.key) : [newLine()]))}
-                  aria-label={isAr ? "حذف البند" : "Remove item"} className="col-span-1 p-2.5 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10 justify-self-end">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-                <details className="col-span-12 -mt-1">
-                  <summary className="text-[10.5px] text-white/60 cursor-pointer select-none">{isAr ? "تكلفتك (خاصة — لا تظهر للعميل)" : "Your cost (private — never shown to the customer)"}</summary>
-                  <input inputMode="decimal" aria-label={isAr ? "التكلفة" : "Cost"} placeholder={isAr ? "تكلفة الوحدة" : "Unit cost"} value={l.cost}
-                    onChange={(e) => update(l.key, { cost: e.target.value.replace(/[^0-9.]/g, "") })}
-                    className="mt-1.5 w-40 bg-[#141414] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-500" />
-                </details>
+
+        {/* Added lines */}
+        {lines.length > 0 && (
+          <div className="space-y-2">
+            {lines.map((l) => {
+              const lineTotal = (Number(l.quantity) || 0) * (Number(l.price) || 0);
+              return (
+                <div key={l.key} className="flex items-center gap-3 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 transition-all hover:border-white/20">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold truncate">{l.name || (isAr ? "بند" : "Item")}</div>
+                    <div className="text-[11px] text-white/60 font-mono">{Number(l.quantity) || 0} × {money(Number(l.price) || 0)}{Number(l.cost) ? ` · ${isAr ? "تكلفة" : "cost"} ${money(Number(l.cost))}` : ""}</div>
+                  </div>
+                  <div className="text-sm font-mono font-bold shrink-0">{money(round2(lineTotal))}</div>
+                  <button type="button" onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))} aria-label={isAr ? "حذف البند" : "Remove item"} className="p-2 rounded-lg text-white/60 hover:text-rose-300 hover:bg-rose-500/10 shrink-0">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Two entry options */}
+        {!showAddForm ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onClick={() => setShowAddForm(true)}
+              className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-500/20 active:scale-[0.98] transition-all">
+              <Plus className="w-4 h-4" /> {isAr ? "إضافة بند جديد" : "Add Line Item"}
+            </button>
+            <div className="relative">
+              <select value="" onChange={(e) => { const v = e.target.value; if (v) { pickSavedProduct(v); e.target.value = ""; } }}
+                aria-label={isAr ? "اختر منتجًا محفوظًا" : "Pick a saved product"} disabled={products.length === 0}
+                className="w-full appearance-none p-3 pe-9 rounded-2xl bg-[#141414] border border-white/10 text-xs font-bold text-white/80 focus:outline-none focus:border-emerald-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                <option value="">{products.length ? (isAr ? "ماذا بعت؟ — اختر محفوظًا" : "What did you sell? — pick saved") : (isAr ? "لا منتجات محفوظة بعد" : "No saved products yet")}</option>
+                {products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.id}>{p.name}{p.unit_price != null ? ` · ${money(Number(p.unit_price))}` : ""}</option>)}
+              </select>
+              <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#141414] border border-emerald-500/30 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-emerald-300">{isAr ? "إضافة بند" : "Add Line Item"}</span>
+              <button type="button" onClick={() => { setShowAddForm(false); setNewItem({ name: "", quantity: "1", price: "", cost: "" }); }} aria-label={isAr ? "إغلاق" : "Close"} className="p-1 rounded-lg text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
+            </div>
+            <input list="product-names" autoFocus value={newItem.name} maxLength={300} onChange={(e) => setNewItem((s) => ({ ...s, name: e.target.value }))}
+              placeholder={isAr ? "اسم المنتج أو الخدمة…" : "Item or service name…"}
+              className="w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10.5px] text-white/60">{isAr ? "الكمية" : "Qty"}</label>
+                <input inputMode="decimal" value={newItem.quantity} onChange={(e) => setNewItem((s) => ({ ...s, quantity: e.target.value.replace(/[^0-9.]/g, "") }))}
+                  className="mt-1 w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
               </div>
-            );
-          })}
-        </div>
-        <button type="button" onClick={() => setLines((p) => [...p, newLine()])} className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 hover:text-emerald-300">
-          <Plus className="w-4 h-4" /> {isAr ? "إضافة بند" : "Add item"}
-        </button>
+              <div>
+                <label className="text-[10.5px] text-white/60">{isAr ? `سعر الوحدة (${cur})` : `Unit Price (${cur})`}</label>
+                <input inputMode="decimal" value={newItem.price} onChange={(e) => setNewItem((s) => ({ ...s, price: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="0"
+                  className="mt-1 w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div>
+              <label className="text-[10.5px] text-brand flex items-center gap-1"><Lock className="w-3 h-3" />{isAr ? "تكلفتك / سعر الشراء — خاصة" : "Your cost / buying price — private"}</label>
+              <input inputMode="decimal" value={newItem.cost} onChange={(e) => setNewItem((s) => ({ ...s, cost: e.target.value.replace(/[^0-9.]/g, "") }))}
+                placeholder={isAr ? "اختياري — يساعد رقيمو على تتبع ربحك" : "Optional — helps Raqimo track your real profit"}
+                className="mt-1 w-full bg-[#0F0F0F] border border-brand/30 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-brand" />
+            </div>
+            <button type="button" onClick={confirmNewItem} disabled={!newItem.name.trim()}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold disabled:opacity-40 transition-colors">
+              {isAr ? "تأكيد البند" : "Confirm Line Item"}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Terms */}
@@ -276,10 +318,13 @@ export const CreateInvoiceTab: React.FC = () => {
         </div>
         <div>
           <label htmlFor="inv-cur" className="text-[11px] font-bold text-white/60">{isAr ? "العملة" : "Currency"}</label>
-          <select id="inv-cur" value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
-            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <div className="relative mt-1.5">
+            <select id="inv-cur" value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}
+              className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+          </div>
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="inv-notes" className="text-[11px] font-bold text-white/60">{isAr ? "ملاحظة للعميل (اختياري)" : "Note to customer (optional)"}</label>
