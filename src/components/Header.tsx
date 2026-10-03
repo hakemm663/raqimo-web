@@ -17,6 +17,7 @@ import {
   Moon,
 } from "lucide-react";
 import { formatCurrency } from "../utils/formatters";
+import { homeNetCash } from "./lib/homeMetrics";
 
 export const Header: React.FC<{
   onOpenFlutterArch?: () => void;
@@ -98,14 +99,15 @@ export const Header: React.FC<{
 
       {/* Right: Net Cash Flow & Controls */}
       <div className="flex items-center gap-2 sm:gap-3 lg:gap-5">
-        {/* Net cash this month (money received − money spent), from the server. */}
-        {home && (
+        {/* Net cash this month (money received − money spent), from the server.
+            Hidden entirely when the backend has no figure — never "+undefined". */}
+        {home && homeNetCash(home) !== null && (
           <div className="text-right rtl:text-left hidden md:block">
             <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
               {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
             </p>
-            <p className={`text-base lg:text-lg font-mono font-bold ${home.net_profit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-              {home.net_profit > 0 ? "+" : ""}{formatCurrency(home.net_profit, home.currency_code, isAr)}
+            <p className={`text-base lg:text-lg font-mono font-bold ${homeNetCash(home)! >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+              {homeNetCash(home)! > 0 ? "+" : ""}{formatCurrency(homeNetCash(home)!, home.currency_code, isAr)}
             </p>
           </div>
         )}

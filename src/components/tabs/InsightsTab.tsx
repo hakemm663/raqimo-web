@@ -7,6 +7,10 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pi
 import { formatCurrency } from "../../utils/formatters";
 import { raqimoApi } from "../../lib/api";
 import { HomeReport } from "../../types";
+import {
+  homeInvoiced, homeInvoicedChange, homeCollectedChange, homeExpensesChange,
+  homeNetCash, homeNetCashChange, homeCollectionRateLabel,
+} from "../lib/homeMetrics";
 
 /**
  * Reports — every number on this screen is computed by the backend
@@ -199,10 +203,10 @@ export const InsightsTab: React.FC = () => {
 
       {/* Headline numbers */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-busy={loading}>
-        <Kpi label={isAr ? "المبيعات" : "Sales"} hint={isAr ? "فواتير صدرت" : "Invoices issued"} value={home ? money(home.revenue) : null} change={home?.revenue_change_pct} isAr={isAr} />
-        <Kpi label={isAr ? "المبالغ المحصلة" : "Money received"} hint={isAr ? "مدفوعات فعلية" : "Actual payments"} value={home ? money(home.collected) : null} change={home?.collected_change_pct} isAr={isAr} />
-        <Kpi label={isAr ? "المصروفات" : "Expenses"} hint={isAr ? "ما أنفقته" : "What you spent"} value={home ? money(home.expenses) : null} change={home?.expenses_change_pct} invert isAr={isAr} />
-        <Kpi label={isAr ? "صافي النقد" : "Net cash"} hint={isAr ? "المحصل − المصروفات" : "Received − expenses"} value={home ? money(home.net_profit) : null} change={home?.net_profit_change_pct} negative={!!home && home.net_profit < 0} isAr={isAr} />
+        <Kpi label={isAr ? "المبيعات" : "Sales"} hint={isAr ? "فواتير صدرت" : "Invoices issued"} value={home ? money(homeInvoiced(home) ?? 0) : null} change={homeInvoicedChange(home)} isAr={isAr} />
+        <Kpi label={isAr ? "المبالغ المحصلة" : "Money received"} hint={isAr ? "مدفوعات فعلية" : "Actual payments"} value={home ? money(home.collected) : null} change={homeCollectedChange(home)} isAr={isAr} />
+        <Kpi label={isAr ? "المصروفات" : "Expenses"} hint={isAr ? "ما أنفقته" : "What you spent"} value={home ? money(home.expenses) : null} change={homeExpensesChange(home)} invert isAr={isAr} />
+        <Kpi label={isAr ? "صافي النقد" : "Net cash"} hint={isAr ? "المحصل − المصروفات" : "Received − expenses"} value={home ? money(homeNetCash(home) ?? 0) : null} change={homeNetCashChange(home)} negative={!!home && (homeNetCash(home) ?? 0) < 0} isAr={isAr} />
       </section>
       {home && home.other_currency_invoice_count > 0 && (
         <p className="text-[11px] text-white/40 -mt-3">
@@ -238,7 +242,7 @@ export const InsightsTab: React.FC = () => {
         {/* Getting paid */}
         <Card icon={<Timer className="w-4 h-4" />} title={isAr ? "سرعة التحصيل" : "Getting paid"} subtitle={isAr ? periodLabel.ar : periodLabel.en}>
           <div className="grid grid-cols-3 gap-3 text-center">
-            <Metric label={isAr ? "نسبة التحصيل" : "Collected of billed"} value={home ? `${Math.round(home.collection_rate)}%` : "—"} />
+            <Metric label={isAr ? "نسبة التحصيل" : "Collected of billed"} value={homeCollectionRateLabel(home)} />
             <Metric label={isAr ? "متوسط أيام السداد" : "Avg. days to pay"}
               value={data?.speed?.avg_days != null ? `${Math.round(Number(data.speed.avg_days))} ${isAr ? "يوم" : "d"}` : "—"} />
             <Metric label={isAr ? "سُددت في موعدها" : "Paid on time"}
