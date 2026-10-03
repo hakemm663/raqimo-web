@@ -483,6 +483,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     { id: "session-1", title: "Raqimo AI", titleAr: "رقيمو AI", createdAt: new Date().toISOString().slice(0, 10), messagesCount: 1 },
   ]);
   const [aiMessages, setAiMessages] = useState<AiChatMessage[]>(() => [welcome(language)]);
+
+  // The welcome is seeded at init in the initial language, but the app may
+  // switch language afterwards (e.g. from the user's saved locale). Keep the
+  // greeting in the active language until the conversation actually starts.
+  useEffect(() => {
+    setAiMessages((prev) =>
+      prev.length === 1 && prev[0].id.startsWith("welcome-") ? [welcome(language)] : prev
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
   const [isAiThinking, setIsAiThinking] = useState(false);
 
   // Notification inbox: load once signed in, then stay live via Realtime
