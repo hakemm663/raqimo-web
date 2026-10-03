@@ -103,3 +103,15 @@ Requests (pick per environment):
 
 Until one of these is in place, `npm run dev` against prod only exercises the UI
 shell + offline/empty/error states, not real data.
+
+## 6. Invoice creation: gen_random_bytes must be schema-qualified (FIXED in DB, needs migration)
+
+Invoice INSERT failed with `42883: function gen_random_bytes(integer) does not
+exist` whenever the DB connection's search_path lacked `extensions` (reproduced
+via the local NestJS backend). The `invoices_guard` trigger function and the
+`invoices.public_share_token` column default called `gen_random_bytes`
+unqualified. Applied migration `fix_gen_random_bytes_search_path` on the prod
+project: `alter function public.invoices_guard() set search_path = public,
+extensions, pg_temp;` and `alter column public_share_token set default
+encode(extensions.gen_random_bytes(18),'hex')`. Please commit this into
+raqimo-backend's migrations so fresh environments get it.
