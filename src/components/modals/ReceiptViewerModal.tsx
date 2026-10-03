@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   ShieldCheck,
 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Expense } from "../../types";
 import { formatCurrency } from "../../utils/formatters";
 
@@ -29,6 +29,7 @@ export const ReceiptViewerModal: React.FC<{
     deleteExpenseReceipt,
   } = useApp();
   const isAr = language === "ar";
+  const reduceMotion = useReducedMotion();
 
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -172,9 +173,9 @@ export const ReceiptViewerModal: React.FC<{
           aria-modal="true"
           aria-labelledby="receipt-viewer-title"
           onClick={(e) => e.stopPropagation()}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+          animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
           className="w-full max-w-xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/10 text-white relative font-mono"
         >
           {/* Close button */}
