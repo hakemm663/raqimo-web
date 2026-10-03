@@ -77,18 +77,23 @@ html[lang="ar"] body {
 /* Surfaces */
 :root[data-theme="light"] :is(.bg-\[\#0F0F0F\], .bg-\[\#0D0D0D\], .bg-\[\#0C0C0C\], .bg-\[\#121814\]) { background-color: #FFFFFF !important; }
 :root[data-theme="light"] :is(.bg-\[\#050505\], .bg-\[\#080808\], .bg-\[\#060606\]) { background-color: #F4F6F8 !important; }
-:root[data-theme="light"] :is(.bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#121212\], .bg-\[\#1A1A1A\]) { background-color: #EEF1F4 !important; }
+:root[data-theme="light"] :is(.bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#121212\], .bg-\[\#1A1A1A\], .bg-\[\#0B0B0B\], .bg-\[\#101010\]) { background-color: #EEF1F4 !important; }
 
-/* Text */
+/* Text — every opacity in use must be remapped, or it stays white (invisible). */
 :root[data-theme="light"] :is(.text-white, .text-\[\#F0F0F0\], .text-\[\#f0f0f0\]) { color: #0B1220 !important; }
 :root[data-theme="light"] .text-white\/90 { color: rgba(11,18,32,.92) !important; }
 :root[data-theme="light"] .text-white\/80 { color: rgba(11,18,32,.82) !important; }
+:root[data-theme="light"] .text-white\/75 { color: rgba(11,18,32,.78) !important; }
 :root[data-theme="light"] .text-white\/70 { color: rgba(11,18,32,.72) !important; }
-:root[data-theme="light"] .text-white\/60 { color: rgba(11,18,32,.60) !important; }
-:root[data-theme="light"] .text-white\/50 { color: rgba(11,18,32,.52) !important; }
-:root[data-theme="light"] .text-white\/40 { color: rgba(11,18,32,.46) !important; }
-:root[data-theme="light"] .text-white\/30 { color: rgba(11,18,32,.40) !important; }
-:root[data-theme="light"] .text-white\/20 { color: rgba(11,18,32,.32) !important; }
+:root[data-theme="light"] .text-white\/65 { color: rgba(11,18,32,.68) !important; }
+:root[data-theme="light"] .text-white\/60 { color: rgba(11,18,32,.62) !important; }
+:root[data-theme="light"] .text-white\/55 { color: rgba(11,18,32,.58) !important; }
+:root[data-theme="light"] .text-white\/50 { color: rgba(11,18,32,.54) !important; }
+:root[data-theme="light"] .text-white\/45 { color: rgba(11,18,32,.52) !important; }
+:root[data-theme="light"] .text-white\/40 { color: rgba(11,18,32,.48) !important; }
+:root[data-theme="light"] .text-white\/30 { color: rgba(11,18,32,.42) !important; }
+:root[data-theme="light"] .text-white\/20 { color: rgba(11,18,32,.34) !important; }
+:root[data-theme="light"] .text-white\/10 { color: rgba(11,18,32,.26) !important; }
 
 /* Borders */
 :root[data-theme="light"] .border-white\/5 { border-color: rgba(11,18,32,.08) !important; }
@@ -109,18 +114,14 @@ html[lang="ar"] body {
 :root[data-theme="light"] .bg-brand-gradient .text-white,
 :root[data-theme="light"] :is(.bg-brand, .bg-brand-hover, .bg-emerald-500, .bg-emerald-400, .bg-rose-500, .bg-rose-400, .bg-blue-500, .bg-blue-600).text-white { color: #fff !important; }
 
-/* The AI copilot panel is a dark surface in BOTH themes (like the mobile AI
-   agent), so keep its text/borders/overlays light on that dark ground. */
-:root[data-theme="light"] .ai-panel :is(.text-white, .text-\[\#F0F0F0\]) { color: #fff !important; }
-:root[data-theme="light"] .ai-panel .text-white\/90 { color: rgba(255,255,255,.9) !important; }
-:root[data-theme="light"] .ai-panel .text-white\/80 { color: rgba(255,255,255,.8) !important; }
-:root[data-theme="light"] .ai-panel .text-white\/70 { color: rgba(255,255,255,.7) !important; }
-:root[data-theme="light"] .ai-panel .text-white\/60 { color: rgba(255,255,255,.6) !important; }
-:root[data-theme="light"] .ai-panel .text-white\/50 { color: rgba(255,255,255,.5) !important; }
-:root[data-theme="light"] .ai-panel .text-white\/40 { color: rgba(255,255,255,.4) !important; }
-:root[data-theme="light"] .ai-panel :is(.border-white\/5, .border-white\/10) { border-color: rgba(255,255,255,.1) !important; }
-:root[data-theme="light"] .ai-panel :is(.bg-white\/5, .bg-white\/10) { background-color: rgba(255,255,255,.06) !important; }
-:root[data-theme="light"] .ai-panel :is(.bg-\[\#0A0A0A\], .bg-\[\#0F0F0F\], .bg-\[\#141414\], .bg-\[\#0D0D0D\], .bg-\[\#060606\]) { background-color: #141414 !important; }
+/* The AI copilot panel follows the light theme (surfaces/text are remapped by
+   the global rules above) so it reads as a light card in light mode. Its
+   container uses a dark gradient (bg-gradient-to-b from-[#161616] to-[#0A0A0A])
+   that the hex remaps can't catch, so flatten it to a light surface here. */
+:root[data-theme="light"] .ai-panel .bg-gradient-to-b {
+  background-image: none !important;
+  background-color: #FFFFFF !important;
+}
 
 /* ── Landing page, light theme ─────────────────────────────────────────────
    The features section uses a translucent dark ground (bg-[#0A0A0A]/40) that

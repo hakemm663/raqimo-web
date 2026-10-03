@@ -20,6 +20,7 @@ import {
   Wallet,
   Package,
   BarChart3,
+  HelpCircle,
 } from "lucide-react";
 
 export const Sidebar: React.FC<{
@@ -121,7 +122,7 @@ export const Sidebar: React.FC<{
   };
 
   return (
-    <aside className="w-[260px] bg-[#0A0A0A] border-r rtl:border-r-0 rtl:border-l border-white/5 flex flex-col p-6 shrink-0 h-screen sticky top-0 select-none">
+    <aside className="w-[260px] bg-[#0A0A0A] border-r rtl:border-r-0 rtl:border-l border-white/5 flex flex-col p-6 shrink-0 h-full select-none">
       {/* Brand Logo Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
@@ -210,18 +211,16 @@ export const Sidebar: React.FC<{
               iOS / Android
             </span>
           </button>
-          {onOpenLanding && (
-            <button
-              onClick={() => {
-                onOpenLanding();
-                if (onCloseMobileNav) onCloseMobileNav();
-              }}
-              className="w-full flex items-center gap-3 p-3 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.02] transition-colors text-xs font-medium"
-            >
-              <Sparkles className="w-4 h-4 text-white/60" />
-              <span>{isAr ? "موقع رقيمو" : "Raqimo website"}</span>
-            </button>
-          )}
+          <a
+            href="https://app.raqmio.com/en/help"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => { if (onCloseMobileNav) onCloseMobileNav(); }}
+            className="w-full flex items-center gap-3 p-3 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.02] transition-colors text-xs font-medium"
+          >
+            <HelpCircle className="w-4 h-4 text-white/60" />
+            <span>{isAr ? "المساعدة والأسئلة الشائعة" : "Help & FAQ"}</span>
+          </a>
         </div>
       </div>
 

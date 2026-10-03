@@ -200,8 +200,9 @@ const MainApp: React.FC = () => {
   // 4. Authenticated / Live SaaS Dashboard Layout
   return (
     <div className="min-h-screen bg-[#050505] text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
-      {/* Desktop Sidebar (hidden on < lg) */}
-      <div className="hidden lg:block shrink-0">
+      {/* Desktop Sidebar (hidden on < lg) — fixed full-height so it always fills
+          the screen edge regardless of scroll / content length. */}
+      <div className="hidden lg:block fixed inset-y-0 start-0 z-40 w-[260px]">
         <Sidebar
           onOpenMobileApp={() => setShowMobileAppModal(true)}
           onOpenLanding={() => setShowLandingPage(true)}
@@ -243,15 +244,15 @@ const MainApp: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content Area (offset by the fixed sidebar on desktop) */}
+      <div className="flex-1 flex flex-col min-w-0 lg:ps-[260px]">
         <Header
           onOpenFlutterArch={() => setShowMobileAppModal(true)}
           onOpenLanding={() => setShowLandingPage(true)}
           onToggleMobileMenu={() => setMobileNavOpen(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto no-scrollbar">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-[1600px] mx-auto">
             <Suspense fallback={<ScreenFallback />}>
             {activeTab === "ai" ? (

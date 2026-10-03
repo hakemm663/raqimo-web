@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
@@ -42,7 +43,8 @@ export const ConfirmDialog: React.FC<{
     return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
   }, [isOpen, onCancel]);
 
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -60,7 +62,7 @@ export const ConfirmDialog: React.FC<{
             aria-modal="true"
             aria-labelledby="confirm-dialog-title"
             aria-describedby={message ? "confirm-dialog-message" : undefined}
-            className="relative w-full max-w-sm rounded-3xl bg-[#0E0E0E] border border-white/10 shadow-2xl p-6"
+            className="relative w-full max-w-sm rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl p-6"
             initial={{ scale: reduceMotion ? 1 : 0.96, opacity: 0, y: reduceMotion ? 0 : 8 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: reduceMotion ? 1 : 0.96, opacity: 0, y: reduceMotion ? 0 : 8 }}
@@ -106,6 +108,7 @@ export const ConfirmDialog: React.FC<{
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
