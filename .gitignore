@@ -16,3 +16,6 @@ server.js
 .idea/
 .DS_Store
 *.log
+
+# Agent worktrees / local Claude state
+.claude/

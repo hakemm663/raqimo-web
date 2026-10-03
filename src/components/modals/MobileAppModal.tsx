@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useApp } from "../../context/AppContext";
 import {
   X,
@@ -23,6 +23,13 @@ export const MobileAppModal: React.FC<{
   const { language } = useApp();
   const isAr = language === "ar";
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -30,17 +37,24 @@ export const MobileAppModal: React.FC<{
       {/* Backdrop */}
       <div
         onClick={onClose}
+        aria-hidden="true"
         className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
       />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-2xl bg-[#0C0C0C] border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-app-title"
+        className="relative z-10 w-full max-w-2xl bg-[#0C0C0C] border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
+          aria-label={isAr ? "إغلاق" : "Close"}
           className="absolute top-5 right-5 rtl:left-5 rtl:right-auto p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
         {/* Top Header Pill */}
@@ -53,7 +67,7 @@ export const MobileAppModal: React.FC<{
           </span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+        <h2 id="mobile-app-title" className="text-2xl sm:text-3xl font-black tracking-tight text-white">
           {isAr ? "رقيمو على iOS و Android" : "Raqimo on iOS & Android"}
         </h2>
         <p className="text-xs sm:text-sm text-white/60 mt-1.5 leading-relaxed">
@@ -71,7 +85,7 @@ export const MobileAppModal: React.FC<{
             <h4 className="text-xs font-bold text-white font-mono">
               {isAr ? "فواتير وتذكيرات واتساب" : "Invoices & WhatsApp reminders"}
             </h4>
-            <p className="text-[11px] text-white/50 leading-normal">
+            <p className="text-[11px] text-white/65 leading-normal">
               {isAr
                 ? "أنشئ فواتير مصرية احترافية وأرسل تذكيرات دفع لطيفة عبر واتساب مع رابط السداد."
                 : "Create professional invoices and send polite payment reminders on WhatsApp with a pay link."}
@@ -85,7 +99,7 @@ export const MobileAppModal: React.FC<{
             <h4 className="text-xs font-bold text-white font-mono">
               {isAr ? "صوّر الإيصال وسجّل المصروف" : "Snap receipts for expenses"}
             </h4>
-            <p className="text-[11px] text-white/50 leading-normal">
+            <p className="text-[11px] text-white/65 leading-normal">
               {isAr
                 ? "صوّر إيصال المصروف وسجّله في ثوانٍ، أينما كنت."
                 : "Take a photo of a receipt and log the expense in seconds, wherever you are."}
@@ -99,7 +113,7 @@ export const MobileAppModal: React.FC<{
             <h4 className="text-xs font-bold text-white font-mono">
               {isAr ? "أنشئ فاتورة بصوتك" : "Create by voice"}
             </h4>
-            <p className="text-[11px] text-white/50 leading-normal">
+            <p className="text-[11px] text-white/65 leading-normal">
               {isAr
                 ? "قل \"اعمل فاتورة لـ...\" بالعربية أو الإنجليزية، ويملأ رقيمو التفاصيل نيابة عنك."
                 : 'Just say "create an invoice for…" in Arabic or English, and Raqimo fills it in.'}
@@ -113,10 +127,10 @@ export const MobileAppModal: React.FC<{
             <h4 className="text-xs font-bold text-white font-mono">
               {isAr ? "روابط دفع فورية" : "Instant payment links"}
             </h4>
-            <p className="text-[11px] text-white/50 leading-normal">
+            <p className="text-[11px] text-white/65 leading-normal">
               {isAr
-                ? "شارك روابط إنستاباي والمحافظ ليدفع عميلك بضغطة واحدة."
-                : "Share InstaPay & wallet links so customers pay you in one tap."}
+                ? "شارك رابط الفاتورة ببيانات الدفع الخاصة بك ليعرف عميلك كيف يدفع."
+                : "Share invoice links with your payment details so customers know how to pay."}
             </p>
           </div>
         </div>
@@ -141,11 +155,11 @@ export const MobileAppModal: React.FC<{
             {/* Apple App Store Disabled Button */}
             <button
               disabled
-              className="flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-white/40 cursor-not-allowed font-mono text-xs opacity-75"
+              className="flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-white/60 cursor-not-allowed font-mono text-xs opacity-75"
             >
               <Apple className="w-5 h-5 text-white/60" />
               <div className="text-left rtl:text-right">
-                <span className="text-[9px] block text-white/40 uppercase">Coming Soon on</span>
+                <span className="text-[9px] block text-white/60 uppercase">Coming Soon on</span>
                 <span className="font-bold text-white/80">App Store (iOS)</span>
               </div>
             </button>
@@ -153,11 +167,11 @@ export const MobileAppModal: React.FC<{
             {/* Google Play Store Disabled Button */}
             <button
               disabled
-              className="flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-white/40 cursor-not-allowed font-mono text-xs opacity-75"
+              className="flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-white/60 cursor-not-allowed font-mono text-xs opacity-75"
             >
               <Play className="w-5 h-5 text-white/60 fill-white/20" />
               <div className="text-left rtl:text-right">
-                <span className="text-[9px] block text-white/40 uppercase">Coming Soon on</span>
+                <span className="text-[9px] block text-white/60 uppercase">Coming Soon on</span>
                 <span className="font-bold text-white/80">Google Play (Android)</span>
               </div>
             </button>
@@ -165,7 +179,7 @@ export const MobileAppModal: React.FC<{
         </div>
 
         {/* Footer info */}
-        <div className="mt-6 flex items-center justify-between text-[11px] text-white/40 font-mono">
+        <div className="mt-6 flex items-center justify-between text-[11px] text-white/60 font-mono">
           <div className="flex items-center gap-1.5 text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{isAr ? "متطابق 100% مع حساب الويب" : "Unified with Raqimo Web"}</span>

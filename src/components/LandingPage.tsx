@@ -47,7 +47,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
                   رقيمو
                 </span>
               </div>
-              <span className="text-[10px] text-white/40 font-mono block">
+              <span className="text-[10px] text-white/60 font-mono block">
                 {isAr ? "أعمالك المالية، بوضوح" : "Your business finances, made clear"}
               </span>
             </div>
@@ -115,8 +115,8 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
           <p className="text-sm sm:text-base text-white/60 max-w-2xl mx-auto leading-relaxed">
             {isAr
-              ? "أرسل الفواتير، اعرف من يدين لك، تتبّع مصروفاتك، واحصل على إجابات واضحة عن أموالك — مع تذكيرات فورية للدفع عبر إنستاباي والواتساب."
-              : "Send invoices, see who owes you, track what you spend, and get plain-language answers about your money — with instant InstaPay & WhatsApp payment reminders."}
+              ? "أرسل الفواتير، اعرف من يدين لك، تتبّع مصروفاتك، واحصل على إجابات واضحة عن أموالك — مع تذكيرات واتساب."
+              : "Send invoices, see who owes you, track what you spend, and get plain-language answers about your money — with WhatsApp reminders."}
           </p>
 
           {/* Quick Dual Platform Badges */}
@@ -144,7 +144,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
               {isAr ? "كل ما تحتاجه لإدارة أموالك بذكاء" : "Engineered for Complete Financial Mastery"}
             </h2>
-            <p className="text-xs sm:text-sm text-white/40">
+            <p className="text-xs sm:text-sm text-white/60">
               {isAr
                 ? "تكامل سلس بين هاتفك المحمول ولوحة التحكم المكتبية"
                 : "Real-time synchronization between your mobile pocket and desktop browser"}
@@ -159,7 +159,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <h3 className="font-bold text-base text-white">
                 {isAr ? "فوترة سريعة بالصوت وضريبة 14%" : "Voice Invoicing & 14% Egyptian VAT"}
               </h3>
-              <p className="text-xs text-white/50 leading-relaxed">
+              <p className="text-xs text-white/65 leading-relaxed">
                 {isAr
                   ? "تحدث فقط باللغة العامية أو الفصحى، وسيقوم رقيمو AI بإنشاء فاتورة ضريبية كاملة بالأصناف والأسعار."
                   : "Speak naturally in Arabic or English to generate complete tax-compliant invoices with automatic VAT calculations."}
@@ -173,10 +173,10 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <h3 className="font-bold text-base text-white">
                 {isAr ? "تذكيرات الواتساب والدفع الفوري" : "WhatsApp Reminders & InstaPay"}
               </h3>
-              <p className="text-xs text-white/50 leading-relaxed">
+              <p className="text-xs text-white/65 leading-relaxed">
                 {isAr
                   ? "إرسال رسائل تذكير مهذبة عبر واتساب بضغطة زر مع رابط ويب مباشر للسداد الفوري عبر انستاباي وفودافون كاش."
-                  : "Draft high-converting polite WhatsApp reminders with 1-click customer payment links supporting InstaPay & Vodafone Cash."}
+                  : "Send polite WhatsApp reminders with the invoice link, showing your InstaPay and wallet details."}
               </p>
             </div>
 
@@ -187,7 +187,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <h3 className="font-bold text-base text-white">
                 {isAr ? "محاسب ذكي يفهم أعمالك" : "An AI accountant that gets your business"}
               </h3>
-              <p className="text-xs text-white/50 leading-relaxed">
+              <p className="text-xs text-white/65 leading-relaxed">
                 {isAr
                   ? "تحليل التدفق النقدي، تقديم نصائح لزيادة الأرباح، وتنبيهات الاستحقاق الضريبي التلقائي."
                   : "Real-time financial health diagnostics, profitability recommendations, and cash-flow forecasting."}
@@ -208,7 +208,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
               {isAr ? "اختر الخطة المناسبة لحجم أعمالك" : "Simple Plans Built for Scaling Businesses"}
             </h2>
-            <p className="text-xs sm:text-sm text-white/50">
+            <p className="text-xs sm:text-sm text-white/65">
               {isAr
                 ? "استخدم نفس الحساب على الموبايل والويب دون أي تكاليف إضافية"
                 : "One subscription works seamlessly across your mobile app and web dashboard"}
@@ -221,15 +221,15 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-bold text-white">Free Starter</h3>
-                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/5 text-white/50">
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/5 text-white/65">
                     {isAr ? "مجاني دائماً" : "Forever Free"}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 font-mono">
                   <span className="text-4xl font-black text-white">0</span>
-                  <span className="text-xs text-white/50">EGP / mo</span>
+                  <span className="text-xs text-white/65">EGP / mo</span>
                 </div>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-white/65">
                   {isAr ? "مثالي للمستقلين والمشاريع الفردية الجديدة." : "Perfect for solo freelancers getting started."}
                 </p>
                 <ul className="space-y-2.5 text-xs text-white/70 font-mono pt-4 border-t border-white/5">
@@ -239,7 +239,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>PDF Generation & InstaPay links</span>
+                    <span>PDF invoices & shareable links</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -274,7 +274,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
                 </div>
                 <div className="flex items-baseline gap-1 font-mono">
                   <span className="text-4xl font-black text-emerald-400">299</span>
-                  <span className="text-xs text-white/50">EGP / mo</span>
+                  <span className="text-xs text-white/65">EGP / mo</span>
                 </div>
                 <p className="text-xs text-white/60">
                   {isAr ? "للشركات الصغيرة ومقدمي الخدمات التجارية." : "Everything small businesses need to grow fast."}
@@ -315,15 +315,15 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-bold text-white">Business Enterprise</h3>
-                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/5 text-white/50">
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/5 text-white/65">
                     Scale
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 font-mono">
                   <span className="text-4xl font-black text-white">699</span>
-                  <span className="text-xs text-white/50">EGP / mo</span>
+                  <span className="text-xs text-white/65">EGP / mo</span>
                 </div>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-white/65">
                   {isAr ? "للوكالات والمؤسسات متعددة الفروع والموظفين." : "For agencies and multi-member operations."}
                 </p>
                 <ul className="space-y-2.5 text-xs text-white/70 font-mono pt-4 border-t border-white/5">
@@ -362,7 +362,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
             {isAr ? "جاهز للبدء؟" : "Ready to get started?"}
           </h2>
-          <p className="text-sm text-white/50 max-w-lg mx-auto">
+          <p className="text-sm text-white/65 max-w-lg mx-auto">
             {isAr
               ? "أنشئ حساب منشأتك في دقائق — بريد إلكتروني أو حساب Google. لا حاجة لبطاقة."
               : "Create your business account in minutes — email or Google. No card required."}
@@ -386,9 +386,9 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
       </section>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-white/5 py-8 px-4 text-center text-xs text-white/40 font-mono">
+      <footer className="mt-auto border-t border-white/5 py-8 px-4 text-center text-xs text-white/60 font-mono">
         <p>Raqimo · رقيمو © 2026. Two-Platform SaaS Financial Suite.</p>
-        <p className="text-[10px] text-white/20 mt-1">
+        <p className="text-[10px] text-white/60 mt-1">
           {isAr ? "بياناتك محمية ومزامنة بأمان." : "Your data is protected and securely synced."}
         </p>
       </footer>

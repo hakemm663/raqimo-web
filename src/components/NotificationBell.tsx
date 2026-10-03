@@ -1,30 +1,30 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, BellRing, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { useNotificationTarget, timeAgo } from "./notifications/useNotificationTarget";
 
-/**
- * Header notifications bell + dropdown. Reads the SHARED notification feed from
- * AppContext (loaded from GET /notifications + kept live via Supabase Realtime),
- * so the bell and the Notifications page always agree. Also hosts the web-push
- * opt-in.
- */
+/** Header notifications bell + dropdown over the shared inbox in context
+ *  (GET /notifications, live via Supabase Realtime). */
 export const NotificationBell: React.FC = () => {
-  const { language, notifications, unreadNotificationsCount, markNotificationAsRead, markAllNotificationsAsRead, enableWebPush } = useApp();
+  const { language, user, notifications: items, unreadNotificationsCount: unread, markAllNotificationsAsRead, enableWebPush } = useApp();
   const isAr = language === "ar";
   const [open, setOpen] = useState(false);
   const [pushState, setPushState] = useState<"idle" | "asking" | "on" | "unavailable">("idle");
   const ref = useRef<HTMLDivElement>(null);
+  const openTarget = useNotificationTarget();
 
   useEffect(() => {
-    if (typeof Notification !== "undefined") {
-      setPushState(Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "unavailable" : "idle");
-    }
-  }, []);
+    if (!user || typeof Notification === "undefined") return;
+    setPushState(Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "unavailable" : "idle");
+  }, [user]);
 
+  // Close on outside click / Escape
   useEffect(() => {
     const onClick = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onKey); };
   }, []);
 
   const turnOnPush = async () => {
@@ -33,22 +33,12 @@ export const NotificationBell: React.FC = () => {
     setPushState(res.success ? "on" : "unavailable");
   };
 
-  const timeAgo = (iso: string) => {
-    const t = new Date(iso).getTime();
-    if (isNaN(t)) return "";
-    const s = Math.floor((Date.now() - t) / 1000);
-    if (s < 60) return isAr ? "الآن" : "now";
-    const m = Math.floor(s / 60); if (m < 60) return isAr ? `${m} د` : `${m}m`;
-    const h = Math.floor(m / 60); if (h < 24) return isAr ? `${h} س` : `${h}h`;
-    return `${Math.floor(h / 24)}${isAr ? " ي" : "d"}`;
-  };
-
   return (
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
         className={`relative p-2.5 rounded-2xl border transition-all ${open ? "bg-brand/10 border-brand/30 text-brand-teal" : "bg-white/5 border-white/10 text-white/70 hover:text-white"}`}
-        aria-label="Notifications"
+        aria-label={isAr ? "الإشعارات" : "Notifications"} aria-expanded={open}
       >
         <Bell className="w-4 h-4" />
         {unreadNotificationsCount > 0 && (
@@ -63,12 +53,12 @@ export const NotificationBell: React.FC = () => {
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
             <span className="text-sm font-bold text-white font-mono">{isAr ? "الإشعارات" : "Notifications"}</span>
             <div className="flex items-center gap-2">
-              {unreadNotificationsCount > 0 && (
+              {unread > 0 && (
                 <button onClick={markAllNotificationsAsRead} className="text-[11px] text-brand-teal hover:underline font-mono flex items-center gap-1">
                   <CheckCheck className="w-3.5 h-3.5" />{isAr ? "قراءة الكل" : "Mark all"}
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white"><X className="w-4 h-4" /></button>
+              <button onClick={() => setOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
 
@@ -81,17 +71,17 @@ export const NotificationBell: React.FC = () => {
           )}
 
           <div className="max-h-[380px] overflow-y-auto no-scrollbar">
-            {notifications.length === 0 ? (
-              <div className="px-4 py-10 text-center text-xs text-white/40 font-mono">{isAr ? "لا توجد إشعارات بعد" : "No notifications yet"}</div>
+            {items.length === 0 ? (
+              <div className="px-4 py-10 text-center text-xs text-white/60 font-mono">{isAr ? "لا توجد إشعارات بعد" : "No notifications yet"}</div>
             ) : (
-              notifications.map((n) => (
-                <button key={n.id} onClick={() => markNotificationAsRead(n.id)}
-                  className={`w-full text-left rtl:text-right px-4 py-3 border-b border-white/5 hover:bg-white/5 transition-colors flex gap-3 ${n.isRead ? "opacity-60" : ""}`}>
-                  <span className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${n.isRead ? "bg-transparent" : "bg-brand-teal"}`} />
+              items.map((n) => (
+                <button key={n.id} onClick={() => { openTarget(n); setOpen(false); }}
+                  className={`w-full text-left rtl:text-right px-4 py-3 border-b border-white/5 hover:bg-white/5 transition-colors flex gap-3 ${n.read_at ? "opacity-60" : ""}`}>
+                  <span className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${n.read_at ? "bg-transparent" : "bg-brand-teal"}`} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-white truncate">{isAr ? n.titleAr || n.title : n.title || n.titleAr}</p>
-                      <span className="text-[10px] text-white/30 font-mono shrink-0">{timeAgo(n.timestamp)}</span>
+                      <p className="text-xs font-bold text-white truncate">{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
+                      <span className="text-[10px] text-white/60 font-mono shrink-0">{timeAgo(n.created_at, isAr)}</span>
                     </div>
                     <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed line-clamp-2">{isAr ? n.messageAr || n.message : n.message || n.messageAr}</p>
                   </div>

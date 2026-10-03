@@ -49,7 +49,7 @@ export const ProductsTab: React.FC = () => {
       </span>
       <div>
         <h2 className="text-xl font-black text-white">{isAr ? "المنتجات والأرباح" : "Products & Profit"}</h2>
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-white/65">
           {isAr ? "تُحسب تلقائيًا من فواتيرك — لا حاجة لإضافة شيء." : "Tracked automatically from your invoices — you add nothing."}
         </p>
       </div>
@@ -86,7 +86,7 @@ export const ProductsTab: React.FC = () => {
         <div className="p-8 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center">
           <Sparkles className="w-8 h-8 text-brand-teal mx-auto mb-3" />
           <p className="text-sm font-bold text-white">{isAr ? "لا توجد منتجات بعد" : "No products yet"}</p>
-          <p className="text-xs text-white/50 mt-1 max-w-sm mx-auto">
+          <p className="text-xs text-white/65 mt-1 max-w-sm mx-auto">
             {isAr
               ? "أضف بنودًا إلى فواتيرك وسنبدأ تلقائيًا في تتبّع الأكثر مبيعًا والأعلى ربحًا."
               : "Add line items to your invoices and we'll automatically start tracking your best sellers and highest-margin products."}
@@ -153,7 +153,7 @@ export const ProductsTab: React.FC = () => {
 
 const Stat: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
   <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl">
-    <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest font-mono">{label}</p>
+    <p className="text-[10px] font-bold text-white/60 uppercase tracking-widest font-mono">{label}</p>
     <p className={`text-2xl font-black mt-1 font-mono ${accent ? "text-emerald-400" : "text-white"}`}>{value}</p>
   </div>
 );
@@ -164,11 +164,11 @@ const List: React.FC<{ title: string; icon: React.ReactNode; rows: ProductRow[];
       {icon}{title}
     </div>
     <div className="mt-3 space-y-2.5">
-      {rows.length === 0 && <p className="text-xs text-white/40">—</p>}
+      {rows.length === 0 && <p className="text-xs text-white/60">—</p>}
       {rows.slice(0, 5).map((p, i) => (
         <div key={p.id || i} className="flex items-center justify-between gap-3">
           <span className="text-sm text-white truncate">{nm(p)}</span>
-          <span className="text-[11px] text-white/50 font-mono shrink-0">{render(p)}</span>
+          <span className="text-[11px] text-white/65 font-mono shrink-0">{render(p)}</span>
         </div>
       ))}
     </div>

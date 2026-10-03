@@ -3,7 +3,11 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 
-dotenv.config();
+// Load .env.local with precedence over .env (first file wins), matching Vite's
+// own file precedence. Without this, dotenv would put .env's values into
+// process.env, which Vite treats as highest priority — silently overriding
+// .env.local and making local overrides (e.g. a local VITE_API_URL) a no-op.
+dotenv.config({ path: [".env.local", ".env"] });
 
 /**
  * Static host for the Raqimo web SPA. The web has NO backend of its own —

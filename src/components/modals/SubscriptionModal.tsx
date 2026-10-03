@@ -1,248 +1,200 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { X, CheckCircle2, Sparkles, ShieldCheck, Clock } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { formatCurrency } from "../../utils/formatters";
+import { X, CheckCircle2, Sparkles, Loader2, AlertCircle, Mail, ShieldCheck } from "lucide-react";
+import { formatCurrency, formatDate } from "../../utils/formatters";
+import { raqimoApi } from "../../lib/api";
+import { site } from "../../site.config";
+import { InvoiceQuota } from "../../types";
+
+type PlanId = "free" | "pro" | "business";
+interface Plan { id: PlanId; nameEn: string; nameAr: string; priceEgp: number; invoiceLimit: number | null; cardPaymentsAvailable: boolean }
+interface Sub { plan: PlanId; status: string; current_period_end: string | null; cancel_at_period_end: boolean }
+
+/** Daily Raqimo AI questions per plan — mirrors the backend's allowance. */
+const AI_DAILY: Record<PlanId, number> = { free: 30, pro: 300, business: 1000 };
 
 /**
- * Plans + pricing are shown for interest, but online billing isn't live yet.
- * This modal records interest — it never collects card/payment details and
- * never activates a paid plan locally.
+ * Plans and the current subscription, from the backend (/billing/*). Upgrading
+ * starts a real Paymob checkout; the plan changes only after Paymob confirms
+ * the payment to our webhook. When card payments aren't switched on, the modal
+ * says so plainly and points to support — it never pretends to upgrade.
  */
-export const SubscriptionModal: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
-}> = ({ isOpen, onClose }) => {
-  const { language, currency, business } = useApp();
-
+export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
+  const { language } = useApp();
   const isAr = language === "ar";
-  const [selectedTier, setSelectedTier] = useState<"pro" | "business">("pro");
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
-  const [isUpgraded, setIsUpgraded] = useState(false);
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [sub, setSub] = useState<Sub | null>(null);
+  const [quota, setQuota] = useState<InvoiceQuota | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [busy, setBusy] = useState<PlanId | "cancel" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const load = () => {
+    setLoadError(false);
+    Promise.all([raqimoApi.getBillingPlans(), raqimoApi.getSubscription(), raqimoApi.getInvoiceQuota()]).then(([p, s, q]) => {
+      if (!p.success || !s.success) { setLoadError(true); return; }
+      setPlans((p.data ?? []) as Plan[]);
+      setSub(s.data as Sub);
+      if (q.success) setQuota(q.data as InvoiceQuota);
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    setConfirmCancel(false);
+    load();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const prices = {
-    pro: {
-      monthly: currency === "USD" ? 9 : currency === "SAR" ? 35 : 199,
-      annual: currency === "USD" ? 79 : currency === "SAR" ? 299 : 1890,
-    },
-    business: {
-      monthly: currency === "USD" ? 22 : currency === "SAR" ? 85 : 499,
-      annual: currency === "USD" ? 199 : currency === "SAR" ? 790 : 4790,
-    },
+  const current: PlanId = sub?.plan ?? "free";
+  const paymentsOn = !!plans?.some((p) => p.cardPaymentsAvailable);
+
+  const upgrade = async (plan: "pro" | "business") => {
+    setBusy(plan);
+    setError(null);
+    const res = await raqimoApi.startCheckout(plan);
+    if (res.success && res.data?.checkoutUrl) {
+      window.location.assign(res.data.checkoutUrl);
+      return;
+    }
+    setBusy(null);
+    setError(res.error || (isAr ? "تعذّر بدء الدفع. حاول مرة أخرى." : "The payment couldn't be started. Please try again."));
   };
 
-  const handleProcessUpgrade = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // Online billing isn't live yet. Show an honest acknowledgement instead of
-    // faking activation — the plan changes only after a real payment.
-    setIsUpgraded(true);
+  const cancel = async () => {
+    setBusy("cancel");
+    setError(null);
+    const res = await raqimoApi.cancelSubscription();
+    setBusy(null);
+    if (res.success) { setConfirmCancel(false); load(); }
+    else setError(res.error || (isAr ? "لم يتم الإلغاء." : "The subscription wasn't cancelled."));
+  };
+
+  const features = (id: PlanId) => {
+    const p = plans?.find((x) => x.id === id);
+    const limit = p?.invoiceLimit;
+    return [
+      limit ? (isAr ? `${limit} فواتير شهريًا` : `${limit} invoices a month`) : isAr ? "فواتير بلا حد" : "Unlimited invoices",
+      isAr ? `${AI_DAILY[id]} سؤال يوميًا لرقيمو AI` : `${AI_DAILY[id]} Raqimo AI questions a day`,
+      isAr ? "روابط فواتير مع تتبع الفتح وملف PDF" : "Invoice links with open tracking, and PDFs",
+      isAr ? "المصروفات والإيصالات والعملاء والتقارير" : "Expenses, receipts, customers and reports",
+      isAr ? "الويب وتطبيق الجوال بنفس البيانات" : "Web and mobile app, same data",
+    ];
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full max-w-2xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6 font-mono"
-        >
-          {/* Close button */}
-          <button
-            onClick={onClose}
-            className="absolute top-5 right-5 rtl:right-auto rtl:left-5 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="plans-title" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6">
+        <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-5 end-5 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5">
+          <X className="w-5 h-5" />
+        </button>
 
-          {isUpgraded ? (
-            <div className="py-12 text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-brand-gradient text-white flex items-center justify-center mx-auto">
-                <Clock className="w-8 h-8" />
-              </div>
-              <h3 className="text-2xl font-black text-white">
-                {isAr ? "المدفوعات قيد الإعداد" : "Payments are being prepared"}
-              </h3>
-              <p className="text-sm text-white/60 font-sans max-w-md mx-auto leading-relaxed">
-                {isAr
-                  ? `سجّلنا اهتمامك بباقة ${selectedTier.toUpperCase()}. سنخطرك فور تفعيل الدفع الإلكتروني، ويبقى حساب (${business.businessName}) الحالي نشطاً حتى ذلك الحين.`
-                  : `We've noted your interest in the ${selectedTier.toUpperCase()} plan. We'll notify you the moment online billing goes live — ${business.businessName}'s current plan stays active until then.`}
-              </p>
-              <button
-                onClick={() => { setIsUpgraded(false); onClose(); }}
-                className="mt-2 px-6 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-bold transition-all"
-              >
-                {isAr ? "حسناً" : "Got it"}
-              </button>
-            </div>
-          ) : (
-            <div>
-              {/* Header Title */}
-              <div className="text-center mb-6">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/30 text-brand-teal text-[11px] font-bold uppercase mb-2">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{isAr ? "خطط رقيمو" : "Raqimo Plans"}</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black text-white">
-                  {isAr ? "اختر الخطة المناسبة لتنمية أعمالك" : "Pick the plan that grows with you"}
-                </h2>
-                <p className="text-xs text-white/50 font-sans mt-1">
-                  {isAr
-                    ? "فواتير غير محدودة، تحصيل فوري عبر إنستاباي، ومحاسب ذكي يفهم أعمالك."
-                    : "Unlimited invoices, instant InstaPay collections, and an AI assistant that understands your business."}
-                </p>
-
-                {/* Billing cycle switch */}
-                <div className="inline-flex items-center p-1 rounded-2xl bg-[#141414] border border-white/10 mt-4">
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("monthly")}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      billingCycle === "monthly"
-                        ? "bg-brand text-white shadow-md"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {isAr ? "اشتراك شهري" : "Monthly"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("annual")}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                      billingCycle === "annual"
-                        ? "bg-brand text-white shadow-md"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    <span>{isAr ? "اشتراك سنوي" : "Annual"}</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-black text-[9px] font-extrabold">
-                      {isAr ? "وفر 20%" : "20% OFF"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Tiers Selection Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                {/* PRO PLAN */}
-                <div
-                  onClick={() => setSelectedTier("pro")}
-                  className={`p-5 rounded-3xl border transition-all cursor-pointer relative ${
-                    selectedTier === "pro"
-                      ? "bg-gradient-to-b from-[#12324f] to-[#121212] border-brand shadow-xl shadow-brand/20 ring-1 ring-brand"
-                      : "bg-[#141414] border-white/10 hover:border-white/20"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-brand-teal uppercase">
-                      {isAr ? "الخطة الاحترافية (Pro)" : "Pro Plan"}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-brand/20 text-brand-teal text-[10px] font-bold">
-                      {isAr ? "الأكثر طلباً" : "Popular"}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1 my-2">
-                    <span className="text-2xl font-black text-white">
-                      {formatCurrency(prices.pro[billingCycle], currency, isAr)}
-                    </span>
-                    <span className="text-xs text-white/40">
-                      /{billingCycle === "monthly" ? (isAr ? "شهر" : "mo") : (isAr ? "سنة" : "yr")}
-                    </span>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-white/70 font-sans mt-3 border-t border-white/5 pt-3">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                      <span>{isAr ? "عدد فواتير ومصروفات غير محدود" : "Unlimited invoices & expenses"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                      <span>{isAr ? "محاسب ذكي بالصوت والكتابة" : "AI voice & text assistant"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                      <span>{isAr ? "روابط سداد إنستاباي والمحافظ" : "InstaPay & wallet payment links"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                      <span>{isAr ? "باركود الفاتورة الضريبية (ETA QR)" : "ETA tax QR codes"}</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* BUSINESS PLAN */}
-                <div
-                  onClick={() => setSelectedTier("business")}
-                  className={`p-5 rounded-3xl border transition-all cursor-pointer relative ${
-                    selectedTier === "business"
-                      ? "bg-gradient-to-b from-[#0d3b3f] to-[#121212] border-brand-emerald shadow-xl shadow-brand-emerald/20 ring-1 ring-brand-emerald"
-                      : "bg-[#141414] border-white/10 hover:border-white/20"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-brand-emerald uppercase">
-                      {isAr ? "خطة الشركات" : "Business Plan"}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-brand-emerald/20 text-brand-emerald text-[10px] font-bold">
-                      {isAr ? "شاملة" : "Advanced"}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1 my-2">
-                    <span className="text-2xl font-black text-white">
-                      {formatCurrency(prices.business[billingCycle], currency, isAr)}
-                    </span>
-                    <span className="text-xs text-white/40">
-                      /{billingCycle === "monthly" ? (isAr ? "شهر" : "mo") : (isAr ? "سنة" : "yr")}
-                    </span>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-white/70 font-sans mt-3 border-t border-white/5 pt-3">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-emerald shrink-0" />
-                      <span>{isAr ? "كل مميزات باقة Pro" : "Everything in Pro"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-emerald shrink-0" />
-                      <span>{isAr ? "تصدير الفواتير لمنظومة الضرائب المصرية" : "ETA Egyptian tax export"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-emerald shrink-0" />
-                      <span>{isAr ? "تعدد العملات والشركات" : "Multi-currency & multi-entity"}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-emerald shrink-0" />
-                      <span>{isAr ? "دعم مالي مخصص" : "Dedicated support"}</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* Billing isn't live yet — record interest, never collect payment. */}
-              <form onSubmit={handleProcessUpgrade} className="space-y-3 pt-4 border-t border-white/5">
-                <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#141414] border border-white/10">
-                  <Clock className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
-                  <p className="text-xs text-white/60 font-sans leading-relaxed">
-                    {isAr
-                      ? "الدفع الإلكتروني قيد الإعداد. سجّل اهتمامك وسنخطرك فور إتاحته — بدون أي التزام الآن."
-                      : "Online billing is being prepared. Register your interest and we'll notify you the moment it's live — no commitment now."}
-                  </p>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-brand hover:bg-brand-hover text-white font-extrabold text-xs transition-all shadow-xl flex items-center justify-center gap-2"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>
-                    {isAr
-                      ? `أبلغني عند إتاحة الدفع لباقة ${selectedTier.toUpperCase()}`
-                      : `Notify me when ${selectedTier.toUpperCase()} billing is live`}
-                  </span>
-                </button>
-              </form>
-            </div>
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold mb-2">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "باقات رقيمو" : "Raqimo plans"}
+          </div>
+          <h2 id="plans-title" className="text-xl sm:text-2xl font-black">{isAr ? "اختر ما يناسب عملك" : "Pick what fits your business"}</h2>
+          {quota && quota.limit != null && (
+            <p className="text-xs text-white/65 mt-2">
+              {isAr
+                ? `استخدمت ${quota.used} من ${quota.limit} فواتير هذا الشهر · يتجدد ${formatDate(quota.resets_at, true)}`
+                : `You've used ${quota.used} of ${quota.limit} invoices this month · resets ${formatDate(quota.resets_at, false)}`}
+            </p>
           )}
-        </motion.div>
+        </div>
+
+        {loadError ? (
+          <div role="alert" className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-sm text-rose-200 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span className="flex-1">{isAr ? "تعذّر تحميل الباقات." : "Plans couldn't be loaded."}</span>
+            <button onClick={load} className="font-bold underline">{isAr ? "إعادة المحاولة" : "Retry"}</button>
+          </div>
+        ) : !plans || !sub ? (
+          <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-white/60" aria-label={isAr ? "جارٍ التحميل" : "Loading"} /></div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {(["free", "pro", "business"] as PlanId[]).map((id) => {
+                const p = plans.find((x) => x.id === id);
+                if (!p) return null;
+                const isCurrent = current === id;
+                const highlight = id === "pro";
+                return (
+                  <div key={id} className={`p-5 rounded-3xl border flex flex-col ${isCurrent ? "border-emerald-500 ring-1 ring-emerald-500 bg-emerald-500/5" : highlight ? "border-white/20 bg-[#141414]" : "border-white/10 bg-[#121212]"}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-black">{isAr ? p.nameAr : p.nameEn}</span>
+                      {isCurrent && <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-bold">{isAr ? "باقتك" : "Current"}</span>}
+                    </div>
+                    <div className="flex items-baseline gap-1 my-3">
+                      <span className="text-2xl font-black">{p.priceEgp === 0 ? (isAr ? "مجانًا" : "Free") : formatCurrency(p.priceEgp, "EGP", isAr)}</span>
+                      {p.priceEgp > 0 && <span className="text-xs text-white/60">/{isAr ? "شهر" : "month"}</span>}
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-white/70 flex-1">
+                      {features(id).map((f) => (
+                        <li key={f} className="flex items-start gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-px" aria-hidden="true" /><span>{f}</span></li>
+                      ))}
+                    </ul>
+                    {id !== "free" && !isCurrent && (
+                      <button onClick={() => upgrade(id as "pro" | "business")} disabled={!paymentsOn || !!busy}
+                        className="mt-4 w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                        {busy === id && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                        {isAr ? `الترقية إلى ${p.nameAr}` : `Upgrade to ${p.nameEn}`}
+                      </button>
+                    )}
+                    {isCurrent && id !== "free" && sub.current_period_end && (
+                      <p className="mt-4 text-[11px] text-white/65">
+                        {sub.cancel_at_period_end
+                          ? isAr ? `تنتهي في ${formatDate(sub.current_period_end, true)} ولن تتجدد.` : `Ends ${formatDate(sub.current_period_end, false)} and won't renew.`
+                          : isAr ? `تتجدد في ${formatDate(sub.current_period_end, true)}.` : `Renews ${formatDate(sub.current_period_end, false)}.`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {error && <p role="alert" className="mt-4 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />{error}</p>}
+
+            {!paymentsOn && current === "free" && (
+              <div className="mt-5 p-4 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white/70 flex items-start gap-3">
+                <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <p>
+                  {isAr ? "الدفع بالبطاقة داخل التطبيق غير مفعّل بعد. للترقية الآن راسلنا على " : "Card payment inside the app isn't switched on yet. To upgrade now, email us at "}
+                  <a className="text-emerald-300 font-bold underline" href={`mailto:${site.supportEmail}?subject=${encodeURIComponent("Raqimo upgrade")}`}>{site.supportEmail}</a>
+                  {isAr ? " وسنفعّل باقتك." : " and we'll activate your plan."}
+                </p>
+              </div>
+            )}
+
+            {current !== "free" && !sub.cancel_at_period_end && (
+              <div className="mt-5 text-center">
+                {confirmCancel ? (
+                  <div className="inline-flex items-center gap-2">
+                    <span className="text-xs text-white/60">{isAr ? "إيقاف التجديد؟ تبقى باقتك حتى نهاية الفترة." : "Stop renewal? Your plan stays until the period ends."}</span>
+                    <button onClick={() => setConfirmCancel(false)} className="px-3 py-1.5 rounded-xl bg-white/5 text-xs font-bold">{isAr ? "لا" : "No"}</button>
+                    <button onClick={cancel} disabled={busy === "cancel"} className="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5">
+                      {busy === "cancel" && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}{isAr ? "إيقاف التجديد" : "Stop renewal"}
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => setConfirmCancel(true)} className="text-xs text-white/60 hover:text-white underline">{isAr ? "إلغاء الاشتراك" : "Cancel subscription"}</button>
+                )}
+              </div>
+            )}
+
+            <p className="mt-5 text-[11px] text-white/60 flex items-center justify-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              {isAr ? "الدفع عبر Paymob. لا نخزن بيانات بطاقتك. الأسعار بالجنيه المصري." : "Payments are processed by Paymob. We never store your card details. Prices in EGP."}
+            </p>
+          </>
+        )}
       </div>
-    </AnimatePresence>
+    </div>
   );
 };

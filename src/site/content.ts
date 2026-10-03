@@ -202,6 +202,7 @@ export const home = {
         bi(`Up to ${site.pricing.freeInvoiceLimit} invoices / month`, `حتى ${site.pricing.freeInvoiceLimit} فواتير / شهريًا`),
         bi("PDF export & shareable links", "تصدير PDF وروابط للمشاركة"),
         bi("Expense tracking with receipts", "تتبّع المصروفات مع الإيصالات"),
+        bi("Raqimo AI — 30 questions a day", "رقيمو AI — 30 سؤالًا يوميًا"),
       ],
     },
     {
@@ -213,7 +214,7 @@ export const home = {
       popular: true,
       features: [
         bi("Unlimited invoices", "فواتير غير محدودة"),
-        bi("AI assistant (voice & text)", "المساعد الذكي (صوت ونص)"),
+        bi("Raqimo AI — 300 questions a day", "رقيمو AI — 300 سؤال يوميًا"),
         bi("WhatsApp reminders", "تذكيرات واتساب"),
         bi("Web + mobile sync", "مزامنة الويب والموبايل"),
       ],
@@ -226,7 +227,7 @@ export const home = {
       blurb: bi("For growing teams.", "للفِرق المتنامية."),
       features: [
         bi("Everything in Pro", "كل مميزات الاحترافية"),
-        bi("Multiple currencies", "عملات متعددة"),
+        bi("Raqimo AI — 1,000 questions a day", "رقيمو AI — 1000 سؤال يوميًا"),
         bi("Priority support", "دعم ذو أولوية"),
       ],
     },

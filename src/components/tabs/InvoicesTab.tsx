@@ -1,394 +1,282 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import {
-  FileText,
-  Search,
-  Filter,
-  Share2,
-  Download,
-  Send,
-  Plus,
-  TrendingDown,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Scan,
-  FileSpreadsheet,
-  Trash2,
-  Activity,
+  FileText, Search, Plus, Scan, FileSpreadsheet, Trash2, Paperclip, Receipt, ChevronRight, Loader2, Pencil,
 } from "lucide-react";
-import {
-  formatCurrency,
-  formatDate,
-  getStatusBadge,
-  generateWhatsAppLink,
-  exportInvoicesToCsv,
-  exportExpensesToCsv,
-} from "../../utils/formatters";
-import { generateInvoicePdf } from "../../utils/pdfGenerator";
-import { InvoiceStatus, Invoice } from "../../types";
-import { MarkPaidModal } from "../modals/MarkPaidModal";
-import { InvoiceTimelineModal } from "../modals/InvoiceTimelineModal";
-import { publicInvoiceUrl } from "../../lib/publicUrl";
+import { formatCurrency, formatDate, getStatusBadge, exportInvoicesToCsv, exportExpensesToCsv } from "../../utils/formatters";
+import { Expense, InvoiceStatus } from "../../types";
+import { ReceiptViewerModal } from "../modals/ReceiptViewerModal";
+import { ExpenseFormModal } from "../expenses/ExpenseFormModal";
 
-export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode }) => {
+type InvoiceFilter = "all" | "open" | InvoiceStatus;
+
+const INVOICE_FILTERS: Array<{ id: InvoiceFilter; en: string; ar: string }> = [
+  { id: "all", en: "All", ar: "الكل" },
+  { id: "open", en: "Awaiting money", ar: "بانتظار الدفع" },
+  { id: "overdue", en: "Overdue", ar: "متأخرة" },
+  { id: "partial", en: "Partly paid", ar: "مدفوعة جزئيًا" },
+  { id: "paid", en: "Paid", ar: "مدفوعة" },
+  { id: "draft", en: "Drafts", ar: "مسودات" },
+  { id: "void", en: "Void", ar: "ملغاة" },
+];
+
+export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode = "invoices" }) => {
   const {
-    invoices,
-    expenses,
-    business,
-    language,
-    currency,
-    updateInvoiceStatus,
-    deleteInvoice,
-    setShareModalInvoice,
-    setPublicPreviewInvoice,
-    setActiveTab,
-    setQuickActionOpen,
-    setIsReceiptScanModalOpen,
+    invoices, expenses, business, language, listTotals, isDataLoading,
+    setActiveTab, setDetailInvoiceId, setQuickActionOpen, setIsReceiptScanModalOpen, deleteExpense,
   } = useApp();
-
   const isAr = language === "ar";
-  // `mode` locks the view (Invoices and Expenses are now separate menu items).
-  const [subTab, setSubTab] = useState<"invoices" | "expenses">(mode ?? "invoices");
-  useEffect(() => { if (mode) setSubTab(mode); }, [mode]);
-  const [statusFilter, setStatusFilter] = useState<"all" | InvoiceStatus>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
-  const [timelineInvoice, setTimelineInvoice] = useState<Invoice | null>(null);
+  const [filter, setFilter] = useState<InvoiceFilter>("all");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string>("all");
+  const [receiptFor, setReceiptFor] = useState<Expense | null>(null);
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredInvoices = invoices.filter((inv) => {
-    const matchesStatus = statusFilter === "all" || inv.status === statusFilter;
-    const matchesSearch =
-      inv.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      inv.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (inv.customerNameAr && inv.customerNameAr.includes(searchQuery));
-    return matchesStatus && matchesSearch;
-  });
+  const q = query.trim().toLowerCase();
 
-  const filteredExpenses = expenses.filter((exp) => {
-    return (
-      exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exp.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (exp.titleAr && exp.titleAr.includes(searchQuery))
-    );
-  });
+  const filteredInvoices = useMemo(() => invoices.filter((inv) => {
+    const okStatus =
+      filter === "all" ? inv.status !== "void"
+      : filter === "open" ? ["sent", "partial", "overdue"].includes(inv.status)
+      : inv.status === filter;
+    const okQuery = !q ||
+      inv.invoiceNumber.toLowerCase().includes(q) ||
+      inv.customerName.toLowerCase().includes(q) ||
+      (inv.customerNameAr ?? "").includes(query.trim()) ||
+      inv.items.some((it) => it.name.toLowerCase().includes(q));
+    return okStatus && okQuery;
+  }), [invoices, filter, q, query]);
+
+  const categories = useMemo(() => Array.from(new Set(expenses.map((e) => e.category))).sort(), [expenses]);
+  const filteredExpenses = useMemo(() => expenses.filter((e) =>
+    (category === "all" || e.category === category) &&
+    (!q || e.title.toLowerCase().includes(q) || e.category.toLowerCase().includes(q))
+  ), [expenses, category, q]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: 0, open: 0 };
+    for (const inv of invoices) {
+      if (inv.status !== "void") c.all++;
+      if (["sent", "partial", "overdue"].includes(inv.status)) c.open++;
+      c[inv.status] = (c[inv.status] ?? 0) + 1;
+    }
+    return c;
+  }, [invoices]);
+
+  const onDelete = async (id: string) => {
+    setDeleting(id);
+    setError(null);
+    const res = await deleteExpense(id);
+    setDeleting(null);
+    setConfirmDelete(null);
+    if (!res.ok) setError(res.error);
+  };
+
+  const truncated = mode === "invoices" ? listTotals.invoices > invoices.length : listTotals.expenses > expenses.length;
 
   return (
-    <div className="space-y-6">
-      {/* Sub-tab switcher — only when not locked to a single view via `mode`
-          (Invoices and Expenses are now separate menu items). */}
-      {!mode && (
-        <div className="p-1 bg-[#0A0A0A] rounded-2xl flex items-center gap-1 border border-white/5">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-black text-white">{mode === "invoices" ? (isAr ? "الفواتير" : "Invoices") : isAr ? "المصروفات" : "Expenses"}</h1>
+          <p className="text-xs text-white/45 mt-0.5">
+            {mode === "invoices"
+              ? (isAr ? "كل فاتورة، ما دُفع منها وما بقي." : "Every invoice — what's been paid and what's still due.")
+              : isAr ? "كل ما صرفته على العمل، مع الإيصالات." : "Everything you've spent on the business, with receipts."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => setSubTab("invoices")}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
-              subTab === "invoices" ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"
-            }`}
+            onClick={() => (mode === "invoices" ? exportInvoicesToCsv(filteredInvoices, business.businessName) : exportExpensesToCsv(filteredExpenses, business.businessName))}
+            disabled={mode === "invoices" ? !filteredInvoices.length : !filteredExpenses.length}
+            className="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 flex items-center gap-1.5 disabled:opacity-40"
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>{isAr ? "الفواتير والمطالبات" : "Invoices"} ({invoices.length})</span>
+            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> CSV
           </button>
+          {mode === "expenses" && (
+            <button onClick={() => setIsReceiptScanModalOpen(true)}
+              className="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 flex items-center gap-1.5">
+              <Scan className="w-4 h-4" aria-hidden="true" /> {isAr ? "مسح إيصال" : "Scan receipt"}
+            </button>
+          )}
           <button
-            onClick={() => setSubTab("expenses")}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 ${
-              subTab === "expenses" ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"
-            }`}
+            onClick={() => (mode === "invoices" ? setActiveTab("create") : setQuickActionOpen(true))}
+            className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black flex items-center gap-1.5"
           >
-            <TrendingDown className="w-3.5 h-3.5" />
-            <span>{isAr ? "سجل المصروفات" : "Expenses"} ({expenses.length})</span>
+            <Plus className="w-4 h-4" aria-hidden="true" /> {mode === "invoices" ? (isAr ? "فاتورة جديدة" : "New invoice") : isAr ? "مصروف جديد" : "New expense"}
           </button>
         </div>
-      )}
-
-      {/* Search Bar & Actions */}
-      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <div className="flex-1 min-w-[200px] relative">
-          <Search className="w-4 h-4 text-white/30 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5" />
-          <input
-            type="text"
-            placeholder={
-              subTab === "invoices"
-                ? isAr
-                  ? "بحث عن فاتورة أو عميل..."
-                  : "Search invoice or client..."
-                : isAr
-                ? "بحث عن مصروف أو تصنيف..."
-                : "Search expense or category..."
-            }
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
-          />
-        </div>
-
-        {/* CSV Export Button */}
-        <button
-          onClick={() => {
-            if (subTab === "invoices") {
-              exportInvoicesToCsv(invoices, business.businessName);
-            } else {
-              exportExpensesToCsv(expenses, business.businessName);
-            }
-          }}
-          className="p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors"
-          title={isAr ? "تصدير إلى ملف إكسيل / CSV" : "Export to CSV/Excel"}
-        >
-          <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-          <span className="hidden sm:inline">{isAr ? "تصدير CSV" : "Export CSV"}</span>
-        </button>
-
-        {/* Scan Receipt Button on Expenses */}
-        {subTab === "expenses" && (
-          <button
-            onClick={() => setIsReceiptScanModalOpen(true)}
-            className="p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors"
-            title={isAr ? "مسح إيصال بالذكاء الاصطناعي (OCR)" : "Smart OCR Receipt Scan"}
-          >
-            <Scan className="w-4 h-4" />
-            <span className="hidden sm:inline">{isAr ? "مسح إيصال (OCR)" : "Scan Receipt"}</span>
-          </button>
-        )}
-
-        {/* Add New Button */}
-        <button
-          onClick={() => (subTab === "invoices" ? setActiveTab("create") : setQuickActionOpen(true))}
-          className="p-2.5 sm:p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold transition-all shadow-lg shadow-emerald-500/20 shrink-0"
-          title={isAr ? "إضافة جديد" : "Add New"}
-        >
-          <Plus className="w-4 h-4 stroke-[3]" />
-        </button>
       </div>
 
-      {subTab === "invoices" ? (
+      <div className="relative">
+        <Search className="w-4 h-4 text-white/60 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+        <input
+          type="search"
+          aria-label={isAr ? "بحث" : "Search"}
+          placeholder={mode === "invoices" ? (isAr ? "ابحث برقم الفاتورة أو العميل أو البند…" : "Search by number, customer or item…") : isAr ? "ابحث في المصروفات…" : "Search expenses…"}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
+        />
+      </div>
+
+      {error && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}
+      {truncated && (
+        <p className="text-[11px] text-white/60">
+          {isAr ? "تُعرض أحدث السجلات فقط. استخدم البحث للعثور على الأقدم." : "Showing your most recent records. Use search to find older ones."}
+        </p>
+      )}
+
+      {mode === "invoices" ? (
         <>
-          {/* Status Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs font-mono">
-            {[
-              { id: "all", label: isAr ? "الكل" : "All" },
-              { id: "outstanding", label: isAr ? "متبقي" : "Outstanding" },
-              { id: "overdue", label: isAr ? "متأخر" : "Overdue" },
-              { id: "paid", label: isAr ? "مدفوع" : "Paid" },
-            ].map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setStatusFilter(f.id as any)}
-                className={`px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all border ${
-                  statusFilter === f.id
-                    ? "bg-white text-black border-transparent shadow-sm"
-                    : "bg-[#0F0F0F] text-white/50 border-white/5 hover:text-white"
-                }`}
-              >
-                {f.label}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={isAr ? "تصفية الفواتير" : "Filter invoices"}>
+            {INVOICE_FILTERS.map((f) => (
+              <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${filter === f.id ? "bg-white text-black border-white" : "bg-white/5 text-white/60 border-white/10 hover:text-white"}`}>
+                {isAr ? f.ar : f.en}{counts[f.id] ? <span className="ms-1 opacity-60">{counts[f.id]}</span> : null}
               </button>
             ))}
           </div>
 
-          {/* Invoices List */}
-          <div className="space-y-3">
-            {filteredInvoices.length === 0 ? (
-              <div className="text-center py-12 bg-[#0F0F0F] rounded-3xl border border-white/5 p-6">
-                <FileText className="w-10 h-10 text-white/20 mx-auto mb-2" />
-                <p className="text-xs text-white/40">
-                  {isAr ? "لا توجد فواتير مطابقة للبحث" : "No invoices found"}
-                </p>
-              </div>
-            ) : (
-              filteredInvoices.map((inv) => {
+          {isDataLoading && !invoices.length ? (
+            <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : filteredInvoices.length === 0 ? (
+            <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
+              <FileText className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
+              <p className="text-sm text-white/60 mt-3">
+                {invoices.length === 0
+                  ? (isAr ? "لم تُنشئ أي فاتورة بعد." : "You haven't created an invoice yet.")
+                  : isAr ? "لا توجد فواتير تطابق هذا البحث." : "No invoices match this view."}
+              </p>
+              {invoices.length === 0 && (
+                <button onClick={() => setActiveTab("create")} className="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-black">
+                  {isAr ? "أنشئ أول فاتورة" : "Create your first invoice"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {filteredInvoices.map((inv) => {
                 const badge = getStatusBadge(inv.status, isAr);
                 return (
-                  <div
-                    key={inv.id}
-                    className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4 hover:border-white/10 transition-all"
-                  >
-                    {/* Header: Customer & Status */}
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <button
-                          onClick={() => setTimelineInvoice(inv)}
-                          className="text-[10px] font-mono text-white/30 hover:text-brand-teal transition-colors flex items-center gap-1"
-                          title={isAr ? "تتبّع رحلة الفاتورة" : "Track invoice activity"}
-                        >
-                          {inv.invoiceNumber}
-                          <Activity className="w-3 h-3" />
-                        </button>
-                        <h4
-                          onClick={() => setPublicPreviewInvoice(inv)}
-                          className="font-bold text-sm text-white cursor-pointer hover:text-emerald-400 transition-colors mt-0.5"
-                        >
-                          {isAr && inv.customerNameAr ? inv.customerNameAr : inv.customerName}
-                        </h4>
-                        <div className="flex items-center gap-2 text-[11px] text-white/40 mt-1 font-mono">
-                          <span>{isAr ? "استحقاق:" : "Due:"} {formatDate(inv.dueDate, isAr)}</span>
-                          <span>•</span>
-                          <span>{inv.items.length} {isAr ? "أصناف" : "items"}</span>
+                  <li key={inv.id}>
+                    <button onClick={() => setDetailInvoiceId(inv.id)}
+                      className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/15 transition-all flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
+                          <span className="text-[10px] text-white/60 font-mono shrink-0">{inv.invoiceNumber}</span>
                         </div>
-                      </div>
-
-                      <div className="text-right rtl:text-left">
-                        <div className="font-extrabold text-sm text-white font-mono">
-                          {formatCurrency(inv.total, inv.currency, isAr)}
-                        </div>
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border mt-1.5 ${badge.bg}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-                          {badge.label}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions Bar */}
-                    <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {/* Download PDF */}
-                        <button
-                          onClick={() => generateInvoicePdf(inv, business, isAr)}
-                          className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 transition-colors flex items-center gap-1.5 text-xs font-semibold"
-                          title={isAr ? "تحميل PDF" : "Download PDF"}
-                        >
-                          <Download className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="hidden sm:inline">PDF</span>
-                        </button>
-
-                        {/* Share Web Link */}
-                        <button
-                          onClick={() => setShareModalInvoice(inv)}
-                          className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 transition-colors flex items-center gap-1.5 text-xs font-semibold"
-                          title={isAr ? "مشاركة الرابط" : "Share Link"}
-                        >
-                          <Share2 className="w-3.5 h-3.5 text-white/60" />
-                          <span className="hidden sm:inline">{isAr ? "رابط" : "Link"}</span>
-                        </button>
-
-                        {/* WhatsApp Direct Reminder */}
-                        {inv.status !== "paid" && (
-                          <a
-                            href={generateWhatsAppLink(
-                              inv.customerPhone,
-                              isAr
-                                ? `مرحباً ${inv.customerName}، تذكير باستحقاق فاتورة ${inv.invoiceNumber} بقيمة ${formatCurrency(inv.total, inv.currency, true)}. رابط الدفع: ${publicInvoiceUrl(inv.publicShareToken)}`
-                                : `Hi ${inv.customerName}, gentle reminder regarding invoice ${inv.invoiceNumber} for ${formatCurrency(inv.total, inv.currency, false)}. View & pay: ${publicInvoiceUrl(inv.publicShareToken)}`
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors flex items-center gap-1.5 text-xs font-semibold"
-                            title={isAr ? "تذكير واتساب" : "WhatsApp Reminder"}
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            <span>{isAr ? "واتساب" : "WhatsApp"}</span>
-                          </a>
-                        )}
-                      </div>
-
-                      {/* Right side: delete + status toggle (or inline delete confirm) */}
-                      {confirmDeleteId === inv.id ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-white/60 font-mono hidden sm:inline">
-                            {isAr ? "حذف الفاتورة؟" : "Delete invoice?"}
+                        <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />{badge.label}
                           </span>
-                          <button
-                            onClick={() => { deleteInvoice(inv.id); setConfirmDeleteId(null); }}
-                            className="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition-all"
-                          >
-                            {isAr ? "تأكيد" : "Delete"}
-                          </button>
-                          <button
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 text-xs font-bold transition-all"
-                          >
-                            {isAr ? "إلغاء" : "Cancel"}
-                          </button>
+                          <span className="text-[11px] text-white/60">
+                            {inv.dueDate ? `${isAr ? "الاستحقاق" : "Due"} ${formatDate(inv.dueDate, isAr)}` : `${isAr ? "أُصدرت" : "Issued"} ${formatDate(inv.issueDate, isAr)}`}
+                          </span>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setConfirmDeleteId(inv.id)}
-                            className="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/15 text-white/40 hover:text-rose-400 transition-colors"
-                            title={isAr ? "حذف الفاتورة" : "Delete invoice"}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                          {inv.status !== "paid" ? (
-                            <button
-                              onClick={() => setPayingInvoice(inv)}
-                              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-sm"
-                            >
-                              {isAr ? "تسجيل تحصيل" : "Mark Paid"}
-                            </button>
-                          ) : (
-                            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5 font-mono">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              {inv.paymentMethod || "InstaPay"}
-                            </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-end">
+                          <div className={`font-bold text-sm font-mono ${inv.status === "void" ? "text-white/60 line-through" : "text-white"}`}>{formatCurrency(inv.total, inv.currency, isAr)}</div>
+                          {inv.status !== "void" && inv.balanceDue > 0 && inv.amountPaid > 0 && (
+                            <div className="text-[10.5px] text-amber-300 font-mono">{isAr ? "متبقي" : "Due"} {formatCurrency(inv.balanceDue, inv.currency, isAr)}</div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </div>
+                        <ChevronRight className={`w-4 h-4 text-white/60 ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
+                      </div>
+                    </button>
+                  </li>
                 );
-              })
-            )}
-          </div>
+              })}
+            </ul>
+          )}
         </>
       ) : (
-        /* Expenses List */
-        <div className="space-y-4">
-          <div className="p-5 rounded-3xl bg-[#0F0F0F] text-white flex items-center justify-between border border-white/5 shadow-2xl">
-            <div>
-              <span className="text-[11px] font-semibold text-white/40 uppercase font-mono">
-                {isAr ? "إجمالي المصروفات" : "Total Logged Expenses"}
-              </span>
-              <h3 className="text-2xl font-bold font-mono text-rose-400 mt-1">
-                {formatCurrency(
-                  expenses.reduce((acc, e) => acc + e.amount, 0),
-                  currency,
-                  isAr
-                )}
-              </h3>
+        <>
+          {categories.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={isAr ? "التصنيف" : "Category"}>
+              {["all", ...categories].map((c) => (
+                <button key={c} role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${category === c ? "bg-white text-black border-white" : "bg-white/5 text-white/60 border-white/10 hover:text-white"}`}>
+                  {c === "all" ? (isAr ? "الكل" : "All") : c}
+                </button>
+              ))}
             </div>
-            <div className="text-right rtl:text-left text-[11px] text-white/40 font-mono">
-              <span>{expenses.length} {isAr ? "معاملات مسجلة" : "entries"}</span>
-            </div>
-          </div>
+          )}
 
-          <div className="space-y-2.5">
-            {filteredExpenses.map((exp) => (
-              <div
-                key={exp.id}
-                className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between shadow-md"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center font-bold text-xs">
-                    <TrendingDown className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h5 className="font-bold text-xs text-white">
-                      {isAr && exp.titleAr ? exp.titleAr : exp.title}
-                    </h5>
-                    <div className="flex items-center gap-2 text-[10px] text-white/40 mt-1 font-mono">
-                      <span className="px-2 py-0.5 rounded-md bg-white/5 text-white/70 font-medium">
-                        {exp.category}
-                      </span>
-                      <span>{formatDate(exp.date, isAr)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-right rtl:text-left">
-                  <div className="font-bold text-xs text-rose-400 font-mono">
-                    -{formatCurrency(exp.amount, exp.currency, isAr)}
-                  </div>
-                  <span className="text-[10px] text-white/40">{exp.paymentMethod}</span>
+          {filteredExpenses.length > 0 && (
+            <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-semibold text-white/45">{isAr ? "إجمالي المعروض" : "Total shown"}</div>
+                <div className="text-2xl font-bold font-mono text-rose-400 mt-1">
+                  {/* Sum is per currency; mixed currencies are listed separately. */}
+                  {Object.entries(filteredExpenses.reduce<Record<string, number>>((acc, e) => { acc[e.currency] = (acc[e.currency] ?? 0) + e.amount; return acc; }, {}))
+                    .map(([c, v]) => formatCurrency(v, c as any, isAr)).join(" · ")}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : "expenses"}</div>
+            </div>
+          )}
+
+          {isDataLoading && !expenses.length ? (
+            <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : filteredExpenses.length === 0 ? (
+            <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
+              <Receipt className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
+              <p className="text-sm text-white/60 mt-3">
+                {expenses.length === 0 ? (isAr ? "لم تسجّل أي مصروفات بعد." : "You haven't recorded any expenses yet.") : isAr ? "لا توجد مصروفات تطابق هذا البحث." : "No expenses match this view."}
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {filteredExpenses.map((exp) => (
+                <li key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0"><Receipt className="w-5 h-5" aria-hidden="true" /></div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-white truncate">{exp.title}</div>
+                      <div className="flex items-center gap-2 text-[11px] text-white/45 mt-1">
+                        <span className="px-2 py-0.5 rounded-md bg-white/5 text-white/70">{exp.category}</span>
+                        <span>{formatDate(exp.date, isAr)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <div className="font-bold text-sm text-rose-400 font-mono me-2">-{formatCurrency(exp.amount, exp.currency, isAr)}</div>
+                    <button onClick={() => setReceiptFor(exp)} aria-label={exp.hasReceipt ? (isAr ? "عرض الإيصال" : "View receipt") : isAr ? "إرفاق إيصال" : "Attach receipt"}
+                      title={exp.hasReceipt ? (isAr ? "عرض الإيصال" : "View receipt") : isAr ? "إرفاق إيصال" : "Attach receipt"}
+                      className={`p-2 rounded-xl hover:bg-white/5 ${exp.hasReceipt ? "text-emerald-400" : "text-white/60 hover:text-white"}`}>
+                      <Paperclip className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    {confirmDelete === exp.id ? (
+                      <span className="flex items-center gap-1">
+                        <button onClick={() => onDelete(exp.id)} disabled={deleting === exp.id} className="px-2.5 py-1.5 rounded-lg bg-rose-500 text-white text-[11px] font-bold disabled:opacity-50">
+                          {deleting === exp.id ? "…" : isAr ? "حذف" : "Delete"}
+                        </button>
+                        <button onClick={() => setConfirmDelete(null)} className="px-2.5 py-1.5 rounded-lg bg-white/5 text-[11px] font-bold">{isAr ? "إلغاء" : "Cancel"}</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmDelete(exp.id)} aria-label={isAr ? "حذف" : "Delete"} className="p-2 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
-      <MarkPaidModal invoice={payingInvoice} onClose={() => setPayingInvoice(null)} />
-      <InvoiceTimelineModal invoice={timelineInvoice} onClose={() => setTimelineInvoice(null)} />
+      <ReceiptViewerModal isOpen={Boolean(receiptFor)} expense={receiptFor} onClose={() => setReceiptFor(null)} />
+      <ExpenseFormModal expense={editing} open={Boolean(editing)} onClose={() => setEditing(null)} />
     </div>
   );
 };
-

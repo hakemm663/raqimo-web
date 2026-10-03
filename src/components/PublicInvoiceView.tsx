@@ -1,516 +1,280 @@
-import React, { useState, useEffect } from "react";
-import {
-  CheckCircle2,
-  Download,
-  Copy,
-  Check,
-  Building2,
-  QrCode,
-  ShieldCheck,
-  Zap,
-  Phone,
-  Mail,
-  ArrowLeft,
-  Share2,
-} from "lucide-react";
-import confetti from "canvas-confetti";
-import { formatCurrency, formatDate } from "../utils/formatters";
-import { generateInvoicePdf } from "../utils/pdfGenerator";
-import { initialBusinessProfile } from "../data/initialData";
-import { Invoice, BusinessProfile } from "../types";
+import React, { useEffect, useState } from "react";
+import { Check, Copy, Download, Globe, Loader2, MessageCircle, AlertCircle } from "lucide-react";
+import { formatCurrency, formatDate, waPhone } from "../utils/formatters";
+import { supabase } from "../lib/supabase";
+import { CurrencyCode } from "../types";
 
-const API_BASE =
-  (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3001/api/v1";
+import { API_BASE_URL as API_BASE } from "../lib/api";
 
-interface PublicInvoiceViewProps {
-  token: string;
-  onBackToApp?: () => void;
+interface PublicInvoice {
+  invoice_number: string;
+  status: "sent" | "partial" | "paid" | "overdue";
+  issue_date: string;
+  due_date: string | null;
+  currency: CurrencyCode;
+  subtotal: number;
+  discount_amount: number;
+  vat_rate: number;
+  vat_amount: number;
+  total: number;
+  amount_paid: number;
+  balance_due?: number;
+  notes: string | null;
+  business: {
+    name: string; name_ar?: string | null; phone?: string | null; email?: string | null; address?: string | null;
+    logo_url?: string | null; tax_number?: string | null; bank_name?: string | null; bank_iban?: string | null;
+    instapay_handle?: string | null; wallet_number?: string | null;
+  };
+  customer: { name?: string | null; name_ar?: string | null; company?: string | null; address?: string | null } | null;
+  items: Array<{ description: string; description_ar?: string | null; quantity: number; unit_price: number; line_total: number }>;
 }
 
-export const PublicInvoiceView: React.FC<PublicInvoiceViewProps> = ({
-  token,
-  onBackToApp,
-}) => {
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [business, setBusiness] = useState<BusinessProfile>(initialBusinessProfile);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isArabic, setIsArabic] = useState(false);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<
-    "InstaPay" | "Vodafone Cash" | "Credit Card"
-  >("InstaPay");
-  const [isProcessingPay, setIsProcessingPay] = useState(false);
-  const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
+const STATUS = {
+  paid: { en: "Paid", ar: "مدفوعة", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  partial: { en: "Partly paid", ar: "مدفوعة جزئيًا", cls: "bg-sky-50 text-sky-700 border-sky-200" },
+  sent: { en: "Awaiting payment", ar: "بانتظار الدفع", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  overdue: { en: "Overdue", ar: "متأخرة", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+} as const;
+
+/**
+ * The page a business's customer opens from the shared link. Light, printable,
+ * bilingual. It shows exactly what the business billed and how to pay them —
+ * Raqimo does not collect money here, so there is no "pay" button that pretends
+ * otherwise. Opening the page is recorded on the owner's invoice timeline.
+ */
+export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => void }> = ({ token }) => {
+  const [inv, setInv] = useState<PublicInvoice | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [isAr, setIsAr] = useState<boolean>(() => {
+    const q = new URLSearchParams(window.location.search).get("lang");
+    if (q === "ar" || q === "en") return q === "ar";
+    return (navigator.language || "").toLowerCase().startsWith("ar");
+  });
+  const [copied, setCopied] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function loadPublicData() {
-      setIsLoading(true);
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => { document.head.removeChild(meta); };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setState("loading");
       try {
-        // Use the backend's unauthenticated public endpoint
-        const res = await fetch(`${API_BASE}/public/invoices/${token}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const fetched = await res.json();
-
-        // Normalize business info from the RPC response
-        const biz = fetched.business || fetched.businesses || {};
-        setBusiness({
-          ...initialBusinessProfile,
-          businessName: biz.name || fetched.business_name || initialBusinessProfile.businessName,
-          businessNameAr: biz.name_ar || fetched.business_name_ar || initialBusinessProfile.businessNameAr,
-          taxNumber: biz.tax_number || fetched.tax_number || initialBusinessProfile.taxNumber,
-          commercialRegister: biz.commercial_register || fetched.commercial_register || initialBusinessProfile.commercialRegister,
-          phone: biz.phone || fetched.phone || initialBusinessProfile.phone,
-          email: biz.email || fetched.email || initialBusinessProfile.email,
-          address: biz.address || fetched.address || initialBusinessProfile.address,
-          defaultCurrency: biz.default_currency || fetched.currency || initialBusinessProfile.defaultCurrency,
-          bankDetails: {
-            bankName: biz.bank_name || initialBusinessProfile.bankDetails.bankName,
-            accountNumber: biz.bank_account_number || initialBusinessProfile.bankDetails.accountNumber,
-            iban: biz.bank_iban || biz.iban || initialBusinessProfile.bankDetails.iban,
-            instaPayHandle: biz.instapay_handle || initialBusinessProfile.bankDetails.instaPayHandle,
-            vodafoneCashNumber: biz.wallet_number || biz.vodafone_cash_number || initialBusinessProfile.bankDetails.vodafoneCashNumber,
-          },
-        });
-
-        const rawItems: any[] = fetched.items || fetched.invoice_items || [];
-        const mappedItems = rawItems.map((it: any) => ({
-          id: it.id || `it-${Math.random().toString(36).substring(2, 7)}`,
-          name: it.description || it.name || "Service",
-          quantity: Number(it.quantity || 1),
-          price: Number(it.unit_price || it.price || 0),
-        }));
-
-        const customer = fetched.customer || {};
-        const isPaidStatus =
-          fetched.status === "paid" ||
-          (Number(fetched.amount_paid) > 0 && Number(fetched.amount_paid) >= Number(fetched.total));
-
-        setInvoice({
-          id: fetched.id || token,
-          invoiceNumber: fetched.invoice_number || `INV-${token.substring(0, 8).toUpperCase()}`,
-          customerId: fetched.customer_id || customer.id || "",
-          customerName: customer.name || fetched.customer_name || "Valued Client",
-          customerPhone: customer.phone || fetched.customer_phone || "",
-          customerEmail: customer.email || fetched.customer_email || undefined,
-          issueDate: (fetched.issue_date || fetched.created_at || "").split("T")[0] || new Date().toISOString().split("T")[0],
-          dueDate: (fetched.due_date || fetched.due_at || "").split("T")[0] || new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0],
-          items: mappedItems.length > 0 ? mappedItems : [{ id: "i1", name: "Services", quantity: 1, price: Number(fetched.total || 0) }],
-          subtotal: Number(fetched.subtotal ?? fetched.total ?? 0),
-          discount: Number(fetched.discount_amount ?? fetched.discount ?? 0),
-          vatRate: Number(fetched.vat_rate ?? 14),
-          vatAmount: Number(fetched.vat_amount ?? 0),
-          total: Number(fetched.total ?? 0),
-          currency: (fetched.currency || "EGP") as any,
-          status: isPaidStatus ? "paid" : "outstanding",
-          notes: fetched.notes || "Thank you for your business!",
-          paymentTerms: "Due in 15 days",
-          paymentMethod: "InstaPay",
-          publicShareToken: token,
-        });
-
-        if (isPaidStatus) setPaymentSuccess(true);
-      } catch (err) {
-        console.warn("Public invoice load error:", err);
-        setInvoice(null);
-      } finally {
-        setIsLoading(false);
+        // If the business owner is signed in on this browser, say so — their
+        // own preview must not count as "the customer viewed it".
+        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } } as any));
+        const headers: Record<string, string> = {};
+        if (data?.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
+        const res = await fetch(`${API_BASE}/public/invoices/${encodeURIComponent(token)}`, { headers });
+        if (!alive) return;
+        if (res.status === 404) return setState("missing");
+        if (!res.ok) return setState("error");
+        setInv(await res.json());
+        setState("ready");
+      } catch {
+        if (alive) setState("error");
       }
-    }
-
-    loadPublicData();
+    })();
+    return () => { alive = false; };
   }, [token]);
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedAccount(label);
-    setTimeout(() => setCopiedAccount(null), 2000);
+  useEffect(() => {
+    if (inv) document.title = `${isAr ? "فاتورة" : "Invoice"} ${inv.invoice_number} · ${inv.business?.name ?? ""}`;
+  }, [inv, isAr]);
+
+  const t = (en: string, ar: string) => (isAr ? ar : en);
+  const copy = async (value: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      setTimeout(() => setCopied(null), 1800);
+    } catch { /* clipboard blocked — the value is visible to copy by hand */ }
   };
 
-  const handlePayNow = async () => {
-    if (!invoice) return;
-    setIsProcessingPay(true);
-    // Show optimistic payment success locally.
-    // Actual payment confirmation is recorded by the business owner in their dashboard.
-    // (REQ-005: a public POST /public/invoices/:token/pay endpoint is pending backend implementation)
-    setTimeout(() => {
-      setInvoice({ ...invoice, status: "paid", paymentMethod: selectedPaymentMethod });
-      setPaymentSuccess(true);
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } }).catch(() => {});
-      setIsProcessingPay(false);
-    }, 1200);
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    setPdfError(null);
+    try {
+      const res = await fetch(`${API_BASE}/public/invoices/${encodeURIComponent(token)}/pdf`);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${inv?.invoice_number ?? "invoice"}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      setPdfError(t("The PDF couldn't be created right now. Please try again in a moment.", "تعذّر إنشاء ملف PDF الآن. حاول مرة أخرى بعد قليل."));
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
-  if (isLoading) {
+  if (state !== "ready" || !inv) {
     return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white">
-        <div className="text-center space-y-4">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-white/50 font-mono">
-            Loading official tax invoice...
-          </p>
-        </div>
+      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-6 text-white">
+        {state === "loading" ? (
+          <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="w-4 h-4 animate-spin" />{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</div>
+        ) : (
+          <div className="max-w-sm text-center bg-[#0F0F0F] rounded-2xl border border-white/10 p-8 shadow-sm">
+            <AlertCircle className="w-8 h-8 text-white/50 mx-auto" />
+            <h1 className="mt-3 font-bold">{state === "missing" ? t("This invoice link isn't available", "رابط الفاتورة غير متاح") : t("Something went wrong", "حدث خطأ")}</h1>
+            <p className="mt-2 text-sm text-white/60">
+              {state === "missing"
+                ? t("It may have been cancelled, or the link is incomplete. Please ask the business for a new link.", "ربما أُلغيت الفاتورة أو أن الرابط غير مكتمل. اطلب رابطًا جديدًا من النشاط التجاري.")
+                : t("Please check your connection and reload the page.", "تحقق من اتصالك ثم أعد تحميل الصفحة.")}
+            </p>
+          </div>
+        )}
       </div>
     );
   }
 
-  if (!invoice) {
-    return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 text-white">
-        <div className="max-w-md w-full bg-[#0A0A0A] p-8 rounded-3xl border border-white/10 text-center space-y-4">
-          <p className="text-sm text-white/70">Invoice not found or expired.</p>
-          {onBackToApp && (
-            <button
-              onClick={onBackToApp}
-              className="px-6 py-2.5 rounded-xl bg-emerald-500 text-black font-bold text-xs"
-            >
-              Go to Dashboard
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const isPaid = invoice.status === "paid" || paymentSuccess;
+  const cur = inv.currency;
+  const money = (n: number) => formatCurrency(Number(n) || 0, cur, isAr);
+  const balance = inv.balance_due ?? Math.max(Number(inv.total) - Number(inv.amount_paid), 0);
+  const status = STATUS[inv.status] ?? STATUS.sent;
+  const biz = inv.business ?? ({} as PublicInvoice["business"]);
+  const bizName = (isAr ? biz.name_ar || biz.name : biz.name) || "";
+  const customerName = inv.customer ? (isAr ? inv.customer.name_ar || inv.customer.name : inv.customer.company || inv.customer.name) : null;
+  const payOptions = [
+    biz.instapay_handle && { key: "instapay", label: t("InstaPay", "إنستاباي"), value: biz.instapay_handle },
+    biz.wallet_number && { key: "wallet", label: t("Mobile wallet", "محفظة إلكترونية"), value: biz.wallet_number },
+    biz.bank_iban && { key: "iban", label: biz.bank_name ? `${t("Bank transfer", "تحويل بنكي")} · ${biz.bank_name}` : t("Bank transfer (IBAN)", "تحويل بنكي (IBAN)"), value: biz.bank_iban },
+  ].filter(Boolean) as Array<{ key: string; label: string; value: string }>;
+  const bizWa = biz.phone ? waPhone(biz.phone) : "";
+  const confirmLink = bizWa
+    ? `https://wa.me/${bizWa}?text=${encodeURIComponent(t(`Hello, I've paid invoice ${inv.invoice_number}.`, `مرحبًا، قمت بدفع الفاتورة ${inv.invoice_number}.`))}`
+    : null;
 
   return (
-    <div
-      dir={isArabic ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#050505] text-[#F0F0F0] py-8 px-4 sm:px-6 lg:px-8 font-mono antialiased selection:bg-emerald-500/30 selection:text-emerald-200"
-    >
-      <div className="max-w-3xl mx-auto space-y-6">
-        {/* Top Control Bar */}
-        <div className="flex items-center justify-between bg-[#0A0A0A] p-3 sm:p-4 rounded-2xl border border-white/10 text-xs">
-          <div className="flex items-center gap-3">
-            {onBackToApp && (
-              <button
-                onClick={onBackToApp}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors flex items-center gap-1.5 font-bold"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">
-                  {isArabic ? "لوحة التحكم" : "Dashboard"}
-                </span>
-              </button>
-            )}
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-bold text-white font-sans">
-                {isArabic ? "بوابة سداد الفواتير - رقيمو" : "Raqimo Secure Invoicing Gateway"}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsArabic(!isArabic)}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 font-bold transition-colors"
-            >
-              {isArabic ? "English" : "العربية"}
-            </button>
-            <button
-              onClick={() => generateInvoicePdf(invoice, business, isArabic)}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 font-bold flex items-center gap-1.5 transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">PDF</span>
-            </button>
-          </div>
+    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen bg-[#0F0F0F]/5 text-white py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
+      <div className="max-w-2xl mx-auto space-y-4">
+        <div className="flex items-center justify-end gap-2 print:hidden">
+          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5" /> {isAr ? "English" : "العربية"}
+          </button>
+          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5 disabled:opacity-50">
+            {pdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} PDF
+          </button>
         </div>
+        {pdfError && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{pdfError}</p>}
 
-        {/* Main Tax Invoice Document Card */}
-        <div className="bg-[#0A0A0A] rounded-3xl border border-white/10 shadow-2xl overflow-hidden p-6 sm:p-8 space-y-8">
-          {/* Header row: Merchant info vs Invoice Stamp */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-white/5">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-black text-xl">
-                  H
-                </div>
-                <div>
-                  <h1 className="font-black text-lg text-white font-sans tracking-tight">
-                    {isArabic ? business.businessNameAr || business.businessName : business.businessName}
-                  </h1>
-                  <p className="text-xs text-white/40">{business.address}</p>
-                </div>
-              </div>
-              <div className="text-[11px] text-white/40 space-y-0.5 pt-1">
-                <div>
-                  {isArabic ? "الرقم الضريبي:" : "Tax Registration No:"}{" "}
-                  <span className="text-white/70 font-bold">{business.taxNumber}</span>
-                </div>
-                <div>
-                  {isArabic ? "السجل التجاري:" : "Commercial Register:"}{" "}
-                  <span className="text-white/70 font-bold">{business.commercialRegister}</span>
-                </div>
+        <main className="bg-[#0F0F0F] rounded-3xl border border-white/10 shadow-sm overflow-hidden">
+          <header className="p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-white/10">
+            <div className="flex items-center gap-3 min-w-0">
+              {biz.logo_url && <img src={biz.logo_url} alt="" className="h-12 w-auto max-w-[120px] object-contain" />}
+              <div className="min-w-0">
+                <div className="font-extrabold text-lg leading-tight truncate">{bizName}</div>
+                <div className="text-xs text-white/60 mt-0.5">{[biz.address, biz.phone, biz.email].filter(Boolean).join(" · ")}</div>
+                {biz.tax_number && <div className="text-xs text-white/60">{t("Tax ID", "الرقم الضريبي")} {biz.tax_number}</div>}
               </div>
             </div>
-
-            <div className="text-left sm:text-right rtl:sm:text-left space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border border-white/10 bg-white/5">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isPaid ? "bg-emerald-400" : "bg-amber-400"
-                  }`}
-                />
-                <span className={isPaid ? "text-emerald-400" : "text-amber-400"}>
-                  {isPaid
-                    ? isArabic
-                      ? "مدفوعة بالكامل"
-                      : "PAID IN FULL"
-                    : isArabic
-                    ? "مستحقة السداد"
-                    : "PAYMENT DUE"}
-                </span>
-              </div>
-              <div className="text-base font-black text-white">
-                {invoice.invoiceNumber}
-              </div>
-              <div className="text-xs text-white/40">
-                {isArabic ? "تاريخ الإصدار:" : "Date:"} {formatDate(invoice.issueDate, isArabic)}
-              </div>
-              <div className="text-xs text-white/40">
-                {isArabic ? "تاريخ الاستحقاق:" : "Due Date:"} {formatDate(invoice.dueDate, isArabic)}
-              </div>
+            <div className="text-end shrink-0">
+              <div className="text-xs text-white/60">{t("Invoice", "فاتورة")}</div>
+              <div className="font-bold font-mono">{inv.invoice_number}</div>
+              <span className={`inline-block mt-2 px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.cls}`}>{isAr ? status.ar : status.en}</span>
             </div>
-          </div>
+          </header>
 
-          {/* Billed To Customer Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#0F0F0F] border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <section className="p-6 sm:p-8 grid sm:grid-cols-2 gap-6 border-b border-white/10">
             <div>
-              <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest block mb-1">
-                {isArabic ? "فاتورة موجهة إلى:" : "BILLED TO / RECIPIENT:"}
-              </span>
-              <div className="font-bold text-base text-white font-sans">
-                {invoice.customerName}
-              </div>
-              <div className="text-xs text-white/40 mt-1 flex flex-wrap items-center gap-3">
-                {invoice.customerPhone && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-3 h-3 text-emerald-400" />
-                    {invoice.customerPhone}
-                  </span>
-                )}
-                {invoice.customerEmail && (
-                  <span className="flex items-center gap-1">
-                    <Mail className="w-3 h-3 text-emerald-400" />
-                    {invoice.customerEmail}
-                  </span>
-                )}
+              <div className="text-[11px] font-bold text-white/50 uppercase tracking-wide">{t("Billed to", "إلى")}</div>
+              <div className="font-semibold mt-1">{customerName || "—"}</div>
+              {inv.customer?.address && <div className="text-sm text-white/60">{inv.customer.address}</div>}
+              <div className="text-xs text-white/60 mt-3">
+                {t("Issued", "تاريخ الإصدار")} {formatDate(inv.issue_date, isAr)}
+                {inv.due_date && <> · {t("Due", "الاستحقاق")} {formatDate(inv.due_date, isAr)}</>}
               </div>
             </div>
-            <div className="text-left sm:text-right rtl:sm:text-left">
-              <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest block">
-                {isArabic ? "شروط السداد:" : "PAYMENT TERMS:"}
-              </span>
-              <span className="text-xs font-bold text-white/90">
-                {invoice.paymentTerms || "Due on receipt"}
-              </span>
+            <div className={`rounded-2xl p-5 ${balance > 0 ? "bg-[#141414] text-white" : "bg-emerald-50 text-emerald-900"}`}>
+              <div className="text-xs opacity-75">{balance > 0 ? t("Amount due", "المبلغ المستحق") : t("Paid in full — thank you!", "مدفوعة بالكامل — شكرًا لك!")}</div>
+              <div className="text-3xl font-extrabold font-mono mt-1">{money(balance > 0 ? balance : inv.total)}</div>
+              {Number(inv.amount_paid) > 0 && balance > 0 && (
+                <div className="text-xs opacity-75 mt-1">{t("Already paid", "مدفوع سابقًا")} {money(inv.amount_paid)} {t("of", "من")} {money(inv.total)}</div>
+              )}
             </div>
-          </div>
+          </section>
 
-          {/* Line Items Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left rtl:text-right text-xs">
+          <section className="p-6 sm:p-8 border-b border-white/10">
+            <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/10 text-white/40 uppercase text-[10px] tracking-widest">
-                  <th className="py-3 font-bold">{isArabic ? "الصنف / الخدمة" : "Item Description"}</th>
-                  <th className="py-3 text-center font-bold">{isArabic ? "الكمية" : "Qty"}</th>
-                  <th className="py-3 text-right rtl:text-left font-bold">{isArabic ? "سعر الوحدة" : "Unit Price"}</th>
-                  <th className="py-3 text-right rtl:text-left font-bold">{isArabic ? "الإجمالي" : "Total"}</th>
+                <tr className="text-[11px] text-white/50 uppercase">
+                  <th className="text-start font-bold pb-2">{t("Description", "الوصف")}</th>
+                  <th className="text-end font-bold pb-2 w-16">{t("Qty", "الكمية")}</th>
+                  <th className="text-end font-bold pb-2 w-28">{t("Price", "السعر")}</th>
+                  <th className="text-end font-bold pb-2 w-28">{t("Amount", "المبلغ")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {invoice.items.map((item, idx) => (
-                  <tr key={idx} className="text-white">
-                    <td className="py-3.5 font-medium font-sans">{item.name}</td>
-                    <td className="py-3.5 text-center text-white/60 font-mono">{item.quantity}</td>
-                    <td className="py-3.5 text-right rtl:text-left font-mono text-white/80">
-                      {formatCurrency(item.price, invoice.currency, isArabic)}
+              <tbody>
+                {inv.items.map((it, i) => (
+                  <tr key={i} className="border-t border-white/10 align-top">
+                    <td className="py-3 pe-2">
+                      <div className="font-medium">{isAr && it.description_ar ? it.description_ar : it.description}</div>
                     </td>
-                    <td className="py-3.5 text-right rtl:text-left font-bold font-mono text-white">
-                      {formatCurrency(item.quantity * item.price, invoice.currency, isArabic)}
-                    </td>
+                    <td className="py-3 text-end font-mono">{Number(it.quantity).toLocaleString("en-US", { maximumFractionDigits: 3 })}</td>
+                    <td className="py-3 text-end font-mono">{money(it.unit_price)}</td>
+                    <td className="py-3 text-end font-mono font-semibold">{money(it.line_total)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-
-          {/* Breakdown & ETA Egyptian QR */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-white/5">
-            <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center gap-4">
-              <div className="w-14 h-14 bg-white p-1 rounded-xl shrink-0 flex items-center justify-center">
-                <QrCode className="w-12 h-12 text-black" />
-              </div>
-              <div className="text-[11px] text-white/40 space-y-0.5">
-                <div className="font-bold text-white font-sans">
-                  {isArabic ? "ختم إلكتروني معتمد" : "Official Tax e-Stamp"}
-                </div>
-                <p className="leading-relaxed">
-                  {isArabic
-                    ? "معتمد وفقاً لمعايير مصلحة الضرائب المصرية (ETA)"
-                    : "Compliant with Egyptian Tax Authority (ETA) e-Invoice specifications"}
-                </p>
-              </div>
+            <div className="mt-4 ms-auto w-full sm:w-72 space-y-1.5 text-sm font-mono">
+              <div className="flex justify-between text-white/60"><span>{t("Subtotal", "المجموع")}</span><span>{money(inv.subtotal)}</span></div>
+              {Number(inv.discount_amount) > 0 && <div className="flex justify-between text-white/60"><span>{t("Discount", "الخصم")}</span><span>−{money(inv.discount_amount)}</span></div>}
+              {Number(inv.vat_rate) > 0 && <div className="flex justify-between text-white/60"><span>{t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
+              <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10"><span>{t("Total", "الإجمالي")}</span><span>{money(inv.total)}</span></div>
             </div>
+          </section>
 
-            <div className="space-y-2 text-right rtl:text-left text-xs">
-              <div className="flex justify-between text-white/50">
-                <span>{isArabic ? "الإجمالي الفرعي:" : "Subtotal:"}</span>
-                <span className="font-bold text-white">
-                  {formatCurrency(invoice.subtotal, invoice.currency, isArabic)}
-                </span>
-              </div>
-              {invoice.discount > 0 && (
-                <div className="flex justify-between text-rose-400">
-                  <span>{isArabic ? "الخصم المطبق:" : "Discount:"}</span>
-                  <span className="font-bold">
-                    -{formatCurrency(invoice.discount, invoice.currency, isArabic)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between text-white/50">
-                <span>{isArabic ? "ضريبة القيمة المضافة (14%):" : "VAT (14% Tax):"}</span>
-                <span className="font-bold text-white">
-                  {formatCurrency(invoice.vatAmount, invoice.currency, isArabic)}
-                </span>
-              </div>
-              <div className="flex justify-between pt-3 border-t border-white/10 text-base font-black text-white">
-                <span>{isArabic ? "المبلغ المستحق النهائي:" : "Total Amount Due:"}</span>
-                <span className="text-emerald-400 text-lg">
-                  {formatCurrency(invoice.total, invoice.currency, isArabic)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Section */}
-          {!isPaid ? (
-            <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-xl space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-emerald-400 flex items-center gap-2">
-                  <Zap className="w-4 h-4" />
-                  {isArabic ? "طرق السداد الفوري المعتمدة" : "Instant Settlement Methods"}
-                </span>
-                <span className="text-[10px] text-white/40">
-                  {isArabic ? "مشفر وآمن 256-bit" : "Encrypted 256-bit AES"}
-                </span>
-              </div>
-
-              {/* Payment selector tabs */}
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: "InstaPay", label: "InstaPay انستاباي" },
-                  { id: "Vodafone Cash", label: "Vodafone كاش" },
-                  { id: "Credit Card", label: "Card كارت بنكي" },
-                ].map((pm) => (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setSelectedPaymentMethod(pm.id as any)}
-                    className={`py-3 px-2 rounded-xl text-xs font-bold border transition-all text-center ${
-                      selectedPaymentMethod === pm.id
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/40 shadow-lg shadow-emerald-500/5"
-                        : "bg-[#050505] text-white/60 border-white/5 hover:border-white/20"
-                    }`}
-                  >
-                    {pm.label}
-                  </button>
+          {balance > 0 && payOptions.length > 0 && (
+            <section className="p-6 sm:p-8 border-b border-white/10">
+              <h2 className="font-bold">{t("How to pay", "طرق الدفع")}</h2>
+              <p className="text-xs text-white/60 mt-1">{t(`Pay ${bizName} directly using one of these:`, `ادفع إلى ${bizName} مباشرة بإحدى الطرق التالية:`)}</p>
+              <div className="mt-4 space-y-2">
+                {payOptions.map((o) => (
+                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0A0A0A] border border-white/10">
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-white/60">{o.label}</div>
+                      <div className="font-mono font-semibold break-all" dir="ltr">{o.value}</div>
+                    </div>
+                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-xs font-bold flex items-center gap-1">
+                      {copied === o.key ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copied === o.key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
+                    </button>
+                  </div>
                 ))}
               </div>
-
-              {/* Merchant Account Details */}
-              <div className="p-4 rounded-2xl bg-[#050505] border border-white/5 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-white/40 text-[10px] block">
-                    {selectedPaymentMethod === "InstaPay"
-                      ? isArabic ? "معرف انستاباي (IPA Handle):" : "Merchant InstaPay Handle:"
-                      : selectedPaymentMethod === "Vodafone Cash"
-                      ? isArabic ? "رقم محفظة فودافون كاش:" : "Vodafone Cash Wallet:"
-                      : isArabic ? "حساب CIB التجاري:" : "Bank Account (CIB):"}
-                  </span>
-                  <span className="font-black text-sm text-white mt-1 block">
-                    {selectedPaymentMethod === "InstaPay"
-                      ? business.bankDetails.instaPayHandle
-                      : selectedPaymentMethod === "Vodafone Cash"
-                      ? business.bankDetails.vodafoneCashNumber
-                      : business.bankDetails.accountNumber}
-                  </span>
-                </div>
-
-                <button
-                  onClick={() =>
-                    copyToClipboard(
-                      selectedPaymentMethod === "InstaPay"
-                        ? business.bankDetails.instaPayHandle
-                        : selectedPaymentMethod === "Vodafone Cash"
-                        ? business.bankDetails.vodafoneCashNumber
-                        : business.bankDetails.accountNumber,
-                      "account"
-                    )
-                  }
-                  className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors flex items-center gap-1.5 font-bold"
-                >
-                  {copiedAccount === "account" ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      <span className="text-emerald-400">{isArabic ? "تم النسخ" : "Copied"}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" />
-                      <span>{isArabic ? "نسخ" : "Copy"}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Pay Now Button */}
-              <button
-                onClick={handlePayNow}
-                disabled={isProcessingPay}
-                className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all"
-              >
-                {isProcessingPay ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                    <span>{isArabic ? "جاري تأكيد السداد..." : "Confirming settlement..."}</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-5 h-5" />
-                    <span>
-                      {isArabic
-                        ? `سداد ${formatCurrency(invoice.total, invoice.currency, true)} وتأكيد المعاملة`
-                        : `Pay ${formatCurrency(invoice.total, invoice.currency, false)} & Confirm Settlement`}
-                    </span>
-                  </>
-                )}
-              </button>
-            </div>
-          ) : (
-            <div className="p-6 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-2">
-              <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-              <h3 className="font-extrabold text-base text-emerald-400 font-sans">
-                {isArabic ? "تم سداد الفاتورة بنجاح!" : "Invoice Paid Successfully!"}
-              </h3>
-              <p className="text-xs text-white/60">
-                {isArabic
-                  ? `تم استلام المبلغ وتحديث السجل المالي عبر ${invoice.paymentMethod || "InstaPay"}`
-                  : `Payment settled via ${invoice.paymentMethod || "InstaPay"}. Receipt generated.`}
-              </p>
-            </div>
+              {confirmLink && (
+                <a href={confirmLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-bold">
+                  <MessageCircle className="w-4 h-4" /> {t("Tell them you've paid", "أخبرهم أنك دفعت")}
+                </a>
+              )}
+            </section>
           )}
-        </div>
 
-        {/* Footer info */}
-        <div className="text-center text-xs text-white/30 space-y-1">
-          <p>
-            Powered by <span className="text-emerald-400 font-bold">Raqimo · رقيمو</span> — Two-Platform Financial Operating System
-          </p>
-          <p className="text-[10px]">Works with the Raqimo iOS & Android app</p>
-        </div>
+          {inv.notes && (
+            <section className="p-6 sm:p-8 border-b border-white/10">
+              <div className="text-[11px] font-bold text-white/50 uppercase">{t("Note", "ملاحظة")}</div>
+              <p className="text-sm text-white/80 whitespace-pre-wrap mt-1" dir="auto">{inv.notes}</p>
+            </section>
+          )}
+
+          <footer className="px-6 sm:px-8 py-4 text-[11px] text-white/50 flex items-center justify-between">
+            <span>{t("Questions about this invoice? Contact", "لأي استفسار عن هذه الفاتورة تواصل مع")} {bizName}</span>
+            <a href="https://raqmio.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/70">{t("Made with Raqimo", "صُنعت برقيمو")}</a>
+          </footer>
+        </main>
       </div>
     </div>
   );
