@@ -36,8 +36,13 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
-  e2e:
-    name: Playwright e2e (preview)
+  e2e-smoke:
+    # Unauthenticated e2e smoke: the app builds, boots, the auth screen and public
+    # pages render, and axe finds 0 serious/critical on them. The browser on a CI
+    # origin is CORS-blocked from the prod API, so the data-dependent authenticated
+    # flows cannot run here — those run locally against the local backend (see
+    # docs/QA_REPORT.md). Without E2E creds the authenticated specs skip cleanly.
+    name: Playwright e2e smoke (unauth + a11y)
     runs-on: ubuntu-latest
     needs: quality
     steps:
@@ -49,21 +54,19 @@ jobs:
       - run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: Build (preview target)
+      - name: Build
         run: npm run build
         env:
           VITE_API_URL: https://api.raqmio.com/api/v1
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - name: Run e2e against the preview server
+      - name: Run e2e smoke against the dev server
         run: npm run test:e2e
         env:
           E2E_START_SERVER: '1'
           E2E_BASE_URL: http://localhost:3000
-          # QA-only throwaway credentials — configured as repo secrets, never in git.
-          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
-          E2E_PUBLIC_INVOICE_TOKEN: ${{ secrets.E2E_PUBLIC_INVOICE_TOKEN }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
