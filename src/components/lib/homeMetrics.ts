@@ -3,10 +3,12 @@ import type { HomeReport } from "../../types";
 /**
  * Canonical accessors for the Home / Reports metric contract (GET /reports/home).
  *
- * The backend renamed two fields (revenue → invoiced, net_profit → net_cash),
- * made `collection_rate` nullable (null = no invoices in the period, so there is
- * NO basis to compute a rate), and dropped the `_pct` suffix on the change
- * deltas (revenue_change_pct → invoiced_change, …).
+ * The backend renamed two value fields (revenue → invoiced, net_profit →
+ * net_cash) and made `collection_rate` nullable (null = no invoices in the
+ * period, so there is NO basis to compute a rate). The period-delta fields keep
+ * the `_pct` suffix on the live service (invoiced_change_pct, net_cash_change_pct,
+ * collected_change_pct, expenses_change_pct), with the pre-rename names
+ * (revenue_change_pct / net_profit_change_pct) still read as a fallback.
  *
  * These readers take the canonical name FIRST and fall back to the legacy name,
  * so the UI renders correctly before AND after the backend/types rollout — and
@@ -27,13 +29,13 @@ function readNum(home: HomeLike, keys: string[]): number | null {
 }
 
 export const homeInvoiced = (h: HomeLike) => readNum(h, ["invoiced", "revenue"]);
-export const homeInvoicedChange = (h: HomeLike) => readNum(h, ["invoiced_change", "revenue_change_pct", "invoiced_change_pct"]);
+export const homeInvoicedChange = (h: HomeLike) => readNum(h, ["invoiced_change_pct", "revenue_change_pct"]);
 export const homeCollected = (h: HomeLike) => readNum(h, ["collected"]);
-export const homeCollectedChange = (h: HomeLike) => readNum(h, ["collected_change", "collected_change_pct"]);
+export const homeCollectedChange = (h: HomeLike) => readNum(h, ["collected_change_pct"]);
 export const homeExpenses = (h: HomeLike) => readNum(h, ["expenses"]);
-export const homeExpensesChange = (h: HomeLike) => readNum(h, ["expenses_change", "expenses_change_pct"]);
+export const homeExpensesChange = (h: HomeLike) => readNum(h, ["expenses_change_pct"]);
 export const homeNetCash = (h: HomeLike) => readNum(h, ["net_cash", "net_profit"]);
-export const homeNetCashChange = (h: HomeLike) => readNum(h, ["net_cash_change", "net_profit_change_pct"]);
+export const homeNetCashChange = (h: HomeLike) => readNum(h, ["net_cash_change_pct", "net_profit_change_pct"]);
 export const homeOutstanding = (h: HomeLike) => readNum(h, ["outstanding"]);
 
 /**
