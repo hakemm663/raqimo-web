@@ -76,27 +76,30 @@ export async function resolveBusinessId(): Promise<string | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise(r => setTimeout(r, 700 * attempt));
 
+    // Wait for the session token — a fresh OAuth/refresh can lag the first render.
     const token = await currentToken();
     if (!token) {
-      console.warn(`[raqimoApi] resolveBusinessId attempt ${attempt + 1}: no token yet`);
+      if (import.meta.env.DEV) console.warn(`[raqimoApi] resolveBusinessId attempt ${attempt + 1}: no token yet`);
       continue;
     }
 
-    const res = await fetch(`${API_BASE_URL}/businesses`, {
-      headers: { Authorization: `Bearer ${token}` },
-    }).catch(() => null);
+    // Goes through the shared transport (timeout + one retry + one error shape).
+    const res = await authedRequest<unknown>('/businesses');
+    if (!res.success) {
+      if (import.meta.env.DEV) console.warn(`[raqimoApi] resolveBusinessId attempt ${attempt + 1}: ${res.error}`);
+      continue;
+    }
 
-    if (!res) { console.warn(`[raqimoApi] resolveBusinessId attempt ${attempt + 1}: network error`); continue; }
-    if (!res.ok) { console.warn(`[raqimoApi] resolveBusinessId attempt ${attempt + 1}: HTTP ${res.status}`); continue; }
-
-    const list = await res.json().catch(() => []);
-    const first = Array.isArray(list) ? list[0] : list?.data?.[0];
+    const arr = Array.isArray(res.data)
+      ? (res.data as Array<{ id?: string; name?: string }>)
+      : ((res.data as { data?: Array<{ id?: string; name?: string }> } | null)?.data ?? []);
+    const first = arr[0];
     const id: string | null = first?.id ?? null;
 
     if (id) {
-      console.log(`[raqimoApi] business resolved: ${id} (${first?.name || ''})`);
+      if (import.meta.env.DEV) console.log(`[raqimoApi] business resolved: ${id} (${first?.name || ''})`);
       primeBusinessId(id);
-    } else {
+    } else if (import.meta.env.DEV) {
       console.warn('[raqimoApi] resolveBusinessId: /businesses returned no business records');
     }
     return id;
@@ -147,15 +150,15 @@ export async function ensureBusinessId(
   }
   if (!token) return { id: null, created: false, error: 'No session token yet.' };
 
-  const authHeader = { Authorization: `Bearer ${token}` };
-
-  // 1. List existing businesses for this account.
-  const listRes = await fetch(`${API_BASE_URL}/businesses`, { headers: authHeader }).catch(() => null);
-  if (!listRes) return { id: null, created: false, error: 'Network error reaching the server.' };
-  if (!listRes.ok) return { id: null, created: false, error: `Server returned ${listRes.status}.` };
-
-  const list = await listRes.json().catch(() => []);
-  const arr: any[] = Array.isArray(list) ? list : list?.data ?? [];
+  // 1. List existing businesses for this account (shared transport: timeout +
+  //    retry + unified error shape).
+  const listRes = await authedRequest<unknown>('/businesses');
+  if (!listRes.success) {
+    return { id: null, created: false, error: listRes.error || 'Network error reaching the server.' };
+  }
+  const arr = Array.isArray(listRes.data)
+    ? (listRes.data as Array<{ id?: string }>)
+    : ((listRes.data as { data?: Array<{ id?: string }> } | null)?.data ?? []);
   if (arr[0]?.id) {
     primeBusinessId(arr[0].id);
     return { id: arr[0].id, created: false };
@@ -165,19 +168,14 @@ export async function ensureBusinessId(
   if (!fallback.name) {
     return { id: null, created: false, error: 'No business found and no name available to create one.' };
   }
-  const createRes = await fetch(`${API_BASE_URL}/businesses`, {
+  const createRes = await authedRequest<{ id?: string }>('/businesses', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeader },
     body: JSON.stringify({ name: fallback.name, ...(fallback.ownerName ? { ownerName: fallback.ownerName } : {}) }),
-  }).catch(() => null);
-  if (!createRes) return { id: null, created: false, error: 'Network error creating your business.' };
-  if (!createRes.ok) {
-    const body = await createRes.json().catch(() => null);
-    const msg = (body && (body.message || body.error)) || `Server returned ${createRes.status}.`;
-    return { id: null, created: false, error: Array.isArray(msg) ? msg.join(', ') : String(msg) };
+  });
+  if (!createRes.success) {
+    return { id: null, created: false, error: createRes.error || 'Network error creating your business.' };
   }
-  const created = await createRes.json().catch(() => null);
-  const id: string | null = created?.id ?? created?.data?.id ?? null;
+  const id: string | null = createRes.data?.id ?? null;
   if (id) {
     primeBusinessId(id);
     return { id, created: true };
@@ -198,44 +196,80 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   return send<T>(endpoint, { ...options, headers });
 }
 
-/** Shared fetch + error normalisation. 30 s timeout so nothing spins forever. */
+/** Per-request timeout. Keep generous so slow mobile networks still complete,
+ *  short enough that nothing spins forever. */
+const REQUEST_TIMEOUT_MS = 30_000;
+/** One retry (so two attempts total) for transient failures. */
+const MAX_ATTEMPTS = 2;
+const RETRY_BACKOFF_MS = 600;
+
+/** Only idempotent methods may be retried — a retried POST/PATCH could create a
+ *  duplicate invoice or record a payment twice. */
+function isRetriableMethod(method?: string): boolean {
+  const m = (method || 'GET').toUpperCase();
+  return m === 'GET' || m === 'HEAD';
+}
+
+/**
+ * The single low-level transport for every call. One place owns the timeout
+ * (AbortController), the retry/backoff policy, and the `ApiResponse` error
+ * shape — so `request`, `authedRequest`, `resolveBusinessId` and
+ * `ensureBusinessId` all behave identically.
+ *
+ * Transient failures (network drop, timeout, HTTP 429, HTTP 5xx) are retried
+ * once with a short backoff, but ONLY for idempotent methods. Deterministic
+ * failures (4xx other than 429) return immediately.
+ */
 async function send<T>(endpoint: string, options: RequestInit): Promise<ApiResponse<T>> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, signal: controller.signal });
-  } catch (e) {
-    const aborted = (e as Error).name === 'AbortError';
+  const maxAttempts = isRetriableMethod(options.method) ? MAX_ATTEMPTS : 1;
+  let last: ApiResponse<T> = { success: false, code: 'network', error: fallbackMessage(undefined) };
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS * (attempt - 1)));
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, signal: controller.signal });
+    } catch (e) {
+      const aborted = (e as Error).name === 'AbortError';
+      last = {
+        success: false,
+        code: aborted ? 'timeout' : 'network',
+        error: aborted ? 'Raqimo is taking too long to respond. Please try again.' : fallbackMessage(undefined),
+      };
+      continue; // network error / timeout → transient, retry if attempts remain
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const json = await response.json().catch(() => null);
+    const requestId = (json && json.requestId) || response.headers.get('x-request-id') || undefined;
+
+    if (!response.ok) {
+      const raw = json && (json.message || json.error);
+      const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
+      // 5xx bodies are generic by design; keep the friendly text.
+      const error = response.status >= 500 ? fallbackMessage(response.status) : message;
+      if (import.meta.env.DEV) console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status} (${requestId}): ${message}`);
+      last = { success: false, error, status: response.status, code: json?.code, requestId };
+      // 5xx and 429 are transient; every other 4xx is final.
+      if (response.status >= 500 || response.status === 429) continue;
+      return last;
+    }
+
+    // Lists come as { data, pagination }; everything else is the object itself.
+    const isPage = json && typeof json === 'object' && 'data' in json && 'pagination' in json;
     return {
-      success: false,
-      code: aborted ? 'timeout' : 'network',
-      error: aborted ? 'Raqimo is taking too long to respond. Please try again.' : fallbackMessage(undefined),
+      success: true,
+      data: (isPage ? json.data : json) as T,
+      pagination: isPage ? json.pagination : undefined,
+      requestId,
     };
-  } finally {
-    clearTimeout(timer);
   }
 
-  const json = await response.json().catch(() => null);
-  const requestId = (json && json.requestId) || response.headers.get('x-request-id') || undefined;
-
-  if (!response.ok) {
-    const raw = json && (json.message || json.error);
-    const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
-    // 5xx bodies are generic by design; keep the friendly text.
-    const error = response.status >= 500 ? fallbackMessage(response.status) : message;
-    if (import.meta.env.DEV) console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status} (${requestId}): ${message}`);
-    return { success: false, error, status: response.status, code: json?.code, requestId };
-  }
-
-  // Lists come as { data, pagination }; everything else is the object itself.
-  const isPage = json && typeof json === 'object' && 'data' in json && 'pagination' in json;
-  return {
-    success: true,
-    data: (isPage ? json.data : json) as T,
-    pagination: isPage ? json.pagination : undefined,
-    requestId,
-  };
+  return last;
 }
 
 /**
