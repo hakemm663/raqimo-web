@@ -3,7 +3,6 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
 import { AiCopilotPanel } from "./components/AiCopilotPanel";
-import { DashboardTab } from "./components/tabs/DashboardTab";
 import { InvoicesTab } from "./components/tabs/InvoicesTab";
 import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
@@ -13,6 +12,9 @@ import { Analytics } from "@vercel/analytics/react";
 import { X } from "lucide-react";
 
 // Screens load on demand so the first paint only downloads what it needs.
+// DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
+// would otherwise sit in the initial download even before the user sees a chart.
+const DashboardTab = lazy(() => import("./components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
 const LandingPage = lazy(() => import("./components/LandingPage").then((m) => ({ default: m.LandingPage })));
 const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
 const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));

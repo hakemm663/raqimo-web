@@ -51,8 +51,12 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           // Long-lived vendor chunks: app deploys don't re-download these.
+          // NOTE: recharts is intentionally NOT listed here. As an explicit
+          // manualChunk it was hoisted into the entry's modulepreload graph
+          // (eager), even though only the lazy Dashboard/Insights tabs use it.
+          // Left to Rollup it auto-splits into a shared chunk loaded on demand,
+          // keeping initial eager JS well under the 250 KB-gzip budget.
           manualChunks: {
-            charts: ['recharts'],
             supabase: ['@supabase/supabase-js'],
             firebase: ['firebase/app', 'firebase/messaging'],
             motion: ['motion/react'],
