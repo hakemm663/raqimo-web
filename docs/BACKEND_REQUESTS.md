@@ -84,3 +84,22 @@ shape for invoice/notification events (the web already registers a token via
 polling `GET /invoices/:id/timeline` + `GET /notifications`. Until then the web
 does best-effort FCM + on-demand refresh; it does not open any realtime data
 socket.
+
+## 5. CORS: allow localhost origins for local development (BLOCKER for run-locally)
+
+The browser app on `http://localhost:3000` cannot call the prod API —
+`api.raqmio.com` returns no `Access-Control-Allow-Origin` for `localhost`, so
+every fetch is blocked (`/me`, `/businesses`, `/reports/home`, …) and the app
+falls back to its Offline state. This is why a local run against prod shows no
+data and the data-driven home cards (CfoSnapshot) don't render.
+
+Requests (pick per environment):
+- Add `http://localhost:3000` (and the Vercel preview origins) to the backend
+  CORS allow-list for non-production environments, OR
+- Document that local dev must run the local backend (`raqimo-backend npm run
+  start:dev`, CORS open to localhost) with `VITE_API_URL=http://localhost:3001/api/v1`,
+  OR
+- Point local dev at the backend's Vercel preview URL (with localhost allowed).
+
+Until one of these is in place, `npm run dev` against prod only exercises the UI
+shell + offline/empty/error states, not real data.
