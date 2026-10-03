@@ -44,6 +44,28 @@ body {
   font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
 }
 
+/* Arabic leads with Cairo (designed for Arabic script); Latin fallbacks keep
+   any Latin glyphs inside Arabic UI readable. `html[lang]` is toggled by
+   AppContext alongside `dir`. */
+html[lang="ar"] body {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────
+   Respect the OS "reduce motion" setting app-wide. Tailwind's animate-* and
+   our transitions don't honour it on their own, so neutralise durations and
+   looping. Confetti is additionally skipped in JS (see AppContext). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ── Light theme ───────────────────────────────────────────────────────────
    The app is authored dark-first with hardcoded color utilities. Rather than
    rewrite ~800 of them, [data-theme="light"] remaps the neutral dark surfaces,
