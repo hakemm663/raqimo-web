@@ -21,6 +21,11 @@ import { CfoSnapshot } from "../dashboard/CfoSnapshot";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Expense, Invoice } from "../../types";
 import { ReceiptViewerModal } from "../modals/ReceiptViewerModal";
+import {
+  homeInvoiced, homeInvoicedChange, homeCollected, homeCollectedChange,
+  homeExpenses, homeExpensesChange, homeNetCash, homeNetCashChange,
+  homeOutstanding, homeCollectionRateLabel,
+} from "../lib/homeMetrics";
 
 const PERIODS: Array<{ id: HomePeriod; en: string; ar: string }> = [
   { id: "month", en: "This month", ar: "هذا الشهر" },
@@ -248,39 +253,39 @@ export const DashboardTab: React.FC = () => {
             loading={homeLoading && !home}
             label={isAr ? "المبيعات" : "Sales"}
             hint={isAr ? "قيمة الفواتير التي أصدرتها" : "Value of invoices you issued"}
-            value={money(home?.revenue ?? 0)}
-            change={home?.revenue_change_pct}
+            value={money(homeInvoiced(home) ?? 0)}
+            change={homeInvoicedChange(home)}
           />
           <Kpi
             loading={homeLoading && !home}
             label={isAr ? "المبالغ المستلمة" : "Money received"}
             hint={isAr ? "ما دفعه عملاؤك فعلًا" : "What customers actually paid you"}
-            value={money(home?.collected ?? 0)}
-            change={home?.collected_change_pct}
+            value={money(homeCollected(home) ?? 0)}
+            change={homeCollectedChange(home)}
             tone="positive"
           />
           <Kpi
             loading={homeLoading && !home}
             label={isAr ? "المصروفات" : "Expenses"}
             hint={isAr ? "ما صرفته على العمل" : "What you spent on the business"}
-            value={money(home?.expenses ?? 0)}
-            change={home?.expenses_change_pct}
+            value={money(homeExpenses(home) ?? 0)}
+            change={homeExpensesChange(home)}
             goodWhenDown
           />
           <Kpi
             loading={homeLoading && !home}
             label={isAr ? "صافي النقد" : "Net cash"}
             hint={isAr ? "المستلم ناقص المصروفات" : "Money received minus expenses"}
-            value={money(home?.net_profit ?? 0)}
-            change={home?.net_profit_change_pct}
-            tone={(home?.net_profit ?? 0) < 0 ? "negative" : "positive"}
+            value={money(homeNetCash(home) ?? 0)}
+            change={homeNetCashChange(home)}
+            tone={(homeNetCash(home) ?? 0) < 0 ? "negative" : "positive"}
           />
           <Kpi
             loading={homeLoading && !home}
             label={isAr ? "مستحق لك" : "Owed to you"}
             hint={isAr ? "المتبقي على الفواتير المفتوحة الآن" : "Unpaid balance on open invoices right now"}
-            value={money(home?.outstanding ?? 0)}
-            tone={(home?.outstanding ?? 0) > 0 ? "warning" : "default"}
+            value={money(homeOutstanding(home) ?? 0)}
+            tone={(homeOutstanding(home) ?? 0) > 0 ? "warning" : "default"}
             footer={
               <button onClick={() => setActiveTab("invoices")} className="text-[11px] font-bold text-amber-300 mt-2 hover:underline">
                 {home?.outstanding_invoice_count ?? 0} {isAr ? "فاتورة مفتوحة" : "open invoices"} →
@@ -291,7 +296,7 @@ export const DashboardTab: React.FC = () => {
             loading={homeLoading && !home}
             label={isAr ? "نسبة التحصيل" : "Collected so far"}
             hint={isAr ? "من فواتير هذه الفترة، كم دُفع منها" : "Share of this period's invoices already paid"}
-            value={`${home?.collection_rate ?? 0}%`}
+            value={homeCollectionRateLabel(home)}
           />
         </div>
         {(home?.other_currency_invoice_count ?? 0) > 0 && (

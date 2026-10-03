@@ -15,9 +15,12 @@ interface Pay { id: string; amount: number; method: PaymentMethod; reference?: s
 const STEPS = [
   { key: "sent", en: "Sent", ar: "أُرسلت", icon: Send, match: ["sent"] },
   { key: "delivered", en: "Shared with customer", ar: "شوركت مع العميل", icon: Truck, match: ["delivered"] },
-  { key: "opened", en: "Link opened", ar: "فُتح الرابط", icon: Radio, match: ["link_opened"] },
-  { key: "viewed", en: "Viewed by customer", ar: "شاهدها العميل", icon: Eye, match: ["viewed"] },
-  { key: "downloaded", en: "PDF downloaded", ar: "حُمّل الـ PDF", icon: FileDown, match: ["pdf_downloaded"] },
+  // These three can happen many times — the customer may reopen, re-view or
+  // re-download the invoice — so the UI collapses the repeats into a count plus
+  // the most recent time ("Opened 5 times · last 2h ago").
+  { key: "opened", en: "Link opened", ar: "فُتح الرابط", icon: Radio, match: ["link_opened"], repeat: true },
+  { key: "viewed", en: "Viewed by customer", ar: "شاهدها العميل", icon: Eye, match: ["viewed"], repeat: true },
+  { key: "downloaded", en: "PDF downloaded", ar: "حُمّل الـ PDF", icon: FileDown, match: ["pdf_downloaded"], repeat: true },
   { key: "paid", en: "Paid in full", ar: "دُفعت بالكامل", icon: CheckCircle2, match: ["paid"] },
 ];
 
@@ -124,6 +127,24 @@ export const InvoiceDetailDrawer: React.FC = () => {
   const has = (m: string[]) => events.some((e) => m.includes(e.type)) || (m.includes("paid") && invoice?.status === "paid");
   const at = (m: string[]) => events.find((e) => m.includes(e.type))?.created_at;
   const money = (n: number) => formatCurrency(n, invoice?.currency ?? "EGP", isAr);
+
+  // Collapse repeated events: how many times it happened, and when it last did.
+  const countOf = (m: string[]) => events.filter((e) => m.includes(e.type)).length;
+  const lastAt = (m: string[]) => {
+    const times = events.filter((e) => m.includes(e.type)).map((e) => e.created_at).sort();
+    return times.length ? times[times.length - 1] : undefined;
+  };
+  const absTime = (iso: string) =>
+    new Date(iso).toLocaleString(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
+  const relTime = (iso: string) => {
+    const rtf = new Intl.RelativeTimeFormat(isAr ? "ar-EG" : "en", { numeric: "auto" });
+    const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (Math.abs(mins) < 1) return isAr ? "الآن" : "just now";
+    if (Math.abs(mins) < 60) return rtf.format(-mins, "minute");
+    const hrs = Math.round(mins / 60);
+    if (Math.abs(hrs) < 24) return rtf.format(-hrs, "hour");
+    return rtf.format(-Math.round(hrs / 24), "day");
+  };
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
@@ -280,8 +301,22 @@ export const InvoiceDetailDrawer: React.FC = () => {
                 <ol>
                   {STEPS.map((s, i) => {
                     const done = has(s.match);
-                    const when = at(s.match);
                     const Icon = s.icon;
+                    const times = countOf(s.match);
+                    const last = lastAt(s.match) ?? at(s.match);
+                    let detail: string;
+                    if (!done) {
+                      detail = isAr ? "لم يحدث بعد" : "Not yet";
+                    } else if (s.repeat && times > 1 && last) {
+                      // "5 times · last 2h ago" / "٥ مرات · آخرها قبل ساعتين"
+                      detail = isAr
+                        ? `${times.toLocaleString("ar-EG")} مرات · آخرها ${relTime(last)}`
+                        : `${times} times · last ${relTime(last)}`;
+                    } else if (last) {
+                      detail = absTime(last);
+                    } else {
+                      detail = isAr ? "تم" : "Done";
+                    }
                     return (
                       <li key={s.key} className="flex gap-3">
                         <div className="flex flex-col items-center">
@@ -292,9 +327,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                         </div>
                         <div className={`pb-3 ${done ? "" : "opacity-45"}`}>
                           <p className="text-sm font-bold">{isAr ? s.ar : s.en}</p>
-                          <p className="text-[11px] text-white/45 font-mono">
-                            {done ? (when ? new Date(when).toLocaleString(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }) : isAr ? "تم" : "Done") : isAr ? "لم يحدث بعد" : "Not yet"}
-                          </p>
+                          <p className="text-[11px] text-white/45 font-mono">{detail}</p>
                         </div>
                       </li>
                     );
