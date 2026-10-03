@@ -214,111 +214,133 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 // ── Field mappers ─────────────────────────────────────────────────────────────
 // The backend returns snake_case rows. These map them 1:1 — nothing is
 // invented: a missing due date stays missing, a void invoice stays void.
+//
+// Rows are untyped JSON, so the input is `ApiRow` (not `any`) and every field is
+// read through the `num`/`str`/`bool` coercers. That keeps the mappers
+// strict-safe AND guarantees the UI never receives `NaN`/`undefined` for a
+// numeric or text field (a bad/absent value falls back to the documented
+// default, matching the "no NaN / no Invalid Date" screen contract).
 
-export function mapApiCustomer(c: any): Customer {
+type ApiRow = Record<string, unknown>;
+/** Coerce to a finite number; non-numeric/absent → `fallback`. */
+const num = (v: unknown, fallback = 0): number => {
+  const n = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+};
+/** Coerce to string; `null`/`undefined` → `fallback`. */
+const str = (v: unknown, fallback = ""): string => (v == null ? fallback : String(v));
+/** Read an optional string, returning `undefined` when empty/absent. */
+const optStr = (v: unknown): string | undefined => {
+  const s = v == null ? "" : String(v);
+  return s === "" ? undefined : s;
+};
+const asRow = (v: unknown): ApiRow => (v && typeof v === "object" ? (v as ApiRow) : {});
+
+export function mapApiCustomer(c: ApiRow): Customer {
   return {
-    id: c.id,
-    code: c.code || "",
-    name: c.name || "",
-    nameAr: c.name_ar || undefined,
-    phone: c.phone || "",
-    email: c.email || undefined,
-    company: c.company || undefined,
-    address: c.address || undefined,
-    totalInvoiced: Number(c.total_invoiced ?? 0),
-    totalPaid: Number(c.total_paid ?? 0),
-    outstandingBalance: Number(c.outstanding_balance ?? 0),
-    openInvoices: Number(c.open_invoices ?? 0),
-    overdueInvoices: Number(c.overdue_invoices ?? 0),
-    lastInvoiceDate: c.last_invoice_date ?? null,
-    currency: (c.currency || "EGP") as CurrencyCode,
-    createdAt: (c.created_at || "").split("T")[0],
+    id: str(c.id),
+    code: str(c.code),
+    name: str(c.name),
+    nameAr: optStr(c.name_ar),
+    phone: str(c.phone),
+    email: optStr(c.email),
+    company: optStr(c.company),
+    address: optStr(c.address),
+    totalInvoiced: num(c.total_invoiced),
+    totalPaid: num(c.total_paid),
+    outstandingBalance: num(c.outstanding_balance),
+    openInvoices: num(c.open_invoices),
+    overdueInvoices: num(c.overdue_invoices),
+    lastInvoiceDate: c.last_invoice_date == null ? null : str(c.last_invoice_date),
+    currency: (str(c.currency) || "EGP") as CurrencyCode,
+    createdAt: str(c.created_at).split("T")[0],
   };
 }
 
 const STATUSES: InvoiceStatus[] = ["draft", "sent", "partial", "paid", "overdue", "void"];
 
-export function mapApiInvoice(inv: any): Invoice {
-  const items: InvoiceItem[] = (inv.items || [])
-    .slice()
-    .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-    .map((it: any) => ({
-      id: it.id,
-      name: it.description || "",
-      nameAr: it.description_ar || undefined,
-      quantity: Number(it.quantity ?? 0),
-      price: Number(it.unit_price ?? 0),
+export function mapApiInvoice(inv: ApiRow): Invoice {
+  const items: InvoiceItem[] = (Array.isArray(inv.items) ? (inv.items as unknown[]) : [])
+    .map(asRow)
+    .sort((a, b) => num(a.position) - num(b.position))
+    .map((it) => ({
+      id: str(it.id),
+      name: str(it.description),
+      nameAr: optStr(it.description_ar),
+      quantity: num(it.quantity),
+      price: num(it.unit_price),
     }));
-  const raw = String(inv.status || "").toLowerCase();
+  const raw = str(inv.status).toLowerCase();
   const status: InvoiceStatus = raw === "cancelled" ? "void" : (STATUSES.includes(raw as InvoiceStatus) ? (raw as InvoiceStatus) : "sent");
-  const total = Number(inv.total ?? 0);
-  const amountPaid = Number(inv.amount_paid ?? 0);
-  const customer = inv.customer || {};
+  const total = num(inv.total);
+  const amountPaid = num(inv.amount_paid);
+  const customer = asRow(inv.customer);
+  const bool = (v: unknown, fallback: boolean): boolean => (typeof v === "boolean" ? v : fallback);
   return {
-    id: inv.id,
-    invoiceNumber: inv.invoice_number || "",
-    customerId: inv.customer_id || customer.id || "",
-    customerName: customer.name || "",
-    customerNameAr: customer.name_ar || undefined,
-    customerPhone: customer.phone || "",
-    customerEmail: customer.email || undefined,
-    issueDate: (inv.issue_date || "").slice(0, 10),
+    id: str(inv.id),
+    invoiceNumber: str(inv.invoice_number),
+    customerId: str(inv.customer_id) || str(customer.id),
+    customerName: str(customer.name),
+    customerNameAr: optStr(customer.name_ar),
+    customerPhone: str(customer.phone),
+    customerEmail: optStr(customer.email),
+    issueDate: str(inv.issue_date).slice(0, 10),
     dueDate: inv.due_date ? String(inv.due_date).slice(0, 10) : null,
     items,
-    subtotal: Number(inv.subtotal ?? 0),
-    discount: Number(inv.discount_amount ?? 0),
-    vatRate: Number(inv.vat_rate ?? 0),
-    vatAmount: Number(inv.vat_amount ?? 0),
+    subtotal: num(inv.subtotal),
+    discount: num(inv.discount_amount),
+    vatRate: num(inv.vat_rate),
+    vatAmount: num(inv.vat_amount),
     total,
     amountPaid,
-    balanceDue: Number(inv.balance_due ?? Math.max(total - amountPaid, 0)),
-    currency: (inv.currency || "EGP") as CurrencyCode,
+    balanceDue: num(inv.balance_due, Math.max(total - amountPaid, 0)),
+    currency: (str(inv.currency) || "EGP") as CurrencyCode,
     status,
-    notes: inv.notes || "",
-    paidAt: inv.paid_at || undefined,
-    publicShareToken: inv.public_share_token || "",
-    createdAt: inv.created_at || undefined,
-    canEditItems: inv.can_edit_items ?? (status !== "void" && amountPaid === 0),
-    canVoid: inv.can_void ?? (status !== "void" && amountPaid === 0),
-    canRecordPayment: inv.can_record_payment ?? !["void", "draft", "paid"].includes(status),
+    notes: str(inv.notes),
+    paidAt: optStr(inv.paid_at),
+    publicShareToken: str(inv.public_share_token),
+    createdAt: optStr(inv.created_at),
+    canEditItems: bool(inv.can_edit_items, status !== "void" && amountPaid === 0),
+    canVoid: bool(inv.can_void, status !== "void" && amountPaid === 0),
+    canRecordPayment: bool(inv.can_record_payment, !["void", "draft", "paid"].includes(status)),
   };
 }
 
-export function mapApiExpense(e: any): Expense {
+export function mapApiExpense(e: ApiRow): Expense {
   return {
-    id: e.id,
-    title: e.description || e.category || "",
-    amount: Number(e.amount ?? 0),
-    category: e.category || "Other",
-    date: (e.spent_at || e.created_at || "").slice(0, 10),
-    currency: (e.currency || "EGP") as CurrencyCode,
-    notes: e.description || "",
-    receiptStoragePath: e.receipt_path || undefined,
+    id: str(e.id),
+    title: str(e.description) || str(e.category),
+    amount: num(e.amount),
+    category: str(e.category) || "Other",
+    date: str(e.spent_at || e.created_at).slice(0, 10),
+    currency: (str(e.currency) || "EGP") as CurrencyCode,
+    notes: str(e.description),
+    receiptStoragePath: optStr(e.receipt_path),
     hasReceipt: Boolean(e.receipt_path),
   };
 }
 
-function mapBusiness(b: any): BusinessProfile {
+function mapBusiness(b: ApiRow): BusinessProfile {
   return {
-    id: b.id,
-    logoUrl: b.logo_url || "",
-    businessName: b.name || "",
-    businessNameAr: b.name_ar || "",
-    ownerName: b.owner_name || "",
-    ownerNameAr: b.owner_name_ar || "",
-    taxNumber: b.tax_number || "",
-    commercialRegister: b.commercial_register || "",
-    phone: b.phone || "",
-    email: b.email || "",
-    address: b.address || "",
-    defaultCurrency: (b.default_currency || "EGP") as CurrencyCode,
-    defaultVatRate: Number(b.default_vat_rate ?? 14),
+    id: str(b.id),
+    logoUrl: str(b.logo_url),
+    businessName: str(b.name),
+    businessNameAr: str(b.name_ar),
+    ownerName: str(b.owner_name),
+    ownerNameAr: str(b.owner_name_ar),
+    taxNumber: str(b.tax_number),
+    commercialRegister: str(b.commercial_register),
+    phone: str(b.phone),
+    email: str(b.email),
+    address: str(b.address),
+    defaultCurrency: (str(b.default_currency) || "EGP") as CurrencyCode,
+    defaultVatRate: num(b.default_vat_rate, 14),
     bankDetails: {
-      bankName: b.bank_name || "",
-      accountNumber: b.bank_account_number || "",
-      iban: b.bank_iban || "",
-      instaPayHandle: b.instapay_handle || "",
-      vodafoneCashNumber: b.wallet_number || "",
+      bankName: str(b.bank_name),
+      accountNumber: str(b.bank_account_number),
+      iban: str(b.bank_iban),
+      instaPayHandle: str(b.instapay_handle),
+      vodafoneCashNumber: str(b.wallet_number),
     },
   };
 }
@@ -327,6 +349,42 @@ const fail = (res: { error?: string; code?: string }, fallback: string): { ok: f
   ({ ok: false, error: res.error || fallback, code: res.code });
 
 const nowTime = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** True when the viewer asked the OS to reduce motion — skip confetti etc. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// ── Sign-in cooldown ──────────────────────────────────────────────────────────
+// A light client-side throttle so a person (or a script) can't hammer the
+// password endpoint from this browser. It is defence-in-depth only — Supabase
+// enforces the real server-side limit — but it gives instant, friendly feedback
+// instead of a wall of 400s. After 3 failed tries for an email, each further
+// try waits 5 s longer, capped at 30 s. A success clears the counter.
+const SIGN_IN_FREE_ATTEMPTS = 3;
+const SIGN_IN_STEP_MS = 5_000;
+const SIGN_IN_MAX_MS = 30_000;
+const signInAttempts = new Map<string, { fails: number; nextAllowedAt: number }>();
+
+/** ms the caller must still wait before another attempt for `email`, or 0. */
+function signInCooldownRemaining(email: string): number {
+  const rec = signInAttempts.get(email.trim().toLowerCase());
+  if (!rec) return 0;
+  return Math.max(0, rec.nextAllowedAt - Date.now());
+}
+function recordSignInFailure(email: string): void {
+  const key = email.trim().toLowerCase();
+  const rec = signInAttempts.get(key) ?? { fails: 0, nextAllowedAt: 0 };
+  rec.fails += 1;
+  const over = rec.fails - SIGN_IN_FREE_ATTEMPTS;
+  rec.nextAllowedAt = over > 0 ? Date.now() + Math.min(over * SIGN_IN_STEP_MS, SIGN_IN_MAX_MS) : 0;
+  signInAttempts.set(key, rec);
+}
+function clearSignInThrottle(email: string): void {
+  signInAttempts.delete(email.trim().toLowerCase());
+}
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
@@ -665,11 +723,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signInWithEmail = async (email: string, pass: string) => {
     if (!isSupabaseConfigured) return { error: { message: "Sign-in is not available right now." } };
+    const waitMs = signInCooldownRemaining(email);
+    if (waitMs > 0) {
+      const secs = Math.ceil(waitMs / 1000);
+      return { error: { message: `Too many attempts. Please wait ${secs} second${secs === 1 ? "" : "s"} and try again.` } };
+    }
     const res = await supabase.auth.signInWithPassword({ email, password: pass });
     if (!res.error && res.data.user) {
+      clearSignInThrottle(email);
       setUser(res.data.user); setSession(res.data.session);
       setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
+    } else if (res.error) {
+      recordSignInFailure(email);
     }
     return { error: res.error };
   };
@@ -945,7 +1011,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!res.success) return fail(res, "The payment was not recorded.");
     await afterWrite();
     const fresh = await refreshInvoice(invoiceId);
-    if (fresh?.status === "paid") {
+    if (fresh?.status === "paid" && !prefersReducedMotion()) {
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })?.catch?.(() => undefined);
     }
     return fresh ? { ok: true, data: fresh } : { ok: false, error: "Payment saved — refresh to see the latest status." };
