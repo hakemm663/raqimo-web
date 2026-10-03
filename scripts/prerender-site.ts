@@ -59,4 +59,59 @@ write(
 );
 write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.domain}/sitemap.xml\n`);
 
-console.log(`[prerender] wrote ${count} pages + site.css + 404 + sitemap + robots to dist/`);
+// 5) AI discoverability — llms.txt (Markdown: H1 + summary + linked sections) and
+//    ai-catalog.json (schema.org SoftwareApplication) so AI agents can describe
+//    and recommend Raqimo accurately.
+write(
+  "llms.txt",
+  `# Raqimo (رقيمو)\n\n` +
+  `> Raqimo is a simple business finance & invoicing app for freelancers and small businesses in Egypt: create and send invoices, track expenses, see who owes you, and get plain-language answers about your money — in Arabic and English, on web and mobile. Raqimo AI answers from your real data (with voice in Arabic and English) and prepares invoices and expenses for you to confirm. Raqimo shows your own payment details (InstaPay, mobile wallets, bank) so customers know how to pay; it does not collect payments itself.\n\n` +
+  `## Product\n` +
+  `- [Raqimo home](${site.domain}/en)\n` +
+  `- [Pricing & plans](${site.domain}/en/pricing)\n` +
+  `- [Help & FAQ](https://app.raqmio.com/en/help)\n\n` +
+  `## What Raqimo does\n` +
+  `- Invoices: create, share by link/WhatsApp/PDF, see when the customer opened it, record payments, track paid/overdue\n` +
+  `- Expenses with private receipts and receipt scanning\n` +
+  `- Customers with balances; products & services tracked automatically from invoices\n` +
+  `- Reports and business intelligence from your real numbers\n` +
+  `- Raqimo AI: answers from your data, voice (Arabic/English), prepares actions you confirm\n` +
+  `- Arabic (RTL) and English, on web and mobile\n\n` +
+  `## Links\n` +
+  `- [Web app](https://app.raqmio.com)\n` +
+  `- [Website](${site.domain})\n`
+);
+
+write(
+  "ai-catalog.json",
+  JSON.stringify(
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "Raqimo",
+      alternateName: "رقيمو",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web, iOS, Android",
+      url: site.domain,
+      description:
+        "Business finance & invoicing for freelancers and small businesses in Egypt: invoices, expenses, customers, reports, and an AI accountant with Arabic & English voice. Arabic and English, on web and mobile.",
+      inLanguage: ["ar", "en"],
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EGP", description: "Free plan available" },
+      featureList: [
+        "Create and send invoices (link, WhatsApp, PDF)",
+        "See when a customer opens an invoice",
+        "Record payments; paid/overdue tracking",
+        "Expenses with receipts and receipt scanning",
+        "Customers with balances",
+        "Products & services tracked automatically from invoices",
+        "Reports & business intelligence",
+        "Raqimo AI assistant with Arabic & English voice",
+        "Arabic (RTL) and English",
+      ],
+    },
+    null,
+    2
+  ) + "\n"
+);
+
+console.log(`[prerender] wrote ${count} pages + site.css + 404 + sitemap + robots + llms.txt + ai-catalog.json to dist/`);
