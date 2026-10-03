@@ -35,11 +35,25 @@ reproducibility-from-clean-clone + the `.env.local`/README polish remain.
    Library, or axe in `package.json`; no `e2e/`, no `test/`, no
    `playwright.config.*`, no CI test job. The entire `web-qa` mandate is
    greenfield. *Owner: web-qa.*
-2. **❓ Numbers / metrics parity not verified.** The brief cites a mobile bug
-   ("paid 828% of what you billed", Revenue 0 / Net 4,560 / Collection 0%).
-   Must cross-check web Home/Reports against backend `docs/METRICS.md` canonical
-   fields and hide change-chips when the backend sends `null`. Needs a live
-   business to assert against. *Owner: web-platform (fields) + web-qa (assert).*
+2. **❌ Metric contract VIOLATED — confirmed in code (not just suspected).**
+   The client calls canonical `GET /reports/home`, but `src/types.ts:78`
+   `HomeReport` still declares the deprecated v2 names, and components read them:
+   - `home.revenue` (`InsightsTab.tsx:202`, `DashboardTab.tsx:251`) — canonical
+     field is **`invoiced`**; no `revenue` alias documented → likely `undefined`
+     at runtime → `money(undefined)`/NaN risk.
+   - `home.net_profit` (`InsightsTab.tsx:205`) — canonical is **`net_cash`**
+     (`net_profit` is only a deprecated alias).
+   - `collection_rate: number` (non-nullable) + `${Math.round(home.collection_rate)}%`
+     (`InsightsTab.tsx:241`) — contract says `collection_rate` is **`null`** when
+     no invoices were issued; `Math.round(null)` → **`0%`**, the exact
+     null-vs-zero bug `METRICS.md §6-pre` "exists to kill".
+
+   Fix: `types.ts` → canonical names + `collection_rate: number | null` +
+   nullable `*_change` (web-platform); component reads + null-safe rendering,
+   hide change-chips on `null` (web-ux). Then web-qa asserts web == backend
+   `/reports/home` for the test business. Canonical defs: `METRICS.md` §1–§6.
+   *Owner: web-platform (types) + web-ux (render) + web-qa (assert). Routed to
+   both agents with exact line numbers.*
 3. **⚠️ No single API request wrapper.** `lib/api.ts` has a typed `ApiResponse`
    + `fallbackMessage`, but `resolveBusinessId` and `ensureBusinessId` each do
    their own raw `fetch` with ad-hoc retry — so "one error shape + one
