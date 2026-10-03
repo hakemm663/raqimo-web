@@ -7,7 +7,6 @@ import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "./components/invoices/InvoiceDetailDrawer";
 import { currentPath } from "./lib/navigation";
-import { Analytics } from "@vercel/analytics/react";
 import { X } from "lucide-react";
 
 // Screens load on demand so the first paint only downloads what it needs.
@@ -314,6 +313,7 @@ export default function App() {
         <MainApp />
       </Suspense>
       <Analytics />
+      <SpeedInsights />
     </AppProvider>
   );
 }

@@ -15,6 +15,11 @@ export const ShareInvoiceModal: React.FC = () => {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // Canonical share URL comes from the backend (flips draft→sent, logs "sent",
+  // returns the /i/:token link). Fall back to the token we already have.
+  const [invoiceUrl, setInvoiceUrl] = useState<string>(
+    publicInvoiceUrl(shareModalInvoice?.publicShareToken)
+  );
 
   useEffect(() => {
     setUrl(null);

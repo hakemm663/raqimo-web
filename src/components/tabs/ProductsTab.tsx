@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Package, TrendingUp, Percent, Clock, AlertCircle, Sparkles } from "lucide-react";
+import { Package, TrendingUp, Percent, Clock, AlertCircle, Sparkles, BarChart3 } from "lucide-react";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 import { useApp } from "../../context/AppContext";
 import { raqimoApi } from "../../lib/api";
 import { formatCurrency } from "../../utils/formatters";
@@ -92,6 +93,38 @@ export const ProductsTab: React.FC = () => {
           </p>
         </div>
       ) : (
+        <>
+        {data.bestSellers.length > 0 && (
+          <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl">
+            <div className="flex items-center gap-2 text-sm font-bold text-white font-mono pb-4 border-b border-white/5">
+              <BarChart3 className="w-4 h-4 text-brand-teal" />
+              {isAr ? "أعلى المنتجات إيرادًا" : "Top products by revenue"}
+            </div>
+            <div className="h-56 mt-3">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={data.bestSellers.slice(0, 6).map((p) => ({ name: nm(p), revenue: Number(p.total_revenue) || 0 }))}
+                  layout="vertical"
+                  margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                >
+                  <XAxis type="number" hide />
+                  <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: "#8A94A6" }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    cursor={{ fill: "rgba(38,128,235,0.06)" }}
+                    contentStyle={{ background: "#0D0D0D", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 12 }}
+                    labelStyle={{ color: "#fff" }}
+                    formatter={(v: any) => [money(Number(v)), isAr ? "الإيراد" : "Revenue"]}
+                  />
+                  <Bar dataKey="revenue" radius={[0, 6, 6, 0]} barSize={18}>
+                    {data.bestSellers.slice(0, 6).map((_, i) => (
+                      <Cell key={i} fill={["#2680EB", "#1FA6C9", "#12B3B0", "#10B981", "#3E9BEB", "#1FA6C9"][i % 6]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <List title={isAr ? "الأكثر مبيعًا" : "Your best sellers"} icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}
             rows={data.bestSellers} nm={nm} render={(p) => `${p.times_sold ?? 0} ${isAr ? "مبيعة" : "sold"} · ${money(p.total_revenue)}`} />
@@ -112,6 +145,7 @@ export const ProductsTab: React.FC = () => {
             </div>
           )}
         </div>
+        </>
       )}
     </div>
   );
