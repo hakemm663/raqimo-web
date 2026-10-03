@@ -158,7 +158,8 @@ a:hover { text-decoration: underline; }
 .fcol a:hover { color: var(--text); }
 .fcontact li { color: var(--text-muted); font-size: var(--fs-small); }
 .faddr { color: var(--text-faint); }
-.footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--hairline); color: var(--text-faint); font-size: var(--fs-small); flex-wrap: wrap; }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--hairline); color: var(--text-muted); font-size: var(--fs-small); flex-wrap: wrap; }
+.footer-bottom .lang { color: var(--text); }
 
 /* 404 */
 .notfound { text-align: center; } .notfound h1 { font-size: clamp(3rem, 12vw, 6rem); margin: var(--space-4) 0 0; }

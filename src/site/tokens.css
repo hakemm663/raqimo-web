@@ -8,11 +8,11 @@
 
 :root {
   /* Brand spectrum */
-  --brand: #2680eb;
+  --brand: #1c6fd0;
   --brand-blue: #2680eb;
   --brand-teal: #1fa6c9;
   --brand-emerald: #10b981;
-  --brand-hover: #1c6fd0;
+  --brand-hover: #175aad;
   --brand-gradient: linear-gradient(135deg, #2680eb 0%, #1fa6c9 50%, #10b981 100%);
 
   /* Surfaces & text — dark (default) */
@@ -21,7 +21,7 @@
   --surface-sunken: #0a0a0a;
   --text: #f0f0f0;
   --text-muted: rgba(255, 255, 255, 0.6);
-  --text-faint: rgba(255, 255, 255, 0.4);
+  --text-faint: rgba(255, 255, 255, 0.55);
   --border: rgba(255, 255, 255, 0.1);
   --hairline: rgba(255, 255, 255, 0.05);
   --overlay: rgba(255, 255, 255, 0.05);
@@ -92,7 +92,7 @@
     --surface-sunken: #eef1f4;
     --text: #0b1220;
     --text-muted: rgba(11, 18, 32, 0.6);
-    --text-faint: rgba(11, 18, 32, 0.46);
+    --text-faint: rgba(11, 18, 32, 0.6);
     --border: rgba(11, 18, 32, 0.12);
     --hairline: rgba(11, 18, 32, 0.08);
     --overlay: rgba(11, 18, 32, 0.04);
@@ -108,7 +108,7 @@
   --surface-sunken: #eef1f4;
   --text: #0b1220;
   --text-muted: rgba(11, 18, 32, 0.6);
-  --text-faint: rgba(11, 18, 32, 0.46);
+  --text-faint: rgba(11, 18, 32, 0.6);
   --border: rgba(11, 18, 32, 0.12);
   --hairline: rgba(11, 18, 32, 0.08);
   --overlay: rgba(11, 18, 32, 0.04);
