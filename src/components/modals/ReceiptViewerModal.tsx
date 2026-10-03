@@ -92,6 +92,13 @@ export const ReceiptViewerModal: React.FC<{
     };
   }, [isOpen, expense?.id, expense?.receiptStoragePath, expense?.receiptSignedUrl]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !expense) return null;
 
   const handleDownload = async () => {
@@ -159,8 +166,12 @@ export const ReceiptViewerModal: React.FC<{
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" onClick={onClose}>
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receipt-viewer-title"
+          onClick={(e) => e.stopPropagation()}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
@@ -169,9 +180,10 @@ export const ReceiptViewerModal: React.FC<{
           {/* Close button */}
           <button
             onClick={onClose}
+            aria-label={isAr ? "إغلاق" : "Close"}
             className="absolute top-5 right-5 rtl:right-auto rtl:left-5 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
 
           {/* Header */}
@@ -181,7 +193,7 @@ export const ReceiptViewerModal: React.FC<{
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base text-white">{expense.title}</h3>
+                <h3 id="receipt-viewer-title" className="font-bold text-base text-white">{expense.title}</h3>
                 {expense.hasReceipt && (
                   <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                     <Lock className="w-2.5 h-2.5" />

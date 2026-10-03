@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useApp } from "../../context/AppContext";
 import {
   X,
@@ -23,6 +23,13 @@ export const MobileAppModal: React.FC<{
   const { language } = useApp();
   const isAr = language === "ar";
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -30,17 +37,24 @@ export const MobileAppModal: React.FC<{
       {/* Backdrop */}
       <div
         onClick={onClose}
+        aria-hidden="true"
         className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
       />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-2xl bg-[#0C0C0C] border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-app-title"
+        className="relative z-10 w-full max-w-2xl bg-[#0C0C0C] border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
+          aria-label={isAr ? "إغلاق" : "Close"}
           className="absolute top-5 right-5 rtl:left-5 rtl:right-auto p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
         {/* Top Header Pill */}
@@ -53,7 +67,7 @@ export const MobileAppModal: React.FC<{
           </span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+        <h2 id="mobile-app-title" className="text-2xl sm:text-3xl font-black tracking-tight text-white">
           {isAr ? "رقيمو على iOS و Android" : "Raqimo on iOS & Android"}
         </h2>
         <p className="text-xs sm:text-sm text-white/60 mt-1.5 leading-relaxed">
