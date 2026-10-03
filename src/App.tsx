@@ -2,7 +2,6 @@ import React, { useState, useEffect, lazy, Suspense } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
-import { AiCopilotPanel } from "./components/AiCopilotPanel";
 import { InvoicesTab } from "./components/tabs/InvoicesTab";
 import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
@@ -22,6 +21,8 @@ const InsightsTab = lazy(() => import("./components/tabs/InsightsTab").then((m) 
 const CustomersTab = lazy(() => import("./components/tabs/CustomersTab").then((m) => ({ default: m.CustomersTab })));
 const ProductsTab = lazy(() => import("./components/tabs/ProductsTab").then((m) => ({ default: m.ProductsTab })));
 const AiAccountantTab = lazy(() => import("./components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
+// Lazy so the AI chat + its markdown renderer stay out of the initial bundle.
+const AiCopilotPanel = lazy(() => import("./components/AiCopilotPanel").then((m) => ({ default: m.AiCopilotPanel })));
 const NotificationsTab = lazy(() => import("./components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
 const SettingsTab = lazy(() => import("./components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
 const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
@@ -64,6 +65,23 @@ function getPublicTokenFromUrl(): string | null {
   if (qToken) return qToken;
 
   return null;
+}
+
+/**
+ * True when the URL carries an OAuth / email-link / recovery return, no matter
+ * where it lands. Supabase falls back to the project's Site URL (the site root)
+ * when `/auth/callback` isn't in the allow-list, so a Google sign-in can arrive
+ * at `/#access_token=…` instead of `/auth/callback`. Detecting it here lets
+ * AuthCallback finish the sign-in rather than briefly showing the landing page.
+ */
+function isAuthRedirect(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash || "";
+  const search = window.location.search || "";
+  return (
+    /(?:access_token|refresh_token|provider_token|type=recovery|error_description|error_code)/.test(hash) ||
+    /[?&](code|error_description|error_code)=/.test(search)
+  );
 }
 
 const MainApp: React.FC = () => {
@@ -112,8 +130,11 @@ const MainApp: React.FC = () => {
   const isAuthPath = path.startsWith("/auth");
   const isCallback = path.startsWith("/auth/callback");
 
-  // 0. OAuth / email-link return — complete the session, then route home.
-  if (isCallback) {
+  // 0. OAuth / email-link return — complete the session, then route home. Also
+  //    catches redirects that land on the site root (when /auth/callback isn't
+  //    allow-listed in Supabase) so the first Google sign-in never flashes the
+  //    landing page before signing in.
+  if (isCallback || isAuthRedirect()) {
     return <AuthCallback />;
   }
 

@@ -1,11 +1,35 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import {
-  Sparkles, Mic, Send, RotateCcw, FileText, Wallet, CheckCircle2, AlertTriangle, Loader2, X, UserPlus, MicOff, AlertCircle,
+  Sparkles, Mic, Send, RotateCcw, FileText, Wallet, CheckCircle2, AlertTriangle, Loader2, X, UserPlus, MicOff, AlertCircle, Download,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { formatCurrency, formatDate, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
+import { raqimoApi } from "../../lib/api";
 import { useSpeechInput } from "../../hooks/useSpeechInput";
 import { AiChatMessage, CurrencyCode, PaymentMethod } from "../../types";
+
+/**
+ * Premium, safe markdown for assistant replies. react-markdown renders to React
+ * nodes (no innerHTML) so it's XSS-safe and CSP-clean; we only restyle the
+ * common elements the model emits (bold, lists, headings, code, links).
+ */
+const AiMarkdown: React.FC<{ text: string }> = ({ text }) => (
+  <div className="ai-md space-y-2 [&_p]:m-0 [&_strong]:font-bold [&_strong]:text-white [&_em]:italic [&_h1]:text-sm [&_h1]:font-bold [&_h2]:text-xs [&_h2]:font-bold [&_h3]:text-xs [&_h3]:font-bold [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
+    <ReactMarkdown
+      components={{
+        ul: ({ node, ...p }) => <ul className="list-disc ps-4 space-y-0.5 marker:text-emerald-400" {...p} />,
+        ol: ({ node, ...p }) => <ol className="list-decimal ps-4 space-y-0.5 marker:text-emerald-400" {...p} />,
+        li: ({ node, ...p }) => <li className="text-white/80" {...p} />,
+        a: ({ node, ...p }) => <a className="text-emerald-400 underline" target="_blank" rel="noopener noreferrer" {...p} />,
+        code: ({ node, ...p }) => <code className="px-1 py-0.5 rounded bg-white/10 text-emerald-200 font-mono text-[10px]" {...p} />,
+        strong: ({ node, ...p }) => <strong className="font-bold text-white" {...p} />,
+      }}
+    >
+      {text}
+    </ReactMarkdown>
+  </div>
+);
 
 /**
  * Raqimo AI chat, shared by the full AI tab and the side panel.
@@ -138,7 +162,9 @@ const Message: React.FC<{ msg: AiChatMessage; isAr: boolean }> = ({ msg, isAr })
           <div className="flex items-center gap-1.5 text-[10px] opacity-75 mb-1 font-bold"><Mic className="w-3 h-3" aria-hidden="true" />{isAr ? "بالصوت" : "Voice"}</div>
         )}
         {msg.isError && <AlertCircle className="w-3.5 h-3.5 inline me-1.5 -mt-0.5" aria-hidden="true" />}
-        <span className="whitespace-pre-wrap">{msg.content}</span>
+        {isUser || msg.isError
+          ? <span className="whitespace-pre-wrap">{msg.content}</span>
+          : <AiMarkdown text={msg.content} />}
         {proposals.length > 0 && (
           <div className="mt-3 space-y-3">
             {proposals.map((p) => <ProposalCard key={p.id} messageId={msg.id} proposal={p} state={msg.actionData?.states?.[p.id]} isAr={isAr} />)}
@@ -156,6 +182,7 @@ const ProposalCard: React.FC<{ messageId: string; proposal: any; state?: { statu
   ({ messageId, proposal, state, isAr }) => {
     const { executeAiAction, rejectAiAction, business, currency, setDetailInvoiceId } = useApp();
     const [busy, setBusy] = useState<"confirm" | "reject" | null>(null);
+    const [pdfBusy, setPdfBusy] = useState(false);
     const a = proposal.arguments ?? {};
     const problems: string[] = proposal.problems ?? [];
     const cur = (a.currency || currency) as CurrencyCode;
@@ -243,9 +270,30 @@ const ProposalCard: React.FC<{ messageId: string; proposal: any; state?: { statu
 
         {done ? (
           proposal.tool === "create_invoice" && state?.result?.id ? (
-            <button onClick={() => setDetailInvoiceId(state.result.id)} className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold">
-              {isAr ? `افتح ${state.result.invoice_number}` : `Open ${state.result.invoice_number}`}
-            </button>
+            <div className="flex gap-2">
+              <button onClick={() => setDetailInvoiceId(state.result.id)} className="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold">
+                {isAr ? `افتح ${state.result.invoice_number}` : `Open ${state.result.invoice_number}`}
+              </button>
+              <button
+                onClick={async () => {
+                  setPdfBusy(true);
+                  const res = await raqimoApi.downloadInvoicePdf(state.result.id);
+                  if (res.success && res.data) {
+                    const url = URL.createObjectURL(res.data);
+                    const link = document.createElement("a");
+                    link.href = url; link.download = `${state.result.invoice_number || "invoice"}.pdf`;
+                    document.body.appendChild(link); link.click(); link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  }
+                  setPdfBusy(false);
+                }}
+                disabled={pdfBusy}
+                className="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                aria-label={isAr ? "تنزيل PDF" : "Download PDF"}
+              >
+                {pdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Download className="w-3.5 h-3.5" aria-hidden="true" />} PDF
+              </button>
+            </div>
           ) : null
         ) : !rejected && (
           <div className="flex gap-2 pt-1">

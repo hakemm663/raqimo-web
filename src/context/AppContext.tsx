@@ -802,17 +802,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signOut = async () => {
-    // Best-effort: de-register this device's push token before the token is
-    // cleared. Never let a failure here block sign-out.
-    try { await raqimoApi.deleteNotificationToken(fcmTokenRef.current || undefined); } catch { /* ignore */ }
+    // Clear the local session and UI state FIRST so sign-out feels instant on
+    // the first click. The network cleanup (push-token revoke + Supabase
+    // sign-out) runs in the background and must never block or be awaited —
+    // awaiting the token revoke here was what made the button need a 2nd click.
+    const tokenToRevoke = fcmTokenRef.current;
     fcmTokenRef.current = null;
-    if (isSupabaseConfigured) await supabase.auth.signOut();
     clearBusinessIdCache();
     setUser(null); setSession(null);
     setInvoices([]); setCustomers([]); setExpenses([]); setHome(null);
     setBusiness(initialBusinessProfile);
     clearAiChat();
     setShowLandingPage(true); setActiveTab("dashboard");
+    void (async () => {
+      try { await raqimoApi.deleteNotificationToken(tokenToRevoke || undefined); } catch { /* ignore */ }
+      try { if (isSupabaseConfigured) await supabase.auth.signOut(); } catch { /* ignore */ }
+    })();
   };
 
   const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
+import { ConfirmDialog } from "../ConfirmDialog";
 import {
   Building2,
   Save,
@@ -39,6 +40,7 @@ export const SettingsTab: React.FC = () => {
   } = useApp();
 
   const isAr = language === "ar";
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // Business logo upload.
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -189,13 +191,23 @@ export const SettingsTab: React.FC = () => {
         </div>
 
         <button
-          onClick={signOut}
+          onClick={() => setConfirmSignOut(true)}
           className="self-start sm:self-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-bold font-mono transition-all"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmSignOut}
+        title={isAr ? "تسجيل الخروج؟" : "Sign out?"}
+        message={isAr ? "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى عملك." : "You'll need to sign in again to get back to your work."}
+        confirmLabel={isAr ? "تسجيل الخروج" : "Sign out"}
+        cancelLabel={isAr ? "إلغاء" : "Cancel"}
+        onConfirm={() => { setConfirmSignOut(false); signOut(); }}
+        onCancel={() => setConfirmSignOut(false)}
+      />
 
       {/* Business logo */}
       <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5">

@@ -4,6 +4,7 @@ import { InvoiceQuota } from "../types";
 import { useApp, NavTab } from "../context/AppContext";
 import { navigate } from "../lib/navigation";
 import { RaqimoLogo } from "./RaqimoLogo";
+import { ConfirmDialog } from "./ConfirmDialog";
 import {
   LayoutDashboard,
   FileText,
@@ -40,6 +41,7 @@ export const Sidebar: React.FC<{
     setIsSubscriptionModalOpen,
   } = useApp();
   const isAr = language === "ar";
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // The real plan + this month's invoice allowance, from the backend.
   const [quota, setQuota] = useState<InvoiceQuota | null>(null);
@@ -272,8 +274,9 @@ export const Sidebar: React.FC<{
           </div>
           {user ? (
             <button
-              onClick={signOut}
+              onClick={() => setConfirmSignOut(true)}
               title={isAr ? "تسجيل الخروج" : "Sign Out"}
+              aria-label={isAr ? "تسجيل الخروج" : "Sign Out"}
               className="p-1.5 rounded-lg hover:bg-rose-500/10 hover:text-rose-400 text-white/40 transition-colors"
             >
               <LogOut className="w-4 h-4" />
@@ -288,6 +291,16 @@ export const Sidebar: React.FC<{
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmSignOut}
+        title={isAr ? "تسجيل الخروج؟" : "Sign out?"}
+        message={isAr ? "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى عملك." : "You'll need to sign in again to get back to your work."}
+        confirmLabel={isAr ? "تسجيل الخروج" : "Sign out"}
+        cancelLabel={isAr ? "إلغاء" : "Cancel"}
+        onConfirm={() => { setConfirmSignOut(false); if (onCloseMobileNav) onCloseMobileNav(); signOut(); }}
+        onCancel={() => setConfirmSignOut(false)}
+      />
     </aside>
   );
 };
