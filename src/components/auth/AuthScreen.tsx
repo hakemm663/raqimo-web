@@ -24,11 +24,11 @@ type Mode = "signin" | "signup";
 type ResetStep = "email" | "otp" | "reset";
 
 const inputCls =
-  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors";
+  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-brand transition-colors";
 const iconCls =
-  "w-4 h-4 text-white/30 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
+  "w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
 const labelCls =
-  "block text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1 font-mono";
+  "block text-[10px] font-bold text-white/60 uppercase tracking-widest mb-1 font-mono";
 
 export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "signin" }) => {
   const {
@@ -41,7 +41,6 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     updatePassword,
     isSupabaseOnline,
     googleAuthEnabled,
-    setDemoMode,
     setShowLandingPage,
   } = useApp();
   const isAr = language === "ar";
@@ -76,14 +75,39 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     (typeof e === "string" ? e : e?.message) || fallback;
 
   // ── Sign in ────────────────────────────────────────────────────────────────
+  // A client-side cooldown after repeated failures. The real protection is
+  // Supabase Auth's server-side rate limits + CAPTCHA (see docs/SECURITY.md);
+  // this just stops the form from being hammered and tells the user why.
+  const COOLDOWN_KEY = "raqimo.signin.failures";
+  const readFailures = (): { n: number; until: number } => {
+    try { return JSON.parse(localStorage.getItem(COOLDOWN_KEY) || "") || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; }
+  };
+  const writeFailures = (v: { n: number; until: number }) => {
+    try { localStorage.setItem(COOLDOWN_KEY, JSON.stringify(v)); } catch { /* storage unavailable */ }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     reset();
+    const f = readFailures();
+    const wait = Math.ceil((f.until - Date.now()) / 1000);
+    if (wait > 0) {
+      setError(isAr ? `محاولات كثيرة. حاول مرة أخرى بعد ${wait} ثانية.` : `Too many attempts. Try again in ${wait} seconds.`);
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await signInWithEmail(email, password);
-      if (error) setError(errMsg(error, isAr ? "بيانات الدخول غير صحيحة." : "Invalid email or password."));
-      else navigate("/app");
+      if (error) {
+        const n = f.n + 1;
+        // 5 free tries, then 30s, 60s, 120s … capped at 15 minutes.
+        const until = n >= 5 ? Date.now() + Math.min(30_000 * 2 ** (n - 5), 900_000) : 0;
+        writeFailures({ n, until });
+        setError(errMsg(error, isAr ? "بيانات الدخول غير صحيحة." : "Invalid email or password."));
+      } else {
+        writeFailures({ n: 0, until: 0 });
+        navigate("/app");
+      }
     } finally {
       setLoading(false);
     }
@@ -225,15 +249,15 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           </h1>
           <p className="text-white/80 text-sm leading-relaxed">
             {isAr
-              ? "أنشئ الفواتير، حصّل مدفوعاتك عبر إنستاباي والمحافظ، وتابع أرباحك — بالعربية والإنجليزية."
-              : "Create invoices, collect payments via InstaPay & wallets, and track your profit — in Arabic and English."}
+              ? "أنشئ الفواتير، اعرف من يدين لك، وتابع مصروفاتك وأرباحك — بالعربية والإنجليزية."
+              : "Create invoices, see who owes you, and track your spending and profit — in Arabic and English."}
           </p>
           <div className="flex items-center gap-2 text-white/70 text-xs font-mono">
             <ShieldCheck className="w-4 h-4" />
             {isAr ? "تسجيل دخول آمن" : "Secure sign-in"}
           </div>
         </div>
-        <div className="text-white/50 text-[11px] font-mono">app.raqmio.com</div>
+        <div className="text-white/65 text-[11px] font-mono">app.raqmio.com</div>
       </div>
 
       {/* Right form panel */}
@@ -248,8 +272,8 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           {!isSupabaseOnline && (
             <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-mono">
               {isAr
-                ? "لم يتم ضبط الاتصال بمزوّد الدخول. يمكنك تجربة العرض التوضيحي فقط."
-                : "Sign-in isn't configured in this environment — only the demo is available."}
+                ? "تسجيل الدخول غير متاح الآن. حاول مرة أخرى بعد قليل."
+                : "Sign-in is unavailable right now. Please try again shortly."}
             </div>
           )}
 
@@ -262,7 +286,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 ? isAr ? "تسجيل الدخول" : "Welcome back"
                 : isAr ? "إنشاء حساب" : "Create your account"}
             </h2>
-            <p className="text-white/50 text-xs mt-1">
+            <p className="text-white/65 text-xs mt-1">
               {forgot
                 ? resetStep === "email"
                   ? isAr ? "أدخل بريدك وسنرسل لك رمزًا." : "Enter your email and we'll send you a code."
@@ -325,7 +349,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                     </div>
                   </div>
                   <PrimaryButton loading={loading} label={isAr ? "تحقّق" : "Verify code"} isAr={isAr} spinner={spinner} />
-                  <button type="button" onClick={handleSendOtp} className="w-full text-center text-[11px] text-white/50 hover:text-white font-mono">
+                  <button type="button" onClick={handleSendOtp} className="w-full text-center text-[11px] text-white/65 hover:text-white font-mono">
                     {isAr ? "لم يصلك الرمز؟ إعادة الإرسال" : "Didn't get it? Resend code"}
                   </button>
                 </form>
@@ -340,7 +364,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 </form>
               )}
 
-              <button onClick={backToSignIn} className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs text-white/50 hover:text-white font-mono">
+              <button onClick={backToSignIn} className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs text-white/65 hover:text-white font-mono">
                 <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`} />
                 {isAr ? "العودة لتسجيل الدخول" : "Back to sign in"}
               </button>
@@ -353,7 +377,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                   <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
                   <div className="flex items-center gap-3 my-5">
                     <div className="h-px flex-1 bg-white/10" />
-                    <span className="text-[10px] text-white/30 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
+                    <span className="text-[10px] text-white/60 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
                     <div className="h-px flex-1 bg-white/10" />
                   </div>
                 </>
@@ -418,7 +442,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
               </form>
 
               <div className="mt-5 text-center text-xs font-mono">
-                <span className="text-white/40">
+                <span className="text-white/60">
                   {mode === "signin"
                     ? isAr ? "ليس لديك حساب؟" : "Don't have an account?"
                     : isAr ? "لديك حساب بالفعل؟" : "Already have an account?"}
@@ -436,18 +460,10 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
             </>
           )}
 
-          {/* Demo / marketing escape hatch */}
           <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
             <button
-              onClick={() => { setDemoMode(true); navigate("/app"); }}
-              className="text-white/50 hover:text-white transition-colors"
-            >
-              {isAr ? "استكشاف بحساب تجريبي" : "Explore the demo"}
-            </button>
-            <span className="text-white/20">•</span>
-            <button
               onClick={() => { setShowLandingPage(true); navigate("/"); }}
-              className="text-white/50 hover:text-white transition-colors flex items-center gap-1"
+              className="text-white/65 hover:text-white transition-colors flex items-center gap-1"
             >
               <ArrowRight className={`w-3 h-3 ${isAr ? "rotate-180" : ""}`} />
               {isAr ? "العودة للصفحة الرئيسية" : "Back to home"}
@@ -506,7 +522,7 @@ const PasswordField: React.FC<{
         <button
           type="button"
           onClick={() => setShowPw(!showPw)}
-          className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
+          className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/60"
           tabIndex={-1}
         >
           {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

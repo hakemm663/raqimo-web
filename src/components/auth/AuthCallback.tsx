@@ -111,7 +111,7 @@ export const AuthCallback: React.FC = () => {
         ) : (
           <div className="space-y-3">
             <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-white/50 font-mono">
+            <p className="text-xs text-white/65 font-mono">
               {isAr ? "جارٍ إكمال تسجيل الدخول..." : "Completing sign-in..."}
             </p>
           </div>

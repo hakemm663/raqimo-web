@@ -1,31 +1,42 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
-import { AiCopilotPanel } from "./components/AiCopilotPanel";
-import { LandingPage } from "./components/LandingPage";
-import { PublicInvoiceView } from "./components/PublicInvoiceView";
-import { DashboardTab } from "./components/tabs/DashboardTab";
 import { InvoicesTab } from "./components/tabs/InvoicesTab";
-import { CreateInvoiceTab } from "./components/tabs/CreateInvoiceTab";
-import { InsightsTab } from "./components/tabs/InsightsTab";
-import { CustomersTab } from "./components/tabs/CustomersTab";
-import { ProductsTab } from "./components/tabs/ProductsTab";
-import { AiAccountantTab } from "./components/tabs/AiAccountantTab";
-import { NotificationsTab } from "./components/tabs/NotificationsTab";
-import { SettingsTab } from "./components/tabs/SettingsTab";
 import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
-import { PublicInvoiceModal } from "./components/modals/PublicInvoiceModal";
-import { MobileAppModal } from "./components/modals/MobileAppModal";
-import { AuthScreen } from "./components/auth/AuthScreen";
-import { AuthCallback } from "./components/auth/AuthCallback";
-import { SubscriptionModal } from "./components/modals/SubscriptionModal";
-import { ReceiptScanModal } from "./components/modals/ReceiptScanModal";
-import { PaymobCheckoutModal } from "./components/modals/PaymobCheckoutModal";
+import { InvoiceDetailDrawer } from "./components/invoices/InvoiceDetailDrawer";
 import { currentPath } from "./lib/navigation";
 import { Analytics } from "@vercel/analytics/react";
 import { X } from "lucide-react";
+
+// Screens load on demand so the first paint only downloads what it needs.
+// DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
+// would otherwise sit in the initial download even before the user sees a chart.
+const DashboardTab = lazy(() => import("./components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
+const LandingPage = lazy(() => import("./components/LandingPage").then((m) => ({ default: m.LandingPage })));
+const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
+const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
+const InsightsTab = lazy(() => import("./components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
+const CustomersTab = lazy(() => import("./components/tabs/CustomersTab").then((m) => ({ default: m.CustomersTab })));
+const ProductsTab = lazy(() => import("./components/tabs/ProductsTab").then((m) => ({ default: m.ProductsTab })));
+const AiAccountantTab = lazy(() => import("./components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
+// Lazy so the AI chat + its markdown renderer stay out of the initial bundle.
+const AiCopilotPanel = lazy(() => import("./components/AiCopilotPanel").then((m) => ({ default: m.AiCopilotPanel })));
+const NotificationsTab = lazy(() => import("./components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
+const SettingsTab = lazy(() => import("./components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
+const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
+const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
+const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
+const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
+const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
+
+const ScreenFallback: React.FC = () => (
+  <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-live="polite">
+    <div className="w-6 h-6 rounded-full border-2 border-white/10 border-t-emerald-400 animate-spin" />
+    <span className="sr-only">Loading…</span>
+  </div>
+);
 
 function getPublicTokenFromUrl(): string | null {
   if (typeof window === "undefined") return null;
@@ -56,20 +67,35 @@ function getPublicTokenFromUrl(): string | null {
   return null;
 }
 
+/**
+ * True when the URL carries an OAuth / email-link / recovery return, no matter
+ * where it lands. Supabase falls back to the project's Site URL (the site root)
+ * when `/auth/callback` isn't in the allow-list, so a Google sign-in can arrive
+ * at `/#access_token=…` instead of `/auth/callback`. Detecting it here lets
+ * AuthCallback finish the sign-in rather than briefly showing the landing page.
+ */
+function isAuthRedirect(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash || "";
+  const search = window.location.search || "";
+  return (
+    /(?:access_token|refresh_token|provider_token|type=recovery|error_description|error_code)/.test(hash) ||
+    /[?&](code|error_description|error_code)=/.test(search)
+  );
+}
+
 const MainApp: React.FC = () => {
   const {
     user,
+    language,
     activeTab,
     isLoadingAuth,
-    demoMode,
     showLandingPage,
     setShowLandingPage,
     isSubscriptionModalOpen,
     setIsSubscriptionModalOpen,
     isReceiptScanModalOpen,
     setIsReceiptScanModalOpen,
-    isPaymobModalOpen,
-    setIsPaymobModalOpen,
     business,
   } = useApp();
   const [showMobileAppModal, setShowMobileAppModal] = useState(false);
@@ -90,11 +116,25 @@ const MainApp: React.FC = () => {
     };
   }, []);
 
+  // Back from Paymob checkout (PAYMOB_REDIRECT_URL …?billing=done): show the
+  // plans screen, which reads the subscription the webhook just updated.
+  useEffect(() => {
+    if (!user) return;
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has("billing")) return;
+    q.delete("billing");
+    window.history.replaceState({}, "", `${window.location.pathname}${q.toString() ? `?${q}` : ""}`);
+    setIsSubscriptionModalOpen(true);
+  }, [user?.id]);
+
   const isAuthPath = path.startsWith("/auth");
   const isCallback = path.startsWith("/auth/callback");
 
-  // 0. OAuth / email-link return — complete the session, then route home.
-  if (isCallback) {
+  // 0. OAuth / email-link return — complete the session, then route home. Also
+  //    catches redirects that land on the site root (when /auth/callback isn't
+  //    allow-listed in Supabase) so the first Google sign-in never flashes the
+  //    landing page before signing in.
+  if (isCallback || isAuthRedirect()) {
     return <AuthCallback />;
   }
 
@@ -117,7 +157,7 @@ const MainApp: React.FC = () => {
       <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white font-mono">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-white/50">Initializing Raqimo SaaS Workspace...</p>
+          <p className="text-xs text-white/65">{language === "ar" ? "جارٍ فتح رقيمو…" : "Opening Raqimo…"}</p>
         </div>
       </div>
     );
@@ -147,21 +187,22 @@ const MainApp: React.FC = () => {
 
   // 4. Marketing landing page — dev only. In production the crawlable static
   //    site at /en owns "/", so this in-app landing renders only under `vite dev`.
-  if (!import.meta.env.PROD && path === "/" && showLandingPage && !user && !demoMode) {
+  if (!import.meta.env.PROD && path === "/" && showLandingPage && !user) {
     return <LandingPage onExploreDemo={() => setShowLandingPage(false)} />;
   }
 
   // 5. Route guard: no session and not in the demo → force the auth screen
   //    instead of leaking the (empty) dashboard shell.
-  if (!user && !demoMode) {
+  if (!user) {
     return <AuthScreen initialMode="signin" />;
   }
 
   // 4. Authenticated / Live SaaS Dashboard Layout
   return (
     <div className="min-h-screen bg-[#050505] text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
-      {/* Desktop Sidebar (hidden on < lg) */}
-      <div className="hidden lg:block shrink-0">
+      {/* Desktop Sidebar (hidden on < lg) — fixed full-height so it always fills
+          the screen edge regardless of scroll / content length. */}
+      <div className="hidden lg:block fixed inset-y-0 start-0 z-40 w-[260px]">
         <Sidebar
           onOpenMobileApp={() => setShowMobileAppModal(true)}
           onOpenLanding={() => setShowLandingPage(true)}
@@ -203,16 +244,17 @@ const MainApp: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content Area (offset by the fixed sidebar on desktop) */}
+      <div className="flex-1 flex flex-col min-w-0 lg:ps-[260px]">
         <Header
           onOpenFlutterArch={() => setShowMobileAppModal(true)}
           onOpenLanding={() => setShowLandingPage(true)}
           onToggleMobileMenu={() => setMobileNavOpen(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto no-scrollbar">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-[1600px] mx-auto">
+            <Suspense fallback={<ScreenFallback />}>
             {activeTab === "ai" ? (
               <div className="max-w-4xl mx-auto h-[82vh]">
                 <AiAccountantTab />
@@ -238,14 +280,16 @@ const MainApp: React.FC = () => {
                 </div>
               </div>
             )}
+            </Suspense>
           </div>
         </main>
       </div>
 
       {/* Global Modals */}
+      <Suspense fallback={null}>
       <QuickActionModal />
       <ShareInvoiceModal />
-      <PublicInvoiceModal />
+      <InvoiceDetailDrawer />
       <MobileAppModal
         isOpen={showMobileAppModal}
         onClose={() => setShowMobileAppModal(false)}
@@ -258,12 +302,7 @@ const MainApp: React.FC = () => {
         isOpen={isReceiptScanModalOpen}
         onClose={() => setIsReceiptScanModalOpen(false)}
       />
-      <PaymobCheckoutModal
-        isOpen={isPaymobModalOpen}
-        onClose={() => setIsPaymobModalOpen(false)}
-        tier={business.subscriptionTier === "business" ? "business" : "pro"}
-        billingCycle="monthly"
-      />
+      </Suspense>
     </div>
   );
 };
@@ -271,7 +310,9 @@ const MainApp: React.FC = () => {
 export default function App() {
   return (
     <AppProvider>
-      <MainApp />
+      <Suspense fallback={<div className="min-h-screen bg-[#050505]"><ScreenFallback /></div>}>
+        <MainApp />
+      </Suspense>
       <Analytics />
     </AppProvider>
   );

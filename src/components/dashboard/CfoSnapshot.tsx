@@ -18,7 +18,7 @@ interface Health { percent: number; completed: number; total: number; missing: A
  * (e.g. an older backend deploy), so it's safe in every environment.
  */
 export const CfoSnapshot: React.FC = () => {
-  const { language, currency, demoMode } = useApp();
+  const { language, currency, dataVersion } = useApp();
   const isAr = language === "ar";
   const [burn, setBurn] = useState<BurnRate | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -26,7 +26,6 @@ export const CfoSnapshot: React.FC = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (demoMode) return;
     let alive = true;
     (async () => {
       const [b, f, h] = await Promise.all([
@@ -42,9 +41,9 @@ export const CfoSnapshot: React.FC = () => {
       setReady(Boolean(b.success || f.success || h.success));
     })();
     return () => { alive = false; };
-  }, [demoMode]);
+  }, [dataVersion]);
 
-  if (demoMode || !ready) return null;
+  if (!ready) return null;
 
   const cur = (burn?.currency || currency || "EGP") as any;
   const money = (n: number) => formatCurrency(n, cur, isAr);
@@ -78,7 +77,7 @@ export const CfoSnapshot: React.FC = () => {
               <p className="text-sm font-bold text-white mt-1">
                 {isAr ? `حسابك جاهز بنسبة ${pct}%` : `Your account is ${pct}% ready`}
               </p>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-white/65">
                 {isAr ? `${health.completed} من ${health.total} مكتملة` : `${health.completed} of ${health.total} done`}
               </p>
             </div>
@@ -148,7 +147,7 @@ export const CfoSnapshot: React.FC = () => {
 
 const Row: React.FC<{ label: string; value: string; danger?: boolean; icon?: React.ReactNode }> = ({ label, value, danger, icon }) => (
   <div className="flex items-center justify-between">
-    <span className="text-white/50 flex items-center gap-1.5">{icon}{label}</span>
+    <span className="text-white/65 flex items-center gap-1.5">{icon}{label}</span>
     <span className={danger ? "text-rose-400 font-bold" : "text-white/80"}>{value}</span>
   </div>
 );
