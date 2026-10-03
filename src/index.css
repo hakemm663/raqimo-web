@@ -95,6 +95,9 @@ html[lang="ar"] body {
 :root[data-theme="light"] .text-white\/20 { color: rgba(11,18,32,.34) !important; }
 :root[data-theme="light"] .text-white\/10 { color: rgba(11,18,32,.26) !important; }
 
+/* Placeholders (the pseudo-element variant isn't caught by the text rules). */
+:root[data-theme="light"] .placeholder\:text-white\/60::placeholder { color: rgba(11,18,32,.5) !important; }
+
 /* Borders */
 :root[data-theme="light"] .border-white\/5 { border-color: rgba(11,18,32,.08) !important; }
 :root[data-theme="light"] .border-white\/10 { border-color: rgba(11,18,32,.12) !important; }

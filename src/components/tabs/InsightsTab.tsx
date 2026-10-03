@@ -136,7 +136,7 @@ export const InsightsTab: React.FC = () => {
   const periodLabel = PERIODS.find((p) => p.key === period)!;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-base font-bold text-white">{isAr ? "التقارير" : "Reports"}</h2>
@@ -153,7 +153,7 @@ export const InsightsTab: React.FC = () => {
       </div>
 
       {/* Executive summary */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20 space-y-3" aria-live="polite">
+      <section className="p-4 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20 space-y-3" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center"><Sparkles className="w-4 h-4" aria-hidden="true" /></div>
@@ -217,7 +217,7 @@ export const InsightsTab: React.FC = () => {
       )}
 
       {/* Trend */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+      <section className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
         <h3 className="text-xs font-bold text-white/60">{isAr ? "الداخل والخارج" : "Money in vs. money out"} · <span className="text-white/60">{isAr ? periodLabel.ar : periodLabel.en}</span></h3>
         {loading && !data ? <div className="h-48 bg-white/5 rounded-2xl animate-pulse" /> : hasTrend ? (
           <div className="h-52" dir="ltr">
@@ -238,7 +238,7 @@ export const InsightsTab: React.FC = () => {
         ) : <Empty text={isAr ? "لا حركة في هذه الفترة بعد." : "No money moved in this period yet."} />}
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Getting paid */}
         <Card icon={<Timer className="w-4 h-4" />} title={isAr ? "سرعة التحصيل" : "Getting paid"} subtitle={isAr ? periodLabel.ar : periodLabel.en}>
           <div className="grid grid-cols-3 gap-3 text-center">
@@ -285,7 +285,7 @@ export const InsightsTab: React.FC = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Products & services */}
         <Card icon={<Package className="w-4 h-4" />} title={isAr ? "ما يحقق لك أكثر دخل" : "What earns you the most"} subtitle={isAr ? periodLabel.ar : periodLabel.en}>
           {loading && !data ? <Skeleton /> : (data?.products.length ?? 0) === 0 ? (
@@ -317,7 +317,7 @@ export const InsightsTab: React.FC = () => {
       </div>
 
       {/* Expenses */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4">
+      <section className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center"><Wallet className="w-4 h-4" aria-hidden="true" /></div>
@@ -392,7 +392,7 @@ const Kpi: React.FC<{ label: string; hint: string; value: string | null; change?
 
 const Card: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; right?: React.ReactNode; tone?: "amber"; children: React.ReactNode }> =
   ({ icon, title, subtitle, right, tone, children }) => (
-    <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5">
+    <section className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${tone === "amber" ? "bg-amber-500/10 text-amber-400" : "bg-emerald-500/10 text-emerald-400"}`} aria-hidden="true">{icon}</div>

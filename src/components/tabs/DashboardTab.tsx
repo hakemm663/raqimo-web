@@ -52,8 +52,15 @@ const Kpi: React.FC<{
   const showChange = change !== null && change !== undefined && !Number.isNaN(change);
   const good = showChange ? (goodWhenDown ? (change as number) <= 0 : (change as number) >= 0) : true;
   const Icon = showChange && (change as number) < 0 ? TrendingDown : TrendingUp;
+  const [selected, setSelected] = useState(false);
   return (
-    <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-lg min-w-0">
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      onClick={() => setSelected((s) => !s)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected((s) => !s); } }}
+      className={`p-4 rounded-3xl bg-[#0F0F0F] border shadow-lg min-w-0 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${selected ? "border-brand ring-2 ring-emerald-400/70 shadow-brand/20" : "border-white/5 hover:border-white/15"}`}>
       <div className="text-[11px] font-semibold text-white/65">{label}</div>
       {loading ? (
         <div className="h-6 mt-2 w-24 rounded-lg bg-white/5 animate-pulse" />
@@ -192,6 +199,39 @@ export const DashboardTab: React.FC = () => {
       )}
 
       {!isNewAccount && <CfoSnapshot />}
+
+      {/* Operational net profit — what you billed minus what you spent (accrual,
+          a distinct metric from cash-basis "Net cash"). Restored as a headline
+          card with a trend sparkline, grounded in the canonical home figures. */}
+      {!isNewAccount && home && (
+        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl flex items-center justify-between gap-4">
+          {(() => {
+            const op = (homeInvoiced(home) ?? 0) - (homeExpenses(home) ?? 0);
+            return (
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold text-brand-teal uppercase tracking-widest font-mono">
+                  {isAr ? "صافي الأرباح التشغيلية" : "Operational Net Profit"}
+                </div>
+                <div className={`text-3xl font-black font-mono mt-1 truncate ${op >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {op >= 0 ? "+" : ""}{money(op)}
+                </div>
+                <div className="text-[11px] text-white/60 mt-1">
+                  {isAr ? "ما أصدرته من فواتير − مصروفاتك هذا الشهر" : "What you billed minus what you spent, this month"}
+                </div>
+              </div>
+            );
+          })()}
+          {chartData.length > 1 && (
+            <div className="w-40 h-16 shrink-0 hidden sm:block" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                  <Area type="monotone" dataKey="income" stroke="#10B981" fill="#10B981" fillOpacity={0.15} strokeWidth={2} dot={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Raqimo Intelligence — the single most useful thing to know right now. */}
       {topInsight && (
