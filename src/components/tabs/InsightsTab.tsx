@@ -238,7 +238,7 @@ export const InsightsTab: React.FC = () => {
         {/* Getting paid */}
         <Card icon={<Timer className="w-4 h-4" />} title={isAr ? "سرعة التحصيل" : "Getting paid"} subtitle={isAr ? periodLabel.ar : periodLabel.en}>
           <div className="grid grid-cols-3 gap-3 text-center">
-            <Metric label={isAr ? "نسبة التحصيل" : "Collected of billed"} value={home ? `${Math.round(home.collection_rate)}%` : "—"} />
+            <Metric label={isAr ? "نسبة التحصيل" : "Collected of billed"} value={home && home.collection_rate != null ? `${Math.round(home.collection_rate)}%` : "—"} />
             <Metric label={isAr ? "متوسط أيام السداد" : "Avg. days to pay"}
               value={data?.speed?.avg_days != null ? `${Math.round(Number(data.speed.avg_days))} ${isAr ? "يوم" : "d"}` : "—"} />
             <Metric label={isAr ? "سُددت في موعدها" : "Paid on time"}

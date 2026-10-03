@@ -74,24 +74,56 @@ export interface InvoiceEvent {
   createdAt: string;
 }
 
-/** Canonical Home analytics (GET /reports/home) — same numbers as mobile and AI. */
+/**
+ * Canonical Home analytics (GET /reports/home) — same numbers as mobile and AI.
+ *
+ * Field names are verified against the backend's authoritative builder,
+ * `raqimo-backend` `src/modules/reports/reports.service.ts` `home()` (branch
+ * `development`). That endpoint emits the canonical contract-E names
+ * (`invoiced`, `net_cash`, `*_change_pct`, nullable `collection_rate`) AND the
+ * deprecated contract-F aliases (`revenue`, `net_profit`) carrying the same
+ * values, so both are present on the wire and both are typed here.
+ *
+ * Prefer the canonical names in new code. Every `*_change_pct` is
+ * `number | null` (null when the prior period has no basis — hide the chip,
+ * never render `+0.0%`). `collection_rate` is `number | null` (null when no
+ * invoices were issued in-period — render "—", never `0%`).
+ */
 export interface HomeReport {
   period: { kind: string; from: string; to: string; granularity: "day" | "month" };
   currency_code: CurrencyCode;
-  revenue: number;
-  revenue_change_pct: number | null;
+
+  // ── Canonical names (contract E) — prefer these ──
+  /** Σ total of invoices issued in-period (sent/partial/paid/overdue; excl. draft+void). */
+  invoiced: number;
+  invoiced_change_pct: number | null;
+  /** Σ payments received in-period (cash basis; excludes payments on void invoices). */
   collected: number;
   collected_change_pct: number | null;
   expenses: number;
   expenses_change_pct: number | null;
-  net_profit: number;
-  net_profit_change_pct: number | null;
-  collection_rate: number;
+  /** collected − expenses. Cash flow, NOT accounting profit. May be negative. */
+  net_cash: number;
+  net_cash_change_pct: number | null;
+  /** collected share of what was billed (0–100); `null` when no collectible
+   *  basis (no invoices issued in-period). Render "—" for null, never `0%`. */
+  collection_rate: number | null;
+
   invoice_count: number;
   other_currency_invoice_count: number;
   outstanding: number;
   outstanding_invoice_count: number;
   trend: { date: string; income: number; expenses: number }[];
+
+  // ── Deprecated aliases (contract F) — still emitted for released clients ──
+  /** @deprecated alias of `invoiced` (same value). Prefer `invoiced`. */
+  revenue: number;
+  /** @deprecated alias of `invoiced_change_pct`. Prefer `invoiced_change_pct`. */
+  revenue_change_pct: number | null;
+  /** @deprecated alias of `net_cash` (same value). Prefer `net_cash`. */
+  net_profit: number;
+  /** @deprecated alias of `net_cash_change_pct`. Prefer `net_cash_change_pct`. */
+  net_profit_change_pct: number | null;
 }
 
 export interface InvoiceQuota {
