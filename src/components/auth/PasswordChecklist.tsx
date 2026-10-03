@@ -40,7 +40,7 @@ export const PasswordChecklist: React.FC<{ password: string; isAr: boolean }> = 
           ))}
         </div>
         {meterLabel && (
-          <span className="text-[10px] font-mono text-white/50 min-w-[42px] text-right rtl:text-left">
+          <span className="text-[10px] font-mono text-white/65 min-w-[42px] text-right rtl:text-left">
             {meterLabel}
           </span>
         )}
@@ -57,7 +57,7 @@ export const PasswordChecklist: React.FC<{ password: string; isAr: boolean }> = 
             <li
               key={rule.id}
               className={`flex items-center gap-1.5 text-[10.5px] font-mono transition-colors ${
-                state === "ok" ? "text-emerald-400" : state === "bad" ? "text-rose-400" : "text-white/40"
+                state === "ok" ? "text-emerald-400" : state === "bad" ? "text-rose-400" : "text-white/60"
               }`}
             >
               <span

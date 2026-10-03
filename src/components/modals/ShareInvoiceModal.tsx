@@ -78,10 +78,10 @@ export const ShareInvoiceModal: React.FC = () => {
             </div>
             <div>
               <h3 id="share-title" className="font-bold text-sm">{isAr ? "مشاركة الفاتورة" : "Share invoice"}</h3>
-              <span className="text-xs text-white/40 font-mono">{inv.invoiceNumber} · {amountText}</span>
+              <span className="text-xs text-white/60 font-mono">{inv.invoiceNumber} · {amountText}</span>
             </div>
           </div>
-          <button onClick={() => setShareModalInvoice(null)} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5">
+          <button onClick={() => setShareModalInvoice(null)} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -93,14 +93,14 @@ export const ShareInvoiceModal: React.FC = () => {
         )}
 
         <div className="space-y-2">
-          <label className="text-[11px] font-bold text-white/50" htmlFor="share-link">{isAr ? "رابط الفاتورة لعميلك" : "Invoice link for your customer"}</label>
+          <label className="text-[11px] font-bold text-white/65" htmlFor="share-link">{isAr ? "رابط الفاتورة لعميلك" : "Invoice link for your customer"}</label>
           <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10">
             <Globe className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
             {url ? (
               <input id="share-link" type="text" readOnly value={url} onFocus={(e) => e.currentTarget.select()} dir="ltr"
                 className="w-full bg-transparent text-xs text-white/90 font-mono focus:outline-none" />
             ) : (
-              <span className="w-full text-xs text-white/40 flex items-center gap-2">{!error && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{isAr ? "جارٍ تجهيز الرابط…" : "Preparing link…"}</span>
+              <span className="w-full text-xs text-white/60 flex items-center gap-2">{!error && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{isAr ? "جارٍ تجهيز الرابط…" : "Preparing link…"}</span>
             )}
             <button onClick={copy} disabled={!url}
               className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500 hover:text-black text-xs font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-40">
@@ -108,7 +108,7 @@ export const ShareInvoiceModal: React.FC = () => {
               <span>{copied ? (isAr ? "تم النسخ" : "Copied") : isAr ? "نسخ" : "Copy"}</span>
             </button>
           </div>
-          <p className="text-[10.5px] text-white/40">
+          <p className="text-[10.5px] text-white/60">
             {isAr ? "سترى في نشاط الفاتورة متى فتحها عميلك." : "You'll see in the invoice's activity when your customer opens it."}
           </p>
         </div>

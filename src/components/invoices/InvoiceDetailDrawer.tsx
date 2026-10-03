@@ -162,11 +162,11 @@ export const InvoiceDetailDrawer: React.FC = () => {
               </div>
             )}
           </div>
-          <button onClick={close} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/50 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
+          <button onClick={close} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/65 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         </div>
 
         {loading && !invoice && (
-          <div className="p-10 flex items-center justify-center text-white/50 text-sm gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          <div className="p-10 flex items-center justify-center text-white/65 text-sm gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
         )}
         {loadError && (
           <div className="m-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-sm text-rose-200 flex items-start gap-2">
@@ -182,7 +182,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <div>
               <div className="text-[11px] text-white/45">{isAr ? "العميل" : "Customer"}</div>
               <div className="text-lg font-bold">{invoice.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
-              <div className="text-xs text-white/50 mt-0.5 font-mono">
+              <div className="text-xs text-white/65 mt-0.5 font-mono">
                 {isAr ? "أُصدرت" : "Issued"} {formatDate(invoice.issueDate, isAr)}
                 {invoice.dueDate ? ` · ${isAr ? "تستحق" : "Due"} ${formatDate(invoice.dueDate, isAr)}` : ` · ${isAr ? "بدون تاريخ استحقاق" : "No due date"}`}
               </div>
@@ -266,7 +266,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <section>
               <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
               {payments.length === 0 ? (
-                <p className="text-xs text-white/40">{isAr ? "لم تُسجل أي مدفوعات بعد." : "No payments recorded yet."}</p>
+                <p className="text-xs text-white/60">{isAr ? "لم تُسجل أي مدفوعات بعد." : "No payments recorded yet."}</p>
               ) : (
                 <div className="rounded-2xl border border-white/5 divide-y divide-white/5">
                   {payments.map((p) => (
@@ -284,7 +284,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                             run(`del-${p.id}`, async () => { const r = await deletePayment(p.id, invoice.id); if (r.ok) await load(invoice.id); return r; });
                           }}
                           aria-label={isAr ? "إزالة الدفعة" : "Remove payment"}
-                          className="p-2 rounded-xl text-white/40 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-40">
+                          className="p-2 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-40">
                           {busy === `del-${p.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                         </button>
                       )}
@@ -320,7 +320,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     return (
                       <li key={s.key} className="flex gap-3">
                         <div className="flex flex-col items-center">
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-[#141414] border-white/10 text-white/25"}`}>
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-[#141414] border-white/10 text-white/60"}`}>
                             <Icon className="w-4 h-4" aria-hidden="true" />
                           </span>
                           {i < STEPS.length - 1 && <span className={`w-px flex-1 min-h-[14px] ${done ? "bg-emerald-500/40" : "bg-white/10"}`} />}
@@ -359,7 +359,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     </button>
                   )
                 ) : (
-                  <p className="text-[11px] text-white/40">
+                  <p className="text-[11px] text-white/60">
                     {isAr ? "لإلغاء هذه الفاتورة، أزل المدفوعات المسجلة عليها أولًا." : "To void this invoice, remove its recorded payments first."}
                   </p>
                 )}

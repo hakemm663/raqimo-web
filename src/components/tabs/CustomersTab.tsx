@@ -66,7 +66,7 @@ export const CustomersTab: React.FC = () => {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h2 className="text-base font-bold text-white">{isAr ? "العملاء" : "Customers"}</h2>
-          <span className="text-[11px] text-white/40">
+          <span className="text-[11px] text-white/60">
             {customers.length} {isAr ? "عميل" : customers.length === 1 ? "customer" : "customers"}
           </span>
         </div>
@@ -87,11 +87,11 @@ export const CustomersTab: React.FC = () => {
 
       <div className="flex gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-white/30 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <Search className="w-4 h-4 text-white/60 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             aria-label={isAr ? "بحث في العملاء" : "Search customers"}
             placeholder={isAr ? "بحث بالاسم أو الهاتف أو البريد…" : "Search by name, phone or email…"}
-            className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/20" />
+            className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
         </div>
         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={isAr ? "ترتيب" : "Sort"}
           className="px-3 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white focus:outline-none">
@@ -104,9 +104,9 @@ export const CustomersTab: React.FC = () => {
 
       {customers.length === 0 ? (
         <div className="p-8 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center space-y-3">
-          <Users className="w-8 h-8 text-white/20 mx-auto" aria-hidden="true" />
+          <Users className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{isAr ? "لا يوجد عملاء بعد" : "No customers yet"}</p>
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-white/60">
             {isAr ? "أضف عميلك الأول لتصدر له فاتورة وتتابع ما يدين لك به." : "Add your first customer to invoice them and track what they owe you."}
           </p>
           <button onClick={() => setForm({ mode: "add" })} className="px-4 py-2 rounded-2xl bg-emerald-500 text-black text-xs font-bold">
@@ -114,7 +114,7 @@ export const CustomersTab: React.FC = () => {
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-xs text-white/40 text-center py-8">{isAr ? "لا توجد نتائج مطابقة." : "No customers match your search."}</p>
+        <p className="text-xs text-white/60 text-center py-8">{isAr ? "لا توجد نتائج مطابقة." : "No customers match your search."}</p>
       ) : (
         <ul className="space-y-3">
           {filtered.map((c) => {
@@ -129,7 +129,7 @@ export const CustomersTab: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <h4 className="font-bold text-xs text-white truncate">{name(c)}</h4>
-                      <div className="flex items-center gap-2 text-[10px] text-white/40 mt-1 truncate">
+                      <div className="flex items-center gap-2 text-[10px] text-white/60 mt-1 truncate">
                         {c.company && <span className="truncate">{c.company}</span>}
                         {c.company && c.phone && <span>•</span>}
                         {c.phone && <span dir="ltr">{c.phone}</span>}
@@ -141,7 +141,7 @@ export const CustomersTab: React.FC = () => {
                     <div className={`font-bold text-xs ${owes ? "text-rose-300" : "text-white"}`}>
                       {formatCurrency(owes ? c.outstandingBalance : c.totalInvoiced, currency, isAr)}
                     </div>
-                    <span className={`text-[10px] font-bold ${c.overdueInvoices ? "text-amber-400" : owes ? "text-rose-400" : c.totalInvoiced ? "text-emerald-400" : "text-white/30"}`}>
+                    <span className={`text-[10px] font-bold ${c.overdueInvoices ? "text-amber-400" : owes ? "text-rose-400" : c.totalInvoiced ? "text-emerald-400" : "text-white/60"}`}>
                       {c.overdueInvoices
                         ? isAr ? `${c.overdueInvoices} متأخرة` : `${c.overdueInvoices} overdue`
                         : owes
@@ -197,7 +197,7 @@ export const CustomersTab: React.FC = () => {
 
 const Stat: React.FC<{ label: string; value: string; tone?: "rose" | "amber" }> = ({ label, value, tone }) => (
   <div className="p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/5">
-    <div className="text-[10px] text-white/40 font-semibold">{label}</div>
+    <div className="text-[10px] text-white/60 font-semibold">{label}</div>
     <div className={`mt-1 text-sm font-extrabold ${tone === "rose" ? "text-rose-300" : tone === "amber" ? "text-amber-300" : "text-white"}`}>{value}</div>
   </div>
 );
@@ -240,12 +240,12 @@ const CustomerSheet: React.FC<{
             <div className="w-10 h-10 rounded-2xl bg-emerald-600/80 flex items-center justify-center shrink-0" aria-hidden="true"><Building2 className="w-5 h-5" /></div>
             <div className="min-w-0">
               <h3 id="cust-title" className="font-bold text-sm truncate">{nm}</h3>
-              <span className="text-xs text-white/40 font-mono">{c.code}{c.company ? ` · ${c.company}` : ""}</span>
+              <span className="text-xs text-white/60 font-mono">{c.code}{c.company ? ` · ${c.company}` : ""}</span>
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={onEdit} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-full text-white/50 hover:text-white hover:bg-white/5"><Pencil className="w-4 h-4" /></button>
-            <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
+            <button onClick={onEdit} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-full text-white/65 hover:text-white hover:bg-white/5"><Pencil className="w-4 h-4" /></button>
+            <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
           </div>
         </div>
 
@@ -281,23 +281,23 @@ const CustomerSheet: React.FC<{
 
         <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs">
           <div>
-            <div className="text-[10px] text-white/40 font-semibold">{isAr ? "إجمالي الفواتير" : "Invoiced"}</div>
+            <div className="text-[10px] text-white/60 font-semibold">{isAr ? "إجمالي الفواتير" : "Invoiced"}</div>
             <div className="font-extrabold mt-1">{formatCurrency(c.totalInvoiced, currency, isAr)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-white/40 font-semibold">{isAr ? "المدفوع" : "Paid"}</div>
+            <div className="text-[10px] text-white/60 font-semibold">{isAr ? "المدفوع" : "Paid"}</div>
             <div className="font-extrabold mt-1 text-emerald-300">{formatCurrency(c.totalPaid, currency, isAr)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-white/40 font-semibold">{isAr ? "المتبقي" : "Owes"}</div>
+            <div className="text-[10px] text-white/60 font-semibold">{isAr ? "المتبقي" : "Owes"}</div>
             <div className={`font-extrabold mt-1 ${c.outstandingBalance > 0 ? "text-rose-300" : ""}`}>{formatCurrency(c.outstandingBalance, currency, isAr)}</div>
           </div>
         </div>
 
         <div className="space-y-2">
-          <h4 className="text-xs font-bold text-white/40 uppercase tracking-widest">{isAr ? "الفواتير" : "Invoices"}</h4>
+          <h4 className="text-xs font-bold text-white/60 uppercase tracking-widest">{isAr ? "الفواتير" : "Invoices"}</h4>
           {sorted.length === 0 ? (
-            <p className="text-xs text-white/40">{isAr ? "لا فواتير لهذا العميل بعد." : "No invoices for this customer yet."}</p>
+            <p className="text-xs text-white/60">{isAr ? "لا فواتير لهذا العميل بعد." : "No invoices for this customer yet."}</p>
           ) : (
             <ul className="space-y-2">
               {sorted.map((inv) => {
@@ -308,7 +308,7 @@ const CustomerSheet: React.FC<{
                       className="w-full p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/15 flex items-center justify-between text-xs text-start">
                       <div>
                         <div className="font-bold font-mono">{inv.invoiceNumber}</div>
-                        <div className="text-[10px] text-white/40">{formatDate(inv.issueDate, isAr)}</div>
+                        <div className="text-[10px] text-white/60">{formatDate(inv.issueDate, isAr)}</div>
                       </div>
                       <div className="text-end">
                         <div className="font-bold">{formatCurrency(inv.total, inv.currency, isAr)}</div>
@@ -385,8 +385,8 @@ const CustomerFormModal: React.FC<{
     if (err) setError(err);
   };
 
-  const field = "w-full px-3.5 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10 text-white placeholder:text-white/20 focus:outline-none focus:border-emerald-500/50";
-  const label = "block text-[11px] font-bold text-white/50 mb-1";
+  const field = "w-full px-3.5 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10 text-white placeholder:text-white/60 focus:outline-none focus:border-emerald-500/50";
+  const label = "block text-[11px] font-bold text-white/65 mb-1";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>

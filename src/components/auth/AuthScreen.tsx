@@ -24,11 +24,11 @@ type Mode = "signin" | "signup";
 type ResetStep = "email" | "otp" | "reset";
 
 const inputCls =
-  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors";
+  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-brand transition-colors";
 const iconCls =
-  "w-4 h-4 text-white/30 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
+  "w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
 const labelCls =
-  "block text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1 font-mono";
+  "block text-[10px] font-bold text-white/60 uppercase tracking-widest mb-1 font-mono";
 
 export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "signin" }) => {
   const {
@@ -257,7 +257,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
             {isAr ? "تسجيل دخول آمن" : "Secure sign-in"}
           </div>
         </div>
-        <div className="text-white/50 text-[11px] font-mono">app.raqmio.com</div>
+        <div className="text-white/65 text-[11px] font-mono">app.raqmio.com</div>
       </div>
 
       {/* Right form panel */}
@@ -286,7 +286,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 ? isAr ? "تسجيل الدخول" : "Welcome back"
                 : isAr ? "إنشاء حساب" : "Create your account"}
             </h2>
-            <p className="text-white/50 text-xs mt-1">
+            <p className="text-white/65 text-xs mt-1">
               {forgot
                 ? resetStep === "email"
                   ? isAr ? "أدخل بريدك وسنرسل لك رمزًا." : "Enter your email and we'll send you a code."
@@ -349,7 +349,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                     </div>
                   </div>
                   <PrimaryButton loading={loading} label={isAr ? "تحقّق" : "Verify code"} isAr={isAr} spinner={spinner} />
-                  <button type="button" onClick={handleSendOtp} className="w-full text-center text-[11px] text-white/50 hover:text-white font-mono">
+                  <button type="button" onClick={handleSendOtp} className="w-full text-center text-[11px] text-white/65 hover:text-white font-mono">
                     {isAr ? "لم يصلك الرمز؟ إعادة الإرسال" : "Didn't get it? Resend code"}
                   </button>
                 </form>
@@ -364,7 +364,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 </form>
               )}
 
-              <button onClick={backToSignIn} className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs text-white/50 hover:text-white font-mono">
+              <button onClick={backToSignIn} className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs text-white/65 hover:text-white font-mono">
                 <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`} />
                 {isAr ? "العودة لتسجيل الدخول" : "Back to sign in"}
               </button>
@@ -377,7 +377,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                   <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
                   <div className="flex items-center gap-3 my-5">
                     <div className="h-px flex-1 bg-white/10" />
-                    <span className="text-[10px] text-white/30 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
+                    <span className="text-[10px] text-white/60 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
                     <div className="h-px flex-1 bg-white/10" />
                   </div>
                 </>
@@ -442,7 +442,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
               </form>
 
               <div className="mt-5 text-center text-xs font-mono">
-                <span className="text-white/40">
+                <span className="text-white/60">
                   {mode === "signin"
                     ? isAr ? "ليس لديك حساب؟" : "Don't have an account?"
                     : isAr ? "لديك حساب بالفعل؟" : "Already have an account?"}
@@ -463,7 +463,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
             <button
               onClick={() => { setShowLandingPage(true); navigate("/"); }}
-              className="text-white/50 hover:text-white transition-colors flex items-center gap-1"
+              className="text-white/65 hover:text-white transition-colors flex items-center gap-1"
             >
               <ArrowRight className={`w-3 h-3 ${isAr ? "rotate-180" : ""}`} />
               {isAr ? "العودة للصفحة الرئيسية" : "Back to home"}
@@ -522,7 +522,7 @@ const PasswordField: React.FC<{
         <button
           type="button"
           onClick={() => setShowPw(!showPw)}
-          className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
+          className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/60"
           tabIndex={-1}
         >
           {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

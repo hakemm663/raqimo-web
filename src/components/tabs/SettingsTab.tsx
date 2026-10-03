@@ -176,14 +176,14 @@ export const SettingsTab: React.FC = () => {
               {isAr ? "إعدادات المنشأة والحساب" : "BUSINESS & ACCOUNT SETTINGS"}
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10px] text-white/40 font-mono">
+            <span className="text-[10px] text-white/60 font-mono">
               {isSupabaseOnline ? (isAr ? "محفوظ في السحابة" : "Saved to cloud") : (isAr ? "غير متصل" : "Offline")}
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-white mt-1">
             {isAr ? "الملف التعريفي وبيانات السداد" : "Business Profile & Payment Details"}
           </h2>
-          <p className="text-xs text-white/50 mt-1 max-w-xl">
+          <p className="text-xs text-white/65 mt-1 max-w-xl">
             {isAr
               ? "بيانات الدفع المحددة هنا (إنستاباي، المحافظ الإلكترونية، الحساب البنكي) ستظهر مباشرة على فواتيرك ورسائل التذكير."
               : "Payment details saved here (InstaPay handle, mobile wallet, bank account) appear on your invoices and invoice links so customers know how to pay you."}
@@ -222,7 +222,7 @@ export const SettingsTab: React.FC = () => {
             {business.logoUrl ? (
               <img src={business.logoUrl} alt={isAr ? "شعار المنشأة" : "Business logo"} className="w-full h-full object-contain" />
             ) : (
-              <ImageIcon className="w-7 h-7 text-white/25" />
+              <ImageIcon className="w-7 h-7 text-white/60" />
             )}
           </div>
           <div className="space-y-2">
@@ -255,7 +255,7 @@ export const SettingsTab: React.FC = () => {
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-white/40 font-sans max-w-xs">
+            <p className="text-[11px] text-white/60 font-sans max-w-xs">
               {isAr ? "PNG أو JPG أو SVG، بحد أقصى 5 ميجابايت. يظهر على فواتيرك." : "PNG, JPG, WEBP or SVG, up to 5MB. Appears on your invoices."}
             </p>
             {logoError && (
@@ -298,7 +298,7 @@ export const SettingsTab: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "اسم النشاط التجاري (إنجليزي)" : "Business Name (English)"}
               </label>
               <input
@@ -312,7 +312,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "اسم النشاط التجاري (عربي)" : "Business Name (Arabic)"}
               </label>
               <input
@@ -325,7 +325,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "اسم المالك / المسؤول (إنجليزي)" : "Owner Name (English)"}
               </label>
               <input
@@ -339,7 +339,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "اسم المالك / المسؤول (عربي)" : "Owner Name (Arabic)"}
               </label>
               <input
@@ -352,7 +352,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "الرقم الضريبي (اختياري)" : "Tax registration number (optional)"}
               </label>
               <input
@@ -365,7 +365,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "رقم السجل التجاري" : "Commercial Register (CR)"}
               </label>
               <input
@@ -405,13 +405,13 @@ export const SettingsTab: React.FC = () => {
                 className="w-full bg-[#050505] border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="yourbusiness@instapay"
               />
-              <span className="text-[10px] text-white/40 mt-1 block">
+              <span className="text-[10px] text-white/60 mt-1 block">
                 {isAr ? "يظهر على رابط الفاتورة ليتمكن عميلك من نسخه في تطبيق إنستاباي" : "Shown on your invoice link so customers can copy it into their InstaPay app"}
               </span>
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "رقم محفظة فودافون كاش / أورانج / إتصالات" : "Vodafone Cash / Mobile Wallet"}
               </label>
               <input
@@ -421,13 +421,13 @@ export const SettingsTab: React.FC = () => {
                 className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="+20 100 293 8471"
               />
-              <span className="text-[10px] text-white/40 mt-1 block">
+              <span className="text-[10px] text-white/60 mt-1 block">
                 {isAr ? "رقم المحفظة الإلكترونية لاستلام التحويلات" : "E-wallet mobile number for cash transfers"}
               </span>
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "اسم البنك" : "Bank Name"}
               </label>
               <input
@@ -440,7 +440,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "رقم الحساب البنكي" : "Bank Account Number"}
               </label>
               <input
@@ -453,7 +453,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "رقم الآيبان (IBAN)" : "International Bank Account Number (IBAN)"}
               </label>
               <input
@@ -478,7 +478,7 @@ export const SettingsTab: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "العملة الافتراضية للفواتير" : "Default Billing Currency"}
               </label>
               <select
@@ -495,7 +495,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "نسبة ضريبة القيمة المضافة الافتراضية (%)" : "Default VAT Rate (%)"}
               </label>
               <input
@@ -506,7 +506,7 @@ export const SettingsTab: React.FC = () => {
                 onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) })}
                 className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
               />
-              <span className="text-[10px] text-white/40 mt-1 block">
+              <span className="text-[10px] text-white/60 mt-1 block">
                 {isAr ? "14% هي النسبة المعتمدة لمصلحة الضرائب المصرية" : "Standard Egyptian VAT rate is 14%"}
               </span>
             </div>
@@ -524,19 +524,19 @@ export const SettingsTab: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "بريد الحساب (للعرض فقط)" : "Account Email (read-only)"}
               </label>
               <input
                 type="text"
                 value={user?.email || ""}
                 disabled
-                className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/40 font-mono cursor-not-allowed"
+                className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/60 font-mono cursor-not-allowed"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "رقم هاتف التواصل والواتساب" : "Contact Phone / WhatsApp"}
               </label>
               <input
@@ -549,7 +549,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-medium text-white/50 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
                 {isAr ? "العنوان التجاري" : "Business Address"}
               </label>
               <input
@@ -608,7 +608,7 @@ export const SettingsTab: React.FC = () => {
               <img src="/google_icon.png" alt="" className="w-6 h-6 shrink-0" draggable={false} />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white">Google</p>
-                <p className="text-[11px] text-white/50 truncate">
+                <p className="text-[11px] text-white/65 truncate">
                   {isGoogleLinked
                     ? isAr ? "مربوط — يمكنك الدخول عبر Google" : "Connected — you can sign in with Google"
                     : isAr ? "غير مربوط" : "Not connected"}
@@ -645,7 +645,7 @@ export const SettingsTab: React.FC = () => {
               </button>
             )}
           </div>
-          <p className="text-[10px] text-white/40 leading-relaxed">
+          <p className="text-[10px] text-white/60 leading-relaxed">
             {isAr
               ? "بعد الربط، يمكنك تسجيل الدخول بضغطة واحدة عبر Google بالإضافة إلى بريدك وكلمة المرور."
               : "Once connected, you can sign in with one tap via Google in addition to your email & password."}
@@ -667,7 +667,7 @@ export const SettingsTab: React.FC = () => {
               <p className="text-xs font-bold text-white/80">
                 {isAr ? "حذف الحساب نهائيًا" : "Delete your account"}
               </p>
-              <p className="text-[11px] text-white/50 mt-1 leading-relaxed">
+              <p className="text-[11px] text-white/65 mt-1 leading-relaxed">
                 {isAr
                   ? "سيتم حذف حسابك وكل المنشآت التي تملكها (الفواتير، العملاء، المصروفات، المدفوعات) نهائيًا. لا يمكن التراجع عن هذا الإجراء."
                   : "This permanently deletes your account and every business you own — invoices, customers, expenses and payments. This cannot be undone."}
@@ -690,7 +690,7 @@ export const SettingsTab: React.FC = () => {
           <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
             <button
               onClick={() => !isDeleting && setShowDeleteConfirm(false)}
-              className="absolute top-4 right-4 rtl:right-auto rtl:left-4 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+              className="absolute top-4 right-4 rtl:right-auto rtl:left-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5 transition-colors"
               aria-label="Close"
             >
               <X className="w-5 h-5" />

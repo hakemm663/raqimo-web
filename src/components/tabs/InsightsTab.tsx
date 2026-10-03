@@ -140,7 +140,7 @@ export const InsightsTab: React.FC = () => {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-base font-bold text-white">{isAr ? "التقارير" : "Reports"}</h2>
-          <span className="text-[11px] text-white/40">{isAr ? "كيف يسير عملك — بالأرقام الحقيقية" : "How your business is doing — from your real numbers"}</span>
+          <span className="text-[11px] text-white/60">{isAr ? "كيف يسير عملك — بالأرقام الحقيقية" : "How your business is doing — from your real numbers"}</span>
         </div>
         <div className="flex gap-1.5 flex-wrap" role="tablist" aria-label={isAr ? "الفترة" : "Period"}>
           {PERIODS.map((p) => (
@@ -159,7 +159,7 @@ export const InsightsTab: React.FC = () => {
             <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center"><Sparkles className="w-4 h-4" aria-hidden="true" /></div>
             <div>
               <h3 className="text-xs font-bold text-emerald-400">{isAr ? "ملخص هذا الشهر" : "This month in brief"}</h3>
-              <span className="text-[10px] text-white/40">
+              <span className="text-[10px] text-white/60">
                 {audit?.source === "ai" ? (isAr ? "كتبه رقيمو AI من أرقامك" : "Written by Raqimo AI from your numbers") : (isAr ? "من أرقامك الفعلية" : "From your actual numbers")}
               </span>
             </div>
@@ -174,7 +174,7 @@ export const InsightsTab: React.FC = () => {
             <div className="h-4 bg-white/5 rounded w-2/3" /><div className="h-3 bg-white/5 rounded w-full" /><div className="h-3 bg-white/5 rounded w-5/6" />
           </div>
         ) : auditState === "error" && !audit ? (
-          <p className="text-xs text-white/50">{isAr ? "تعذّر تحميل الملخص الآن." : "The summary couldn't be loaded right now."} <button onClick={loadAudit} className="text-emerald-400 font-bold underline">{isAr ? "إعادة المحاولة" : "Try again"}</button></p>
+          <p className="text-xs text-white/65">{isAr ? "تعذّر تحميل الملخص الآن." : "The summary couldn't be loaded right now."} <button onClick={loadAudit} className="text-emerald-400 font-bold underline">{isAr ? "إعادة المحاولة" : "Try again"}</button></p>
         ) : audit ? (
           <>
             <p className="text-sm font-bold text-white">{isAr ? audit.headline.ar : audit.headline.en}</p>
@@ -209,7 +209,7 @@ export const InsightsTab: React.FC = () => {
         <Kpi label={isAr ? "صافي النقد" : "Net cash"} hint={isAr ? "المحصل − المصروفات" : "Received − expenses"} value={home ? money(homeNetCash(home) ?? 0) : null} change={homeNetCashChange(home)} negative={!!home && (homeNetCash(home) ?? 0) < 0} isAr={isAr} />
       </section>
       {home && home.other_currency_invoice_count > 0 && (
-        <p className="text-[11px] text-white/40 -mt-3">
+        <p className="text-[11px] text-white/60 -mt-3">
           {isAr
             ? `الأرقام بعملة ${cur} فقط. ${home.other_currency_invoice_count} فاتورة بعملات أخرى غير محسوبة هنا.`
             : `Figures are in ${cur} only. ${home.other_currency_invoice_count} invoice(s) in other currencies aren't included.`}
@@ -218,7 +218,7 @@ export const InsightsTab: React.FC = () => {
 
       {/* Trend */}
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
-        <h3 className="text-xs font-bold text-white/60">{isAr ? "الداخل والخارج" : "Money in vs. money out"} · <span className="text-white/40">{isAr ? periodLabel.ar : periodLabel.en}</span></h3>
+        <h3 className="text-xs font-bold text-white/60">{isAr ? "الداخل والخارج" : "Money in vs. money out"} · <span className="text-white/60">{isAr ? periodLabel.ar : periodLabel.en}</span></h3>
         {loading && !data ? <div className="h-48 bg-white/5 rounded-2xl animate-pulse" /> : hasTrend ? (
           <div className="h-52" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
@@ -248,7 +248,7 @@ export const InsightsTab: React.FC = () => {
             <Metric label={isAr ? "سُددت في موعدها" : "Paid on time"}
               value={data?.speed && data.speed.paid_invoice_count > 0 ? `${data.speed.on_time_count}/${data.speed.paid_invoice_count}` : "—"} />
           </div>
-          <p className="text-[11px] text-white/40 mt-3">
+          <p className="text-[11px] text-white/60 mt-3">
             {data?.speed && data.speed.paid_invoice_count > 0
               ? isAr ? `محسوبة من ${data.speed.paid_invoice_count} فاتورة سُددت بالكامل في هذه الفترة.` : `Based on ${data.speed.paid_invoice_count} invoice(s) fully paid in this period.`
               : isAr ? "ستظهر سرعة السداد عندما تُسدَّد فواتير بالكامل في هذه الفترة." : "Payment speed appears once invoices are fully paid in this period."}
@@ -269,7 +269,7 @@ export const InsightsTab: React.FC = () => {
                   <div key={a.bucket} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className={`font-bold ${m.text}`}>{isAr ? m.ar : m.en}</span>
-                      <span className="font-bold text-white">{money(a.amount)} <span className="text-white/40 font-normal">· {a.count}</span></span>
+                      <span className="font-bold text-white">{money(a.amount)} <span className="text-white/60 font-normal">· {a.count}</span></span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/5 overflow-hidden"><div className={`h-full rounded-full ${m.bar}`} style={{ width: `${pct}%` }} /></div>
                   </div>
@@ -323,7 +323,7 @@ export const InsightsTab: React.FC = () => {
             <div className="w-9 h-9 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center"><Wallet className="w-4 h-4" aria-hidden="true" /></div>
             <div>
               <h3 className="text-sm font-bold text-white">{isAr ? "أين تذهب أموالك" : "Where your money goes"}</h3>
-              <span className="text-[11px] text-white/40">{isAr ? periodLabel.ar : periodLabel.en}</span>
+              <span className="text-[11px] text-white/60">{isAr ? periodLabel.ar : periodLabel.en}</span>
             </div>
           </div>
           {home && <span className="text-sm font-black text-white">{money(home.expenses)}</span>}
@@ -356,7 +356,7 @@ export const InsightsTab: React.FC = () => {
               {cats.map((c) => (
                 <li key={c.name} className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 min-w-0"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} aria-hidden="true" /><span className="text-white/70 truncate">{c.name}</span></span>
-                  <span className="font-bold text-white shrink-0">{money(c.amount)} <span className="text-white/40 font-normal">· {c.share}%</span></span>
+                  <span className="font-bold text-white shrink-0">{money(c.amount)} <span className="text-white/60 font-normal">· {c.share}%</span></span>
                 </li>
               ))}
             </ul>
@@ -375,7 +375,7 @@ const Kpi: React.FC<{ label: string; hint: string; value: string | null; change?
     return (
       <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5">
         <div className="text-[11px] font-bold text-white/60">{label}</div>
-        <div className="text-[10px] text-white/30">{hint}</div>
+        <div className="text-[10px] text-white/60">{hint}</div>
         {value == null ? <div className="h-6 mt-2 bg-white/5 rounded animate-pulse" /> : (
           <div className={`mt-2 text-lg font-black ${negative ? "text-rose-300" : "text-white"}`}>{value}</div>
         )}
@@ -383,7 +383,7 @@ const Kpi: React.FC<{ label: string; hint: string; value: string | null; change?
           <div className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold ${good ? "text-emerald-400" : "text-rose-400"}`}>
             {change >= 0 ? <TrendingUp className="w-3 h-3" aria-hidden="true" /> : <TrendingDown className="w-3 h-3" aria-hidden="true" />}
             <span dir="ltr">{change > 0 ? "+" : ""}{change}%</span>
-            <span className="text-white/30 font-normal">{isAr ? "عن الفترة السابقة" : "vs previous"}</span>
+            <span className="text-white/60 font-normal">{isAr ? "عن الفترة السابقة" : "vs previous"}</span>
           </div>
         )}
       </div>
@@ -398,7 +398,7 @@ const Card: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; 
           <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${tone === "amber" ? "bg-amber-500/10 text-amber-400" : "bg-emerald-500/10 text-emerald-400"}`} aria-hidden="true">{icon}</div>
           <div>
             <h3 className="text-sm font-bold text-white">{title}</h3>
-            {subtitle && <span className="text-[11px] text-white/40">{subtitle}</span>}
+            {subtitle && <span className="text-[11px] text-white/60">{subtitle}</span>}
           </div>
         </div>
         {right}
@@ -410,7 +410,7 @@ const Card: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; 
 const Metric: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
     <div className="text-lg font-black text-white">{value}</div>
-    <div className="text-[10px] text-white/40 mt-0.5">{label}</div>
+    <div className="text-[10px] text-white/60 mt-0.5">{label}</div>
   </div>
 );
 
@@ -424,7 +424,7 @@ const Ranked: React.FC<{ rows: { key: string; name: string; sub: string; value: 
             <span className="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white truncate">{r.name}</p>
-              <p className={`text-[10px] ${r.warn ? "text-amber-400" : "text-white/40"}`}>{r.sub}</p>
+              <p className={`text-[10px] ${r.warn ? "text-amber-400" : "text-white/60"}`}>{r.sub}</p>
             </div>
             <span className="text-xs font-bold text-emerald-300 shrink-0">{r.value}</span>
           </div>
@@ -461,7 +461,7 @@ const BudgetBar: React.FC<{ spent: number; budget: number | null; money: (n: num
     }
     if (budget == null) {
       return (
-        <button onClick={() => setEditing(true)} className="w-full p-3 rounded-2xl border border-dashed border-white/10 text-xs text-white/50 hover:text-white hover:border-white/20">
+        <button onClick={() => setEditing(true)} className="w-full p-3 rounded-2xl border border-dashed border-white/10 text-xs text-white/65 hover:text-white hover:border-white/20">
           {isAr ? "حدّد ميزانية شهرية لمصروفاتك لتعرف متى تقترب منها" : "Set a monthly spending budget to see when you're getting close"}
         </button>
       );
@@ -474,7 +474,7 @@ const BudgetBar: React.FC<{ spent: number; budget: number | null; money: (n: num
           <span className="text-white/60">{isAr ? "من ميزانية الشهر" : "of this month's budget"} <span className="font-bold text-white">{money(budget)}</span></span>
           <span className="flex items-center gap-2">
             <span className={`font-bold ${over ? "text-rose-400" : pct >= 80 ? "text-amber-400" : "text-emerald-400"}`} dir="ltr">{pct}%</span>
-            <button onClick={() => setEditing(true)} aria-label={isAr ? "تعديل الميزانية" : "Edit budget"} className="p-1 rounded-lg text-white/40 hover:text-white"><Pencil className="w-3 h-3" /></button>
+            <button onClick={() => setEditing(true)} aria-label={isAr ? "تعديل الميزانية" : "Edit budget"} className="p-1 rounded-lg text-white/60 hover:text-white"><Pencil className="w-3 h-3" /></button>
           </span>
         </div>
         <div className="h-1.5 rounded-full bg-white/5 overflow-hidden"><div className={`h-full rounded-full ${over ? "bg-rose-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(pct, 100)}%` }} /></div>
@@ -484,7 +484,7 @@ const BudgetBar: React.FC<{ spent: number; budget: number | null; money: (n: num
   };
 
 const Empty: React.FC<{ text: string; good?: boolean }> = ({ text, good }) => (
-  <p className={`text-xs py-6 text-center ${good ? "text-emerald-400" : "text-white/40"}`}>{text}</p>
+  <p className={`text-xs py-6 text-center ${good ? "text-emerald-400" : "text-white/60"}`}>{text}</p>
 );
 const Skeleton = () => (
   <div className="space-y-2 animate-pulse" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="h-10 bg-white/5 rounded-2xl" />)}</div>

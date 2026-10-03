@@ -202,7 +202,7 @@ export const CreateInvoiceTab: React.FC = () => {
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[11px] font-bold text-white/60">{isAr ? "البنود" : "Items"}</h2>
-          {products.length > 0 && <span className="text-[10.5px] text-white/35 flex items-center gap-1"><Package className="w-3 h-3" />{isAr ? "اكتب لاختيار منتج محفوظ" : "Type to pick a saved product"}</span>}
+          {products.length > 0 && <span className="text-[10.5px] text-white/60 flex items-center gap-1"><Package className="w-3 h-3" />{isAr ? "اكتب لاختيار منتج محفوظ" : "Type to pick a saved product"}</span>}
         </div>
         <datalist id="product-names">{products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.name} />)}</datalist>
         <div className="space-y-2">
@@ -221,11 +221,11 @@ export const CreateInvoiceTab: React.FC = () => {
                   className="col-span-4 sm:col-span-2 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
                 <div className="col-span-4 sm:col-span-2 py-2.5 text-sm font-mono text-white/70 text-end truncate">{Number.isFinite(lineTotal) ? money(round2(lineTotal)) : "—"}</div>
                 <button type="button" onClick={() => setLines((p) => (p.length > 1 ? p.filter((x) => x.key !== l.key) : [newLine()]))}
-                  aria-label={isAr ? "حذف البند" : "Remove item"} className="col-span-1 p-2.5 rounded-xl text-white/35 hover:text-rose-300 hover:bg-rose-500/10 justify-self-end">
+                  aria-label={isAr ? "حذف البند" : "Remove item"} className="col-span-1 p-2.5 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10 justify-self-end">
                   <Trash2 className="w-4 h-4" />
                 </button>
                 <details className="col-span-12 -mt-1">
-                  <summary className="text-[10.5px] text-white/35 cursor-pointer select-none">{isAr ? "تكلفتك (خاصة — لا تظهر للعميل)" : "Your cost (private — never shown to the customer)"}</summary>
+                  <summary className="text-[10.5px] text-white/60 cursor-pointer select-none">{isAr ? "تكلفتك (خاصة — لا تظهر للعميل)" : "Your cost (private — never shown to the customer)"}</summary>
                   <input inputMode="decimal" aria-label={isAr ? "التكلفة" : "Cost"} placeholder={isAr ? "تكلفة الوحدة" : "Unit cost"} value={l.cost}
                     onChange={(e) => update(l.key, { cost: e.target.value.replace(/[^0-9.]/g, "") })}
                     className="mt-1.5 w-40 bg-[#141414] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-500" />
@@ -294,7 +294,7 @@ export const CreateInvoiceTab: React.FC = () => {
         {disc > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? "الخصم" : "Discount"}</span><span>−{money(disc)}</span></div>}
         {rate > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? `الضريبة ${rate}%` : `VAT ${rate}%`}</span><span>{money(vat)}</span></div>}
         <div className="flex justify-between text-white text-lg font-black pt-2 border-t border-white/5"><span>{isAr ? "الإجمالي" : "Total"}</span><span>{money(total)}</span></div>
-        <p className="text-[10.5px] text-white/35 font-sans flex items-center gap-1 pt-1"><Info className="w-3 h-3" />{isAr ? "يحسب رقيمو الإجمالي النهائي عند الحفظ." : "Raqimo calculates the final totals when you save."}</p>
+        <p className="text-[10.5px] text-white/60 font-sans flex items-center gap-1 pt-1"><Info className="w-3 h-3" />{isAr ? "يحسب رقيمو الإجمالي النهائي عند الحفظ." : "Raqimo calculates the final totals when you save."}</p>
       </section>
 
       {error && <p role="alert" className="text-sm text-rose-200 bg-rose-500/10 border border-rose-500/25 rounded-2xl p-3.5">{error}</p>}

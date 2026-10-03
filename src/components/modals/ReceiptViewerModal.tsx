@@ -182,7 +182,7 @@ export const ReceiptViewerModal: React.FC<{
           <button
             onClick={onClose}
             aria-label={isAr ? "إغلاق" : "Close"}
-            className="absolute top-5 right-5 rtl:right-auto rtl:left-5 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+            className="absolute top-5 right-5 rtl:right-auto rtl:left-5 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -244,8 +244,8 @@ export const ReceiptViewerModal: React.FC<{
                 />
               )
             ) : (
-              <div className="py-12 text-center text-white/40 space-y-2">
-                <FileImage className="w-12 h-12 mx-auto text-white/20" />
+              <div className="py-12 text-center text-white/60 space-y-2">
+                <FileImage className="w-12 h-12 mx-auto text-white/60" />
                 <p className="text-xs">{isAr ? "لم يتم العثور على صورة الإيصال" : "No receipt image attached"}</p>
               </div>
             )}
@@ -253,7 +253,7 @@ export const ReceiptViewerModal: React.FC<{
 
           {/* Security & Tenant Metadata */}
           <div className="p-3.5 rounded-2xl bg-[#141414] border border-white/5 text-[11px] text-white/60 space-y-1.5 mb-5 font-mono">
-            <div className="flex items-center justify-between text-white/40 text-[10px] uppercase tracking-wider">
+            <div className="flex items-center justify-between text-white/60 text-[10px] uppercase tracking-wider">
               <span className="flex items-center gap-1 text-emerald-400">
                 <ShieldCheck className="w-3 h-3" />
                 {isAr ? "خصوصية وحماية كاملة" : "Private & secure"}
@@ -261,7 +261,7 @@ export const ReceiptViewerModal: React.FC<{
               <span>{isAr ? "خاص — يراه فريقك فقط" : "Private — only your team can see it"}</span>
             </div>
             <div className="truncate text-white/70">
-              <span className="text-white/40">{isAr ? "مسار التخزين الخاص: " : "Storage Path: "}</span>
+              <span className="text-white/60">{isAr ? "مسار التخزين الخاص: " : "Storage Path: "}</span>
               {expense.receiptStoragePath || `businesses/.../expenses/${expense.id}/receipt.jpg`}
             </div>
           </div>

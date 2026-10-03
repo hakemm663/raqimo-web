@@ -80,9 +80,9 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
       <form onSubmit={submit} className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 shadow-2xl border border-white/10 text-white relative">
         <button type="button" onClick={onClose} disabled={busy} aria-label={isAr ? "إغلاق" : "Close"}
-          className="absolute top-4 end-4 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
+          className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <h3 id="pay-title" className="text-lg font-black">{isAr ? "تسجيل دفعة" : "Record a payment"}</h3>
-        <p className="text-xs text-white/50 mt-0.5">
+        <p className="text-xs text-white/65 mt-0.5">
           {invoice.invoiceNumber} · {invoice.customerName || (isAr ? "بدون عميل" : "No customer")}
         </p>
 
@@ -151,7 +151,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
             <input type="date" min={businessToday()} value={remainderDate} onChange={(e) => setRemainderDate(e.target.value)}
               aria-label={isAr ? "تاريخ دفع الباقي" : "Date for the remaining balance"}
               className="mt-2 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
-            <p className="text-[10.5px] text-white/40 mt-1.5">{isAr ? "اختياري — سنذكّرك قبل الموعد." : "Optional — we'll remind you before that date."}</p>
+            <p className="text-[10.5px] text-white/60 mt-1.5">{isAr ? "اختياري — سنذكّرك قبل الموعد." : "Optional — we'll remind you before that date."}</p>
           </div>
         )}
 

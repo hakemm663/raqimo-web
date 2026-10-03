@@ -91,7 +91,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="plans-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6">
-        <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-5 end-5 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5">
+        <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-5 end-5 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5">
           <X className="w-5 h-5" />
         </button>
 
@@ -101,7 +101,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
           </div>
           <h2 id="plans-title" className="text-xl sm:text-2xl font-black">{isAr ? "اختر ما يناسب عملك" : "Pick what fits your business"}</h2>
           {quota && quota.limit != null && (
-            <p className="text-xs text-white/50 mt-2">
+            <p className="text-xs text-white/65 mt-2">
               {isAr
                 ? `استخدمت ${quota.used} من ${quota.limit} فواتير هذا الشهر · يتجدد ${formatDate(quota.resets_at, true)}`
                 : `You've used ${quota.used} of ${quota.limit} invoices this month · resets ${formatDate(quota.resets_at, false)}`}
@@ -116,7 +116,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
             <button onClick={load} className="font-bold underline">{isAr ? "إعادة المحاولة" : "Retry"}</button>
           </div>
         ) : !plans || !sub ? (
-          <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-white/40" aria-label={isAr ? "جارٍ التحميل" : "Loading"} /></div>
+          <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-white/60" aria-label={isAr ? "جارٍ التحميل" : "Loading"} /></div>
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -133,7 +133,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
                     </div>
                     <div className="flex items-baseline gap-1 my-3">
                       <span className="text-2xl font-black">{p.priceEgp === 0 ? (isAr ? "مجانًا" : "Free") : formatCurrency(p.priceEgp, "EGP", isAr)}</span>
-                      {p.priceEgp > 0 && <span className="text-xs text-white/40">/{isAr ? "شهر" : "month"}</span>}
+                      {p.priceEgp > 0 && <span className="text-xs text-white/60">/{isAr ? "شهر" : "month"}</span>}
                     </div>
                     <ul className="space-y-1.5 text-xs text-white/70 flex-1">
                       {features(id).map((f) => (
@@ -148,7 +148,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
                       </button>
                     )}
                     {isCurrent && id !== "free" && sub.current_period_end && (
-                      <p className="mt-4 text-[11px] text-white/50">
+                      <p className="mt-4 text-[11px] text-white/65">
                         {sub.cancel_at_period_end
                           ? isAr ? `تنتهي في ${formatDate(sub.current_period_end, true)} ولن تتجدد.` : `Ends ${formatDate(sub.current_period_end, false)} and won't renew.`
                           : isAr ? `تتجدد في ${formatDate(sub.current_period_end, true)}.` : `Renews ${formatDate(sub.current_period_end, false)}.`}
@@ -183,12 +183,12 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
                     </button>
                   </div>
                 ) : (
-                  <button onClick={() => setConfirmCancel(true)} className="text-xs text-white/40 hover:text-white underline">{isAr ? "إلغاء الاشتراك" : "Cancel subscription"}</button>
+                  <button onClick={() => setConfirmCancel(true)} className="text-xs text-white/60 hover:text-white underline">{isAr ? "إلغاء الاشتراك" : "Cancel subscription"}</button>
                 )}
               </div>
             )}
 
-            <p className="mt-5 text-[11px] text-white/40 flex items-center justify-center gap-1.5">
+            <p className="mt-5 text-[11px] text-white/60 flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               {isAr ? "الدفع عبر Paymob. لا نخزن بيانات بطاقتك. الأسعار بالجنيه المصري." : "Payments are processed by Paymob. We never store your card details. Prices in EGP."}
             </p>

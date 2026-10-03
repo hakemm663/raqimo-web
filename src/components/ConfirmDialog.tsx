@@ -69,7 +69,7 @@ export const ConfirmDialog: React.FC<{
             <button
               onClick={onCancel}
               aria-label={cancelLabel}
-              className="absolute top-4 end-4 p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+              className="absolute top-4 end-4 p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

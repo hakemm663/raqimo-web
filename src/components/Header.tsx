@@ -78,7 +78,7 @@ export const Header: React.FC<{
               {ownerDisplay}
             </span>
           </h2>
-          <p className="text-[11px] text-white/40 flex items-center gap-1.5 mt-0.5 font-mono">
+          <p className="text-[11px] text-white/60 flex items-center gap-1.5 mt-0.5 font-mono">
             <span className="truncate max-w-[120px] sm:max-w-[200px]">
               {businessDisplay}
             </span>
@@ -86,7 +86,7 @@ export const Header: React.FC<{
             {dataError ? (
               <span className="text-amber-400 font-medium shrink-0">{isAr ? "غير متصل" : "Offline"}</span>
             ) : isDataLoading ? (
-              <span className="text-white/50 font-medium shrink-0">{isAr ? "جارٍ المزامنة…" : "Syncing…"}</span>
+              <span className="text-white/65 font-medium shrink-0">{isAr ? "جارٍ المزامنة…" : "Syncing…"}</span>
             ) : (
               <span className="text-brand-teal font-medium flex items-center gap-0.5 shrink-0">
                 <CheckCircle2 className="w-3 h-3 inline" aria-hidden="true" />
@@ -103,7 +103,7 @@ export const Header: React.FC<{
             Hidden entirely when the backend has no figure — never "+undefined". */}
         {home && homeNetCash(home) !== null && (
           <div className="text-right rtl:text-left hidden md:block">
-            <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
+            <p className="text-[10px] text-white/60 uppercase tracking-widest font-mono">
               {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
             </p>
             <p className={`text-base lg:text-lg font-mono font-bold ${homeNetCash(home)! >= 0 ? "text-emerald-400" : "text-rose-400"}`}>

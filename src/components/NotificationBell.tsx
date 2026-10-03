@@ -58,7 +58,7 @@ export const NotificationBell: React.FC = () => {
                   <CheckCheck className="w-3.5 h-3.5" />{isAr ? "قراءة الكل" : "Mark all"}
                 </button>
               )}
-              <button onClick={() => setOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="text-white/40 hover:text-white"><X className="w-4 h-4" /></button>
+              <button onClick={() => setOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
 
@@ -72,7 +72,7 @@ export const NotificationBell: React.FC = () => {
 
           <div className="max-h-[380px] overflow-y-auto no-scrollbar">
             {items.length === 0 ? (
-              <div className="px-4 py-10 text-center text-xs text-white/40 font-mono">{isAr ? "لا توجد إشعارات بعد" : "No notifications yet"}</div>
+              <div className="px-4 py-10 text-center text-xs text-white/60 font-mono">{isAr ? "لا توجد إشعارات بعد" : "No notifications yet"}</div>
             ) : (
               items.map((n) => (
                 <button key={n.id} onClick={() => { openTarget(n); setOpen(false); }}
@@ -81,7 +81,7 @@ export const NotificationBell: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-white truncate">{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
-                      <span className="text-[10px] text-white/30 font-mono shrink-0">{timeAgo(n.created_at, isAr)}</span>
+                      <span className="text-[10px] text-white/60 font-mono shrink-0">{timeAgo(n.created_at, isAr)}</span>
                     </div>
                     <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed line-clamp-2">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
                   </div>

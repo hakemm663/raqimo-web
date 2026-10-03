@@ -77,7 +77,7 @@ export const CfoSnapshot: React.FC = () => {
               <p className="text-sm font-bold text-white mt-1">
                 {isAr ? `حسابك جاهز بنسبة ${pct}%` : `Your account is ${pct}% ready`}
               </p>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-white/65">
                 {isAr ? `${health.completed} من ${health.total} مكتملة` : `${health.completed} of ${health.total} done`}
               </p>
             </div>
@@ -147,7 +147,7 @@ export const CfoSnapshot: React.FC = () => {
 
 const Row: React.FC<{ label: string; value: string; danger?: boolean; icon?: React.ReactNode }> = ({ label, value, danger, icon }) => (
   <div className="flex items-center justify-between">
-    <span className="text-white/50 flex items-center gap-1.5">{icon}{label}</span>
+    <span className="text-white/65 flex items-center gap-1.5">{icon}{label}</span>
     <span className={danger ? "text-rose-400 font-bold" : "text-white/80"}>{value}</span>
   </div>
 );

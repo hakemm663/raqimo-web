@@ -56,7 +56,7 @@ export const NotificationsTab: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-white">{isAr ? "الإشعارات" : "Notifications"}</h2>
-          <p className="text-[11px] text-white/40">
+          <p className="text-[11px] text-white/60">
             {isAr ? "متى فتح عميلك فاتورة، ومتى سُجّلت دفعة، وما الذي تأخر." : "When a customer opens an invoice, when a payment is recorded, and what's overdue."}
           </p>
         </div>
@@ -90,10 +90,10 @@ export const NotificationsTab: React.FC = () => {
         <div className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />)}</div>
       ) : list.length === 0 ? (
         <div className="p-10 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center space-y-2">
-          <Bell className="w-8 h-8 text-white/20 mx-auto" aria-hidden="true" />
+          <Bell className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{filter === "all" ? (isAr ? "لا توجد إشعارات بعد" : "No notifications yet") : isAr ? "لا شيء هنا" : "Nothing here"}</p>
           {filter === "all" && (
-            <p className="text-xs text-white/40 max-w-sm mx-auto">
+            <p className="text-xs text-white/60 max-w-sm mx-auto">
               {isAr ? "شارك رابط فاتورة مع عميل وسنخبرك هنا عندما يفتحها." : "Share an invoice link with a customer and we'll tell you here when they open it."}
             </p>
           )}
@@ -108,12 +108,12 @@ export const NotificationsTab: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className={`text-xs truncate ${n.read_at ? "text-white/70 font-semibold" : "text-white font-bold"}`}>{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
-                    <span className="text-[10px] text-white/30 shrink-0">{timeAgo(n.created_at, isAr)}</span>
+                    <span className="text-[10px] text-white/60 shrink-0">{timeAgo(n.created_at, isAr)}</span>
                   </div>
                   <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
                 </div>
                 {!n.read_at && <span className="mt-1.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-label={isAr ? "غير مقروء" : "Unread"} />}
-                <ChevronRight className="w-4 h-4 text-white/20 shrink-0 mt-3 rtl:rotate-180" aria-hidden="true" />
+                <ChevronRight className="w-4 h-4 text-white/60 shrink-0 mt-3 rtl:rotate-180" aria-hidden="true" />
               </button>
             </li>
           ))}

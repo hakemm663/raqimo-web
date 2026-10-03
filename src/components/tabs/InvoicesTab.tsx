@@ -112,20 +112,20 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
       </div>
 
       <div className="relative">
-        <Search className="w-4 h-4 text-white/30 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+        <Search className="w-4 h-4 text-white/60 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
         <input
           type="search"
           aria-label={isAr ? "بحث" : "Search"}
           placeholder={mode === "invoices" ? (isAr ? "ابحث برقم الفاتورة أو العميل أو البند…" : "Search by number, customer or item…") : isAr ? "ابحث في المصروفات…" : "Search expenses…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+          className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
         />
       </div>
 
       {error && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}
       {truncated && (
-        <p className="text-[11px] text-white/40">
+        <p className="text-[11px] text-white/60">
           {isAr ? "تُعرض أحدث السجلات فقط. استخدم البحث للعثور على الأقدم." : "Showing your most recent records. Use search to find older ones."}
         </p>
       )}
@@ -142,10 +142,10 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           </div>
 
           {isDataLoading && !invoices.length ? (
-            <div className="p-10 flex items-center justify-center text-sm text-white/50 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+            <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
           ) : filteredInvoices.length === 0 ? (
             <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
-              <FileText className="w-8 h-8 text-white/20 mx-auto" aria-hidden="true" />
+              <FileText className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
               <p className="text-sm text-white/60 mt-3">
                 {invoices.length === 0
                   ? (isAr ? "لم تُنشئ أي فاتورة بعد." : "You haven't created an invoice yet.")
@@ -168,25 +168,25 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
-                          <span className="text-[10px] text-white/35 font-mono shrink-0">{inv.invoiceNumber}</span>
+                          <span className="text-[10px] text-white/60 font-mono shrink-0">{inv.invoiceNumber}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1.5">
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />{badge.label}
                           </span>
-                          <span className="text-[11px] text-white/40">
+                          <span className="text-[11px] text-white/60">
                             {inv.dueDate ? `${isAr ? "الاستحقاق" : "Due"} ${formatDate(inv.dueDate, isAr)}` : `${isAr ? "أُصدرت" : "Issued"} ${formatDate(inv.issueDate, isAr)}`}
                           </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-end">
-                          <div className={`font-bold text-sm font-mono ${inv.status === "void" ? "text-white/35 line-through" : "text-white"}`}>{formatCurrency(inv.total, inv.currency, isAr)}</div>
+                          <div className={`font-bold text-sm font-mono ${inv.status === "void" ? "text-white/60 line-through" : "text-white"}`}>{formatCurrency(inv.total, inv.currency, isAr)}</div>
                           {inv.status !== "void" && inv.balanceDue > 0 && inv.amountPaid > 0 && (
                             <div className="text-[10.5px] text-amber-300 font-mono">{isAr ? "متبقي" : "Due"} {formatCurrency(inv.balanceDue, inv.currency, isAr)}</div>
                           )}
                         </div>
-                        <ChevronRight className={`w-4 h-4 text-white/30 ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
+                        <ChevronRight className={`w-4 h-4 text-white/60 ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
                       </div>
                     </button>
                   </li>
@@ -218,15 +218,15 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     .map(([c, v]) => formatCurrency(v, c as any, isAr)).join(" · ")}
                 </div>
               </div>
-              <div className="text-[11px] text-white/40">{filteredExpenses.length} {isAr ? "مصروف" : "expenses"}</div>
+              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : "expenses"}</div>
             </div>
           )}
 
           {isDataLoading && !expenses.length ? (
-            <div className="p-10 flex items-center justify-center text-sm text-white/50 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+            <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
           ) : filteredExpenses.length === 0 ? (
             <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
-              <Receipt className="w-8 h-8 text-white/20 mx-auto" aria-hidden="true" />
+              <Receipt className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
               <p className="text-sm text-white/60 mt-3">
                 {expenses.length === 0 ? (isAr ? "لم تسجّل أي مصروفات بعد." : "You haven't recorded any expenses yet.") : isAr ? "لا توجد مصروفات تطابق هذا البحث." : "No expenses match this view."}
               </p>
@@ -249,10 +249,10 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     <div className="font-bold text-sm text-rose-400 font-mono me-2">-{formatCurrency(exp.amount, exp.currency, isAr)}</div>
                     <button onClick={() => setReceiptFor(exp)} aria-label={exp.hasReceipt ? (isAr ? "عرض الإيصال" : "View receipt") : isAr ? "إرفاق إيصال" : "Attach receipt"}
                       title={exp.hasReceipt ? (isAr ? "عرض الإيصال" : "View receipt") : isAr ? "إرفاق إيصال" : "Attach receipt"}
-                      className={`p-2 rounded-xl hover:bg-white/5 ${exp.hasReceipt ? "text-emerald-400" : "text-white/35 hover:text-white"}`}>
+                      className={`p-2 rounded-xl hover:bg-white/5 ${exp.hasReceipt ? "text-emerald-400" : "text-white/60 hover:text-white"}`}>
                       <Paperclip className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/35 hover:text-white hover:bg-white/5">
+                    <button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
                       <Pencil className="w-4 h-4" />
                     </button>
                     {confirmDelete === exp.id ? (
@@ -263,7 +263,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                         <button onClick={() => setConfirmDelete(null)} className="px-2.5 py-1.5 rounded-lg bg-white/5 text-[11px] font-bold">{isAr ? "إلغاء" : "Cancel"}</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDelete(exp.id)} aria-label={isAr ? "حذف" : "Delete"} className="p-2 rounded-xl text-white/35 hover:text-rose-300 hover:bg-rose-500/10">
+                      <button onClick={() => setConfirmDelete(exp.id)} aria-label={isAr ? "حذف" : "Delete"} className="p-2 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}

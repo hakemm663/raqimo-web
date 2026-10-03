@@ -54,13 +54,13 @@ const Kpi: React.FC<{
   const Icon = showChange && (change as number) < 0 ? TrendingDown : TrendingUp;
   return (
     <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-lg min-w-0">
-      <div className="text-[11px] font-semibold text-white/50">{label}</div>
+      <div className="text-[11px] font-semibold text-white/65">{label}</div>
       {loading ? (
         <div className="h-6 mt-2 w-24 rounded-lg bg-white/5 animate-pulse" />
       ) : (
         <div className={`text-lg lg:text-xl font-bold font-mono mt-1 truncate ${toneClass}`} title={value}>{value}</div>
       )}
-      <div className="text-[10.5px] text-white/35 mt-1 leading-snug">{hint}</div>
+      <div className="text-[10.5px] text-white/60 mt-1 leading-snug">{hint}</div>
       {showChange && !loading && (
         <div className={`inline-flex items-center gap-1 text-[11px] font-bold mt-2 font-mono ${good ? "text-emerald-400" : "text-rose-400"}`}>
           <Icon className="w-3 h-3" aria-hidden="true" />
@@ -220,7 +220,7 @@ export const DashboardTab: React.FC = () => {
       {/* Period + KPIs */}
       <section aria-labelledby="kpi-heading" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="kpi-heading" className="text-xs font-bold text-white/40 uppercase tracking-widest font-mono">
+          <h2 id="kpi-heading" className="text-xs font-bold text-white/60 uppercase tracking-widest font-mono">
             {isAr ? "أرقامك" : "Your numbers"}
           </h2>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={isAr ? "الفترة" : "Period"}>
@@ -300,7 +300,7 @@ export const DashboardTab: React.FC = () => {
           />
         </div>
         {(home?.other_currency_invoice_count ?? 0) > 0 && (
-          <p className="text-[11px] text-white/40">
+          <p className="text-[11px] text-white/60">
             {isAr
               ? `لا تشمل الأرقام ${home!.other_currency_invoice_count} فاتورة بعملة غير ${cur} — لا نجمع العملات المختلفة معًا.`
               : `${home!.other_currency_invoice_count} invoice(s) in a currency other than ${cur} are not included — different currencies are never added together.`}
@@ -336,7 +336,7 @@ export const DashboardTab: React.FC = () => {
               </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-full flex items-center justify-center text-xs text-white/40 text-center px-6">
+            <div className="h-full flex items-center justify-center text-xs text-white/60 text-center px-6">
               {homeLoading
                 ? (isAr ? "جارٍ التحميل…" : "Loading…")
                 : isAr ? "لا توجد مدفوعات أو مصروفات في هذه الفترة بعد." : "No payments or expenses in this period yet."}
@@ -356,7 +356,7 @@ export const DashboardTab: React.FC = () => {
               <div key={inv.id} className="p-4 rounded-2xl bg-rose-500/[0.04] border border-rose-500/15 flex items-center justify-between gap-3">
                 <button className="text-start min-w-0 flex-1" onClick={() => setDetailInvoiceId(inv.id)}>
                   <div className="text-sm font-bold text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
-                  <div className="text-[11px] text-white/50 mt-0.5 font-mono">
+                  <div className="text-[11px] text-white/65 mt-0.5 font-mono">
                     {inv.invoiceNumber} · {isAr ? "استحقت" : "due"} {formatDate(inv.dueDate, isAr)}
                   </div>
                 </button>
@@ -369,7 +369,7 @@ export const DashboardTab: React.FC = () => {
                       <MessageCircle className="w-3 h-3" aria-hidden="true" /> {isAr ? "تذكير واتساب" : "WhatsApp reminder"}
                     </a>
                   ) : (
-                    <span className="text-[10.5px] text-white/35">{isAr ? "لا يوجد رقم هاتف" : "No phone on file"}</span>
+                    <span className="text-[10.5px] text-white/60">{isAr ? "لا يوجد رقم هاتف" : "No phone on file"}</span>
                   )}
                 </div>
               </div>
@@ -382,7 +382,7 @@ export const DashboardTab: React.FC = () => {
       {recentInvoices.length > 0 && (
         <section className="space-y-3" aria-labelledby="recent-inv-heading">
           <div className="flex items-center justify-between">
-            <h2 id="recent-inv-heading" className="text-xs font-bold text-white/40 uppercase tracking-widest font-mono">
+            <h2 id="recent-inv-heading" className="text-xs font-bold text-white/60 uppercase tracking-widest font-mono">
               {isAr ? "أحدث الفواتير" : "Recent invoices"}
             </h2>
             <button onClick={() => setActiveTab("invoices")} className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
@@ -406,10 +406,10 @@ export const DashboardTab: React.FC = () => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-xs text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
-                        <span className="text-[10px] text-white/30 font-mono shrink-0">{inv.invoiceNumber}</span>
+                        <span className="text-[10px] text-white/60 font-mono shrink-0">{inv.invoiceNumber}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[11px] text-white/40">{formatDate(inv.issueDate, isAr)}</span>
+                        <span className="text-[11px] text-white/60">{formatDate(inv.issueDate, isAr)}</span>
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
                           {badge.label}
@@ -433,7 +433,7 @@ export const DashboardTab: React.FC = () => {
       {/* Recent expenses */}
       <section className="space-y-3" aria-labelledby="recent-exp-heading">
         <div className="flex items-center justify-between">
-          <h2 id="recent-exp-heading" className="text-xs font-bold text-white/40 uppercase tracking-widest font-mono">
+          <h2 id="recent-exp-heading" className="text-xs font-bold text-white/60 uppercase tracking-widest font-mono">
             {isAr ? "أحدث المصروفات" : "Recent expenses"}
           </h2>
           <div className="flex items-center gap-3">
@@ -461,7 +461,7 @@ export const DashboardTab: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="font-bold text-xs text-white truncate">{exp.title}</div>
-                    <div className="text-[11px] text-white/40 mt-0.5">{exp.category} · {formatDate(exp.date, isAr)}</div>
+                    <div className="text-[11px] text-white/60 mt-0.5">{exp.category} · {formatDate(exp.date, isAr)}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -484,7 +484,7 @@ export const DashboardTab: React.FC = () => {
       </section>
 
       {customers.length === 0 && !isNewAccount && (
-        <p className="text-[11px] text-white/40">{isAr ? "نصيحة: أضف عملاءك لتعرف من يدين لك." : "Tip: add your customers to see who owes you."}</p>
+        <p className="text-[11px] text-white/60">{isAr ? "نصيحة: أضف عملاءك لتعرف من يدين لك." : "Tip: add your customers to see who owes you."}</p>
       )}
 
       <ReceiptViewerModal

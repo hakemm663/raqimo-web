@@ -32,7 +32,7 @@ export const QuickActionModal: React.FC = () => {
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 border border-white/10 text-white">
             <div className="flex items-center justify-between pb-4 border-b border-white/5">
               <h3 id="qa-title" className="font-bold text-base">{isAr ? "ماذا تريد أن تفعل؟" : "What would you like to do?"}</h3>
-              <button onClick={() => setQuickActionOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
+              <button onClick={() => setQuickActionOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
               {actions.map((a, i) => (

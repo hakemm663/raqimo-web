@@ -150,10 +150,10 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="scan-title" onClick={() => !saving && onClose()}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
-        <button onClick={onClose} disabled={saving} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
+        <button onClick={onClose} disabled={saving} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <div>
           <h3 id="scan-title" className="text-lg font-black">{isAr ? "مسح إيصال" : "Scan a receipt"}</h3>
-          <p className="text-xs text-white/50 mt-0.5">{isAr ? "صوّر الإيصال وسنقرأ المبلغ والتاريخ لك." : "Snap the receipt and we'll read the amount and date for you."}</p>
+          <p className="text-xs text-white/65 mt-0.5">{isAr ? "صوّر الإيصال وسنقرأ المبلغ والتاريخ لك." : "Snap the receipt and we'll read the amount and date for you."}</p>
         </div>
 
         <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && accept(e.target.files[0])} />
@@ -166,7 +166,7 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
             onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) accept(f); }}
             className={`p-8 rounded-2xl border-2 border-dashed text-center transition-colors ${dragging ? "border-emerald-500 bg-emerald-500/5" : "border-white/10"}`}
           >
-            <UploadCloud className="w-8 h-8 text-white/30 mx-auto" aria-hidden="true" />
+            <UploadCloud className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
             <p className="text-sm text-white/70 mt-3">{isAr ? "اسحب الصورة هنا أو" : "Drop a photo here, or"}</p>
             <div className="flex justify-center gap-2 mt-3">
               <button onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold">{isAr ? "اختر ملفًا" : "Choose a file"}</button>
@@ -174,12 +174,12 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
                 <Camera className="w-4 h-4" /> {isAr ? "الكاميرا" : "Camera"}
               </button>
             </div>
-            <p className="text-[10.5px] text-white/35 mt-3">{isAr ? "JPG أو PNG أو PDF حتى 8 ميجابايت. يُحفظ الإيصال بشكل خاص." : "JPG, PNG or PDF up to 8 MB. Receipts are stored privately."}</p>
+            <p className="text-[10.5px] text-white/60 mt-3">{isAr ? "JPG أو PNG أو PDF حتى 8 ميجابايت. يُحفظ الإيصال بشكل خاص." : "JPG, PNG or PDF up to 8 MB. Receipts are stored privately."}</p>
           </div>
         ) : (
           <div className="flex gap-3 items-start">
             <div className="w-24 h-32 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
-              {preview ? <img src={preview} alt={isAr ? "معاينة الإيصال" : "Receipt preview"} className="w-full h-full object-cover" /> : <FileText className="w-8 h-8 text-white/30" />}
+              {preview ? <img src={preview} alt={isAr ? "معاينة الإيصال" : "Receipt preview"} className="w-full h-full object-cover" /> : <FileText className="w-8 h-8 text-white/60" />}
             </div>
             <div className="flex-1 min-w-0 text-xs">
               <div className="font-bold truncate">{file.name}</div>
@@ -188,7 +188,7 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
               ) : scanNote ? (
                 <div className="mt-2 flex items-start gap-2 text-white/70"><Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />{scanNote}</div>
               ) : null}
-              <button onClick={reset} disabled={saving || scanning} className="mt-2 text-[11px] font-bold text-white/50 hover:text-white underline">{isAr ? "اختر صورة أخرى" : "Use a different photo"}</button>
+              <button onClick={reset} disabled={saving || scanning} className="mt-2 text-[11px] font-bold text-white/65 hover:text-white underline">{isAr ? "اختر صورة أخرى" : "Use a different photo"}</button>
             </div>
           </div>
         )}

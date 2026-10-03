@@ -74,14 +74,14 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
           </div>
           <div>
             <h3 className="font-bold text-xs text-white">{isAr ? "رقيمو AI" : "Raqimo AI"}</h3>
-            <p className="text-[10px] text-white/40">
+            <p className="text-[10px] text-white/60">
               {isAr ? "يجيب من بياناتك ويجهّز لك ما تحتاجه — أنت من يؤكد" : "Answers from your data and prepares things for you — you confirm"}
             </p>
           </div>
         </div>
         {!fresh && (
           <button onClick={clearAiChat} aria-label={isAr ? "محادثة جديدة" : "New conversation"} title={isAr ? "محادثة جديدة" : "New conversation"}
-            className="p-2 text-white/40 hover:text-white hover:bg-white/5 rounded-xl">
+            className="p-2 text-white/60 hover:text-white hover:bg-white/5 rounded-xl">
             <RotateCcw className="w-4 h-4" />
           </button>
         )}
@@ -99,7 +99,7 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
 
         {fresh && !isAiThinking && (
           <div className="space-y-2 pt-1">
-            <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold">{isAr ? "جرّب أن تسأل" : "Try asking"}</p>
+            <p className="text-[10px] text-white/60 uppercase tracking-wider font-semibold">{isAr ? "جرّب أن تسأل" : "Try asking"}</p>
             {suggestions.map((q) => (
               <button key={q} onClick={() => sendAiMessage(q)}
                 className="w-full text-start text-xs px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-white/75 hover:text-white flex items-center gap-2">
@@ -137,9 +137,9 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
         <label htmlFor={`ai-input-${variant}`} className="sr-only">{isAr ? "اسأل رقيمو AI" : "Ask Raqimo AI"}</label>
         <input id={`ai-input-${variant}`} value={text} onChange={(e) => setText(e.target.value)} disabled={isAiThinking} maxLength={1000}
           placeholder={isAr ? "اسأل عن عملك أو اطلب فاتورة أو مصروف…" : "Ask about your business, or ask for an invoice or expense…"}
-          className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-[#050505] border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 disabled:opacity-50" />
+          className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-[#050505] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/30 disabled:opacity-50" />
         <button type="submit" disabled={!text.trim() || isAiThinking} aria-label={isAr ? "إرسال" : "Send"}
-          className="p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/5 text-black disabled:text-white/20">
+          className="p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/5 text-black disabled:text-white/60">
           <Send className="w-4 h-4 rtl:rotate-180" />
         </button>
       </form>
@@ -171,7 +171,7 @@ const Message: React.FC<{ msg: AiChatMessage; isAr: boolean }> = ({ msg, isAr })
           </div>
         )}
       </div>
-      <span className="text-[9px] text-white/30 px-2 mt-1">{msg.timestamp}</span>
+      <span className="text-[9px] text-white/60 px-2 mt-1">{msg.timestamp}</span>
     </div>
   );
 };
@@ -255,7 +255,7 @@ const ProposalCard: React.FC<{ messageId: string; proposal: any; state?: { statu
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-bold text-emerald-400">{icon}{title}</span>
           {done && <span className="text-[10px] font-bold text-emerald-400">{isAr ? "تم الحفظ" : "Saved"}</span>}
-          {rejected && <span className="text-[10px] font-bold text-white/40">{isAr ? "أُلغي" : "Cancelled"}</span>}
+          {rejected && <span className="text-[10px] font-bold text-white/60">{isAr ? "أُلغي" : "Cancelled"}</span>}
         </div>
         <div className="space-y-1 text-[11px]">{body}</div>
 
@@ -314,5 +314,5 @@ const ProposalCard: React.FC<{ messageId: string; proposal: any; state?: { statu
   };
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex justify-between gap-3"><span className="text-white/40 shrink-0">{label}</span><span className="text-white/90 text-end">{children}</span></div>
+  <div className="flex justify-between gap-3"><span className="text-white/60 shrink-0">{label}</span><span className="text-white/90 text-end">{children}</span></div>
 );

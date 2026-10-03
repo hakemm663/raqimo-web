@@ -144,7 +144,7 @@ export const Sidebar: React.FC<{
       {/* Nav Menu */}
       <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar">
         <div className="space-y-1.5">
-          <p className="text-[10px] text-white/30 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-2 font-mono">
+          <p className="text-[10px] text-white/60 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-2 font-mono">
             {isAr ? "إدارة الأعمال" : "Management"}
           </p>
 
@@ -158,14 +158,14 @@ export const Sidebar: React.FC<{
                 className={`w-full flex items-center justify-between p-3 rounded-xl transition-all text-xs font-medium text-left rtl:text-right group ${
                   isActive
                     ? "bg-brand/10 text-white border border-brand/25 shadow-sm"
-                    : "text-white/40 hover:text-white hover:bg-white/[0.02]"
+                    : "text-white/60 hover:text-white hover:bg-white/[0.02]"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   {isActive ? (
                     <div className="w-1.5 h-4 bg-brand-gradient rounded-full" />
                   ) : (
-                    <Icon className="w-4 h-4 text-white/30 group-hover:text-white/60 transition-colors" />
+                    <Icon className="w-4 h-4 text-white/60 group-hover:text-white/60 transition-colors" />
                   )}
                   <span className={isActive ? "font-semibold text-white" : ""}>
                     {item.label}
@@ -192,7 +192,7 @@ export const Sidebar: React.FC<{
 
         {/* Mobile App & SaaS Navigation */}
         <div className="pt-2 border-t border-white/5 space-y-1 font-mono">
-          <p className="text-[10px] text-white/30 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-1">
+          <p className="text-[10px] text-white/60 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-1">
             {isAr ? "المزيد" : "More"}
           </p>
           <button
@@ -200,7 +200,7 @@ export const Sidebar: React.FC<{
               onOpenMobileApp();
               if (onCloseMobileNav) onCloseMobileNav();
             }}
-            className="w-full flex items-center justify-between p-3 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-emerald-500/5 transition-colors text-xs font-medium group"
+            className="w-full flex items-center justify-between p-3 rounded-xl text-white/65 hover:text-emerald-400 hover:bg-emerald-500/5 transition-colors text-xs font-medium group"
           >
             <div className="flex items-center gap-3">
               <Smartphone className="w-4 h-4 text-emerald-500/60 group-hover:text-emerald-400 transition-colors" />
@@ -216,9 +216,9 @@ export const Sidebar: React.FC<{
                 onOpenLanding();
                 if (onCloseMobileNav) onCloseMobileNav();
               }}
-              className="w-full flex items-center gap-3 p-3 rounded-xl text-white/40 hover:text-white hover:bg-white/[0.02] transition-colors text-xs font-medium"
+              className="w-full flex items-center gap-3 p-3 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.02] transition-colors text-xs font-medium"
             >
-              <Sparkles className="w-4 h-4 text-white/30" />
+              <Sparkles className="w-4 h-4 text-white/60" />
               <span>{isAr ? "موقع رقيمو" : "Raqimo website"}</span>
             </button>
           )}
@@ -243,7 +243,7 @@ export const Sidebar: React.FC<{
           </div>
           {quota && quota.limit != null ? (
             <>
-              <p className="text-[10px] text-white/50 mt-1 font-sans">
+              <p className="text-[10px] text-white/65 mt-1 font-sans">
                 {isAr ? `${quota.used} من ${quota.limit} فواتير هذا الشهر` : `${quota.used} of ${quota.limit} invoices this month`}
               </p>
               <div className="h-1 mt-2 rounded-full bg-white/10 overflow-hidden">
@@ -252,12 +252,12 @@ export const Sidebar: React.FC<{
               </div>
             </>
           ) : quota ? (
-            <p className="text-[10px] text-white/50 mt-1 font-sans">{isAr ? "فواتير بلا حد" : "Unlimited invoices"}</p>
+            <p className="text-[10px] text-white/65 mt-1 font-sans">{isAr ? "فواتير بلا حد" : "Unlimited invoices"}</p>
           ) : null}
         </button>
 
         {/* User Account / Sign In / Sign Out Row */}
-        <div className="flex items-center justify-between text-xs text-white/50 px-1">
+        <div className="flex items-center justify-between text-xs text-white/65 px-1">
           <div
             onClick={() => {
               if (user) {
@@ -277,7 +277,7 @@ export const Sidebar: React.FC<{
               onClick={() => setConfirmSignOut(true)}
               title={isAr ? "تسجيل الخروج" : "Sign Out"}
               aria-label={isAr ? "تسجيل الخروج" : "Sign Out"}
-              className="p-1.5 rounded-lg hover:bg-rose-500/10 hover:text-rose-400 text-white/40 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-rose-500/10 hover:text-rose-400 text-white/60 transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>
