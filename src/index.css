@@ -6,13 +6,13 @@
    border-brand-emerald, …) so the palette lives in one place instead of
    being hardcoded per component. */
 @theme {
-  --color-brand: #2680EB;         /* primary — brand blue */
-  --color-brand-blue: #2680EB;
+  --color-brand: #1c6fd0;         /* primary — brand blue (deep enough for white text to meet WCAG AA) */
+  --color-brand-blue: #1c6fd0;
   --color-brand-teal: #1FA6C9;    /* blue-teal midpoint */
   --color-brand-emerald: #10B981; /* success / accent */
 
-  --color-brand-hover: #1c6fd0;
-  --color-brand-subtle: #2680EB1a; /* 10% — tints, chips, rings */
+  --color-brand-hover: #175aad;
+  --color-brand-subtle: #1c6fd01a; /* 10% — tints, chips, rings */
 }
 
 @layer utilities {

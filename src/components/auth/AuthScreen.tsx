@@ -506,7 +506,7 @@ const PasswordField: React.FC<{
   isAr: boolean;
   bare?: boolean;
   noToggle?: boolean;
-}> = ({ label, value, onChange, showPw, setShowPw, bare, noToggle }) => {
+}> = ({ label, value, onChange, showPw, setShowPw, bare, noToggle, isAr }) => {
   const field = (
     <div className="relative">
       <Lock className={iconCls} />
@@ -522,10 +522,11 @@ const PasswordField: React.FC<{
         <button
           type="button"
           onClick={() => setShowPw(!showPw)}
+          aria-label={showPw ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "إظهار كلمة المرور" : "Show password")}
           className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/60"
           tabIndex={-1}
         >
-          {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {showPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
         </button>
       )}
     </div>
