@@ -122,14 +122,14 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
 
   if (state !== "ready" || !inv) {
     return (
-      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800">
+      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-6 text-white">
         {state === "loading" ? (
-          <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="w-4 h-4 animate-spin" />{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</div>
+          <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="w-4 h-4 animate-spin" />{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</div>
         ) : (
-          <div className="max-w-sm text-center bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
-            <AlertCircle className="w-8 h-8 text-slate-400 mx-auto" />
+          <div className="max-w-sm text-center bg-[#0F0F0F] rounded-2xl border border-white/10 p-8 shadow-sm">
+            <AlertCircle className="w-8 h-8 text-white/50 mx-auto" />
             <h1 className="mt-3 font-bold">{state === "missing" ? t("This invoice link isn't available", "رابط الفاتورة غير متاح") : t("Something went wrong", "حدث خطأ")}</h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-white/60">
               {state === "missing"
                 ? t("It may have been cancelled, or the link is incomplete. Please ask the business for a new link.", "ربما أُلغيت الفاتورة أو أن الرابط غير مكتمل. اطلب رابطًا جديدًا من النشاط التجاري.")
                 : t("Please check your connection and reload the page.", "تحقق من اتصالك ثم أعد تحميل الصفحة.")}
@@ -158,46 +158,46 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
     : null;
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen bg-slate-100 text-slate-900 py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
+    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen bg-[#0F0F0F]/5 text-white py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
       <div className="max-w-2xl mx-auto space-y-4">
         <div className="flex items-center justify-end gap-2 print:hidden">
-          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-600 flex items-center gap-1.5">
+          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5" /> {isAr ? "English" : "العربية"}
           </button>
-          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-600 flex items-center gap-1.5 disabled:opacity-50">
+          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5 disabled:opacity-50">
             {pdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} PDF
           </button>
         </div>
         {pdfError && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{pdfError}</p>}
 
-        <main className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <header className="p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-slate-100">
+        <main className="bg-[#0F0F0F] rounded-3xl border border-white/10 shadow-sm overflow-hidden">
+          <header className="p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-white/10">
             <div className="flex items-center gap-3 min-w-0">
               {biz.logo_url && <img src={biz.logo_url} alt="" className="h-12 w-auto max-w-[120px] object-contain" />}
               <div className="min-w-0">
                 <div className="font-extrabold text-lg leading-tight truncate">{bizName}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{[biz.address, biz.phone, biz.email].filter(Boolean).join(" · ")}</div>
-                {biz.tax_number && <div className="text-xs text-slate-500">{t("Tax ID", "الرقم الضريبي")} {biz.tax_number}</div>}
+                <div className="text-xs text-white/60 mt-0.5">{[biz.address, biz.phone, biz.email].filter(Boolean).join(" · ")}</div>
+                {biz.tax_number && <div className="text-xs text-white/60">{t("Tax ID", "الرقم الضريبي")} {biz.tax_number}</div>}
               </div>
             </div>
             <div className="text-end shrink-0">
-              <div className="text-xs text-slate-500">{t("Invoice", "فاتورة")}</div>
+              <div className="text-xs text-white/60">{t("Invoice", "فاتورة")}</div>
               <div className="font-bold font-mono">{inv.invoice_number}</div>
               <span className={`inline-block mt-2 px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.cls}`}>{isAr ? status.ar : status.en}</span>
             </div>
           </header>
 
-          <section className="p-6 sm:p-8 grid sm:grid-cols-2 gap-6 border-b border-slate-100">
+          <section className="p-6 sm:p-8 grid sm:grid-cols-2 gap-6 border-b border-white/10">
             <div>
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{t("Billed to", "إلى")}</div>
+              <div className="text-[11px] font-bold text-white/50 uppercase tracking-wide">{t("Billed to", "إلى")}</div>
               <div className="font-semibold mt-1">{customerName || "—"}</div>
-              {inv.customer?.address && <div className="text-sm text-slate-500">{inv.customer.address}</div>}
-              <div className="text-xs text-slate-500 mt-3">
+              {inv.customer?.address && <div className="text-sm text-white/60">{inv.customer.address}</div>}
+              <div className="text-xs text-white/60 mt-3">
                 {t("Issued", "تاريخ الإصدار")} {formatDate(inv.issue_date, isAr)}
                 {inv.due_date && <> · {t("Due", "الاستحقاق")} {formatDate(inv.due_date, isAr)}</>}
               </div>
             </div>
-            <div className={`rounded-2xl p-5 ${balance > 0 ? "bg-slate-900 text-white" : "bg-emerald-50 text-emerald-900"}`}>
+            <div className={`rounded-2xl p-5 ${balance > 0 ? "bg-[#141414] text-white" : "bg-emerald-50 text-emerald-900"}`}>
               <div className="text-xs opacity-75">{balance > 0 ? t("Amount due", "المبلغ المستحق") : t("Paid in full — thank you!", "مدفوعة بالكامل — شكرًا لك!")}</div>
               <div className="text-3xl font-extrabold font-mono mt-1">{money(balance > 0 ? balance : inv.total)}</div>
               {Number(inv.amount_paid) > 0 && balance > 0 && (
@@ -206,10 +206,10 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
             </div>
           </section>
 
-          <section className="p-6 sm:p-8 border-b border-slate-100">
+          <section className="p-6 sm:p-8 border-b border-white/10">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[11px] text-slate-400 uppercase">
+                <tr className="text-[11px] text-white/50 uppercase">
                   <th className="text-start font-bold pb-2">{t("Description", "الوصف")}</th>
                   <th className="text-end font-bold pb-2 w-16">{t("Qty", "الكمية")}</th>
                   <th className="text-end font-bold pb-2 w-28">{t("Price", "السعر")}</th>
@@ -218,7 +218,7 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
               </thead>
               <tbody>
                 {inv.items.map((it, i) => (
-                  <tr key={i} className="border-t border-slate-100 align-top">
+                  <tr key={i} className="border-t border-white/10 align-top">
                     <td className="py-3 pe-2">
                       <div className="font-medium">{isAr && it.description_ar ? it.description_ar : it.description}</div>
                     </td>
@@ -230,25 +230,25 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
               </tbody>
             </table>
             <div className="mt-4 ms-auto w-full sm:w-72 space-y-1.5 text-sm font-mono">
-              <div className="flex justify-between text-slate-500"><span>{t("Subtotal", "المجموع")}</span><span>{money(inv.subtotal)}</span></div>
-              {Number(inv.discount_amount) > 0 && <div className="flex justify-between text-slate-500"><span>{t("Discount", "الخصم")}</span><span>−{money(inv.discount_amount)}</span></div>}
-              {Number(inv.vat_rate) > 0 && <div className="flex justify-between text-slate-500"><span>{t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
-              <div className="flex justify-between font-bold text-base pt-2 border-t border-slate-200"><span>{t("Total", "الإجمالي")}</span><span>{money(inv.total)}</span></div>
+              <div className="flex justify-between text-white/60"><span>{t("Subtotal", "المجموع")}</span><span>{money(inv.subtotal)}</span></div>
+              {Number(inv.discount_amount) > 0 && <div className="flex justify-between text-white/60"><span>{t("Discount", "الخصم")}</span><span>−{money(inv.discount_amount)}</span></div>}
+              {Number(inv.vat_rate) > 0 && <div className="flex justify-between text-white/60"><span>{t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
+              <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10"><span>{t("Total", "الإجمالي")}</span><span>{money(inv.total)}</span></div>
             </div>
           </section>
 
           {balance > 0 && payOptions.length > 0 && (
-            <section className="p-6 sm:p-8 border-b border-slate-100">
+            <section className="p-6 sm:p-8 border-b border-white/10">
               <h2 className="font-bold">{t("How to pay", "طرق الدفع")}</h2>
-              <p className="text-xs text-slate-500 mt-1">{t(`Pay ${bizName} directly using one of these:`, `ادفع إلى ${bizName} مباشرة بإحدى الطرق التالية:`)}</p>
+              <p className="text-xs text-white/60 mt-1">{t(`Pay ${bizName} directly using one of these:`, `ادفع إلى ${bizName} مباشرة بإحدى الطرق التالية:`)}</p>
               <div className="mt-4 space-y-2">
                 {payOptions.map((o) => (
-                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0A0A0A] border border-white/10">
                     <div className="min-w-0">
-                      <div className="text-[11px] text-slate-500">{o.label}</div>
+                      <div className="text-[11px] text-white/60">{o.label}</div>
                       <div className="font-mono font-semibold break-all" dir="ltr">{o.value}</div>
                     </div>
-                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold flex items-center gap-1">
+                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-xs font-bold flex items-center gap-1">
                       {copied === o.key ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       {copied === o.key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
                     </button>
@@ -264,15 +264,15 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
           )}
 
           {inv.notes && (
-            <section className="p-6 sm:p-8 border-b border-slate-100">
-              <div className="text-[11px] font-bold text-slate-400 uppercase">{t("Note", "ملاحظة")}</div>
-              <p className="text-sm text-slate-700 whitespace-pre-wrap mt-1" dir="auto">{inv.notes}</p>
+            <section className="p-6 sm:p-8 border-b border-white/10">
+              <div className="text-[11px] font-bold text-white/50 uppercase">{t("Note", "ملاحظة")}</div>
+              <p className="text-sm text-white/80 whitespace-pre-wrap mt-1" dir="auto">{inv.notes}</p>
             </section>
           )}
 
-          <footer className="px-6 sm:px-8 py-4 text-[11px] text-slate-400 flex items-center justify-between">
+          <footer className="px-6 sm:px-8 py-4 text-[11px] text-white/50 flex items-center justify-between">
             <span>{t("Questions about this invoice? Contact", "لأي استفسار عن هذه الفاتورة تواصل مع")} {bizName}</span>
-            <a href="https://raqmio.com" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">{t("Made with Raqimo", "صُنعت برقيمو")}</a>
+            <a href="https://raqmio.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/70">{t("Made with Raqimo", "صُنعت برقيمو")}</a>
           </footer>
         </main>
       </div>

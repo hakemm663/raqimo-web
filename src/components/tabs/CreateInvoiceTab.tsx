@@ -202,7 +202,7 @@ export const CreateInvoiceTab: React.FC = () => {
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[11px] font-bold text-white/60">{isAr ? "البنود" : "Items"}</h2>
-          {products.length > 0 && <span className="text-[10.5px] text-white/60 flex items-center gap-1"><Package className="w-3 h-3" />{isAr ? "اكتب لاختيار منتج محفوظ" : "Type to pick a saved product"}</span>}
+          <span className="text-[10.5px] text-white/60 flex items-center gap-1"><Package className="w-3 h-3" />{products.length > 0 ? (isAr ? "اكتب بندًا جديدًا أو اختر منتجًا محفوظًا" : "Type a new item, or pick a saved one") : (isAr ? "اكتب ما بعته — يُحفظ تلقائيًا" : "Type what you sold — it's saved automatically")}</span>
         </div>
         <datalist id="product-names">{products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.name} />)}</datalist>
         <div className="space-y-2">
