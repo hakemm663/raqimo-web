@@ -868,20 +868,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [user, enableWebPush]);
 
-  // Load + live-subscribe the persisted notification feed (bell + page share it).
-  useEffect(() => {
-    if (!user) { setNotifications([]); return; }
-    loadNotifications();
-    const channel = supabase
-      .channel(`notif-app-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => setNotifications((prev) => [mapApiNotification(payload.new), ...prev]))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => loadNotifications())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user, loadNotifications]);
-
   const isGoogleLinked = Boolean(
     user?.identities?.some((i) => i.provider === "google")
   );
