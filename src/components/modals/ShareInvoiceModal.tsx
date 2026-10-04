@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import { Share2, Copy, Check, ExternalLink, X, Globe, MessageCircle, Mail, Loader2, AlertCircle } from "lucide-react";
 import { formatCurrency, generateWhatsAppLink } from "../../utils/formatters";
 import { raqimoApi } from "../../lib/api";
+import { publicInvoiceUrl } from "../../lib/publicUrl";
 
 /**
  * Share an invoice. The link is the real public page (/i/<random token>) that
@@ -15,11 +16,6 @@ export const ShareInvoiceModal: React.FC = () => {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  // Canonical share URL comes from the backend (flips draft→sent, logs "sent",
-  // returns the /i/:token link). Fall back to the token we already have.
-  const [invoiceUrl, setInvoiceUrl] = useState<string>(
-    publicInvoiceUrl(shareModalInvoice?.publicShareToken)
-  );
 
   useEffect(() => {
     setUrl(null);
@@ -29,7 +25,7 @@ export const ShareInvoiceModal: React.FC = () => {
     let alive = true;
     raqimoApi.shareInvoice(inv.id).then((res) => {
       if (!alive) return;
-      if (res.success && res.data?.token) setUrl(`${window.location.origin}/i/${res.data.token}`);
+      if (res.success && res.data?.token) setUrl(publicInvoiceUrl(res.data.token));
       else setError(res.error || (isAr ? "تعذّر إنشاء الرابط." : "The link couldn't be created."));
     });
     return () => { alive = false; };
