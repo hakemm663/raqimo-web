@@ -1,4 +1,5 @@
 import express from "express";
+import http from "http";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
@@ -23,9 +24,18 @@ app.get("/healthz", (_req, res) => {
 });
 
 async function startServer() {
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== "production") {
+    const hmrEnabled = process.env.DISABLE_HMR !== "true";
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        // Share the app's HTTP server for the HMR WebSocket. Otherwise Vite opens
+        // a separate port (24678) that proxied previews and tunnels can't reach,
+        // and the client logs "WebSocket closed without opened".
+        hmr: hmrEnabled ? { server: httpServer } : false,
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -37,7 +47,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, "0.0.0.0", () => {
     // eslint-disable-next-line no-console
     console.log(`Raqimo web on http://0.0.0.0:${PORT}`);
   });
