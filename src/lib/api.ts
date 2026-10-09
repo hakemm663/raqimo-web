@@ -15,6 +15,14 @@ export const API_BASE_URL =
   // A production build must never silently talk to a developer's laptop.
   (import.meta.env.PROD ? 'https://api.raqmio.com/api/v1' : 'http://localhost:3001/api/v1');
 
+export interface InvoiceTimelineEvent {
+  id: string;
+  type: string;
+  channel?: string;
+  meta?: any;
+  created_at: string;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
@@ -680,9 +688,14 @@ export const raqimoApi = {
       `/invoices/${id}/share`, { method: 'POST' });
   },
   /** Live customer-preview events, newest first. */
-  async getInvoiceTimeline(id: string) {
-    return request<Array<{ id: string; type: string; channel?: string; meta?: any; created_at: string }>>(
-      `/invoices/${id}/timeline`);
+  async getInvoiceTimeline(id: string): Promise<ApiResponse<InvoiceTimelineEvent[]>> {
+    // The backend returns `{ data: [...] }` without `pagination`, so `send()`
+    // doesn't unwrap it — normalise here so callers always get an array.
+    const res = await request<InvoiceTimelineEvent[] | { data?: InvoiceTimelineEvent[] }>(`/invoices/${id}/timeline`);
+    if (!res.success) return res as ApiResponse<InvoiceTimelineEvent[]>;
+    const raw = res.data;
+    const data = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
+    return { ...res, data };
   },
   /** Record a payment (full or partial; partial schedules the remainder). */
   async payInvoice(id: string, data: {

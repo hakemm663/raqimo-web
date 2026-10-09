@@ -60,7 +60,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
     }
     setInvoice(mapApiInvoice(inv.data));
     setPayments((pays.data as any[]) ?? []);
-    setEvents(Array.isArray(tl.data) ? (tl.data as any[]) : []);
+    setEvents(tl.success && tl.data ? tl.data : []);
   }, [isAr]);
 
   useEffect(() => {
@@ -74,7 +74,10 @@ export const InvoiceDetailDrawer: React.FC = () => {
     const channel = supabase
       .channel(`inv-${detailInvoiceId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "invoice_events", filter: `invoice_id=eq.${detailInvoiceId}` },
-        (payload) => setEvents((prev) => [payload.new as Ev, ...prev]))
+        (payload) => {
+          const ev = payload.new as Ev;
+          setEvents((prev) => (prev.some((e) => e.id === ev.id) ? prev : [ev, ...prev]));
+        })
       .subscribe((status) => setLive(status === "SUBSCRIBED"));
     return () => { supabase.removeChannel(channel); setLive(false); };
   }, [detailInvoiceId]);
