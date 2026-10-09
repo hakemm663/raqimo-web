@@ -13,6 +13,50 @@
 
   --color-brand-hover: #175aad;
   --color-brand-subtle: #1c6fd01a; /* 10% — tints, chips, rings */
+
+  --radius-liquid: 1.25rem;
+  --ease-liquid: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Raqimo Liquid surfaces ────────────────────────────────────────────────
+   Semantic surface tokens that switch with [data-theme]. Components use
+   bg-canvas / bg-surface / bg-surface-2 / bg-surface-sunken / border-line
+   instead of hardcoded hex, so both themes are designed rather than inverted. */
+:root {
+  --canvas: #080A0C;
+  --surface: #111519;
+  --surface-2: #191E23;
+  --surface-sunken: #0C0F12;
+  --line: #292F36;
+  --ink: #F5F7FA;
+  --ink-muted: #A3ACB7;
+  --glow-blue: rgba(38, 128, 235, 0.16);
+  --glow-emerald: rgba(16, 185, 129, 0.10);
+  --shadow-elev: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --brand-gradient: linear-gradient(105deg, #2680EB 0%, #1FA6C9 52%, #10B981 100%);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --canvas: #F3F6F9;
+  --surface: #FFFFFF;
+  --surface-2: #EEF2F6;
+  --surface-sunken: #F7F9FB;
+  --line: #DCE3EA;
+  --ink: #0B1220;
+  --ink-muted: #4A5563;
+  --glow-blue: rgba(38, 128, 235, 0.10);
+  --glow-emerald: rgba(16, 185, 129, 0.08);
+  --shadow-elev: 0 1px 2px rgba(11, 18, 32, 0.05), 0 12px 32px -16px rgba(11, 18, 32, 0.18);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
 }
 
 @layer utilities {
@@ -28,21 +72,91 @@
 
   /* The Raqimo brand gradient — use sparingly on brand marks / hero accents. */
   .bg-brand-gradient {
-    background-image: linear-gradient(135deg, #2680EB 0%, #1FA6C9 50%, #10B981 100%);
+    background-image: var(--brand-gradient);
   }
   .text-brand-gradient {
-    background-image: linear-gradient(135deg, #2680EB 0%, #1FA6C9 50%, #10B981 100%);
+    background-image: var(--brand-gradient);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+
+  /* Primary CTA: the brand gradient with a liquid sheen that slides on hover.
+     Transform/opacity/background-position only — no layout work. */
+  .btn-liquid {
+    background-image: linear-gradient(105deg, #2680EB 0%, #1FA6C9 35%, #10B981 70%, #1FA6C9 100%);
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+    color: #fff;
+    box-shadow: 0 10px 30px -10px rgba(38, 128, 235, 0.55);
+    transition: background-position 600ms var(--ease-liquid), transform 150ms var(--ease-liquid), box-shadow 300ms var(--ease-liquid), opacity 150ms;
+  }
+  .btn-liquid:hover:not(:disabled) { background-position: 100% 50%; box-shadow: 0 14px 36px -10px rgba(16, 185, 129, 0.5); }
+  .btn-liquid:active:not(:disabled) { transform: scale(0.985); }
+  .btn-liquid:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+  /* Elevated card with a hairline top highlight (Quantix-style depth). */
+  .surface-elev {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-elev);
+  }
+
+  /* Soft ambient brand glow for page canvases; static, no animation. */
+  .canvas-glow {
+    background-color: var(--canvas);
+    background-image:
+      radial-gradient(60rem 30rem at 15% -10%, var(--glow-blue), transparent 60%),
+      radial-gradient(40rem 24rem at 100% 0%, var(--glow-emerald), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  /* Active nav item: subtle surface + gradient indicator bar on the inline-start edge. */
+  .nav-active {
+    position: relative;
+    background-image: linear-gradient(90deg, color-mix(in srgb, #2680EB 14%, transparent), transparent 80%);
+    border-color: color-mix(in srgb, #2680EB 30%, transparent);
+  }
+  [dir="rtl"] .nav-active { background-image: linear-gradient(270deg, color-mix(in srgb, #2680EB 14%, transparent), transparent 80%); }
+  .nav-active::before {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-start: -1px;
+    width: 3px;
+    border-radius: 9999px;
+  background-image: linear-gradient(180deg, #2680EB, #10B981);
+  }
+
+  /* Elevated glass surface for cards in the shell. */
+  .glass-card {
+  background-color: color-mix(in srgb, var(--surface-1, #121417) 80%, transparent);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 60%);
+  border: 1px solid var(--line, rgba(255,255,255,0.08));
+  backdrop-filter: blur(12px);
+  }
+  }
+
+html { background-color: var(--canvas); }
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-body {
-  background-color: #050505;
-  color: #f0f0f0;
-  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+/* Theme switch: fade colors only, briefly, while the toggle is happening. */
+:root.theme-transition,
+:root.theme-transition * {
+  transition: background-color 250ms var(--ease-liquid), border-color 250ms var(--ease-liquid), color 200ms var(--ease-liquid) !important;
 }
+
+:focus-visible {
+  outline: 2px solid #2680EB;
+  outline-offset: 2px;
+}
+
+::selection { background: rgba(38, 128, 235, 0.35); }
 
 /* Arabic leads with Cairo (designed for Arabic script); Latin fallbacks keep
    any Latin glyphs inside Arabic UI readable. `html[lang]` is toggled by
@@ -67,17 +181,11 @@ html[lang="ar"] body {
 }
 
 /* ── Light theme ───────────────────────────────────────────────────────────
-   The app is authored dark-first with hardcoded color utilities. Rather than
-   rewrite ~800 of them, [data-theme="light"] remaps the neutral dark surfaces,
-   white text, borders and overlays to a light palette. Colored brand surfaces
-   and buttons keep their white text via the explicit exceptions at the end. */
+   Surfaces are semantic tokens (above) and switch on their own. Text, borders
+   and translucent overlays are still authored as white/N utilities, so this
+   layer maps them to the light ink scale. Colored brand surfaces and buttons
+   keep their white text via the explicit exceptions at the end. */
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="light"] body { background-color: #F4F6F8; color: #0B1220; }
-
-/* Surfaces */
-:root[data-theme="light"] :is(.bg-\[\#0F0F0F\], .bg-\[\#0D0D0D\], .bg-\[\#0C0C0C\], .bg-\[\#121814\]) { background-color: #FFFFFF !important; }
-:root[data-theme="light"] :is(.bg-\[\#050505\], .bg-\[\#080808\], .bg-\[\#060606\]) { background-color: #F4F6F8 !important; }
-:root[data-theme="light"] :is(.bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#121212\], .bg-\[\#1A1A1A\], .bg-\[\#0B0B0B\], .bg-\[\#101010\]) { background-color: #EEF1F4 !important; }
 
 /* Text — every opacity in use must be remapped, or it stays white (invisible). */
 :root[data-theme="light"] :is(.text-white, .text-\[\#F0F0F0\], .text-\[\#f0f0f0\]) { color: #0B1220 !important; }
@@ -115,21 +223,12 @@ html[lang="ar"] body {
 /* Exceptions — colored surfaces keep white text */
 :root[data-theme="light"] .bg-brand-gradient,
 :root[data-theme="light"] .bg-brand-gradient .text-white,
+:root[data-theme="light"] .btn-liquid,
+:root[data-theme="light"] .btn-liquid .text-white,
 :root[data-theme="light"] :is(.bg-brand, .bg-brand-hover, .bg-emerald-500, .bg-emerald-400, .bg-rose-500, .bg-rose-400, .bg-blue-500, .bg-blue-600).text-white { color: #fff !important; }
 
-/* The AI copilot panel follows the light theme (surfaces/text are remapped by
-   the global rules above) so it reads as a light card in light mode. Its
-   container uses a dark gradient (bg-gradient-to-b from-[#161616] to-[#0A0A0A])
-   that the hex remaps can't catch, so flatten it to a light surface here. */
-:root[data-theme="light"] .ai-panel .bg-gradient-to-b {
-  background-image: none !important;
-  background-color: #FFFFFF !important;
-}
-
-/* ── Landing page, light theme ─────────────────────────────────────────────
-   The features section uses a translucent dark ground (bg-[#0A0A0A]/40) that
-   the surface remaps above don't catch — tint it light. */
-:root[data-theme="light"] .bg-\[\#0A0A0A\]\/40 { background-color: #EEF1F4 !important; }
+/* Light-mode borders on white/N translucent hairlines read too faint on white
+   surfaces; tokenized cards use border-line which is already tuned. */
 
 /* The "Professional" pricing card is a deliberately dark, featured card in BOTH
    themes — keep its text/borders light on that dark ground (like .ai-panel). */

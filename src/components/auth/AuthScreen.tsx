@@ -24,11 +24,11 @@ type Mode = "signin" | "signup";
 type ResetStep = "email" | "otp" | "reset";
 
 const inputCls =
-  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-brand transition-colors";
+  "w-full h-12 pl-11 pr-4 rtl:pr-11 rtl:pl-4 rounded-2xl bg-surface-2 border border-line text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/15 transition-[border-color,box-shadow] duration-200";
 const iconCls =
-  "w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
+  "w-[18px] h-[18px] text-white/55 absolute left-4 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-4 pointer-events-none";
 const labelCls =
-  "block text-[10px] font-bold text-white/60 uppercase tracking-widest mb-1 font-mono";
+  "block text-xs font-semibold text-white/70 mb-1.5";
 
 export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "signin" }) => {
   const {
@@ -236,41 +236,79 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
   const spinner = <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />;
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white flex font-sans antialiased">
-      {/* Left brand panel (desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[42%] p-12 bg-brand-gradient relative overflow-hidden">
-        <div className="flex items-center gap-3">
-          <RaqimoLogo className="w-11 h-11" />
-          <span className="text-2xl font-black">{isAr ? "رقيمو" : "Raqimo"}</span>
+    <div className="min-h-screen canvas-glow text-white flex font-sans antialiased">
+      {/* Brand panel (desktop) */}
+      <aside className="hidden lg:flex flex-col justify-between w-[44%] max-w-[640px] p-12 border-e border-line bg-surface-sunken relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute -top-40 -start-40 w-[36rem] h-[36rem] rounded-full opacity-60 blur-3xl"
+          style={{ background: "radial-gradient(circle, rgba(38,128,235,0.28), transparent 65%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-48 -end-32 w-[30rem] h-[30rem] rounded-full opacity-50 blur-3xl"
+          style={{ background: "radial-gradient(circle, rgba(16,185,129,0.22), transparent 65%)" }}
+        />
+
+        <div className="relative flex items-center gap-3">
+          <RaqimoLogo className="w-12 h-12" />
+          <span className="text-2xl font-extrabold tracking-wide text-brand-gradient">
+            {isAr ? "رقيمو" : "RAQIMO"}
+          </span>
         </div>
-        <div className="space-y-5 max-w-sm">
-          <h1 className="text-4xl font-black leading-tight">
+
+        <div className="relative space-y-6 max-w-md">
+          <p className="text-sm font-semibold text-white/60">
+            {isAr ? "عملك، بوضوح." : "Your Business, Clearly."}
+          </p>
+          <h1 className="text-4xl xl:text-5xl font-extrabold leading-[1.1] text-balance">
             {isAr ? "فواتيرك وحساباتك في مكان واحد." : "Invoicing & finances, all in one place."}
           </h1>
-          <p className="text-white/80 text-sm leading-relaxed">
+          <p className="text-white/65 text-base leading-relaxed text-pretty">
             {isAr
               ? "أنشئ الفواتير، اعرف من يدين لك، وتابع مصروفاتك وأرباحك — بالعربية والإنجليزية."
               : "Create invoices, see who owes you, and track your spending and profit — in Arabic and English."}
           </p>
-          <div className="flex items-center gap-2 text-white/70 text-xs font-mono">
-            <ShieldCheck className="w-4 h-4" />
-            {isAr ? "تسجيل دخول آمن" : "Secure sign-in"}
-          </div>
+          <ul className="space-y-3 pt-2">
+            {(isAr
+              ? ["أنشئ الفواتير وشاركها", "تابع من يدين لك", "اعرف مصروفاتك وأرباحك"]
+              : ["Create and share invoices", "See who owes you", "Track spending and profit"]
+            ).map((item) => (
+              <li key={item} className="flex items-center gap-3 text-sm text-white/80">
+                <span className="w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="text-white/65 text-[11px] font-mono">app.raqmio.com</div>
-      </div>
 
-      {/* Right form panel */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md">
+        <div className="relative flex items-center gap-2 text-white/55 text-xs">
+          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+          {isAr ? "تسجيل دخول آمن" : "Secure sign-in"}
+          <span className="text-white/30" aria-hidden="true">·</span>
+          <span dir="ltr">app.raqmio.com</span>
+        </div>
+      </aside>
+
+      {/* Form panel */}
+      <main className="flex-1 flex flex-col items-center justify-center px-5 py-10 sm:px-8">
+        <div className="w-full max-w-[420px]">
           {/* Mobile brand */}
-          <div className="flex lg:hidden items-center gap-3 mb-8 justify-center">
-            <RaqimoLogo className="w-10 h-10" />
-            <span className="text-xl font-black">{isAr ? "رقيمو" : "Raqimo"}</span>
+          <div className="flex lg:hidden flex-col items-center gap-3 mb-10 text-center">
+            <div className="flex items-center gap-3">
+              <RaqimoLogo className="w-12 h-12" />
+              <span className="text-2xl font-extrabold tracking-wide text-brand-gradient">
+                {isAr ? "رقيمو" : "RAQIMO"}
+              </span>
+            </div>
+            <p className="text-sm text-white/60">{isAr ? "عملك، بوضوح." : "Your Business, Clearly."}</p>
           </div>
 
           {!isSupabaseOnline && (
-            <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-mono">
+            <div role="status" className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               {isAr
                 ? "تسجيل الدخول غير متاح الآن. حاول مرة أخرى بعد قليل."
                 : "Sign-in is unavailable right now. Please try again shortly."}
@@ -278,15 +316,15 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           )}
 
           {/* Header */}
-          <div className="mb-6">
-            <h2 className="text-2xl font-black">
+          <div className="mb-7">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               {forgot
                 ? isAr ? "استعادة كلمة المرور" : "Reset your password"
                 : mode === "signin"
-                ? isAr ? "تسجيل الدخول" : "Welcome back"
+                ? isAr ? "مرحبًا بعودتك" : "Welcome back"
                 : isAr ? "إنشاء حساب" : "Create your account"}
             </h2>
-            <p className="text-white/65 text-xs mt-1">
+            <p className="text-white/65 text-sm mt-2">
               {forgot
                 ? resetStep === "email"
                   ? isAr ? "أدخل بريدك وسنرسل لك رمزًا." : "Enter your email and we'll send you a code."
@@ -294,20 +332,20 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                   ? isAr ? "أدخل رمز التحقق المُرسَل إلى بريدك." : "Enter the verification code we emailed you."
                   : isAr ? "اختر كلمة مرور جديدة." : "Choose a new password."
                 : mode === "signin"
-                ? isAr ? "سجّل الدخول إلى مساحة عملك." : "Sign in to your workspace."
+                ? isAr ? "سجّل الدخول لمتابعة أعمالك." : "Sign in to keep track of your business."
                 : isAr ? "ابدأ في دقائق — لا حاجة لبطاقة." : "Get started in minutes — no card required."}
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div role="alert" className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
           {info && !error && (
-            <div className="mb-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div role="status" className="mb-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{info}</span>
             </div>
           )}
@@ -349,7 +387,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                     </div>
                   </div>
                   <PrimaryButton loading={loading} label={isAr ? "تحقّق" : "Verify code"} isAr={isAr} spinner={spinner} />
-                  <button type="button" onClick={handleSendOtp} className="w-full text-center text-[11px] text-white/65 hover:text-white font-mono">
+                  <button type="button" onClick={handleSendOtp} className="w-full py-2 text-center text-sm text-white/65 hover:text-white transition-colors">
                     {isAr ? "لم يصلك الرمز؟ إعادة الإرسال" : "Didn't get it? Resend code"}
                   </button>
                 </form>
@@ -364,7 +402,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 </form>
               )}
 
-              <button onClick={backToSignIn} className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs text-white/65 hover:text-white font-mono">
+              <button onClick={backToSignIn} className="mt-6 w-full py-2 flex items-center justify-center gap-1.5 text-sm text-white/65 hover:text-white transition-colors">
                 <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`} />
                 {isAr ? "العودة لتسجيل الدخول" : "Back to sign in"}
               </button>
@@ -372,18 +410,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
           ) : (
             /* ── Sign in / Sign up ── */
             <>
-              {googleAuthEnabled && (
-                <>
-                  <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
-                  <div className="flex items-center gap-3 my-5">
-                    <div className="h-px flex-1 bg-white/10" />
-                    <span className="text-[10px] text-white/60 font-mono uppercase tracking-widest">{isAr ? "أو" : "or"}</span>
-                    <div className="h-px flex-1 bg-white/10" />
-                  </div>
-                </>
-              )}
-
-              <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-3.5">
+              <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-4">
                 {mode === "signup" && (
                   <>
                     <div>
@@ -415,7 +442,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                   <div className="flex items-center justify-between">
                     <label className={labelCls}>{isAr ? "كلمة المرور" : "Password"}</label>
                     {mode === "signin" && (
-                      <button type="button" onClick={openForgot} className="text-[10px] text-brand-teal hover:underline font-mono mb-1">
+                      <button type="button" onClick={openForgot} className="text-xs font-semibold text-brand-blue hover:text-brand-teal transition-colors mb-1.5">
                         {isAr ? "نسيت كلمة المرور؟" : "Forgot password?"}
                       </button>
                     )}
@@ -441,7 +468,18 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                 />
               </form>
 
-              <div className="mt-5 text-center text-xs font-mono">
+              {googleAuthEnabled && (
+                <>
+                  <div className="flex items-center gap-4 my-6">
+                    <div className="h-px flex-1 bg-line" />
+                    <span className="text-xs text-white/55">{isAr ? "أو" : "or"}</span>
+                    <div className="h-px flex-1 bg-line" />
+                  </div>
+                  <GoogleButton onClick={google} disabled={loading || !isSupabaseOnline} label={isAr ? "المتابعة عبر Google" : "Continue with Google"} />
+                </>
+              )}
+
+              <div className="mt-7 text-center text-sm">
                 <span className="text-white/60">
                   {mode === "signin"
                     ? isAr ? "ليس لديك حساب؟" : "Don't have an account?"
@@ -452,7 +490,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
                     reset();
                     setMode(mode === "signin" ? "signup" : "signin");
                   }}
-                  className="text-brand-teal hover:underline font-bold"
+                  className="ms-1 text-brand-blue hover:text-brand-teal font-semibold transition-colors"
                 >
                   {mode === "signin" ? (isAr ? "إنشاء حساب" : "Sign up") : isAr ? "تسجيل الدخول" : "Sign in"}
                 </button>
@@ -460,17 +498,17 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
             </>
           )}
 
-          <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
+          <div className="mt-8 pt-6 border-t border-line flex items-center justify-center text-xs">
             <button
               onClick={() => { setShowLandingPage(true); navigate("/"); }}
-              className="text-white/65 hover:text-white transition-colors flex items-center gap-1"
+              className="py-1 text-white/60 hover:text-white transition-colors flex items-center gap-1.5"
             >
-              <ArrowRight className={`w-3 h-3 ${isAr ? "rotate-180" : ""}`} />
+              <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
               {isAr ? "العودة للصفحة الرئيسية" : "Back to home"}
             </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
@@ -486,12 +524,13 @@ const PrimaryButton: React.FC<{ loading: boolean; label: string; isAr: boolean; 
   <button
     type="submit"
     disabled={loading}
-    className="w-full py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white font-extrabold text-xs transition-all shadow-lg flex items-center justify-center gap-2 font-mono disabled:opacity-60"
+    aria-busy={loading}
+    className="btn-liquid w-full h-12 mt-2 rounded-2xl font-bold text-sm flex items-center justify-center gap-2"
   >
     {loading ? spinner : (
       <>
         <span>{label}</span>
-        <ArrowRight className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`} />
+        <ArrowRight className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`} aria-hidden="true" />
       </>
     )}
   </button>
@@ -516,17 +555,18 @@ const PasswordField: React.FC<{
         placeholder="••••••••"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputCls} font-mono pr-10 rtl:pr-10 rtl:pl-10`}
+        aria-label={label ?? (isAr ? "كلمة المرور" : "Password")}
+        className={`${inputCls} pr-12 rtl:pr-11 rtl:pl-12`}
       />
       {!noToggle && (
         <button
           type="button"
           onClick={() => setShowPw(!showPw)}
           aria-label={showPw ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "إظهار كلمة المرور" : "Show password")}
-          className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/60"
-          tabIndex={-1}
+          aria-pressed={showPw}
+          className="absolute right-2 rtl:right-auto rtl:left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl flex items-center justify-center text-white/55 hover:text-white hover:bg-white/5 transition-colors"
         >
-          {showPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+          {showPw ? <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" /> : <Eye className="w-[18px] h-[18px]" aria-hidden="true" />}
         </button>
       )}
     </div>

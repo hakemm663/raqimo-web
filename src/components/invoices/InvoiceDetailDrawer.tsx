@@ -151,8 +151,8 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
-      <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto bg-[#0B0B0B] border-s border-white/10 text-white shadow-2xl">
-        <div className="sticky top-0 z-10 bg-[#0B0B0B]/95 backdrop-blur px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
+      <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto bg-surface border-s border-white/10 text-white shadow-2xl">
+        <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 id="inv-title" className="text-base font-black font-mono truncate">{invoice?.invoiceNumber ?? (isAr ? "فاتورة" : "Invoice")}</h2>
             {invoice && (
@@ -323,7 +323,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     return (
                       <li key={s.key} className="flex gap-3">
                         <div className="flex flex-col items-center">
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-[#141414] border-white/10 text-white/60"}`}>
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-surface-2 border-white/10 text-white/60"}`}>
                             <Icon className="w-4 h-4" aria-hidden="true" />
                           </span>
                           {i < STEPS.length - 1 && <span className={`w-px flex-1 min-h-[14px] ${done ? "bg-emerald-500/40" : "bg-white/10"}`} />}

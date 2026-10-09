@@ -31,10 +31,10 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#050505] text-[#F0F0F0] flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200"
+      className="min-h-screen bg-canvas text-white flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200"
     >
       {/* Navigation Header */}
-      <header className="border-b border-white/5 bg-[#050505]/80 backdrop-blur-xl sticky top-0 z-40">
+      <header className="border-b border-white/5 bg-canvas/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <RaqimoLogo className="w-10 h-10" />
@@ -121,15 +121,15 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
           {/* Quick Dual Platform Badges */}
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4 font-mono text-xs">
-            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-sunken border border-white/10 text-white/80">
               <Smartphone className="w-4 h-4 text-emerald-400" />
               <span>{isAr ? "تطبيق iOS و Android" : "iOS & Android app"}</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-sunken border border-white/10 text-white/80">
               <Globe className="w-4 h-4 text-teal-400" />
               <span>Web SaaS Dashboard</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] border border-white/10 text-white/80">
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-sunken border border-white/10 text-white/80">
               <Layers className="w-4 h-4 text-cyan-400" />
               <span>{isAr ? "بياناتك آمنة في السحابة" : "Secure cloud sync"}</span>
             </div>
@@ -138,7 +138,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
       </section>
 
       {/* Feature Grid */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 border-y border-white/5 bg-[#0A0A0A]/40">
+      <section className="py-16 px-4 sm:px-6 lg:px-8 border-y border-white/5 bg-surface-sunken/40">
         <div className="max-w-6xl mx-auto">
           <div className="text-center space-y-2 mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -152,7 +152,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-surface border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
                 <Receipt className="w-6 h-6" />
               </div>
@@ -166,7 +166,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-surface border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
               <div className="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center">
                 <MessageSquare className="w-6 h-6" />
               </div>
@@ -180,7 +180,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-surface border border-white/5 space-y-4 hover:border-emerald-500/30 transition-all">
               <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
                 <Sparkles className="w-6 h-6" />
               </div>
@@ -217,7 +217,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
             {/* Free Plan */}
-            <div className="p-8 rounded-3xl bg-[#0A0A0A] border border-white/10 flex flex-col justify-between space-y-6">
+            <div className="p-8 rounded-3xl bg-surface-sunken border border-white/10 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-bold text-white">Free Starter</h3>
@@ -260,7 +260,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             </div>
 
             {/* Pro Plan (Highlighted) */}
-            <div className="pro-card p-8 rounded-3xl bg-gradient-to-b from-[#141E18] to-[#0A0A0A] border-2 border-emerald-500/50 relative flex flex-col justify-between space-y-6 shadow-2xl shadow-emerald-500/10">
+            <div className="pro-card p-8 rounded-3xl bg-gradient-to-b from-[#141E18] to-surface-sunken border-2 border-emerald-500/50 relative flex flex-col justify-between space-y-6 shadow-2xl shadow-emerald-500/10">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-emerald-500 text-black text-[10px] font-bold font-mono uppercase tracking-wider">
                 {isAr ? "الأكثر طلباً للشركات" : "Most Popular"}
               </div>
@@ -311,7 +311,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
             </div>
 
             {/* Business Plan */}
-            <div className="p-8 rounded-3xl bg-[#0A0A0A] border border-white/10 flex flex-col justify-between space-y-6">
+            <div className="p-8 rounded-3xl bg-surface-sunken border border-white/10 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-bold text-white">Business Enterprise</h3>
@@ -357,7 +357,7 @@ export const LandingPage: React.FC<{ onExploreDemo: () => void }> = ({
       </section>
 
       {/* Final call-to-action → the dedicated /auth experience */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[#080808] border-t border-white/5">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-canvas border-t border-white/5">
         <div className="max-w-2xl mx-auto text-center space-y-6">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
             {isAr ? "جاهز للبدء؟" : "Ready to get started?"}

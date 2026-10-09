@@ -90,7 +90,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="plans-title" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-surface rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6">
         <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-5 end-5 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5">
           <X className="w-5 h-5" />
         </button>
@@ -126,7 +126,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
                 const isCurrent = current === id;
                 const highlight = id === "pro";
                 return (
-                  <div key={id} className={`p-5 rounded-3xl border flex flex-col ${isCurrent ? "border-emerald-500 ring-1 ring-emerald-500 bg-emerald-500/5" : highlight ? "border-white/20 bg-[#141414]" : "border-white/10 bg-[#121212]"}`}>
+                  <div key={id} className={`p-5 rounded-3xl border flex flex-col ${isCurrent ? "border-emerald-500 ring-1 ring-emerald-500 bg-emerald-500/5" : highlight ? "border-white/20 bg-surface-2" : "border-white/10 bg-surface-2"}`}>
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-black">{isAr ? p.nameAr : p.nameEn}</span>
                       {isCurrent && <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-bold">{isAr ? "باقتك" : "Current"}</span>}
@@ -162,7 +162,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
             {error && <p role="alert" className="mt-4 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />{error}</p>}
 
             {!paymentsOn && current === "free" && (
-              <div className="mt-5 p-4 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white/70 flex items-start gap-3">
+              <div className="mt-5 p-4 rounded-2xl bg-surface-2 border border-white/10 text-xs text-white/70 flex items-start gap-3">
                 <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <p>
                   {isAr ? "الدفع بالبطاقة داخل التطبيق غير مفعّل بعد. للترقية الآن راسلنا على " : "Card payment inside the app isn't switched on yet. To upgrade now, email us at "}

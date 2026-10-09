@@ -60,7 +60,7 @@ const Kpi: React.FC<{
       aria-pressed={selected}
       onClick={() => setSelected((s) => !s)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected((s) => !s); } }}
-      className={`p-4 rounded-3xl bg-[#0F0F0F] border shadow-lg min-w-0 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${selected ? "border-brand ring-2 ring-emerald-400/70 shadow-brand/20" : "border-white/5 hover:border-white/15"}`}>
+      className={`p-4 rounded-3xl bg-surface border shadow-lg min-w-0 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${selected ? "border-brand ring-2 ring-emerald-400/70 shadow-brand/20" : "border-white/5 hover:border-white/15"}`}>
       <div className="text-[11px] font-semibold text-white/65">{label}</div>
       {loading ? (
         <div className="h-6 mt-2 w-24 rounded-lg bg-white/5 animate-pulse" />
@@ -178,7 +178,7 @@ export const DashboardTab: React.FC = () => {
 
       {/* First-run guide: what to do here, in order. */}
       {isNewAccount && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20">
+        <div className="p-6 rounded-3xl bg-surface border border-emerald-500/20">
           <h2 className="text-lg font-bold text-white">{isAr ? "أهلاً بك في رقيمو 👋" : "Welcome to Raqimo 👋"}</h2>
           <p className="text-sm text-white/60 mt-1">
             {isAr ? "ثلاث خطوات وتبدأ — كل رقم هنا يُحسب من بياناتك الحقيقية فقط." : "Three steps to get going — every number here comes only from your real data."}
@@ -204,7 +204,7 @@ export const DashboardTab: React.FC = () => {
           a distinct metric from cash-basis "Net cash"). Restored as a headline
           card with a trend sparkline, grounded in the canonical home figures. */}
       {!isNewAccount && home && (
-        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl flex items-center justify-between gap-4">
+        <section className="p-5 rounded-3xl bg-surface border border-white/5 shadow-xl flex items-center justify-between gap-4">
           {(() => {
             const op = (homeInvoiced(home) ?? 0) - (homeExpenses(home) ?? 0);
             return (
@@ -349,7 +349,7 @@ export const DashboardTab: React.FC = () => {
       </section>
 
       {/* Money in vs money out */}
-      <section className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-2xl" aria-labelledby="trend-heading">
+      <section className="p-6 rounded-3xl bg-surface border border-white/5 shadow-2xl" aria-labelledby="trend-heading">
         <div className="flex items-center justify-between mb-4 gap-3">
           <h2 id="trend-heading" className="text-sm font-bold text-white">
             {isAr ? "المال الداخل مقابل الخارج" : "Money in vs money out"}
@@ -437,7 +437,7 @@ export const DashboardTab: React.FC = () => {
                 <button
                   key={inv.id}
                   onClick={() => setDetailInvoiceId(inv.id)}
-                  className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg active:scale-[0.99]"
+                  className="w-full text-start p-4 rounded-2xl bg-surface border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/60 shrink-0">
@@ -494,7 +494,7 @@ export const DashboardTab: React.FC = () => {
         ) : (
           <div className="space-y-2.5">
             {recentExpenses.map((exp) => (
-              <div key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
+              <div key={exp.id} className="p-4 rounded-2xl bg-surface border border-white/5 flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0">
                     <Receipt className="w-5 h-5" aria-hidden="true" />

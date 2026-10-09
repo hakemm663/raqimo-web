@@ -65,9 +65,9 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
 
   return (
     <div className={full
-      ? "flex flex-col h-[calc(100vh-140px)] bg-[#050505] text-white rounded-3xl border border-white/5 overflow-hidden"
-      : "bg-gradient-to-b from-[#161616] to-[#0A0A0A] rounded-3xl border border-white/10 p-4 h-full flex flex-col overflow-hidden"}>
-      <div className={`flex items-center justify-between ${full ? "px-5 py-4 border-b border-white/5 bg-[#0A0A0A]" : "pb-3 mb-3 border-b border-white/5"}`}>
+      ? "flex flex-col h-[calc(100vh-140px)] bg-canvas text-white rounded-3xl border border-white/5 overflow-hidden"
+      : "bg-gradient-to-b from-surface-2 to-surface-sunken rounded-3xl border border-white/10 p-4 h-full flex flex-col overflow-hidden"}>
+      <div className={`flex items-center justify-between ${full ? "px-5 py-4 border-b border-white/5 bg-surface-sunken" : "pb-3 mb-3 border-b border-white/5"}`}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400" aria-hidden="true">
             <Sparkles className="w-4 h-4" />
@@ -91,7 +91,7 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
         {aiMessages.map((m) => <Message key={m.id} msg={m} isAr={isAr} />)}
 
         {isAiThinking && (
-          <div className="flex items-center gap-2.5 text-xs text-white/60 bg-[#0F0F0F] p-3.5 rounded-2xl border border-white/5 w-fit">
+          <div className="flex items-center gap-2.5 text-xs text-white/60 bg-surface p-3.5 rounded-2xl border border-white/5 w-fit">
             <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" aria-hidden="true" />
             <span>{isAr ? "رقيمو AI يراجع أرقامك…" : "Raqimo AI is looking at your numbers…"}</span>
           </div>
@@ -125,7 +125,7 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
         <p role="alert" className={`text-[11px] text-amber-300 ${full ? "px-5" : ""} pt-2`}>{voice.error}</p>
       )}
 
-      <form onSubmit={submit} className={`flex items-center gap-2 ${full ? "p-4 border-t border-white/5 bg-[#0A0A0A]" : "pt-3"}`}>
+      <form onSubmit={submit} className={`flex items-center gap-2 ${full ? "p-4 border-t border-white/5 bg-surface-sunken" : "pt-3"}`}>
         {voice.supported && (
           <button type="button" onClick={voice.listening ? voice.stop : voice.start} disabled={isAiThinking}
             aria-label={voice.listening ? (isAr ? "إيقاف الاستماع" : "Stop listening") : isAr ? "تحدّث" : "Speak"}
@@ -137,7 +137,7 @@ export const AiChat: React.FC<{ variant: "full" | "panel" }> = ({ variant }) => 
         <label htmlFor={`ai-input-${variant}`} className="sr-only">{isAr ? "اسأل رقيمو AI" : "Ask Raqimo AI"}</label>
         <input id={`ai-input-${variant}`} value={text} onChange={(e) => setText(e.target.value)} disabled={isAiThinking} maxLength={1000}
           placeholder={isAr ? "اسأل عن عملك أو اطلب فاتورة أو مصروف…" : "Ask about your business, or ask for an invoice or expense…"}
-          className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-[#050505] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/30 disabled:opacity-50" />
+          className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-canvas border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/30 disabled:opacity-50" />
         <button type="submit" disabled={!text.trim() || isAiThinking} aria-label={isAr ? "إرسال" : "Send"}
           className="p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/5 text-black disabled:text-white/60">
           <Send className="w-4 h-4 rtl:rotate-180" />
@@ -157,7 +157,7 @@ const Message: React.FC<{ msg: AiChatMessage; isAr: boolean }> = ({ msg, isAr })
       <div className={`max-w-[92%] p-3.5 rounded-3xl text-xs leading-relaxed ${
         isUser ? "bg-emerald-500 text-black font-semibold rounded-ee-md"
         : msg.isError ? "bg-rose-500/10 text-rose-200 border border-rose-500/20 rounded-ss-md"
-        : "bg-[#0F0F0F] text-white border border-white/5 rounded-ss-md"}`}>
+        : "bg-surface text-white border border-white/5 rounded-ss-md"}`}>
         {msg.isVoiceInput && (
           <div className="flex items-center gap-1.5 text-[10px] opacity-75 mb-1 font-bold"><Mic className="w-3 h-3" aria-hidden="true" />{isAr ? "بالصوت" : "Voice"}</div>
         )}
@@ -251,7 +251,7 @@ const ProposalCard: React.FC<{ messageId: string; proposal: any; state?: { statu
     }
 
     return (
-      <div className={`p-3.5 rounded-2xl border space-y-2 ${done ? "bg-emerald-500/5 border-emerald-500/30" : rejected ? "bg-white/[0.02] border-white/5 opacity-60" : "bg-[#0A0A0A] border-white/10"}`}>
+      <div className={`p-3.5 rounded-2xl border space-y-2 ${done ? "bg-emerald-500/5 border-emerald-500/30" : rejected ? "bg-white/[0.02] border-white/5 opacity-60" : "bg-surface-sunken border-white/10"}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-bold text-emerald-400">{icon}{title}</span>
           {done && <span className="text-[10px] font-bold text-emerald-400">{isAr ? "تم الحفظ" : "Saved"}</span>}

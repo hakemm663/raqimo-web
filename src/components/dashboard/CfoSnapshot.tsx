@@ -57,7 +57,7 @@ export const CfoSnapshot: React.FC = () => {
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
       {/* Account health */}
       {health && health.percent < 100 && (
-        <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl flex flex-col">
+        <div className="p-5 rounded-3xl bg-surface border border-white/5 shadow-xl flex flex-col">
           <div className="flex items-center gap-4">
             <div className="relative w-[76px] h-[76px] shrink-0">
               <svg viewBox="0 0 76 76" className="w-full h-full -rotate-90">
@@ -95,7 +95,7 @@ export const CfoSnapshot: React.FC = () => {
 
       {/* Money coming in (cash-flow forecast) */}
       {forecast && (
-        <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20 shadow-xl">
+        <div className="p-5 rounded-3xl bg-surface border border-emerald-500/20 shadow-xl">
           <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
             <Wallet className="w-3.5 h-3.5" />
             {isAr ? "أموال قادمة إليك" : "Money coming in"}
@@ -118,7 +118,7 @@ export const CfoSnapshot: React.FC = () => {
 
       {/* Burn rate */}
       {burn && (
-        <div className={`p-5 rounded-3xl bg-[#0F0F0F] border shadow-xl ${burn.burning ? "border-rose-500/30" : "border-white/5"}`}>
+        <div className={`p-5 rounded-3xl bg-surface border shadow-xl ${burn.burning ? "border-rose-500/30" : "border-white/5"}`}>
           <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest font-mono ${burn.burning ? "text-rose-400" : "text-brand-teal"}`}>
             {burn.burning ? <AlertTriangle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
             {isAr ? "الوضع الشهري" : "Monthly position"}

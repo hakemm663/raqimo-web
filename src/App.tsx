@@ -155,7 +155,7 @@ const MainApp: React.FC = () => {
   // 2. Show loading spinner during initial session lookup
   if (isLoadingAuth) {
     return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white font-mono">
+      <div className="min-h-screen bg-canvas flex items-center justify-center text-white font-mono">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs text-white/65">{language === "ar" ? "جارٍ فتح رقيمو…" : "Opening Raqimo…"}</p>
@@ -200,7 +200,7 @@ const MainApp: React.FC = () => {
 
   // 4. Authenticated / Live SaaS Dashboard Layout
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
+    <div className="min-h-screen bg-canvas text-white flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
       {/* Desktop Sidebar (hidden on < lg) — fixed full-height so it always fills
           the screen edge regardless of scroll / content length. */}
       <div className="hidden lg:block fixed inset-y-0 start-0 z-40 w-[260px]">
@@ -220,7 +220,7 @@ const MainApp: React.FC = () => {
           />
 
           {/* Sliding Sidebar */}
-          <div className="relative z-10 w-[280px] bg-[#0A0A0A] h-full flex flex-col shadow-2xl border-r border-white/10">
+          <div className="relative z-10 w-[280px] bg-surface-sunken h-full flex flex-col shadow-2xl border-r border-white/10">
             <div className="absolute top-4 right-4 rtl:left-4 rtl:right-auto z-20">
               <button
                 onClick={() => setMobileNavOpen(false)}
@@ -311,7 +311,7 @@ const MainApp: React.FC = () => {
 export default function App() {
   return (
     <AppProvider>
-      <Suspense fallback={<div className="min-h-screen bg-[#050505]"><ScreenFallback /></div>}>
+      <Suspense fallback={<div className="min-h-screen bg-canvas"><ScreenFallback /></div>}>
         <MainApp />
       </Suspense>
       <Analytics />
