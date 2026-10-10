@@ -91,10 +91,10 @@ export const CustomersTab: React.FC = () => {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             aria-label={isAr ? "بحث في العملاء" : "Search customers"}
             placeholder={isAr ? "بحث بالاسم أو الهاتف أو البريد…" : "Search by name, phone or email…"}
-            className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
+            className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-surface border border-white/5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
         </div>
         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={isAr ? "ترتيب" : "Sort"}
-          className="px-3 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white focus:outline-none">
+          className="px-3 py-2.5 rounded-2xl bg-surface border border-white/5 text-xs text-white focus:outline-none">
           <option value="owed">{isAr ? "الأكثر مديونية" : "Owes the most"}</option>
           <option value="invoiced">{isAr ? "الأكثر مبيعات" : "Most invoiced"}</option>
           <option value="recent">{isAr ? "آخر فاتورة" : "Latest invoice"}</option>
@@ -103,7 +103,7 @@ export const CustomersTab: React.FC = () => {
       </div>
 
       {customers.length === 0 ? (
-        <div className="p-8 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center space-y-3">
+        <div className="p-8 rounded-3xl bg-surface border border-white/5 text-center space-y-3">
           <Users className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{isAr ? "لا يوجد عملاء بعد" : "No customers yet"}</p>
           <p className="text-xs text-white/60">
@@ -122,7 +122,7 @@ export const CustomersTab: React.FC = () => {
             return (
               <li key={c.id}>
                 <button onClick={() => setSelectedId(c.id)}
-                  className="w-full p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 hover:border-white/15 text-start">
+                  className="w-full p-4 rounded-3xl bg-surface border border-white/5 flex items-center justify-between gap-3 hover:border-white/15 text-start">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 text-white flex items-center justify-center font-black shrink-0" aria-hidden="true">
                       {(name(c) || "?").trim().charAt(0).toUpperCase()}
@@ -196,7 +196,7 @@ export const CustomersTab: React.FC = () => {
 };
 
 const Stat: React.FC<{ label: string; value: string; tone?: "rose" | "amber" }> = ({ label, value, tone }) => (
-  <div className="p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/5">
+  <div className="p-3.5 rounded-2xl bg-surface border border-white/5">
     <div className="text-[10px] text-white/60 font-semibold">{label}</div>
     <div className={`mt-1 text-sm font-extrabold ${tone === "rose" ? "text-rose-300" : tone === "amber" ? "text-amber-300" : "text-white"}`}>{value}</div>
   </div>
@@ -234,7 +234,7 @@ const CustomerSheet: React.FC<{
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-surface-sunken rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-white/5 gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-emerald-600/80 flex items-center justify-center shrink-0" aria-hidden="true"><Building2 className="w-5 h-5" /></div>
@@ -279,7 +279,7 @@ const CustomerSheet: React.FC<{
           </a>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs">
+        <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl bg-surface border border-white/5 text-xs">
           <div>
             <div className="text-[10px] text-white/60 font-semibold">{isAr ? "إجمالي الفواتير" : "Invoiced"}</div>
             <div className="font-extrabold mt-1">{formatCurrency(c.totalInvoiced, currency, isAr)}</div>
@@ -305,7 +305,7 @@ const CustomerSheet: React.FC<{
                 return (
                   <li key={inv.id}>
                     <button onClick={() => onOpenInvoice(inv.id)}
-                      className="w-full p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/15 flex items-center justify-between text-xs text-start">
+                      className="w-full p-3.5 rounded-2xl bg-surface border border-white/5 hover:border-white/15 flex items-center justify-between text-xs text-start">
                       <div>
                         <div className="font-bold font-mono">{inv.invoiceNumber}</div>
                         <div className="text-[10px] text-white/60">{formatDate(inv.issueDate, isAr)}</div>
@@ -385,12 +385,12 @@ const CustomerFormModal: React.FC<{
     if (err) setError(err);
   };
 
-  const field = "w-full px-3.5 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10 text-white placeholder:text-white/60 focus:outline-none focus:border-emerald-500/50";
+  const field = "w-full px-3.5 py-2.5 rounded-2xl bg-surface border border-white/10 text-white placeholder:text-white/60 focus:outline-none focus:border-emerald-500/50";
   const label = "block text-[11px] font-bold text-white/65 mb-1";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-surface-sunken rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20"><UserPlus className="w-5 h-5" aria-hidden="true" /></div>

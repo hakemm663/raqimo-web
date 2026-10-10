@@ -121,169 +121,211 @@ export const Sidebar: React.FC<{
     if (onCloseMobileNav) onCloseMobileNav();
   };
 
+  const navGroups: { label: string; ids: NavTab[] }[] = [
+    { label: isAr ? "نظرة عامة" : "Overview", ids: ["dashboard"] },
+    { label: isAr ? "الأعمال" : "Business", ids: ["invoices", "create", "expenses", "customers", "products"] },
+    { label: isAr ? "التحليلات" : "Insights", ids: ["insights", "ai"] },
+    { label: isAr ? "الحساب" : "Account", ids: ["notifications", "settings"] },
+  ];
+  const itemsById = new Map(navItems.map((item) => [item.id, item]));
+
+  const ownerFirstName =
+    (isAr ? business.ownerNameAr || business.ownerName : business.ownerName)?.split(" ")[0] ||
+    user?.email?.split("@")[0] ||
+    "";
+
+  const sectionLabelCls = "text-xs text-white/45 font-medium px-3 mb-2";
+
   return (
-    <aside className="w-[260px] bg-[#0A0A0A] border-r rtl:border-r-0 rtl:border-l border-white/5 flex flex-col p-6 shrink-0 h-full select-none">
-      {/* Brand Logo Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2.5">
-          {/* Raqimo brand mark — one shared source (matches the mobile app icon). */}
-          <RaqimoLogo className="w-9 h-9" />
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-white font-mono">
-              RAQIMO
-            </h1>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseOnline ? "bg-emerald-400" : "bg-amber-400"}`} aria-hidden="true" />
-              <span className={`text-[10px] font-mono font-bold uppercase ${isSupabaseOnline ? "text-emerald-400" : "text-amber-400"}`}>
-                {isSupabaseOnline ? (isAr ? "محدّث" : "Up to date") : (isAr ? "غير متصل" : "Offline")}
-              </span>
-            </div>
+    <aside className="w-[272px] bg-surface-sunken border-e border-line flex flex-col shrink-0 h-full select-none relative overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 -start-24 w-80 h-80 rounded-full blur-3xl opacity-50"
+        style={{ background: "radial-gradient(circle, rgba(38,128,235,0.22), transparent 65%)" }}
+      />
+
+      {/* Brand */}
+      <div className="relative px-5 pt-6 pb-5 border-b border-line">
+        <div className="flex items-center gap-3">
+          <RaqimoLogo className="w-10 h-10" />
+          <div className="min-w-0">
+            <p className="text-base font-extrabold tracking-wide text-brand-gradient leading-tight">RAQIMO</p>
+            <p className="text-xs text-white/50 mt-0.5 truncate">
+              {isAr ? "عملك، بوضوح." : "Your Business, Clearly."}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Nav Menu */}
-      <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar">
-        <div className="space-y-1.5">
-          <p className="text-[10px] text-white/60 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-2 font-mono">
-            {isAr ? "إدارة الأعمال" : "Management"}
-          </p>
-
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all text-xs font-medium text-left rtl:text-right group ${
-                  isActive
-                    ? "bg-brand/10 text-white border border-brand/25 shadow-sm"
-                    : "text-white/60 hover:text-white hover:bg-white/[0.02]"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  {isActive ? (
-                    <div className="w-1.5 h-4 bg-brand-gradient rounded-full" />
-                  ) : (
-                    <Icon className="w-4 h-4 text-white/60 group-hover:text-white/60 transition-colors" />
-                  )}
-                  <span className={isActive ? "font-semibold text-white" : ""}>
-                    {item.label}
-                  </span>
-                </div>
-
-                {item.badge && (
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold font-mono ${
-                      item.id === "ai"
-                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                        : item.id === "notifications"
-                        ? "bg-emerald-500 text-black font-extrabold"
-                        : "bg-white/10 text-white/60"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Mobile App & SaaS Navigation */}
-        <div className="pt-2 border-t border-white/5 space-y-1 font-mono">
-          <p className="text-[10px] text-white/60 uppercase tracking-widest font-semibold ml-2 rtl:mr-2 mb-1">
-            {isAr ? "المزيد" : "More"}
-          </p>
-          <button
-            onClick={() => {
-              onOpenMobileApp();
-              if (onCloseMobileNav) onCloseMobileNav();
-            }}
-            className="w-full flex items-center justify-between p-3 rounded-xl text-white/65 hover:text-emerald-400 hover:bg-emerald-500/5 transition-colors text-xs font-medium group"
-          >
-            <div className="flex items-center gap-3">
-              <Smartphone className="w-4 h-4 text-emerald-500/60 group-hover:text-emerald-400 transition-colors" />
-              <span>{isAr ? "تطبيق الموبايل" : "Mobile App"}</span>
-            </div>
-            <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
-              iOS / Android
-            </span>
-          </button>
-          <a
-            href="https://app.raqmio.com/en/help"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => { if (onCloseMobileNav) onCloseMobileNav(); }}
-            className="w-full flex items-center gap-3 p-3 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.02] transition-colors text-xs font-medium"
-          >
-            <HelpCircle className="w-4 h-4 text-white/60" />
-            <span>{isAr ? "المساعدة والأسئلة الشائعة" : "Help & FAQ"}</span>
-          </a>
+      {/* Welcome */}
+      <div className="relative px-5 py-5 border-b border-line">
+        <p className="text-xl font-bold leading-tight text-balance">
+          {isAr ? "مرحبًا بعودتك" : "Welcome back"}
+          {ownerFirstName ? (
+            <>
+              {isAr ? "، " : ", "}
+              <span className="text-white">{ownerFirstName}</span>
+            </>
+          ) : null}
+        </p>
+        <div className="flex items-center gap-1.5 mt-2">
+          <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseOnline ? "bg-emerald-400" : "bg-amber-400"}`} aria-hidden="true" />
+          <span className={`text-xs ${isSupabaseOnline ? "text-white/55" : "text-amber-400"}`}>
+            {isSupabaseOnline ? (isAr ? "كل شيء محدّث" : "Everything is up to date") : (isAr ? "غير متصل" : "Offline")}
+          </span>
         </div>
       </div>
 
-      {/* Subscription Tier & User Footer Card */}
-      <div className="mt-auto pt-4 border-t border-white/5 space-y-3 font-mono">
+      {/* Nav */}
+      <nav aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"} className="relative flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-5">
+        {navGroups.map((group) => (
+          <div key={group.label}>
+            <p className={sectionLabelCls}>{group.label}</p>
+            <ul className="space-y-0.5">
+              {group.ids.map((id) => {
+                const item = itemsById.get(id);
+                if (!item) return null;
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      onClick={() => handleNavClick(item.id)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`relative w-full flex items-center justify-between gap-2 h-11 px-3 rounded-xl text-sm text-start transition-colors group ${
+                        isActive
+                          ? "nav-active text-white font-semibold"
+                          : "text-white/60 hover:text-white hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 transition-colors ${isActive ? "text-white" : "text-white/50 group-hover:text-white/80"}`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+
+                      {item.badge ? (
+                        <span
+                          className={`min-w-6 h-6 px-1.5 rounded-lg text-xs font-semibold flex items-center justify-center tabular-nums ${
+                            item.id === "notifications"
+                              ? "bg-brand-blue/20 text-brand-blue border border-brand-blue/30"
+                              : "bg-white/[0.06] text-white/70 border border-line"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : isActive ? (
+                        <span className="w-0.5 h-4 rounded-full bg-white/90" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+
+        <div>
+          <p className={sectionLabelCls}>{isAr ? "المزيد" : "More"}</p>
+          <ul className="space-y-0.5">
+            <li>
+              <button
+                onClick={() => {
+                  onOpenMobileApp();
+                  if (onCloseMobileNav) onCloseMobileNav();
+                }}
+                className="w-full flex items-center justify-between gap-2 h-11 px-3 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors group"
+              >
+                <span className="flex items-center gap-3">
+                  <Smartphone className="w-[18px] h-[18px] text-white/50 group-hover:text-white/80 transition-colors" aria-hidden="true" />
+                  <span>{isAr ? "تطبيق الموبايل" : "Mobile app"}</span>
+                </span>
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+                  iOS · Android
+                </span>
+              </button>
+            </li>
+            <li>
+              <a
+                href="https://app.raqmio.com/en/help"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => { if (onCloseMobileNav) onCloseMobileNav(); }}
+                className="w-full flex items-center gap-3 h-11 px-3 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors group"
+              >
+                <HelpCircle className="w-[18px] h-[18px] text-white/50 group-hover:text-white/80 transition-colors" aria-hidden="true" />
+                <span>{isAr ? "المساعدة والأسئلة الشائعة" : "Help & FAQ"}</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      {/* Plan & account */}
+      <div className="relative mt-auto p-4 border-t border-line space-y-3">
         {/* Plan + this month's invoice allowance (real, from /invoices/quota) */}
         <button
           onClick={() => setIsSubscriptionModalOpen(true)}
-          className="w-full text-start bg-emerald-500/5 p-3.5 rounded-2xl border border-emerald-500/30 hover:border-emerald-500/60 transition-all group"
+          className="w-full text-start glass-card p-3.5 rounded-2xl hover:border-brand-blue/40 transition-colors group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white">
+            <span className="text-sm font-semibold text-white">
               {isAr ? `باقة ${planName(quota?.plan)}` : `${planName(quota?.plan)} plan`}
             </span>
-            <span className="text-[10px] text-emerald-400 group-hover:text-emerald-300 font-bold flex items-center gap-1">
+            <span className="text-xs text-brand-blue group-hover:text-brand-teal font-semibold flex items-center gap-1 transition-colors">
               <CreditCard className="w-3 h-3" aria-hidden="true" />
               {quota?.limit != null ? (isAr ? "ترقية" : "Upgrade") : isAr ? "الباقات" : "Plans"}
             </span>
           </div>
           {quota && quota.limit != null ? (
             <>
-              <p className="text-[10px] text-white/65 mt-1 font-sans">
+              <p className="text-xs text-white/60 mt-1 tabular-nums">
                 {isAr ? `${quota.used} من ${quota.limit} فواتير هذا الشهر` : `${quota.used} of ${quota.limit} invoices this month`}
               </p>
-              <div className="h-1 mt-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 mt-2.5 rounded-full bg-white/10 overflow-hidden">
                 <div className={`h-full rounded-full ${quota.used >= quota.limit ? "bg-rose-500" : quota.used >= quota.limit * 0.8 ? "bg-amber-400" : "bg-emerald-500"}`}
                   style={{ width: `${Math.min(100, Math.round((quota.used / quota.limit) * 100))}%` }} />
               </div>
             </>
           ) : quota ? (
-            <p className="text-[10px] text-white/65 mt-1 font-sans">{isAr ? "فواتير بلا حد" : "Unlimited invoices"}</p>
+            <p className="text-xs text-white/60 mt-1">{isAr ? "فواتير بلا حد" : "Unlimited invoices"}</p>
           ) : null}
         </button>
 
         {/* User Account / Sign In / Sign Out Row */}
-        <div className="flex items-center justify-between text-xs text-white/65 px-1">
-          <div
+        <div className="flex items-center justify-between gap-2 text-white/65">
+          <button
             onClick={() => {
               if (user) {
-                setActiveTab("settings");
+                handleNavClick("settings");
               } else {
                 navigate("/auth");
               }
             }}
-            className="truncate max-w-[150px] cursor-pointer hover:text-white transition-colors"
+            className="flex items-center gap-2.5 min-w-0 flex-1 p-1.5 -m-1.5 rounded-xl hover:bg-white/[0.04] transition-colors text-start"
           >
-            <span className="text-[11px] text-white/80 block truncate">
+            <span className="w-8 h-8 shrink-0 rounded-full bg-brand-gradient flex items-center justify-center text-xs font-bold text-white" aria-hidden="true">
+              {(business.ownerName || user?.email || "R").charAt(0).toUpperCase()}
+            </span>
+            <span className="text-sm text-white/80 truncate">
               {user?.email || business.ownerName || (isAr ? "الحساب" : "Account")}
             </span>
-          </div>
+          </button>
           {user ? (
             <button
               onClick={() => setConfirmSignOut(true)}
               title={isAr ? "تسجيل الخروج" : "Sign Out"}
               aria-label={isAr ? "تسجيل الخروج" : "Sign Out"}
-              className="p-1.5 rounded-lg hover:bg-rose-500/10 hover:text-rose-400 text-white/60 transition-colors"
+              className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center hover:bg-rose-500/10 hover:text-rose-400 text-white/55 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4" aria-hidden="true" />
             </button>
           ) : (
             <button
               onClick={() => navigate("/auth")}
-              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold"
+              className="text-xs text-brand-blue hover:text-brand-teal font-semibold transition-colors"
             >
               {isAr ? "دخول" : "Sign In"}
             </button>

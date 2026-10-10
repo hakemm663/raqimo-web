@@ -89,7 +89,7 @@ export const NotificationsTab: React.FC = () => {
       {!notificationsLoaded ? (
         <div className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />)}</div>
       ) : list.length === 0 ? (
-        <div className="p-10 rounded-3xl bg-[#0F0F0F] border border-white/5 text-center space-y-2">
+        <div className="p-10 rounded-3xl bg-surface border border-white/5 text-center space-y-2">
           <Bell className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{filter === "all" ? (isAr ? "لا توجد إشعارات بعد" : "No notifications yet") : isAr ? "لا شيء هنا" : "Nothing here"}</p>
           {filter === "all" && (
@@ -103,7 +103,7 @@ export const NotificationsTab: React.FC = () => {
           {list.map((n) => (
             <li key={n.id}>
               <button onClick={() => openTarget(n)}
-                className={`w-full text-start p-4 rounded-2xl border flex items-start gap-3.5 transition-colors ${n.read_at ? "bg-[#0B0B0B] border-white/5 hover:border-white/10" : "bg-[#101010] border-emerald-500/20 hover:border-emerald-500/40"}`}>
+                className={`w-full text-start p-4 rounded-2xl border flex items-start gap-3.5 transition-colors ${n.read_at ? "bg-surface border-white/5 hover:border-white/10" : "bg-surface border-emerald-500/20 hover:border-emerald-500/40"}`}>
                 <div className="w-10 h-10 rounded-2xl bg-white/5 flex items-center justify-center shrink-0">{ICONS[n.type] ?? <Bell className="w-5 h-5 text-white/60" aria-hidden="true" />}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
