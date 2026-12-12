@@ -7,7 +7,10 @@ import { QuickActionModal } from "./components/QuickActionModal";
 import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "./components/invoices/InvoiceDetailDrawer";
 import { currentPath } from "./lib/navigation";
+import { PageTransition } from "./components/ui/PageTransition";
 import { X } from "lucide-react";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 // Screens load on demand so the first paint only downloads what it needs.
 // DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
@@ -29,6 +32,8 @@ const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m
 const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
 const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
+const CrmPage = lazy(() =>  import("./modernization/pages/CrmPage").then((m) => ({  default: m.CrmPage,  })));
+const TasksPage = lazy(() =>  import("./modernization/pages/TasksPage").then((m) => ({  default: m.TasksPage,  })));
 
 const ScreenFallback: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-live="polite">
@@ -102,6 +107,10 @@ const MainApp: React.FC = () => {
   const [publicToken, setPublicToken] = useState<string | null>(getPublicTokenFromUrl());
   const [path, setPath] = useState<string>(currentPath());
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
+
+
   useEffect(() => {
     const handleHashOrPop = () => {
       setPublicToken(getPublicTokenFromUrl());
@@ -114,6 +123,37 @@ const MainApp: React.FC = () => {
       window.removeEventListener("hashchange", handleHashOrPop);
     };
   }, []);
+
+
+// Restore the user's sidebar preference when the app loads.
+useEffect(() => {
+  try {
+    const saved = localStorage.getItem("raqimo-sidebar-collapsed");
+
+    if (saved === "true" || saved === "false") {
+      setSidebarCollapsed(saved === "true");
+    }
+  } catch {
+    // localStorage may be unavailable.
+  } finally {
+    setSidebarPreferenceLoaded(true);
+  }
+}, []);
+
+// Save the preference whenever the sidebar changes.
+useEffect(() => {
+  if (!sidebarPreferenceLoaded) return;
+
+  try {
+    localStorage.setItem(
+      "raqimo-sidebar-collapsed",
+      String(sidebarCollapsed)
+    );
+  } catch {
+    // Ignore storage errors without breaking navigation.
+  }
+}, [sidebarCollapsed, sidebarPreferenceLoaded]);
+
 
   // Back from Paymob checkout (PAYMOB_REDIRECT_URL …?billing=done): show the
   // plans screen, which reads the subscription the webhook just updated.
@@ -198,15 +238,24 @@ const MainApp: React.FC = () => {
 
   // 4. Authenticated / Live SaaS Dashboard Layout
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
+    <div className="rq-app min-h-screen text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
       {/* Desktop Sidebar (hidden on < lg) — fixed full-height so it always fills
           the screen edge regardless of scroll / content length. */}
-      <div className="hidden lg:block fixed inset-y-0 start-0 z-40 w-[260px]">
-        <Sidebar
-          onOpenMobileApp={() => setShowMobileAppModal(true)}
-          onOpenLanding={() => setShowLandingPage(true)}
-        />
-      </div>
+        <div
+         className={`hidden lg:block fixed inset-y-0 start-0 z-40 transition-[width] duration-300 ease-in-out ${
+          sidebarCollapsed ? "w-[72px]" : "w-[260px]"
+     }`}
+     >
+     <Sidebar
+       onOpenMobileApp={() => setShowMobileAppModal(true)}
+       onOpenLanding={() => setShowLandingPage(true)}
+       isCollapsed={sidebarCollapsed}
+       onToggleCollapsed={() => {
+        setSidebarCollapsed((previous) => !previous);
+      }}
+  />
+</div>
+
 
       {/* Mobile Drawer Navigation (< lg) */}
       {mobileNavOpen && (
@@ -214,11 +263,11 @@ const MainApp: React.FC = () => {
           {/* Backdrop */}
           <div
             onClick={() => setMobileNavOpen(false)}
-            className="fixed inset-0 bg-black/80"
+            className="rq-overlay fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
           {/* Sliding Sidebar */}
-          <div className="relative z-10 w-[280px] bg-[#0A0A0A] h-full flex flex-col shadow-2xl border-r border-white/10">
+          <div className="rq-slide-panel rq-glass-side relative z-10 w-[280px] h-full flex flex-col shadow-2xl border-e border-white/10">
             <div className="absolute top-4 right-4 rtl:left-4 rtl:right-auto z-20">
               <button
                 onClick={() => setMobileNavOpen(false)}
@@ -244,7 +293,11 @@ const MainApp: React.FC = () => {
       )}
 
       {/* Main Content Area (offset by the fixed sidebar on desktop) */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ps-[260px]">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-in-out ${
+          sidebarCollapsed ? "lg:ps-[72px]" : "lg:ps-[260px]"
+     }`}
+     >
         <Header
           onOpenFlutterArch={() => setShowMobileAppModal(true)}
           onOpenLanding={() => setShowLandingPage(true)}
@@ -261,17 +314,19 @@ const MainApp: React.FC = () => {
             ) : (
               <div className="grid grid-cols-12 gap-6 items-start">
                 {/* Primary Content View */}
-                <div className="col-span-12 xl:col-span-8 space-y-6">
+                <PageTransition id={activeTab} className="col-span-12 xl:col-span-8 space-y-6">
                   {activeTab === "dashboard" && <DashboardTab />}
                   {activeTab === "invoices" && <InvoicesTab mode="invoices" />}
                   {activeTab === "expenses" && <InvoicesTab mode="expenses" />}
                   {activeTab === "create" && <CreateInvoiceTab />}
                   {activeTab === "insights" && <InsightsTab />}
                   {activeTab === "customers" && <CustomersTab />}
+                  {activeTab === "crm" && <CrmPage customers={[]} />}
+                  {activeTab === "tasks" && <TasksPage tasks={[]} />}
                   {activeTab === "products" && <ProductsTab />}
                   {activeTab === "notifications" && <NotificationsTab />}
                   {activeTab === "settings" && <SettingsTab />}
-                </div>
+                </PageTransition>
 
                 {/* Right Column: Live AI Copilot Panel */}
                 <div className="col-span-12 xl:col-span-4 sticky top-6 hidden xl:block h-[calc(100vh-140px)]">

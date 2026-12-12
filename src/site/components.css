@@ -201,3 +201,77 @@ a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .js-reveal .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* ── Premium layer: glass + depth (public site) ─────────────────────────────
+   Glass only on floating chrome (header, hero preview frame, pricing badge
+   area). Body copy and prices stay on solid surfaces for contrast. */
+:root {
+  --glass-bg: rgba(15, 18, 24, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="light"] {
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(11, 18, 32, 0.08);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(11, 18, 32, 0.08);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+}
+
+.site-header {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+  transition: background var(--dur-fast) var(--ease);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header { background: var(--bg); }
+}
+
+/* Hero: layered ambient light (two soft brand glows, no heavy filters on mobile). */
+.hero::before { opacity: .16; }
+.hero::after {
+  content: ""; position: absolute; inset-block-start: 40px; inset-inline-end: -10%;
+  width: min(420px, 60vw); height: 280px; border-radius: 50%; pointer-events: none;
+  background: var(--brand-emerald); opacity: .07; filter: blur(110px);
+}
+@media (max-width: 640px) { .hero::before, .hero::after { filter: blur(70px); } }
+
+/* Hero product preview: glass frame around the real screenshot. */
+.hero-media {
+  padding: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge), 0 40px 90px -30px rgba(38, 128, 235, 0.35), 0 30px 80px rgba(0, 0, 0, .35);
+  border-radius: calc(var(--radius-lg) + 6px);
+}
+.hero-media img { border-radius: var(--radius-lg); }
+
+/* Cards: refined depth + brand-tinted hover glow. */
+.card { box-shadow: var(--shadow-card), var(--glass-edge); }
+.cap:hover, .plan:hover { box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--brand) 45%, transparent); }
+.btn-primary { background-image: linear-gradient(180deg, color-mix(in srgb, #fff 12%, var(--brand)) 0%, var(--brand) 100%); }
+.btn-primary:hover { background-image: none; }
+.btn-ghost { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* Nav link underline micro-interaction (logical props → correct in RTL). */
+.site-nav a { position: relative; padding-block: 4px; }
+.site-nav a::after {
+  content: ""; position: absolute; inset-inline: 0; inset-block-end: -2px; height: 2px; border-radius: 2px;
+  background: var(--brand-gradient); transform: scaleX(0); transform-origin: var(--origin, left);
+  transition: transform var(--dur-fast) var(--ease);
+}
+[dir="rtl"] .site-nav a::after { --origin: right; }
+.site-nav a:hover { text-decoration: none; }
+.site-nav a:hover::after { transform: scaleX(1); }
+
+/* Hero entrance (CSS only, runs once; disabled by reduced-motion rule above). */
+.hero-inner > * { animation: settle var(--dur-enter) var(--ease) both; }
+.hero-inner > *:nth-child(2) { animation-delay: 70ms; }
+.hero-inner > *:nth-child(3) { animation-delay: 140ms; }
+.hero-inner > *:nth-child(4) { animation-delay: 210ms; }

@@ -147,7 +147,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
+    <div className="rq-overlay rq-drawer fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
       <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto bg-[#0B0B0B] border-s border-white/10 text-white shadow-2xl">
         <div className="sticky top-0 z-10 bg-[#0B0B0B]/95 backdrop-blur px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -372,3 +372,4 @@ export const InvoiceDetailDrawer: React.FC = () => {
     </div>
   );
 };
+

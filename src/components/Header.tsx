@@ -46,7 +46,7 @@ export const Header: React.FC<{
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   return (
-    <header className="h-20 border-b border-white/5 flex items-center justify-between px-4 sm:px-6 lg:px-8 bg-[#050505] sticky top-0 z-30 transition-colors">
+    <header className="h-20 border-b border-white/5 flex items-center justify-between px-4 sm:px-6 lg:px-8 rq-glass-bar sticky top-0 z-30 transition-colors">
       {/* Left: Mobile Menu Button + User Welcome */}
       <div className="flex items-center gap-3">
         {onToggleMobileMenu && (

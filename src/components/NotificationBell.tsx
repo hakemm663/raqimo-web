@@ -41,9 +41,9 @@ export const NotificationBell: React.FC = () => {
         aria-label={isAr ? "الإشعارات" : "Notifications"} aria-expanded={open}
       >
         <Bell className="w-4 h-4" />
-        {unreadNotificationsCount > 0 && (
+        {unread > 0 && (
           <span className="absolute -top-1 -right-1 rtl:-right-auto rtl:-left-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
-            {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+            {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
@@ -83,7 +83,7 @@ export const NotificationBell: React.FC = () => {
                       <p className="text-xs font-bold text-white truncate">{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
                       <span className="text-[10px] text-white/60 font-mono shrink-0">{timeAgo(n.created_at, isAr)}</span>
                     </div>
-                    <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed line-clamp-2">{isAr ? n.messageAr || n.message : n.message || n.messageAr}</p>
+                    <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed line-clamp-2">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
                   </div>
                 </button>
               ))
@@ -94,3 +94,4 @@ export const NotificationBell: React.FC = () => {
     </div>
   );
 };
+

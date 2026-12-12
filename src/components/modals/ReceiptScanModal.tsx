@@ -148,7 +148,7 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="scan-title" onClick={() => !saving && onClose()}>
+    <div className="rq-overlay rq-modal fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="scan-title" onClick={() => !saving && onClose()}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
         <button onClick={onClose} disabled={saving} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <div>

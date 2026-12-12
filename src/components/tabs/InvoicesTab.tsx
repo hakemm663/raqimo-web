@@ -119,7 +119,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           placeholder={mode === "invoices" ? (isAr ? "ابحث برقم الفاتورة أو العميل أو البند…" : "Search by number, customer or item…") : isAr ? "ابحث في المصروفات…" : "Search expenses…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
+          className="w-full ps-10 pe-4 py-2.5 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
         />
       </div>
 
@@ -164,7 +164,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                 return (
                   <li key={inv.id}>
                     <button onClick={() => setDetailInvoiceId(inv.id)}
-                      className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/15 transition-all flex items-center justify-between gap-3">
+                      className="w-full text-start p-4 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 hover:border-white/15 transition-all flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
@@ -209,7 +209,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           )}
 
           {filteredExpenses.length > 0 && (
-            <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between">
+            <div className="p-5 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-semibold text-white/45">{isAr ? "إجمالي المعروض" : "Total shown"}</div>
                 <div className="text-2xl font-bold font-mono text-rose-400 mt-1">
@@ -234,7 +234,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           ) : (
             <ul className="space-y-2.5">
               {filteredExpenses.map((exp) => (
-                <li key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
+                <li key={exp.id} className="p-4 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0"><Receipt className="w-5 h-5" aria-hidden="true" /></div>
                     <div className="min-w-0">

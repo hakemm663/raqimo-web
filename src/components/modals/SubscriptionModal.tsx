@@ -89,7 +89,7 @@ export const SubscriptionModal: React.FC<{ isOpen: boolean; onClose: () => void 
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="plans-title" onClick={onClose}>
+    <div className="rq-overlay rq-modal fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="plans-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 text-white relative my-6">
         <button onClick={onClose} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-5 end-5 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5">
           <X className="w-5 h-5" />

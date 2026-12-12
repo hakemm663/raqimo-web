@@ -43,6 +43,8 @@ export type NavTab =
   | "create"
   | "insights"
   | "customers"
+  | "crm"       // Frontend-only CRM workspace
+  | "tasks"     // Frontend-only task manager
   | "products"
   | "ai"
   | "notifications"
@@ -560,7 +562,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [language]);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    const root = document.documentElement;
+    const changing = root.getAttribute("data-theme") && root.getAttribute("data-theme") !== (isDark ? "dark" : "light");
+    if (changing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.classList.add("rq-theme-anim");
+      window.setTimeout(() => root.classList.remove("rq-theme-anim"), 320);
+    }
+    root.setAttribute("data-theme", isDark ? "dark" : "light");
     try {
       localStorage.setItem("raqimo_theme", isDark ? "dark" : "light");
     } catch { /* storage unavailable */ }
@@ -867,20 +875,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       enableWebPush();
     }
   }, [user, enableWebPush]);
-
-  // Load + live-subscribe the persisted notification feed (bell + page share it).
-  useEffect(() => {
-    if (!user) { setNotifications([]); return; }
-    loadNotifications();
-    const channel = supabase
-      .channel(`notif-app-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => setNotifications((prev) => [mapApiNotification(payload.new), ...prev]))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => loadNotifications())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user, loadNotifications]);
 
   const isGoogleLinked = Boolean(
     user?.identities?.some((i) => i.provider === "google")
