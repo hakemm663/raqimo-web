@@ -156,3 +156,17 @@ You: store listing texts (AR/EN), merge approvals, release go-ahead.
 | 4 Account & settings | 1 | W + M |
 | 5 Business OS modules | 3–4 | BE → W → M |
 | 6 Polish & release | 1 | W + M |
+
+---
+
+## Status
+
+- **Phase 0 — in progress (2026-12-12).** Done: web UI kit `src/components/v2/ui.tsx`
+  (GlassCard, PageHeader, StatCard, EmptyState, GradientButton, Chips,
+  StatusBadge; styles `rqx-*` in `src/os/future.css`, checked in both themes);
+  all 28 OS page headers use it. Mobile: v2 tokens in `app_colors.dart`
+  (navy glass surfaces, cyan hairlines, teal instead of indigo), glass
+  `PressableCard`, chip theme; sign-in/up/OTP/reset fully translated (fixes
+  the RTL "?Forgot password" bug); screen audit `integration_test/screens_test.dart`.
+  Left: run both audits with the test account; commit mobile WIP on its own
+  branch; use the kit on Home (web + mobile) → then Phase 1.
