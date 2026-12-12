@@ -32,6 +32,7 @@ const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m
 const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
 const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
+const OsApp = lazy(() => import("./os/OsApp").then((m) => ({ default: m.OsApp })));
 const CrmPage = lazy(() =>  import("./modernization/pages/CrmPage").then((m) => ({  default: m.CrmPage,  })));
 const TasksPage = lazy(() =>  import("./modernization/pages/TasksPage").then((m) => ({  default: m.TasksPage,  })));
 
@@ -236,128 +237,11 @@ useEffect(() => {
     return <AuthScreen initialMode="signin" />;
   }
 
-  // 4. Authenticated / Live SaaS Dashboard Layout
+  // 6. Authenticated workspace — Raqimo v2 Business OS shell.
   return (
-    <div className="rq-app min-h-screen text-[#F0F0F0] flex font-sans selection:bg-emerald-500/30 selection:text-emerald-200 antialiased overflow-x-hidden">
-      {/* Desktop Sidebar (hidden on < lg) — fixed full-height so it always fills
-          the screen edge regardless of scroll / content length. */}
-        <div
-         className={`hidden lg:block fixed inset-y-0 start-0 z-40 transition-[width] duration-300 ease-in-out ${
-          sidebarCollapsed ? "w-[72px]" : "w-[260px]"
-     }`}
-     >
-     <Sidebar
-       onOpenMobileApp={() => setShowMobileAppModal(true)}
-       onOpenLanding={() => setShowLandingPage(true)}
-       isCollapsed={sidebarCollapsed}
-       onToggleCollapsed={() => {
-        setSidebarCollapsed((previous) => !previous);
-      }}
-  />
-</div>
-
-
-      {/* Mobile Drawer Navigation (< lg) */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop */}
-          <div
-            onClick={() => setMobileNavOpen(false)}
-            className="rq-overlay fixed inset-0 bg-black/60 backdrop-blur-sm"
-          />
-
-          {/* Sliding Sidebar */}
-          <div className="rq-slide-panel rq-glass-side relative z-10 w-[280px] h-full flex flex-col shadow-2xl border-e border-white/10">
-            <div className="absolute top-4 right-4 rtl:left-4 rtl:right-auto z-20">
-              <button
-                onClick={() => setMobileNavOpen(false)}
-                className="p-2 rounded-full text-white/60 hover:text-white bg-white/5 hover:bg-white/10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <Sidebar
-              onOpenMobileApp={() => {
-                setShowMobileAppModal(true);
-                setMobileNavOpen(false);
-              }}
-              onOpenLanding={() => {
-                setShowLandingPage(true);
-                setMobileNavOpen(false);
-              }}
-              onCloseMobileNav={() => setMobileNavOpen(false)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area (offset by the fixed sidebar on desktop) */}
-      <div
-        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-in-out ${
-          sidebarCollapsed ? "lg:ps-[72px]" : "lg:ps-[260px]"
-     }`}
-     >
-        <Header
-          onOpenFlutterArch={() => setShowMobileAppModal(true)}
-          onOpenLanding={() => setShowLandingPage(true)}
-          onToggleMobileMenu={() => setMobileNavOpen(true)}
-        />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-[1600px] mx-auto">
-            <Suspense fallback={<ScreenFallback />}>
-            {activeTab === "ai" ? (
-              <div className="max-w-4xl mx-auto h-[82vh]">
-                <AiAccountantTab />
-              </div>
-            ) : (
-              <div className="grid grid-cols-12 gap-6 items-start">
-                {/* Primary Content View */}
-                <PageTransition id={activeTab} className="col-span-12 xl:col-span-8 space-y-6">
-                  {activeTab === "dashboard" && <DashboardTab />}
-                  {activeTab === "invoices" && <InvoicesTab mode="invoices" />}
-                  {activeTab === "expenses" && <InvoicesTab mode="expenses" />}
-                  {activeTab === "create" && <CreateInvoiceTab />}
-                  {activeTab === "insights" && <InsightsTab />}
-                  {activeTab === "customers" && <CustomersTab />}
-                  {activeTab === "crm" && <CrmPage customers={[]} />}
-                  {activeTab === "tasks" && <TasksPage tasks={[]} />}
-                  {activeTab === "products" && <ProductsTab />}
-                  {activeTab === "notifications" && <NotificationsTab />}
-                  {activeTab === "settings" && <SettingsTab />}
-                </PageTransition>
-
-                {/* Right Column: Live AI Copilot Panel */}
-                <div className="col-span-12 xl:col-span-4 sticky top-6 hidden xl:block h-[calc(100vh-140px)]">
-                  <AiCopilotPanel />
-                </div>
-              </div>
-            )}
-            </Suspense>
-          </div>
-        </main>
-      </div>
-
-      {/* Global Modals */}
-      <Suspense fallback={null}>
-      <QuickActionModal />
-      <ShareInvoiceModal />
-      <InvoiceDetailDrawer />
-      <MobileAppModal
-        isOpen={showMobileAppModal}
-        onClose={() => setShowMobileAppModal(false)}
-      />
-      <SubscriptionModal
-        isOpen={isSubscriptionModalOpen}
-        onClose={() => setIsSubscriptionModalOpen(false)}
-      />
-      <ReceiptScanModal
-        isOpen={isReceiptScanModalOpen}
-        onClose={() => setIsReceiptScanModalOpen(false)}
-      />
-      </Suspense>
-    </div>
+    <Suspense fallback={<ScreenFallback />}>
+      <OsApp />
+    </Suspense>
   );
 };
 

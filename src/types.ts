@@ -273,3 +273,14 @@ export interface AiChatSession {
 }
 
 
+
+/** Report period selector (shared by reports utilities). */
+export type PeriodKey = "month" | "quarter" | "ytd" | "all";
+
+/** One bucket of the home-report trend series. */
+export interface TrendPoint {
+  date: string;
+  income: number;
+  expenses: number;
+  label?: string;
+}
