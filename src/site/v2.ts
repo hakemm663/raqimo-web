@@ -289,6 +289,38 @@ export function introV2(lang: Lang): string {
 }
 
 // ── Home ─────────────────────────────────────────────────────────────────────
+/** "See it for real" — product windows built from the app's own UI patterns. */
+function glimpsesV2(lang: Lang): string {
+  const ar = lang === "ar";
+  const T = (en: string, a: string) => (ar ? a : en);
+  const win = (title: string, body: string, cls = "") =>
+    `<figure class="gl-win reveal ${cls}"><div class="gl-bar"><span></span><span></span><span></span><b>${title}</b></div><div class="gl-body">${body}</div></figure>`;
+  const invoice = win(T("Invoice INV-0142", "فاتورة INV-0142"), `
+    <div class="gl-row"><span class="gl-k">${T("Customer", "العميل")}</span><b>${T("Nile Studio", "استوديو النيل")}</b></div>
+    <div class="gl-kpis"><div><small>${T("Total", "الإجمالي")}</small><b>EGP 12,400</b></div><div><small>${T("Paid", "المدفوع")}</small><b class="ok">EGP 8,000</b></div><div class="warn"><small>${T("Still due", "المتبقي")}</small><b>EGP 4,400</b></div></div>
+    <ol class="gl-tl"><li class="done">${T("Sent", "أُرسلت")}<i>09:12</i></li><li class="done">${T("Opened by customer", "فتحها العميل")}<i>09:40</i></li><li class="done">${T("Partly paid", "دُفعت جزئياً")}<i>11:05</i></li><li>${T("Reminder scheduled", "تذكير مجدول")}<i>${T("Thu", "الخميس")}</i></li></ol>`, "gl-a");
+  const ai = win("Raqimo AI", `
+    <p class="gl-user">${T("How much am I waiting to collect?", "كم لي عند العملاء؟")}</p>
+    <div class="gl-bot"><span class="gl-orb"></span><p>${T("<b>EGP 38,900</b> across 6 invoices. Nile Studio owes the most and is 9 days late — want me to prepare a WhatsApp reminder?", "<b>38,900 ج.م</b> على 6 فواتير. استوديو النيل عليه الأكبر ومتأخر 9 أيام — أجهّز تذكير واتساب؟")}</p></div>
+    <div class="gl-propose"><b>${T("Reminder ready", "التذكير جاهز")}</b><span>${T("Confirm & send", "تأكيد وإرسال")}</span></div>`, "gl-b");
+  const pins = [[22, 38, "ok"], [58, 30, "ok"], [70, 64, "late"], [38, 70, "ok"]]
+    .map(([x, y, k]) => `<i class="pin ${k}" style="left:${x}%;top:${y}%"></i>`).join("");
+  const map = win(T("Deliveries · live", "التوصيل · مباشر"), `
+    <div class="gl-map"><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C20 30 30 50 50 36 S80 20 100 28" /><path d="M10 0 C20 20 40 25 45 60" /><path d="M60 0 C62 20 75 35 100 45" /></svg><i class="pin hub" style="left:46%;top:46%"></i>${pins}</div>
+    <div class="gl-row"><span class="gl-dot ok"></span>${T("3 on the way · 1 delayed", "3 في الطريق · 1 متأخر")}<span class="gl-chip">${T("Share tracking link", "شارك رابط التتبع")}</span></div>`, "gl-c");
+  const cols = [
+    [T("New", "جديد"), [T("Website redesign", "إعادة تصميم موقع"), T("Wedding shoot", "تصوير زفاف")]],
+    [T("Proposal", "عرض"), [T("Monthly hosting", "استضافة شهرية")]],
+    [T("Won", "مكسب"), [T("Brand kit", "هوية بصرية")]],
+  ] as [string, string[]][];
+  const deals = win(T("Deals pipeline", "مسار الصفقات"), `<div class="gl-cols">${cols
+    .map(([h, cards]) => `<div><small>${h}</small>${cards.map((c) => `<p>${c}</p>`).join("")}</div>`).join("")}</div>`, "gl-d");
+  return `<section class="section v2-sec gl-sec" aria-labelledby="gl-title">
+  <div class="wrap"><div class="v2-head reveal"><h2 id="gl-title" class="v2-title">${T("See it working", "شاهده وهو يعمل")}</h2><p class="v2-sub">${T("The same screens you get on day one — on web and mobile.", "نفس الشاشات التي تحصل عليها من أول يوم — على الويب والموبايل.")}</p></div>
+  <div class="gl-grid">${invoice}${ai}${map}${deals}</div></div>
+</section>`;
+}
+
 export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string {
   const c = v2;
   const L = (b: Bi) => esc(t(b, lang));
@@ -349,6 +381,7 @@ export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string
   </div>
 </section>
 
+${glimpsesV2(lang)}
 <section id="features" class="section v2-sec" aria-labelledby="mods-title">
   <div class="wrap">
     <h2 id="mods-title" class="v2-h2">${L(c.modulesTitle)}</h2>
