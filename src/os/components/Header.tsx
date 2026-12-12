@@ -73,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="h-16 sm:h-20 border-b border-white/5 flex items-center justify-between px-3 sm:px-6 lg:px-8 bg-[#050505] sticky top-0 z-30 transition-colors gap-2 sm:gap-3">
+      <header className="rq-topbar h-16 sm:h-[72px] flex items-center justify-between px-3 sm:px-5 sticky z-30 transition-colors gap-2 sm:gap-3">
         {/* Left: Mobile Menu Button + Profile Menu Trigger */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button

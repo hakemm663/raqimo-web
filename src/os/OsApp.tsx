@@ -1,4 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import "./future.css";
+import { AiDock } from "../components/ai/AiDock";
 import { MotionConfig } from "motion/react";
 import { useApp, type NavTab } from "../context/AppContext";
 import type { Invoice, Expense, Customer } from "../types";
@@ -229,8 +231,38 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
 
   const netCash = app.home?.net_cash ?? 0;
 
+  // Pointer / touch glow on glass surfaces (same feel as the landing page).
+  useEffect(() => {
+    const SEL = ".bg-\\[\\#0F0F0F\\], .bg-\\[\\#0A0A0A\\], .bg-\\[\\#141414\\]";
+    let raf = 0;
+    let last: HTMLElement | null = null;
+    const onMove = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t || raf) return;
+      const x = e.clientX, y = e.clientY;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const el = (t.closest ? (t.closest(SEL) as HTMLElement | null) : null);
+        if (last && last !== el) { last.style.removeProperty("--mx"); last.style.removeProperty("--my"); }
+        if (el) {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--mx", `${x - r.left}px`);
+          el.style.setProperty("--my", `${y - r.top}px`);
+        }
+        last = el;
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
-    <div className={`min-h-screen flex ${isDark ? "bg-[#050505] text-[#F0F0F0]" : "bg-[#F4F6F8] text-[#0B1220]"} transition-colors duration-200`}>
+    <div className="rq-app min-h-screen flex transition-colors duration-200">
       <Sidebar
         language={app.language}
         isOpen={mobileMenuOpen}
@@ -254,7 +286,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto" data-tour="main">
-          <div className="max-w-[1600px] mx-auto">
+          <div key={section} className="rq-page max-w-[1600px] mx-auto">
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>
         </main>
@@ -262,6 +294,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
+      <AiDock isAr={app.language === "ar"} hidden={section === "ai"} onExpand={() => go("ai")} />
       <ProductTour open={tourOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
         <QuickActionModal />

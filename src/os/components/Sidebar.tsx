@@ -268,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }`;
 
   const renderSidebarBody = (compact: boolean) => (
-    <div className={`flex flex-col h-full bg-[#050505] border-e border-white/5 ${compact ? "p-2.5" : "p-4"} select-none transition-all`}>
+    <div className={`rq-side flex flex-col h-full border-e border-white/5 ${compact ? "p-2.5" : "p-4"} select-none transition-all`}>
       {/* Brand & Collapse Header */}
       <div className={`flex items-center ${compact ? "flex-col gap-2.5 pb-3" : "justify-between pb-3.5"} border-b border-white/5`}>
         <div className="flex items-center gap-2.5 min-w-0">
@@ -319,7 +319,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Nav groups */}
-      <div className="flex-1 overflow-y-auto space-y-4 py-3 no-scrollbar">
+      <div className="rq-side-nav flex-1 overflow-y-auto space-y-4 py-3 no-scrollbar">
         {groups.map((group) => {
           const isGroupOpen = compact ? true : Boolean(openGroups[group.id]);
           return (
@@ -353,6 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => onSelectSection?.(item.id)}
                         title={compact ? label : undefined}
                         aria-label={label}
+                        aria-current={active ? "page" : undefined}
                         className={navBtnClass(item.id, compact)}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 relative">

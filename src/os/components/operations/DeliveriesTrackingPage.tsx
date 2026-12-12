@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { RaqimoMap, type MapPin as GeoPin } from "../../../components/maps/RaqimoMap";
 import {
   Truck,
   MapPin,
@@ -26,6 +27,13 @@ export const DeliveriesPage: React.FC = () => {
   } = useWorkspace();
 
   const isAr = language === "ar";
+  const geoPins = useMemo<GeoPin[]>(() => [
+    { id: "hub", lat: 30.0444, lng: 31.2357, label: isAr ? "المستودع" : "Hub", tone: "hub" },
+    ...data.deliveries.filter((d) => d.position).map((d) => ({
+      id: d.id, lat: d.position!.lat, lng: d.position!.lng, label: d.trackingCode,
+      tone: (d.status === "Delayed" ? "late" : "ok") as GeoPin["tone"],
+    })),
+  ], [data.deliveries, isAr]);
   const activeDelivery =
     data.deliveries.find((d) => d.id === selectedDeliveryId) || data.deliveries[0];
 
@@ -107,7 +115,8 @@ export const DeliveriesPage: React.FC = () => {
               </span>
             </div>
 
-            {/* Interactive SVG/Grid Simulated Map Canvas */}
+            {/* Google Maps when a key is configured; simulated canvas otherwise */}
+            <RaqimoMap pins={geoPins} isAr={isAr} className="h-64" fallback={<>
             <div className="relative h-64 rounded-2xl bg-[#0A0A0A] border border-white/10 overflow-hidden">
               <svg viewBox="0 0 100 100" className="w-full h-full" preserveAspectRatio="none">
                 <defs>
@@ -174,6 +183,7 @@ export const DeliveriesPage: React.FC = () => {
                 );
               })}
             </div>
+            </>} />
 
             {activeDelivery && (
               <div className="space-y-3 pt-2 border-t border-white/10">

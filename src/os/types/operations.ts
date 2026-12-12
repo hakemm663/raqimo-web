@@ -127,5 +127,7 @@ export interface DeliveryRecord {
   proofOfDeliveryNote?: string;
   failureReason?: string;
   simulatedPosition: { x: number; y: number }; // 0-100 deterministic simulated map percentage
+  /** Real GPS position reported by the courier app (Google Maps). */
+  position?: { lat: number; lng: number };
   timeline: Array<{ timestamp: string; labelEn: string; labelAr: string }>;
 }

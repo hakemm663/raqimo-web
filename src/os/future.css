@@ -1,0 +1,136 @@
+/*
+ * Raqimo "future" theme for the signed-in app — the same visual language as the
+ * landing page and the boot-sequence intro: deep space background, glass
+ * surfaces, brand gradient (blue → teal → green), pointer/touch glow.
+ * Applied as a layer on top of the existing screens (unlayered CSS beats
+ * Tailwind utilities), so every page gets it without rewriting each one.
+ */
+
+/* ── Canvas ──────────────────────────────────────────────────────────────── */
+.rq-app { position: relative; isolation: isolate; background-color: #04070c; color: #eef3f8;
+  background-image:
+    radial-gradient(1100px 620px at 88% -12%, rgba(38,128,235,.17), transparent 62%),
+    radial-gradient(900px 560px at -12% 108%, rgba(16,185,129,.11), transparent 60%),
+    radial-gradient(700px 420px at 50% 120%, rgba(31,166,201,.08), transparent 60%);
+  background-attachment: fixed; }
+.rq-app::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, rgba(255,255,255,.4), transparent 60%),
+    radial-gradient(1.5px 1.5px at 38% 64%, rgba(125,211,252,.45), transparent 60%),
+    radial-gradient(1px 1px at 86% 48%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1px 1px at 22% 86%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 58% 32%, rgba(255,255,255,.35), transparent 60%),
+    linear-gradient(rgba(125,211,252,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125,211,252,.035) 1px, transparent 1px);
+  background-size: 640px 640px, 640px 640px, 640px 640px, 640px 640px, 640px 640px, 640px 640px, 96px 96px, 96px 96px;
+  -webkit-mask: radial-gradient(ellipse at 60% 30%, #000 20%, transparent 85%); mask: radial-gradient(ellipse at 60% 30%, #000 20%, transparent 85%); }
+:root[data-theme="light"] .rq-app { background-color: #eef3f8 !important; color: #0b1220;
+  background-image: radial-gradient(1100px 620px at 88% -12%, rgba(38,128,235,.12), transparent 62%), radial-gradient(900px 560px at -12% 108%, rgba(16,185,129,.10), transparent 60%); }
+:root[data-theme="light"] .rq-app::before { opacity: .35; }
+
+/* ── Floating glass top bar (matches the landing header) ─────────────────── */
+.rq-topbar { top: 12px; margin: 12px 12px 0; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(14,22,34,.72), rgba(6,10,16,.62));
+  border: 1px solid rgba(125,211,252,.12); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 50px -24px rgba(0,0,0,.8); }
+.rq-topbar::after { content: ""; position: absolute; inset-inline: 18%; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(31,166,201,.75), rgba(16,185,129,.6), transparent); }
+.rq-topbar :is(button, a)[class*="rounded"] { border-radius: 14px; transition: border-color .2s, color .2s, box-shadow .2s, transform .2s; }
+.rq-topbar :is(button, a)[class*="border"]:hover { border-color: rgba(31,166,201,.55) !important; box-shadow: 0 0 0 3px rgba(31,166,201,.12); transform: translateY(-1px); }
+:root[data-theme="light"] .rq-topbar { background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.7)) !important; border-color: rgba(38,128,235,.14); box-shadow: inset 0 1px 0 #fff, 0 18px 40px -26px rgba(11,18,32,.35); }
+@media (max-width: 640px) { .rq-topbar { margin: 8px 8px 0; top: 8px; border-radius: 18px; } }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.rq-side { background: linear-gradient(180deg, rgba(8,13,21,.82), rgba(4,7,12,.9)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-color: rgba(125,211,252,.08) !important; }
+:root[data-theme="light"] .rq-side { background: rgba(255,255,255,.78) !important; border-color: rgba(11,18,32,.06) !important; }
+.rq-side-nav { -webkit-mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.rq-side-nav button { border-radius: 12px; transition: background-color .2s, color .2s; }
+.rq-side-nav button[aria-current="page"] { position: relative; border-color: transparent !important; outline: none;
+  background: linear-gradient(90deg, rgba(38,128,235,.22), rgba(31,166,201,.12) 55%, rgba(16,185,129,.06)) !important; color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(125,211,252,.18), 0 8px 24px -14px rgba(31,166,201,.7); }
+.rq-side-nav button[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: -2px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #2680eb, #10b981); box-shadow: 0 0 12px rgba(31,166,201,.9); }
+.rq-side-nav button[aria-current="page"] > div:last-child > span:last-child:not([class*="font-mono"]) { display: none; }
+:root[data-theme="light"] .rq-side-nav button[aria-current="page"] { color: #0b1220 !important; }
+
+/* ── Glass surfaces (every card/panel in pages, drawers and modals) ───────── */
+.rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {
+  background-color: rgba(10,17,28,.58);
+  background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(31,166,201,.13), transparent 42%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+  border-color: rgba(125,211,252,.10);
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  transition: border-color .25s, box-shadow .25s; }
+.rq-app main :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\])[class*="rounded-"][class*="border"]:is(:hover, :active) {
+  border-color: rgba(31,166,201,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(31,166,201,.10), 0 18px 40px -24px rgba(31,166,201,.55); }
+.rq-drawer > aside, .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"] { background-color: rgba(6,10,16,.86) !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-color: rgba(125,211,252,.12) !important; }
+:root[data-theme="light"] .rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {
+  background-color: rgba(255,255,255,.72) !important; border-color: rgba(11,18,32,.07);
+  background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(38,128,235,.08), transparent 42%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 10px 30px -22px rgba(11,18,32,.3); }
+:root[data-theme="light"] .rq-drawer > aside, :root[data-theme="light"] .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"] { background-color: rgba(248,250,252,.94) !important; }
+
+/* ── Brand gradient on primary actions ───────────────────────────────────── */
+.rq-app :is(button, a).bg-emerald-500, .rq-app :is(button, a).bg-cyan-500, .rq-app :is(button, a)[class*="bg-gradient-to-r"][class*="from-cyan"] {
+  background-image: linear-gradient(135deg, #2680eb 0%, #1fa6c9 55%, #10b981 100%); color: #fff !important; border-color: transparent;
+  box-shadow: 0 10px 26px -12px rgba(31,166,201,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: filter .2s, transform .2s, box-shadow .2s; }
+.rq-app :is(button, a).bg-emerald-500:hover:not(:disabled), .rq-app :is(button, a).bg-cyan-500:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(31,166,201,.9), inset 0 1px 0 rgba(255,255,255,.3); }
+.rq-app :is(button, a).bg-emerald-500 :is(svg, span) { color: inherit; }
+
+/* ── Inputs ──────────────────────────────────────────────────────────────── */
+.rq-app main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: rgba(3,6,11,.55); border-color: rgba(125,211,252,.12); transition: border-color .2s, box-shadow .2s; }
+.rq-app main :is(input, select, textarea):focus { border-color: rgba(31,166,201,.7) !important; box-shadow: 0 0 0 4px rgba(31,166,201,.14); outline: none; }
+:root[data-theme="light"] .rq-app main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background-color: rgba(255,255,255,.9) !important; }
+
+/* ── Page entrance ───────────────────────────────────────────────────────── */
+.rq-page > * > * { animation: rq-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.rq-page > * > *:nth-child(2) { animation-delay: .05s; } .rq-page > * > *:nth-child(3) { animation-delay: .1s; }
+.rq-page > * > *:nth-child(4) { animation-delay: .15s; } .rq-page > * > *:nth-child(n+5) { animation-delay: .2s; }
+@keyframes rq-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ── Raqimo AI dock ──────────────────────────────────────────────────────── */
+.rq-ai-fab { position: fixed; inset-inline-end: 22px; bottom: 22px; z-index: 55; width: 60px; height: 60px; border-radius: 22px; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 40%), linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981);
+  box-shadow: 0 18px 40px -12px rgba(31,166,201,.8), 0 0 0 1px rgba(255,255,255,.12) inset; transition: transform .25s cubic-bezier(.2,.8,.2,1.3), box-shadow .25s; }
+.rq-ai-fab:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 24px 50px -12px rgba(31,166,201,.95); }
+.rq-ai-fab::before { content: ""; position: absolute; inset: -6px; border-radius: 26px; border: 1px solid rgba(125,211,252,.45); animation: rq-fab-pulse 2.6s ease-out infinite; }
+.rq-ai-fab svg { width: 26px; height: 26px; }
+@keyframes rq-fab-pulse { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.25); } }
+.rq-ai-dock { position: fixed; inset-inline-end: 22px; bottom: 96px; z-index: 56; width: min(440px, calc(100vw - 24px)); height: min(680px, calc(100vh - 130px)); border-radius: 28px; overflow: hidden;
+  border: 1px solid rgba(125,211,252,.16); background: rgba(5,9,15,.9); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.04) inset, 0 0 60px -20px rgba(31,166,201,.45);
+  transform-origin: bottom right; animation: rq-dock-in .38s cubic-bezier(.2,.9,.2,1.1); }
+[dir="rtl"] .rq-ai-dock { transform-origin: bottom left; }
+@keyframes rq-dock-in { from { opacity: 0; transform: translateY(18px) scale(.92); filter: blur(6px); } }
+:root[data-theme="light"] .rq-ai-dock { background: rgba(248,250,252,.94); }
+@media (max-width: 640px) { .rq-ai-dock { inset: 8px 8px 84px 8px; width: auto; height: auto; border-radius: 24px; } .rq-ai-fab { bottom: 16px; inset-inline-end: 16px; width: 56px; height: 56px; } }
+
+/* ── Raqimo AI chat surface ──────────────────────────────────────────────── */
+.rq-ai { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; color: #eef3f8; }
+.rq-ai-orb { position: relative; display: grid; place-items: center; border-radius: 50%; color: #fff;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), transparent 42%), conic-gradient(from 200deg, #2680eb, #1fa6c9, #10b981, #2680eb);
+  box-shadow: 0 0 24px -4px rgba(31,166,201,.8); }
+.rq-ai-orb.think { animation: rq-orb-spin 1.6s linear infinite; }
+@keyframes rq-orb-spin { to { filter: hue-rotate(40deg); transform: rotate(360deg); } }
+.rq-ai-hero-orb { width: 72px; height: 72px; animation: rq-orb-float 5s ease-in-out infinite; }
+.rq-ai-hero-orb::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px dashed rgba(125,211,252,.35); animation: rq-orb-spin 18s linear infinite; }
+@keyframes rq-orb-float { 50% { transform: translateY(-6px); } }
+.rq-ai-grad { background: linear-gradient(135deg, #7dd3fc, #1fa6c9 45%, #10b981); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rq-ai-user { background: linear-gradient(135deg, rgba(38,128,235,.28), rgba(16,185,129,.18)); border: 1px solid rgba(125,211,252,.22); color: #fff; }
+.rq-ai-chip { border: 1px solid rgba(125,211,252,.12); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); transition: border-color .2s, transform .2s, background-color .2s; }
+.rq-ai-chip:hover { border-color: rgba(31,166,201,.5); transform: translateY(-2px); background-color: rgba(31,166,201,.06); }
+.rq-ai-composer { border: 1px solid rgba(125,211,252,.16); background: rgba(8,13,21,.75); border-radius: 24px; transition: border-color .2s, box-shadow .2s; }
+.rq-ai-composer:focus-within { border-color: rgba(31,166,201,.6); box-shadow: 0 0 0 4px rgba(31,166,201,.12), 0 20px 40px -24px rgba(31,166,201,.6); }
+.rq-ai-send { background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); color: #fff; }
+.rq-ai-send:disabled { background: rgba(255,255,255,.06); color: rgba(255,255,255,.35); }
+.rq-ai-shimmer { background: linear-gradient(90deg, rgba(238,243,248,.45) 0%, #fff 50%, rgba(238,243,248,.45) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rq-shimmer 1.6s linear infinite; }
+@keyframes rq-shimmer { to { background-position: -200% 0; } }
+.rq-ai-msg { animation: rq-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+:root[data-theme="light"] .rq-ai { color: #0b1220; }
+:root[data-theme="light"] .rq-ai-composer { background: rgba(255,255,255,.9); }
+:root[data-theme="light"] .rq-ai-user { color: #0b1220; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rq-page > * > *, .rq-ai-msg, .rq-ai-dock { animation: none !important; }
+  .rq-ai-fab::before, .rq-ai-hero-orb, .rq-ai-hero-orb::after { animation: none; }
+}
