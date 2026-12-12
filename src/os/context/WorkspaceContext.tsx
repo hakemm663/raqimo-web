@@ -7,7 +7,7 @@ import {
   WorkspaceSnapshot,
   generateContextualAIInsights,
 } from "../services/workspaceSeed";
-import { workspaceRepository } from "../services/workspaceRepository";
+import { workspaceRepository, workspaceSync } from "../services/workspaceRepository";
 import { CRMActivity, Company, Contact, Deal, DealStage, Lead, LeadStatus } from "../types/crm";
 import { BoardTemplateId, Milestone, Project, Task, TaskComment, TaskPriority, TaskStatus } from "../types/tasks";
 import {
@@ -367,9 +367,33 @@ export const WorkspaceProvider: React.FC<{
 
   const isAr = language === "ar";
 
+  // Server sync: load the team's shared modules, then save changes (debounced).
+  const [synced, setSynced] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setSynced(false);
+    const load = () =>
+      workspaceSync.pull(businessId).then((patch) => {
+        if (!live) return;
+        if (patch && Object.keys(patch).length) setData((prev) => ({ ...prev, ...patch }));
+        setSynced(true);
+      });
+    void load();
+    const onFocus = () => { void load(); };
+    window.addEventListener("focus", onFocus);
+    return () => { live = false; window.removeEventListener("focus", onFocus); };
+  }, [businessId]);
+
   useEffect(() => {
     workspaceRepository.save(businessId, store);
-  }, [businessId, store]);
+    if (!synced) return;
+    const t = window.setTimeout(() => {
+      void workspaceSync.push(businessId, store).then((patch) => {
+        if (patch && Object.keys(patch).length) setData((prev) => ({ ...prev, ...patch }));
+      });
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [businessId, store, synced]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));

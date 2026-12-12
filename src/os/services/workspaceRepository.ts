@@ -1,3 +1,4 @@
+import { apiRequest } from "../../lib/api";
 import { createInitialWorkspaceData, WorkspaceSeed, WorkspaceSnapshot } from "./workspaceSeed";
 
 /**
@@ -55,5 +56,74 @@ export const workspaceRepository = {
       // ignore
     }
     return createInitialWorkspaceData(seed);
+  },
+};
+
+// ── Server sync (Raqimo API: GET /workspace/state, PUT /workspace/state/:collection) ──
+// The modules' records are saved on the server per business, so the whole team
+// sees the same data on every device. The browser copy above stays as a fast
+// cache. Finance keys are never sent (they live in their own API).
+
+type Versions = Record<string, number>;
+const SKIP = new Set(["version", "invoices", "expenses"]);
+const serverVersion = new Map<string, Versions>();
+const lastSent = new Map<string, Record<string, string>>();
+
+function collectionsOf(snapshot: WorkspaceSnapshot): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(snapshot)) if (!SKIP.has(k)) out[k] = v;
+  return out;
+}
+
+export const workspaceSync = {
+  /**
+   * Loads the business's modules from the server. Returns the collections to
+   * apply over the local snapshot, `{}` when the server has none yet (the
+   * caller's next push then uploads this device's data), or null when the API
+   * can't be reached (keep working from the local cache).
+   */
+  async pull(businessId: string): Promise<Partial<WorkspaceSnapshot> | null> {
+    const res = await apiRequest<{ collections: Record<string, { data: unknown; version: number }> }>("/workspace/state");
+    if (!res.success || !res.data) return null;
+    const versions: Versions = {};
+    const sent: Record<string, string> = {};
+    const patch: Record<string, unknown> = {};
+    for (const [name, c] of Object.entries(res.data.collections ?? {})) {
+      if (SKIP.has(name)) continue;
+      versions[name] = c.version;
+      sent[name] = JSON.stringify(c.data);
+      patch[name] = c.data;
+    }
+    serverVersion.set(businessId, versions);
+    lastSent.set(businessId, sent);
+    return patch as Partial<WorkspaceSnapshot>;
+  },
+
+  /**
+   * Saves every collection that changed since the last sync. On a conflict
+   * (someone else saved that module first) the server copy wins and is
+   * returned for the caller to apply.
+   */
+  async push(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
+    const versions = serverVersion.get(businessId) ?? {};
+    const sent = lastSent.get(businessId) ?? {};
+    let conflict = false;
+    for (const [name, value] of Object.entries(collectionsOf(snapshot))) {
+      const json = JSON.stringify(value);
+      if (sent[name] === json) continue;
+      const res = await apiRequest<{ version: number }>(`/workspace/state/${encodeURIComponent(name)}`, {
+        method: "PUT",
+        body: JSON.stringify({ data: value, expectedVersion: versions[name] ?? 0 }),
+      });
+      if (res.success && res.data) {
+        versions[name] = res.data.version;
+        sent[name] = json;
+      } else if (res.status === 409) {
+        conflict = true;
+      }
+    }
+    serverVersion.set(businessId, versions);
+    lastSent.set(businessId, sent);
+    return conflict ? this.pull(businessId) : null;
   },
 };
