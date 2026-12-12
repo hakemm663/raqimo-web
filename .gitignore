@@ -19,3 +19,6 @@ server.js
 
 # Agent worktrees / local Claude state
 .claude/
+
+# UI audit output (screenshots of a signed-in test account)
+ui-audit/

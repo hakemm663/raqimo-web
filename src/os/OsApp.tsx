@@ -286,7 +286,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto" data-tour="main">
-          <div key={section} className="rq-page max-w-[1600px] mx-auto">
+          <div key={section} className="rq-view max-w-[1600px] mx-auto">
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>
         </main>
