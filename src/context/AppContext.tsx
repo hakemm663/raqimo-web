@@ -835,6 +835,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void (async () => {
       try { await raqimoApi.deleteNotificationToken(tokenToRevoke || undefined); } catch { /* ignore */ }
       try { if (isSupabaseConfigured) await supabase.auth.signOut(); } catch { /* ignore */ }
+      try { window.location.assign(language === "ar" ? "/ar" : "/en"); } catch { /* ignore */ }
     })();
   };
 

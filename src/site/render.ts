@@ -20,7 +20,7 @@ import {
   help,
 } from "./content";
 import { legalPages, LegalPage } from "./legal";
-import { headerV2, homeV2, docsV2, docsMeta, searchDialog, SITE_SCRIPT, v2 } from "./v2";
+import { headerV2, homeV2, docsV2, docsMeta, searchDialog, SITE_SCRIPT, v2, introV2 } from "./v2";
 
 const t = (b: Bi, lang: Lang) => b[lang];
 const esc = (s: string) =>
@@ -186,6 +186,7 @@ ${SITE_SCRIPT}`;
 function shell(page: PageKey, lang: Lang, title: string, desc: string, body: string): string {
   return `${head(page, lang, title, desc)}
 <body class="site" data-page="${page}">
+${page === "home" ? introV2(lang) : ""}
 ${header(page, lang)}
 <main id="main">
 ${body}

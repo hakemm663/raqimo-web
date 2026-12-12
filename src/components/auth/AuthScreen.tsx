@@ -486,7 +486,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
 
           <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-center gap-4 text-[11px] font-mono">
             <button
-              onClick={() => { setShowLandingPage(true); navigate("/"); }}
+              onClick={() => window.location.assign(isAr ? "/ar" : "/en")}
               className="text-white/65 hover:text-white transition-colors flex items-center gap-1"
             >
               <ArrowRight className={`w-3 h-3 ${isAr ? "rotate-180" : ""}`} />

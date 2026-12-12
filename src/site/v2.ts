@@ -182,35 +182,110 @@ export const DOCS: DocArticle[] = [
   { id: "security", cat: "account", title: bi("Security & deleting your account", "الأمان وحذف الحساب"), summary: bi("How your data is protected and how to delete it.", "كيف تُحمى بياناتك وكيف تحذفها."), steps: [bi("Your business data is isolated and only your team can access it.", "بيانات نشاطك معزولة ولا يصل إليها إلا فريقك."), bi("Delete your account from Settings or the Delete account page.", "احذف حسابك من الإعدادات أو صفحة حذف الحساب.")] },
 ];
 
-// ── Header ───────────────────────────────────────────────────────────────────
+// ── Header (Makkook-style floating glass bar + full-screen menu) ─────────────
 export function headerV2(page: PageKey, lang: Lang, logo: string, brand: string, brandAr: string): string {
   const o: Lang = lang === "en" ? "ar" : "en";
   const L = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const h = path("home", lang);
+  const docs = path("docs" as PageKey, lang);
+  const links: [string, string, string][] = [
+    [`${h}#features`, L("Features", "المميزات"), "01"],
+    [`${h}#how`, L("How it works", "كيف يعمل"), "02"],
+    [`${h}#types`, L("Business types", "أنواع الأنشطة"), "03"],
+    ...(site.pricing.published ? ([[`${h}#pricing`, L("Pricing", "الأسعار"), "04"]] as [string, string, string][]) : []),
+    [docs, L("Raqimo Docs", "دليل رقيمو"), "05"],
+    [path("help", lang), L("Help & FAQ", "المساعدة"), "06"],
+    [path("contact", lang), L("Contact", "تواصل معنا"), "07"],
+  ];
   return `<a class="skip" href="#main">${esc(t(nav.skipToContent, lang))}</a>
+<div class="scroll-progress" aria-hidden="true"><span data-progress></span></div>
 <header class="v2-header">
   <div class="v2-bar">
-    <a class="brand" href="${h}" aria-label="${esc(brand)}">${logo}<span class="brand-text"><b>${esc(brand)}</b><span class="brand-ar">${esc(brandAr)}</span></span></a>
-    <nav class="v2-nav" id="v2-nav" aria-label="${L("Primary", "القائمة الرئيسية")}">
-      <a href="${h}#features">${L("Features", "المميزات")}</a>
-      <a href="${h}#how">${L("How it works", "كيف يعمل")}</a>
-      <a href="${h}#types">${L("Business types", "أنواع الأنشطة")}</a>
-      ${site.pricing.published ? `<a href="${h}#pricing">${L("Pricing", "الأسعار")}</a>` : ""}
-      <a href="${path("docs" as PageKey, lang)}">${L("Docs", "الدليل")}</a>
-      <a class="v2-nav-cta" href="/auth">${esc(t(nav.signIn, lang))}</a>
-      <a class="v2-nav-cta" href="/auth?mode=signup">${esc(t(nav.startFree, lang))}</a>
+    <a class="brand" href="${h}" aria-label="${esc(brand)}">${logo}<span class="brand-text"><b>${esc(brand)}</b><span class="brand-tag">${L("Your business, clearly.", "أعمالك بوضوح.")}</span></span></a>
+    <nav class="v2-nav" aria-label="${L("Primary", "القائمة الرئيسية")}">
+      ${links.slice(0, 4).map(([href, label]) => `<a href="${href}">${label}</a>`).join("")}
+      <a href="${docs}">${L("Docs", "الدليل")}</a>
     </nav>
     <div class="v2-actions">
       <button class="v2-icon" type="button" data-search-open aria-label="${L("Search Raqimo", "ابحث في رقيمو")}" title="${L("Search (Ctrl K)", "بحث (Ctrl K)")}">${ic("search")}</button>
-      <a class="v2-icon" href="${path("docs" as PageKey, lang)}" aria-label="${L("Raqimo Docs", "دليل رقيمو")}" title="${L("Raqimo Docs", "دليل رقيمو")}">${ic("book")}</a>
-      <a class="v2-icon v2-lang" href="${path(page, o)}" hreflang="${o}" lang="${o}" aria-label="${L("العربية — Switch to Arabic", "English — التبديل إلى الإنجليزية")}">${ic("globe")}<span>${o === "ar" ? "ع" : "EN"}</span></a>
-      <button class="v2-icon" type="button" data-theme-toggle aria-label="${L("Switch dark or light theme", "تبديل المظهر الداكن أو الفاتح")}">${ic("sun", "ic ic-sun")}${ic("moon", "ic ic-moon")}</button>
+      <a class="v2-icon v2-hide-md" href="${docs}" aria-label="${L("Raqimo Docs", "دليل رقيمو")}" title="${L("Raqimo Docs", "دليل رقيمو")}">${ic("book")}</a>
+      <a class="v2-icon v2-lang v2-hide-xs" href="${path(page, o)}" hreflang="${o}" lang="${o}" aria-label="${L("العربية — Switch to Arabic", "English — التبديل إلى الإنجليزية")}">${ic("globe")}<span>${o === "ar" ? "AR" : "EN"}</span></a>
+      <button class="v2-icon v2-hide-xs" type="button" data-theme-toggle aria-label="${L("Switch dark or light theme", "تبديل المظهر الداكن أو الفاتح")}">${ic("sun", "ic ic-sun")}${ic("moon", "ic ic-moon")}</button>
       <a class="btn btn-ghost v2-hide-sm" href="/auth">${esc(t(nav.signIn, lang))}</a>
-      <a class="btn btn-grad" href="/auth?mode=signup">${esc(t(nav.startFree, lang))}</a>
-      <button class="v2-icon v2-menu" type="button" aria-controls="v2-nav" aria-expanded="false" data-menu aria-label="${L("Open menu", "فتح القائمة")}">${ic("menu")}</button>
+      <a class="btn btn-grad v2-hide-xs" href="/auth?mode=signup">${esc(t(nav.startFree, lang))}</a>
+      <button class="v2-icon v2-burger" type="button" aria-controls="v2-menu" aria-expanded="false" data-menu aria-label="${L("Open menu", "فتح القائمة")}"><span></span><span></span><span></span></button>
     </div>
   </div>
-</header>`;
+</header>
+<div class="v2-menu" id="v2-menu" data-menu-panel hidden>
+  <div class="v2-menu-inner">
+    <nav aria-label="${L("Menu", "القائمة")}"><ol>${links
+      .map(([href, label, n]) => `<li><a href="${href}" data-menu-link><span class="mn">${n}</span><span>${label}</span>${ic("arrow", "ic ic-dir")}</a></li>`)
+      .join("")}</ol></nav>
+    <div class="v2-menu-side glass">
+      <p class="v2-menu-k">${L("Get started", "ابدأ الآن")}</p>
+      <a class="btn btn-grad block" href="/auth?mode=signup">${esc(t(nav.startFree, lang))}</a>
+      <a class="btn btn-ghost block" href="/auth">${esc(t(nav.signIn, lang))}</a>
+      <div class="v2-menu-row">
+        <a class="v2-icon v2-lang" href="${path(page, o)}" hreflang="${o}" lang="${o}">${ic("globe")}<span>${o === "ar" ? "العربية" : "English"}</span></a>
+        <button class="v2-icon" type="button" data-theme-toggle aria-label="${L("Switch dark or light theme", "تبديل المظهر الداكن أو الفاتح")}">${ic("sun", "ic ic-sun")}${ic("moon", "ic ic-moon")}</button>
+      </div>
+      <p class="v2-menu-mail"><a href="mailto:${site.supportEmail}">${site.supportEmail}</a></p>
+    </div>
+  </div>
+</div>
+<button class="to-top" type="button" data-to-top aria-label="${L("Back to top", "العودة للأعلى")}" hidden>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" class="tt-track"/><circle cx="24" cy="24" r="21" class="tt-bar" data-tt-bar/></svg>
+  ${ic("arrow", "ic tt-arrow")}
+</button>`;
+}
+
+/** Cinematic brand intro ("boot sequence") — plays on every home visit; skippable, Esc, reduced-motion safe. */
+export function introV2(lang: Lang): string {
+  const ar = lang === "ar";
+  const C = 200;
+  const ticks = Array.from({ length: 72 }, (_, i) => {
+    const a = (i * 5 * Math.PI) / 180;
+    const r1 = i % 6 ? 150 : 140;
+    const r2 = 160;
+    const f = (r: number, fn: (x: number) => number) => (C + r * fn(a)).toFixed(1);
+    return `<line x1="${f(r1, Math.sin)}" y1="${f(r1, (x) => -Math.cos(x))}" x2="${f(r2, Math.sin)}" y2="${f(r2, (x) => -Math.cos(x))}"/>`;
+  }).join("");
+  const word = (w: string, d0: number) =>
+    Array.from(w)
+      .map((ch, i) => (ch === " " ? " " : `<span style="animation-delay:${(d0 + i * 0.05).toFixed(2)}s">${ch}</span>`))
+      .join("");
+  const t1 = ar ? "أهلاً بك في" : "WELCOME TO";
+  const t2 = ar ? "رقيمو" : "RAQIMO";
+  const st = ar
+    ? ["تجهيز مساحة عملك", "مزامنة الفواتير والعملاء", "تشغيل رقيمو AI"]
+    : ["INITIALIZING YOUR WORKSPACE", "SYNCING INVOICES &amp; CUSTOMERS", "WAKING RAQIMO AI"];
+  return `<div class="rq-intro${ar ? " ar" : ""}" data-intro role="presentation" aria-hidden="true">
+  <div class="rqi-grid"></div><div class="rqi-beam"></div>
+  <div class="rqi-orbit o1"></div><div class="rqi-orbit o2"></div>
+  <span class="rqi-corner tl"></span><span class="rqi-corner tr"></span><span class="rqi-corner bl"></span><span class="rqi-corner br"></span>
+  <p class="rqi-hud tl" dir="ltr">RAQIMO <i>//</i> BUSINESS OS</p>
+  <p class="rqi-hud tr" dir="ltr">CAIRO 30.04°N <i>//</i> WORKSPACE CONTROL</p>
+  <div class="rqi-core">
+    <div class="rqi-dial">
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        <defs><linearGradient id="rqiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2680eb"/><stop offset=".55" stop-color="#1fa6c9"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+        <g class="rqi-ticks">${ticks}</g>
+        <circle class="rqi-ring" cx="200" cy="200" r="128"/>
+        <circle class="rqi-arc" cx="200" cy="200" r="104"/>
+        <circle class="rqi-ring faint" cx="200" cy="200" r="78"/>
+        <path class="rqi-cross" d="M40 200H140M260 200H360M200 40V140M200 260V360"/>
+      </svg>
+      <img src="/raqimo-mark.webp" alt="" width="96" height="96">
+    </div>
+    <p class="rqi-kicker" dir="ltr">RAQIMO <i>//</i> BOOT SEQUENCE</p>
+    <p class="rqi-title"><span class="w1">${word(t1, 1.2)}</span> <span class="w2">${word(t2, 1.2 + t1.length * 0.05 + 0.1)}</span></p>
+    <div class="rqi-bar"><span></span></div>
+    <p class="rqi-status">${st.map((x, i) => `<span class="s${i}">${x}</span>`).join("")}</p>
+  </div>
+  <p class="rqi-hud bc" dir="ltr">SYNC 100% <i>//</i> ALL SYSTEMS NOMINAL</p>
+  <button class="rqi-skip" type="button" data-intro-skip tabindex="-1" dir="ltr">SKIP INTRO <kbd>ESC</kbd></button>
+</div>`;
 }
 
 // ── Home ─────────────────────────────────────────────────────────────────────
@@ -237,7 +312,7 @@ export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string
   const ai = liveHome.aiExamples.map((e) => `<li class="glass ai-q">${ic("sparkles")}<span>${L(e)}</span></li>`).join("");
 
   return `<section class="v2-hero" aria-labelledby="hero-title">
-  <div class="orb orb-a" aria-hidden="true"></div><div class="orb orb-b" aria-hidden="true"></div><div class="grid-bg" aria-hidden="true"></div>
+  <div class="orb orb-a" aria-hidden="true"></div><span class="shooting" aria-hidden="true"></span><span class="shooting s2" aria-hidden="true"></span><div class="orb orb-b" aria-hidden="true"></div><div class="grid-bg" aria-hidden="true"></div>
   <div class="wrap v2-hero-inner">
     <p class="eyebrow-pill"><span class="pulse" aria-hidden="true"></span>${L(c.eyebrow)}</p>
     <h1 id="hero-title" class="v2-title">${L(c.h1a)} <span class="grad">${L(c.h1b)}</span></h1>
@@ -392,7 +467,9 @@ export function searchDialog(lang: Lang): string {
 /** Inline behaviour shared by every marketing page. */
 export const SITE_SCRIPT = `<script>(function(){var d=document,de=d.documentElement;
 try{d.querySelectorAll("[data-theme-toggle]").forEach(function(b){b.addEventListener("click",function(){var cur=de.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var n=cur==="light"?"dark":"light";de.setAttribute("data-theme",n);try{localStorage.setItem("raqimo_theme",n);}catch(e){}});});}catch(e){}
-try{var mb=d.querySelector("[data-menu]"),nv=d.getElementById("v2-nav");if(mb&&nv)mb.addEventListener("click",function(){var o=nv.classList.toggle("open");mb.setAttribute("aria-expanded",o?"true":"false");});}catch(e){}
+try{var mb=d.querySelector("[data-menu]"),mp=d.querySelector("[data-menu-panel]");if(mb&&mp){var setM=function(o){mp.hidden=!o;de.classList.toggle("menu-open",o);mb.setAttribute("aria-expanded",o?"true":"false");if(o){var f=mp.querySelector("a");f&&f.focus();}};mb.addEventListener("click",function(){setM(mp.hidden);});mp.querySelectorAll("[data-menu-link]").forEach(function(a){a.addEventListener("click",function(){setM(false);});});addEventListener("keydown",function(e){if(e.key==="Escape"&&!mp.hidden){setM(false);mb.focus();}});}}catch(e){}
+try{var pb=d.querySelector("[data-progress]"),tt=d.querySelector("[data-to-top]"),tb=d.querySelector("[data-tt-bar]"),C=2*Math.PI*21,tk=false;if(tb)tb.style.strokeDasharray=C;var upd=function(){tk=false;var h=de.scrollHeight-innerHeight,p=h>0?Math.min(1,scrollY/h):0;if(pb)pb.style.transform="scaleX("+p+")";if(tb)tb.style.strokeDashoffset=C*(1-p);if(tt)tt.hidden=scrollY<500;};addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(upd);}},{passive:true});upd();if(tt)tt.addEventListener("click",function(){scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});}catch(e){}
+try{var it=d.querySelector("[data-intro]");if(it){var done=function(){if(!it.parentNode)return;it.classList.add("out");setTimeout(function(){it.remove();de.classList.remove("intro-on");},500);};if(matchMedia("(prefers-reduced-motion: reduce)").matches){it.remove();}else{de.classList.add("intro-on");var sk=it.querySelector("[data-intro-skip]");sk&&sk.addEventListener("click",done);it.addEventListener("click",done);addEventListener("keydown",function k(){done();removeEventListener("keydown",k);});setTimeout(done,4400);}}}catch(e){}
 try{var hd=d.querySelector(".v2-header");if(hd){var on=function(){hd.classList.toggle("scrolled",scrollY>8);};on();addEventListener("scroll",on,{passive:true});}}catch(e){}
 try{var els=d.querySelectorAll(".reveal");if(de.classList.contains("js-reveal")&&"IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.05});els.forEach(function(el){io.observe(el);});}else{els.forEach(function(el){el.classList.add("in");});}}catch(e){}
 try{var plans=d.querySelectorAll(".plan");plans.forEach(function(p){p.addEventListener("click",function(e){if(e.target.closest("a"))return;plans.forEach(function(x){x.classList.remove("selected");});p.classList.add("selected");});});}catch(e){}

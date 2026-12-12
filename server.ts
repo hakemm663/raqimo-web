@@ -29,47 +29,8 @@ async function startServer() {
       appType: "spa",
     });
 
-    // Dev mirrors production: the marketing site (/en, /ar, /en/docs …) is the
-    // prerendered static site, rendered on each request so edits show on reload.
-    app.get("/", (_req, res) => res.redirect(302, "/en"));
-    app.get("/site.css", async (_req, res, next) => {
-      try {
-        const { readFile } = await import("node:fs/promises");
-        const parts = await Promise.all(
-          ["tokens.css", "components.css", "v2.css"].map((f) => readFile(path.join(process.cwd(), "src/site", f), "utf8"))
-        );
-        res.type("text/css").set("Cache-Control", "no-store").send(parts.join("\n"));
-      } catch (e) {
-        next(e);
-      }
-    });
-    app.get(/^\/(en|ar)(?:\/([a-z-]+))?\/?$/, async (req, res, next) => {
-      try {
-        const lang = req.params[0] as "en" | "ar";
-        const slug = req.params[1] || "";
-        const { PAGES } = (await vite.ssrLoadModule("/src/site/content.ts")) as { PAGES: Record<string, string> };
-        const page = Object.keys(PAGES).find((k) => PAGES[k] === slug);
-        if (!page) return next();
-        const { renderPage } = (await vite.ssrLoadModule("/src/site/render.ts")) as {
-          renderPage: (p: string, l: "en" | "ar") => string;
-        };
-        res.type("html").set("Cache-Control", "no-store").send(renderPage(page, lang));
-      } catch (e) {
-        next(e);
-      }
-    });
-    // Same-origin /api/* like the Vercel rewrite (used by the landing counter).
-    app.use("/api", async (req, res) => {
-      if (req.method !== "GET") return res.status(405).end();
-      const base = (process.env.VITE_API_URL || "https://api.raqmio.com/api/v1").replace(/\/$/, "");
-      try {
-        const r = await fetch(base + req.url, { headers: { accept: "application/json" } });
-        res.status(r.status).type(r.headers.get("content-type") || "application/json").send(await r.text());
-      } catch {
-        res.status(502).json({ error: "backend unreachable" });
-      }
-    });
-
+    // The marketing site (/en, /ar, docs…) is served in dev by the
+    // raqimo-site-dev Vite plugin (scripts/site-dev-plugin.ts).
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");

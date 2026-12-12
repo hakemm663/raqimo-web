@@ -1,4 +1,3 @@
-export { ModernLandingPage } from "./pages/ModernLandingPage";
 export { ModernDashboard } from "./pages/ModernDashboard";
 export { CrmPage } from "./pages/CrmPage";
 export { TasksPage } from "./pages/TasksPage";

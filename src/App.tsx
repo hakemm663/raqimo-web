@@ -16,7 +16,6 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 // DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
 // would otherwise sit in the initial download even before the user sees a chart.
 const DashboardTab = lazy(() => import("./components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
-const LandingPage = lazy(() => import("./components/LandingPage").then((m) => ({ default: m.LandingPage })));
 const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
 const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
 const InsightsTab = lazy(() => import("./components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
@@ -203,18 +202,29 @@ useEffect(() => {
     );
   }
 
-  // 2b. Marketing routes (/, /en, /ar and their sub-pages) are served as static,
-  //     crawlable HTML in production. If we ever land on one inside the SPA
-  //     (only via client-side navigation), hand off to the static site.
-  if (
-    import.meta.env.PROD &&
-    (path === "/" || path === "/en" || path === "/ar" ||
-      path.startsWith("/en/") || path.startsWith("/ar/"))
-  ) {
-    if (typeof window !== "undefined") {
-      window.location.replace(path === "/" ? "/en" : path);
+  // 2b. Marketing routes (/, /en, /ar and their sub-pages) are the static,
+  //     crawlable site — never rendered by the React app. If the SPA lands on
+  //     one (client-side navigation), hand off to the static page once.
+  if (path === "/" || path === "/en" || path === "/ar" || path.startsWith("/en/") || path.startsWith("/ar/")) {
+    const target = path === "/" ? "/en" : path;
+    const guardKey = `rq_site_handoff:${target}`;
+    let looped = false;
+    try {
+      looped = sessionStorage.getItem(guardKey) === "1";
+      if (!looped) sessionStorage.setItem(guardKey, "1");
+      window.setTimeout(() => sessionStorage.removeItem(guardKey), 4000);
+    } catch {
+      // ignore
     }
-    return null;
+    if (!looped) {
+      window.location.replace(target);
+      return null;
+    }
+    return (
+      <div className="min-h-screen bg-[#050505] text-white/70 flex items-center justify-center p-6 text-center text-sm">
+        The Raqimo website is served as static pages. Restart the dev server (npm run dev) to load it.
+      </div>
+    );
   }
 
   // 3. Dedicated auth experience at /auth (sign in / sign up / reset). Rendered
@@ -223,12 +233,6 @@ useEffect(() => {
   if (isAuthPath) {
     const mode = new URLSearchParams(window.location.search).get("mode");
     return <AuthScreen initialMode={mode === "signup" ? "signup" : "signin"} />;
-  }
-
-  // 4. Marketing landing page — dev only. In production the crawlable static
-  //    site at /en owns "/", so this in-app landing renders only under `vite dev`.
-  if (!import.meta.env.PROD && path === "/" && showLandingPage && !user) {
-    return <LandingPage onExploreDemo={() => setShowLandingPage(false)} />;
   }
 
   // 5. Route guard: no session and not in the demo → force the auth screen
