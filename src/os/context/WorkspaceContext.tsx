@@ -8,6 +8,8 @@ import {
   generateContextualAIInsights,
 } from "../services/workspaceSeed";
 import { workspaceRepository, workspaceSync } from "../services/workspaceRepository";
+import { raqimoApi } from "../../lib/api";
+import type { WorkspaceNotification } from "../types/shared";
 import { CRMActivity, Company, Contact, Deal, DealStage, Lead, LeadStatus } from "../types/crm";
 import { BoardTemplateId, Milestone, Project, Task, TaskComment, TaskPriority, TaskStatus } from "../types/tasks";
 import {
@@ -366,6 +368,36 @@ export const WorkspaceProvider: React.FC<{
   ]);
 
   const isAr = language === "ar";
+
+  // Bell: real notifications from the API (orders, deliveries, tasks, leave,
+  // invoices…), refreshed every 60 s, merged ahead of local workspace alerts.
+  useEffect(() => {
+    let live = true;
+    const SECTION: Record<string, NavSectionId> = {
+      orders: "ops-orders", deliveries: "ops-deliveries", tasks: "tasks-my", leave: "hr-leave", crm: "crm-deals",
+      followups: "crm-followups", inventory: "ops-inventory",
+    };
+    const CAT: Record<string, WorkspaceNotification["category"]> = {
+      orders: "ops", deliveries: "ops", inventory: "ops", tasks: "ops", leave: "hr", crm: "crm", followups: "crm",
+    };
+    const load = async () => {
+      const res = await raqimoApi.listNotifications();
+      if (!live || !res.success || !res.data) return;
+      const rows = (res.data as any).data ?? res.data;
+      const mapped: WorkspaceNotification[] = (Array.isArray(rows) ? rows : []).map((n: any) => ({
+        id: `srv_${n.id}`,
+        titleEn: n.title_en, titleAr: n.title_ar, descriptionEn: n.body_en, descriptionAr: n.body_ar,
+        category: CAT[n.data?.route] ?? "finance",
+        unread: !n.read_at,
+        createdAt: n.created_at,
+        targetSection: SECTION[n.data?.route] ?? (String(n.type).includes("invoice") || String(n.type).includes("payment") || String(n.type).includes("overdue") ? "invoices" : "home"),
+      }));
+      setData((prev) => ({ ...prev, notifications: [...mapped, ...prev.notifications.filter((x) => !x.id.startsWith("srv_"))] }));
+    };
+    void load();
+    const t = window.setInterval(load, 60_000);
+    return () => { live = false; window.clearInterval(t); };
+  }, [businessId]);
 
   // Server sync: load the team's shared modules, then save changes (debounced).
   const [synced, setSynced] = useState(false);
@@ -1351,6 +1383,7 @@ export const WorkspaceProvider: React.FC<{
 
   // ── Notifications ───────────────────────────────────────────────────────────
   const markNotificationRead = useCallback((id: string) => {
+    if (id.startsWith("srv_")) void raqimoApi.markNotificationRead(id.slice(4));
     setData((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)),
