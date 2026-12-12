@@ -183,6 +183,8 @@ export async function ensureBusinessId(
   return { id: null, created: false, error: 'Business created but no id was returned.' };
 }
 
+export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> { return request<T>(endpoint, options); }
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const token = await currentToken();
   const businessId = await resolveBusinessId();

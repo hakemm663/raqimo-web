@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, NewCustomerInput } from "../../context/AppContext";
-import { PageHeader } from "../v2/ui";
+import { PageHeader, LoadError } from "../v2/ui";
 import {
   Search, UserPlus, Building2, Phone, Mail, Send, Plus, X, Pencil, Trash2, AlertCircle, Loader2, Users, MapPin,
 } from "lucide-react";
@@ -17,8 +17,7 @@ type SortKey = "owed" | "invoiced" | "name" | "recent";
 export const CustomersTab: React.FC = () => {
   const {
     customers, invoices, language, currency, setActiveTab, setDraftInvoicePreFill, setDetailInvoiceId,
-    addCustomer, updateCustomer, removeCustomer, business,
-  } = useApp();
+    addCustomer, updateCustomer, removeCustomer, business, dataError, retryDataLoad } = useApp();
   const isAr = language === "ar";
 
   const [query, setQuery] = useState("");
@@ -102,7 +101,9 @@ export const CustomersTab: React.FC = () => {
         </select>
       </div>
 
-      {customers.length === 0 ? (
+      {dataError && customers.length === 0 ? (
+        <LoadError isAr={isAr} onRetry={retryDataLoad} />
+      ) : customers.length === 0 ? (
         <div className="p-8 rqx-glass text-center space-y-3">
           <Users className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{isAr ? "لا يوجد عملاء بعد" : "No customers yet"}</p>

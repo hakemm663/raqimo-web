@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { PageHeader } from "../v2/ui";
+import { PageHeader, LoadError } from "../v2/ui";
 import {
   FileText, Wallet, Search, Plus, Scan, FileSpreadsheet, Trash2, Paperclip, Receipt, ChevronRight, Loader2, Pencil,
 } from "lucide-react";
@@ -23,7 +23,7 @@ const INVOICE_FILTERS: Array<{ id: InvoiceFilter; en: string; ar: string }> = [
 
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode = "invoices" }) => {
   const {
-    invoices, expenses, business, language, listTotals, isDataLoading,
+    invoices, expenses, business, language, listTotals, isDataLoading, dataError, retryDataLoad,
     setActiveTab, setDetailInvoiceId, setQuickActionOpen, setIsReceiptScanModalOpen, deleteExpense,
   } = useApp();
   const isAr = language === "ar";
@@ -144,6 +144,8 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
 
           {isDataLoading && !invoices.length ? (
             <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : dataError && !invoices.length ? (
+            <LoadError isAr={isAr} onRetry={retryDataLoad} />
           ) : filteredInvoices.length === 0 ? (
             <div className="p-10 rqx-glass text-center">
               <FileText className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
@@ -228,6 +230,8 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
 
           {isDataLoading && !expenses.length ? (
             <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : dataError && !expenses.length ? (
+            <LoadError isAr={isAr} onRetry={retryDataLoad} />
           ) : filteredExpenses.length === 0 ? (
             <div className="p-10 rqx-glass text-center">
               <Receipt className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />

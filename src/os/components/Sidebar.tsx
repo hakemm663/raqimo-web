@@ -57,6 +57,8 @@ import {
 } from "lucide-react";
 import { NavSectionId } from "../types/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { useAccess } from "../v2/shared";
+import type { ModuleKey } from "../../lib/osApi";
 
 interface SidebarProps {
   language: "en" | "ar";
@@ -110,135 +112,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [collapsed]);
 
-  const unreadChats = data.conversations.reduce((s, c) => s + c.unreadCount, 0);
-  const pendingLeaves = data.leaveRequests.filter((l) => l.status === "pending").length;
-  const activeOrdersCount = data.orders.filter(
-    (o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)
-  ).length;
 
-  const groups: NavGroupConfig[] = [
+  // Real modules only (each backed by the API), filtered by this person's role
+  // and the business's enabled modules (GET /workspace/context).
+  const access = useAccess();
+  const MODULE_OF: Partial<Record<NavSectionId, ModuleKey>> = {
+    "crm-deals": "crm", "crm-leads": "crm", "crm-followups": "crm",
+    "tasks-my": "tasks", "tasks-projects": "projects",
+    products: "products", "ops-fulfillment": "pos", "ops-orders": "orders", "ops-inventory": "inventory", "ops-deliveries": "deliveries",
+    "hr-employees": "team", "hr-attendance": "attendance", "hr-leave": "attendance",
+    invoices: "invoices", "new-invoice": "invoices", expenses: "expenses", customers: "customers", reports: "reports", "finance-analytics": "reports",
+    ai: "ai", "ai-history": "ai", "settings-profile": "settings", "settings-workspace": "settings", "settings-security": "settings", "settings-plan": "settings",
+  };
+  const WRITE_ONLY: Partial<Record<NavSectionId, ModuleKey>> = { "new-invoice": "invoices" };
+  const allowed = (id: NavSectionId) => {
+    const m = MODULE_OF[id];
+    if (!m) return true;
+    if (WRITE_ONLY[id] && !access.canWrite(WRITE_ONLY[id]!)) return false;
+    return access.can(m);
+  };
+  const isCourier = access.role === "courier";
+  const allGroups: NavGroupConfig[] = [
     {
-      id: "command",
-      titleEn: "Command Center",
-      titleAr: "مركز القيادة",
-      defaultOpen: true,
-      items: [
-        { id: "home", en: "Business Overview", ar: "نظرة عامة للأعمال", icon: LayoutDashboard },
-      ],
+      id: "command", titleEn: "Today", titleAr: "اليوم", defaultOpen: true,
+      items: [{ id: "home", en: access.isEmployee ? "My day" : "Business overview", ar: access.isEmployee ? "يومي" : "نظرة عامة", icon: LayoutDashboard }],
     },
     {
-      id: "sales",
-      titleEn: "Sales & Social",
-      titleAr: "المبيعات والتواصل",
-      defaultOpen: true,
+      id: "sales", titleEn: "Sales", titleAr: "المبيعات", defaultOpen: true,
       items: [
-        { id: "crm-overview", en: "CRM Overview", ar: "نظرة عامة CRM", icon: LayoutDashboard },
-        { id: "crm-leads", en: "Leads", ar: "العملاء المحتملون", icon: UserPlus },
-        { id: "crm-contacts", en: "Contacts", ar: "جهات الاتصال", icon: Users },
-        { id: "crm-companies", en: "Companies", ar: "الشركات", icon: Building2 },
-        { id: "crm-deals", en: "Deals & Pipeline", ar: "الصفقات", icon: Handshake },
-        { id: "crm-activities", en: "Activities", ar: "الأنشطة", icon: Activity },
+        { id: "crm-deals", en: "Deals & pipeline", ar: "الصفقات", icon: Handshake },
+        { id: "crm-leads", en: "Leads & contacts", ar: "العملاء المحتملون", icon: UserPlus },
         { id: "crm-followups", en: "Follow-ups", ar: "المتابعات", icon: CalendarClock },
-        { id: "social-inbox", en: "Social Inbox", ar: "صندوق الرسائل", icon: MessageSquare, badge: unreadChats || undefined },
-        { id: "social-publishing", en: "Publishing & Ads", ar: "النشر والحملات", icon: Megaphone },
       ],
     },
     {
-      id: "workspace",
-      titleEn: "Workspace & Tasks",
-      titleAr: "المهام والمشاريع",
-      defaultOpen: false,
+      id: "operations", titleEn: "Operations", titleAr: "العمليات", defaultOpen: true,
       items: [
-        { id: "tasks-overview", en: "Tasks Overview", ar: "نظرة عامة المهام", icon: LayoutDashboard },
-        { id: "tasks-my", en: "My Tasks", ar: "المهام", icon: CheckSquare },
-        { id: "tasks-work", en: "My Work", ar: "عملي", icon: Briefcase },
+        { id: "ops-fulfillment", en: "Quick sale (POS)", ar: "بيع سريع (كاشير)", icon: PackageCheck },
+        { id: "ops-orders", en: "Orders", ar: "الطلبات", icon: ShoppingBag },
+        { id: "ops-inventory", en: "Stock", ar: "المخزون", icon: Boxes },
+        { id: "ops-deliveries", en: isCourier ? "My deliveries" : "Deliveries & map", ar: isCourier ? "توصيلاتي" : "التوصيل والخريطة", icon: Truck },
+        { id: "products", en: "Products & services", ar: "المنتجات والخدمات", icon: Package },
+      ],
+    },
+    {
+      id: "workspace", titleEn: "Work", titleAr: "العمل", defaultOpen: true,
+      items: [
+        { id: "tasks-my", en: "Tasks", ar: "المهام", icon: CheckSquare },
         { id: "tasks-projects", en: "Projects", ar: "المشاريع", icon: FolderKanban },
-        { id: "tasks-boards", en: "Boards", ar: "اللوحات", icon: Kanban },
-        { id: "tasks-calendar", en: "Calendar", ar: "التقويم", icon: CalendarDays },
-        { id: "tasks-timeline", en: "Timeline", ar: "الخط الزمني", icon: GanttChart },
-        { id: "tasks-workload", en: "Workload", ar: "عبء العمل", icon: Timer },
       ],
     },
     {
-      id: "operations",
-      titleEn: "Operations & Stock",
-      titleAr: "العمليات والمخزون",
-      defaultOpen: true,
+      id: "hr", titleEn: "Team", titleAr: "الفريق", defaultOpen: false,
       items: [
-        { id: "products", en: "Products & Services", ar: "المنتجات والخدمات", icon: Package },
-        { id: "ops-inventory", en: "Inventory & Warehouses", ar: "المخزون والمستودعات", icon: Boxes },
-        { id: "ops-movements", en: "Stock Movements", ar: "حركات المخزون", icon: ArrowLeftRight },
-        { id: "ops-orders", en: "Orders", ar: "الطلبات", icon: ShoppingBag, badge: activeOrdersCount || undefined },
-        { id: "ops-fulfillment", en: "Fulfillment", ar: "التجهيز والتغليف", icon: PackageCheck },
-        { id: "ops-deliveries", en: "Deliveries & Map", ar: "التوصيل والخريطة", icon: Truck },
-        { id: "ops-tracking", en: "Customer Tracking", ar: "تتبع العميل", icon: MapPin },
+        { id: "hr-employees", en: "Members & access", ar: "الأعضاء والصلاحيات", icon: UserCheck },
+        { id: "hr-attendance", en: "Attendance", ar: "الحضور", icon: MapPin },
+        { id: "hr-leave", en: "Leave", ar: "الإجازات", icon: CalendarRange },
       ],
     },
     {
-      id: "hr",
-      titleEn: "Team & HRMS",
-      titleAr: "الفريق والموارد البشرية",
-      defaultOpen: false,
-      items: [
-        { id: "hr-overview", en: "Team Overview", ar: "نظرة عامة الفريق", icon: UsersRound },
-        { id: "hr-employees", en: "Employees", ar: "الموظفون", icon: UserCheck },
-        { id: "hr-attendance", en: "Geofenced Attendance", ar: "الحضور الجغرافي", icon: MapPin },
-        { id: "hr-shifts", en: "Shifts & Schedule", ar: "الورديات والجدول", icon: Clock },
-        { id: "hr-leave", en: "Leave Requests", ar: "الإجازات", icon: CalendarRange, badge: pendingLeaves || undefined },
-        { id: "hr-approvals", en: "HR Approvals", ar: "اعتمادات الفريق", icon: CheckSquare },
-        { id: "hr-roles", en: "Roles & Permissions", ar: "الأدوار والصلاحيات", icon: ShieldCheck },
-        { id: "hr-performance", en: "Performance & Goals", ar: "الأداء والأهداف", icon: Award },
-      ],
-    },
-    {
-      id: "finance",
-      titleEn: "Finance & Analytics",
-      titleAr: "المالية والتحليلات",
-      defaultOpen: true,
+      id: "finance", titleEn: "Finance", titleAr: "المالية", defaultOpen: true,
       items: [
         { id: "invoices", en: "Invoices", ar: "الفواتير", icon: FileText, badge: invoiceCount },
         { id: "new-invoice", en: "New invoice", ar: "فاتورة جديدة", icon: PlusCircle },
         { id: "expenses", en: "Expenses", ar: "المصروفات", icon: Wallet },
         { id: "customers", en: "Customers", ar: "العملاء", icon: Users },
         { id: "reports", en: "Reports", ar: "التقارير", icon: BarChart3 },
-        { id: "finance-analytics", en: "Business Analytics", ar: "تحليلات شاملة", icon: PieChart },
+        { id: "finance-analytics", en: "Business analytics", ar: "تحليلات شاملة", icon: PieChart },
       ],
     },
     {
-      id: "intelligence",
-      titleEn: "Raqimo Intelligence",
-      titleAr: "ذكاء رقيمو AI",
-      defaultOpen: false,
+      id: "intelligence", titleEn: "Raqimo Intelligence", titleAr: "ذكاء رقيمو", defaultOpen: false,
       items: [
-        { id: "ai", en: "AI Agents Hub", ar: "وكلاء رقيمو AI", icon: Sparkles },
-        { id: "ai-automations", en: "Automations & Rules", ar: "الأتمتة والتذكيرات", icon: Zap },
-        { id: "ai-history", en: "Audit & AI History", ar: "سجل التدقيق وAI", icon: History },
+        { id: "ai", en: "Raqimo AI", ar: "رقيمو AI", icon: Sparkles },
+        { id: "ai-history", en: "AI actions history", ar: "سجل إجراءات AI", icon: History },
       ],
     },
     {
-      id: "connections",
-      titleEn: "Connections",
-      titleAr: "التكاملات والربط",
-      defaultOpen: false,
+      id: "settings", titleEn: "Settings", titleAr: "الإعدادات", defaultOpen: false,
       items: [
-        { id: "conn-integrations", en: "Integrations", ar: "التكاملات", icon: Plug },
-        { id: "conn-webhooks", en: "Webhooks", ar: "الويب هوك", icon: Webhook },
-      ],
-    },
-    {
-      id: "settings",
-      titleEn: "Settings",
-      titleAr: "الإعدادات",
-      defaultOpen: false,
-      items: [
-        { id: "settings-profile", en: "Business Profile", ar: "ملف المنشأة", icon: Settings },
-        { id: "settings-workspace", en: "Workspace & Currency", ar: "إعدادات العملة والمخزون", icon: Sliders },
+        { id: "settings-workspace", en: "Business setup", ar: "إعداد النشاط", icon: Sliders },
+        { id: "settings-profile", en: "Business profile", ar: "ملف المنشأة", icon: Settings },
         { id: "settings-notifications", en: "Notifications", ar: "التنبيهات", icon: Bell },
-        { id: "settings-security", en: "Security & Access", ar: "الأمان والصلاحيات", icon: Lock },
-        { id: "settings-plan", en: "Subscription & Plan", ar: "الاشتراك والخطة", icon: CreditCard },
+        { id: "settings-security", en: "Security", ar: "الأمان", icon: Lock },
+        { id: "settings-plan", en: "Subscription & plan", ar: "الاشتراك والخطة", icon: CreditCard },
       ],
     },
   ];
+  const groups = allGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.id)) }))
+    .filter((g) => g.items.length > 0);
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};

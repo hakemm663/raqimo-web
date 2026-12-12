@@ -16,6 +16,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 // DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
 // would otherwise sit in the initial download even before the user sees a chart.
 const DashboardTab = lazy(() => import("./components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
+const PublicTrackingPage = lazy(() => import("./os/v2/pages/PublicTrackingPage").then((m) => ({ default: m.PublicTrackingPage })));
 const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
 const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
 const InsightsTab = lazy(() => import("./components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
@@ -175,6 +176,12 @@ useEffect(() => {
   //    landing page before signing in.
   if (isCallback || isAuthRedirect()) {
     return <AuthCallback />;
+  }
+
+  // 0. Customer delivery tracking link (/t/:token) — no sign-in.
+  const trackMatch = typeof window !== "undefined" ? window.location.pathname.match(/^\/t\/([A-Za-z0-9]{24,64})\/?$/) : null;
+  if (trackMatch) {
+    return <PublicTrackingPage token={trackMatch[1]} />;
   }
 
   // 1. If public invoice link is requested

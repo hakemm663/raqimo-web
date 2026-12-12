@@ -72,3 +72,18 @@ export const Chips: React.FC<{ value: string; onChange: (v: string) => void; ite
 export const StatusBadge: React.FC<{ tone: "positive" | "negative" | "warning" | "info" | "muted"; children: React.ReactNode }> = ({ tone, children }) => (
   <span className={cx("rqx-badge", `rqx-${tone}`)}><span className="rqx-dot" aria-hidden="true" />{children}</span>
 );
+
+/**
+ * Shown instead of an empty state when the data could not be loaded. An API
+ * outage must never look like "you have no invoices".
+ */
+export const LoadError: React.FC<{ isAr: boolean; onRetry?: () => void; message?: string }> = ({ isAr, onRetry, message }) => (
+  <GlassCard className="flex flex-col items-center text-center gap-3 py-10" role="alert">
+    <div className="rqx-icon-tile w-12 h-12" aria-hidden="true">!</div>
+    <h3 className="text-base font-bold rqx-strong">{isAr ? "تعذّر تحميل البيانات" : "We couldn't load this"}</h3>
+    <p className="rqx-sub max-w-md">
+      {message ?? (isAr ? "لا يمكن الوصول إلى خادم رقيمو الآن. بياناتك محفوظة — حاول مرة أخرى بعد لحظات." : "Raqimo's server can't be reached right now. Your data is safe — try again in a moment.")}
+    </p>
+    {onRetry && <button className="rqx-btn" onClick={onRetry}>{isAr ? "إعادة المحاولة" : "Try again"}</button>}
+  </GlassCard>
+);

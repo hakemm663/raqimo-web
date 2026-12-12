@@ -19,49 +19,25 @@ import { QuickActionModal } from "../components/QuickActionModal";
 import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
 import "./os.css";
+import { useAccess } from "./v2/shared";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
+const CrmPage = lazy(() => import("./v2/pages/CrmPage").then((m) => ({ default: m.CrmPage })));
+const TasksPage = lazy(() => import("./v2/pages/TasksPage").then((m) => ({ default: m.TasksPage })));
+const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
+const DeliveriesV2 = lazy(() => import("./v2/pages/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
+const TeamPage = lazy(() => import("./v2/pages/TeamPage").then((m) => ({ default: m.TeamPage })));
+const MyDayPage = lazy(() => import("./v2/pages/MyDayPage").then((m) => ({ default: m.MyDayPage })));
+const WorkspaceSetupPage = lazy(() => import("./v2/pages/MyDayPage").then((m) => ({ default: m.WorkspaceSetupPage })));
 const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
-const CommandCenterPage = lazy(() => import("./components/command-center/CommandCenterPage").then((m) => ({ default: m.CommandCenterPage })));
-const SocialInboxPage = lazy(() => import("./components/social/SocialInboxPage").then((m) => ({ default: m.SocialInboxPage })));
-const SocialPublishingPage = lazy(() => import("./components/social/SocialPublishingPage").then((m) => ({ default: m.SocialPublishingPage })));
-const CRMOverview = lazy(() => import("./components/crm/CRMOverview").then((m) => ({ default: m.CRMOverview })));
-const LeadsPage = lazy(() => import("./components/crm/LeadsPage").then((m) => ({ default: m.LeadsPage })));
-const ContactsPage = lazy(() => import("./components/crm/ContactsPage").then((m) => ({ default: m.ContactsPage })));
-const CompaniesPage = lazy(() => import("./components/crm/CompaniesPage").then((m) => ({ default: m.CompaniesPage })));
-const DealsPage = lazy(() => import("./components/crm/DealsPage").then((m) => ({ default: m.DealsPage })));
-const ActivitiesPage = lazy(() => import("./components/crm/ActivitiesPage").then((m) => ({ default: m.ActivitiesPage })));
-const FollowUpsPage = lazy(() => import("./components/crm/FollowUpsPage").then((m) => ({ default: m.FollowUpsPage })));
-const TasksOverview = lazy(() => import("./components/tasks/TasksOverview").then((m) => ({ default: m.TasksOverview })));
-const MyTasksPage = lazy(() => import("./components/tasks/MyTasksPage").then((m) => ({ default: m.MyTasksPage })));
-const ProjectsPage = lazy(() => import("./components/tasks/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
-const BoardsPage = lazy(() => import("./components/tasks/BoardsPage").then((m) => ({ default: m.BoardsPage })));
-const CalendarPage = lazy(() => import("./components/tasks/CalendarPage").then((m) => ({ default: m.CalendarPage })));
-const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((m) => ({ default: m.TimelinePage })));
-const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
-const InventoryPage = lazy(() => import("./components/operations/ProductsInventoryPage").then((m) => ({ default: m.InventoryPage })));
-const OrdersPage = lazy(() => import("./components/operations/OrdersFulfillmentPage").then((m) => ({ default: m.OrdersPage })));
-const FulfillmentPage = lazy(() => import("./components/operations/OrdersFulfillmentPage").then((m) => ({ default: m.FulfillmentPage })));
-const DeliveriesPage = lazy(() => import("./components/operations/DeliveriesTrackingPage").then((m) => ({ default: m.DeliveriesPage })));
-const CustomerTrackingPage = lazy(() => import("./components/operations/DeliveriesTrackingPage").then((m) => ({ default: m.CustomerTrackingPage })));
-const TeamOverviewPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.TeamOverviewPage })));
-const EmployeesPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.EmployeesPage })));
-const AttendancePage = lazy(() => import("./components/hr/AttendanceShiftsPage").then((m) => ({ default: m.AttendancePage })));
-const ShiftsPage = lazy(() => import("./components/hr/AttendanceShiftsPage").then((m) => ({ default: m.ShiftsPage })));
-const LeaveApprovalsPage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.LeaveApprovalsPage })));
-const RolesPermissionsPage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.RolesPermissionsPage })));
-const PerformancePage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.PerformancePage })));
 const IntelligenceHubPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.IntelligenceHubPage })));
 const AutomationsHistoryPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.AutomationsHistoryPage })));
-const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
-const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
 
 // ── existing, API-backed Raqimo screens (finance + account) ──────────────────
 const DashboardTab = lazy(() => import("../components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
 const InvoicesTab = lazy(() => import("../components/tabs/InvoicesTab").then((m) => ({ default: m.InvoicesTab })));
 const CreateInvoiceTab = lazy(() => import("../components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
-const InsightsTab = lazy(() => import("../components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
 const CustomersTab = lazy(() => import("../components/tabs/CustomersTab").then((m) => ({ default: m.CustomersTab })));
 const ProductsTab = lazy(() => import("../components/tabs/ProductsTab").then((m) => ({ default: m.ProductsTab })));
 const AiAccountantTab = lazy(() => import("../components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
@@ -163,6 +139,17 @@ function toContact(c: Customer): Contact {
   };
 }
 
+/** Home: "my day" for everyone; owners/finance roles also get the live money dashboard. */
+const HomeV2: React.FC<{ go: (s: NavSectionId) => void }> = ({ go }) => {
+  const access = useAccess();
+  return (
+    <div className="space-y-8">
+      <MyDayPage go={(s) => go(s as NavSectionId)} />
+      {!access.isEmployee && access.can("reports") && <DashboardTab />}
+    </div>
+  );
+};
+
 const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
   section,
   go,
@@ -176,7 +163,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
 
   const render = () => {
     switch (section) {
-      case "home": return <CommandCenterPage />;
+      case "home": return <HomeV2 go={go} />;
+      case "social-inbox": case "social-publishing": case "conn-integrations": case "conn-webhooks": case "ai-automations": return <HomeV2 go={go} />;
       case "finance-analytics": return <DashboardTab />;
       case "reports": return <ReportsHub />;
       case "invoices": return <InvoicesTab mode="invoices" />;
@@ -184,47 +172,42 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "new-invoice": return <CreateInvoiceTab />;
       case "customers": return <CustomersTab />;
       case "products": return <ProductsTab />;
-      case "social-inbox": return <SocialInboxPage />;
-      case "social-publishing": return <SocialPublishingPage />;
-      case "crm-overview": return <CRMOverview />;
-      case "crm-leads": return <LeadsPage />;
-      case "crm-contacts": return <ContactsPage />;
-      case "crm-companies": return <CompaniesPage />;
-      case "crm-deals": return <DealsPage />;
-      case "crm-activities": return <ActivitiesPage />;
-      case "crm-followups": return <FollowUpsPage />;
-      case "tasks-overview": return <TasksOverview />;
-      case "tasks-my": return <MyTasksPage />;
-      case "tasks-work": return <MyTasksPage myWorkOnly />;
-      case "tasks-projects": return <ProjectsPage />;
-      case "tasks-boards": return <BoardsPage />;
-      case "tasks-calendar": return <CalendarPage />;
-      case "tasks-timeline": return <TimelinePage />;
-      case "tasks-workload": return <WorkloadPage />;
-      case "ops-inventory": return <InventoryPage />;
-      case "ops-movements": return <InventoryPage movementsOnly />;
-      case "ops-orders": return <OrdersPage />;
-      case "ops-fulfillment": return <FulfillmentPage />;
-      case "ops-deliveries": return <DeliveriesPage />;
-      case "ops-tracking": return <CustomerTrackingPage />;
-      case "hr-overview": return <TeamOverviewPage />;
-      case "hr-employees": return <EmployeesPage />;
-      case "hr-attendance": return <AttendancePage />;
-      case "hr-shifts": return <ShiftsPage />;
-      case "hr-leave": return <LeaveApprovalsPage />;
-      case "hr-approvals": return <LeaveApprovalsPage approvalsOnly />;
-      case "hr-roles": return <RolesPermissionsPage />;
-      case "hr-performance": return <PerformancePage />;
+      case "crm-overview": return <CrmPage initial="pipeline" />;
+      case "crm-leads": return <CrmPage initial="leads" />;
+      case "crm-contacts": return <CrmPage initial="leads" />;
+      case "crm-companies": return <CrmPage initial="leads" />;
+      case "crm-deals": return <CrmPage key="deals" initial="pipeline" />;
+      case "crm-activities": return <CrmPage initial="followups" />;
+      case "crm-followups": return <CrmPage key="followups" initial="followups" />;
+      case "tasks-overview": return <TasksPage initial="mine" />;
+      case "tasks-my": return <TasksPage key="mine" initial="mine" />;
+      case "tasks-work": return <TasksPage initial="mine" />;
+      case "tasks-projects": return <TasksPage key="projects" initial="projects" />;
+      case "tasks-boards": return <TasksPage initial="all" />;
+      case "tasks-calendar": return <TasksPage initial="all" />;
+      case "tasks-timeline": return <TasksPage initial="all" />;
+      case "tasks-workload": return <TasksPage initial="all" />;
+      case "ops-inventory": return <CommercePage key="stock" initial="stock" />;
+      case "ops-movements": return <CommercePage initial="stock" />;
+      case "ops-orders": return <CommercePage key="orders" initial="orders" />;
+      case "ops-fulfillment": return <CommercePage key="pos" initial="pos" />;
+      case "ops-deliveries": return <DeliveriesV2 />;
+      case "ops-tracking": return <DeliveriesV2 />;
+      case "hr-overview": return <TeamPage initial="team" />;
+      case "hr-employees": return <TeamPage key="team" initial="team" />;
+      case "hr-attendance": return <TeamPage key="att" initial="attendance" />;
+      case "hr-shifts": return <TeamPage initial="attendance" />;
+      case "hr-leave": return <TeamPage key="leave" initial="leave" />;
+      case "hr-approvals": return <TeamPage initial="leave" />;
+      case "hr-roles": return <TeamPage initial="team" />;
+      case "hr-performance": return <TeamPage initial="team" />;
       case "ai": return <div className="max-w-4xl mx-auto h-[82vh]"><AiAccountantTab /></div>;
-      case "ai-automations": return <AutomationsHistoryPage />;
       case "ai-history": return <AutomationsHistoryPage historyOnly />;
-      case "conn-integrations": return <IntegrationsPage subView="catalog" />;
-      case "conn-webhooks": return <IntegrationsPage subView="webhooks" />;
       case "settings-notifications": return <NotificationsTab />;
       case "settings-profile":
       case "settings-security": return <SettingsTab />;
       case "settings-plan": return <SettingsTab />;
-      case "settings-workspace": return <SettingsPages section={section} />;
+      case "settings-workspace": return <WorkspaceSetupPage />;
       case "docs": return <RaqimoDocsPage />;
       default: return <IntelligenceHubPage />;
     }
