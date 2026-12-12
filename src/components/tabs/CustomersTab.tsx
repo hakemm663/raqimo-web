@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, NewCustomerInput } from "../../context/AppContext";
+import { PageHeader } from "../v2/ui";
 import {
   Search, UserPlus, Building2, Phone, Mail, Send, Plus, X, Pencil, Trash2, AlertCircle, Loader2, Users, MapPin,
 } from "lucide-react";
@@ -63,19 +64,18 @@ export const CustomersTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h2 className="text-base font-bold text-white">{isAr ? "العملاء" : "Customers"}</h2>
-          <span className="text-[11px] text-white/60">
-            {customers.length} {isAr ? "عميل" : customers.length === 1 ? "customer" : "customers"}
-          </span>
-        </div>
-        <button onClick={() => setForm({ mode: "add" })}
-          className="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20">
-          <Plus className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
-          <span>{isAr ? "إضافة عميل" : "Add customer"}</span>
-        </button>
-      </div>
+      <PageHeader
+        icon={<Users />}
+        breadcrumb={isAr ? "المالية" : "Finance"}
+        title={isAr ? "العملاء" : "Customers"}
+        subtitle={`${customers.length} ${isAr ? "عميل" : customers.length === 1 ? "customer" : "customers"}`}
+        actions={
+          <button onClick={() => setForm({ mode: "add" })} className="rqx-btn">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{isAr ? "إضافة عميل" : "Add customer"}</span>
+          </button>
+        }
+      />
 
       {customers.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
@@ -91,10 +91,10 @@ export const CustomersTab: React.FC = () => {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             aria-label={isAr ? "بحث في العملاء" : "Search customers"}
             placeholder={isAr ? "بحث بالاسم أو الهاتف أو البريد…" : "Search by name, phone or email…"}
-            className="w-full ps-10 pe-4 py-2.5 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
+            className="w-full ps-10 pe-4 py-2.5 rqx-glass text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
         </div>
         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={isAr ? "ترتيب" : "Sort"}
-          className="px-3 py-2.5 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 text-xs text-white focus:outline-none">
+          className="px-3 py-2.5 rqx-glass text-xs text-white focus:outline-none">
           <option value="owed">{isAr ? "الأكثر مديونية" : "Owes the most"}</option>
           <option value="invoiced">{isAr ? "الأكثر مبيعات" : "Most invoiced"}</option>
           <option value="recent">{isAr ? "آخر فاتورة" : "Latest invoice"}</option>
@@ -103,13 +103,13 @@ export const CustomersTab: React.FC = () => {
       </div>
 
       {customers.length === 0 ? (
-        <div className="p-8 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 text-center space-y-3">
+        <div className="p-8 rqx-glass text-center space-y-3">
           <Users className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{isAr ? "لا يوجد عملاء بعد" : "No customers yet"}</p>
           <p className="text-xs text-white/60">
             {isAr ? "أضف عميلك الأول لتصدر له فاتورة وتتابع ما يدين لك به." : "Add your first customer to invoice them and track what they owe you."}
           </p>
-          <button onClick={() => setForm({ mode: "add" })} className="px-4 py-2 rounded-2xl bg-emerald-500 text-black text-xs font-bold">
+          <button onClick={() => setForm({ mode: "add" })} className="rqx-btn">
             {isAr ? "إضافة عميل" : "Add customer"}
           </button>
         </div>
@@ -122,7 +122,7 @@ export const CustomersTab: React.FC = () => {
             return (
               <li key={c.id}>
                 <button onClick={() => setSelectedId(c.id)}
-                  className="w-full p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 hover:border-white/15 text-start">
+                  className="w-full p-4 rqx-glass flex items-center justify-between gap-3 rqx-interactive text-start">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 text-white flex items-center justify-center font-black shrink-0" aria-hidden="true">
                       {(name(c) || "?").trim().charAt(0).toUpperCase()}
@@ -196,7 +196,7 @@ export const CustomersTab: React.FC = () => {
 };
 
 const Stat: React.FC<{ label: string; value: string; tone?: "rose" | "amber" }> = ({ label, value, tone }) => (
-  <div className="p-3.5 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5">
+  <div className="p-3.5 rqx-glass">
     <div className="text-[10px] text-white/60 font-semibold">{label}</div>
     <div className={`mt-1 text-sm font-extrabold ${tone === "rose" ? "text-rose-300" : tone === "amber" ? "text-amber-300" : "text-white"}`}>{value}</div>
   </div>
@@ -279,7 +279,7 @@ const CustomerSheet: React.FC<{
           </a>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 text-xs">
+        <div className="grid grid-cols-3 gap-2 p-4 rqx-glass text-xs">
           <div>
             <div className="text-[10px] text-white/60 font-semibold">{isAr ? "إجمالي الفواتير" : "Invoiced"}</div>
             <div className="font-extrabold mt-1">{formatCurrency(c.totalInvoiced, currency, isAr)}</div>
@@ -305,7 +305,7 @@ const CustomerSheet: React.FC<{
                 return (
                   <li key={inv.id}>
                     <button onClick={() => onOpenInvoice(inv.id)}
-                      className="w-full p-3.5 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 hover:border-white/15 flex items-center justify-between text-xs text-start">
+                      className="w-full p-3.5 rqx-glass rqx-interactive flex items-center justify-between text-xs text-start">
                       <div>
                         <div className="font-bold font-mono">{inv.invoiceNumber}</div>
                         <div className="text-[10px] text-white/60">{formatDate(inv.issueDate, isAr)}</div>
