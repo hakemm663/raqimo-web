@@ -170,3 +170,4 @@ You: store listing texts (AR/EN), merge approvals, release go-ahead.
   the RTL "?Forgot password" bug); screen audit `integration_test/screens_test.dart`.
   Left: run both audits with the test account; commit mobile WIP on its own
   branch; use the kit on Home (web + mobile) → then Phase 1.
+- **Phase 1 — started (2026-12-12).** Web: Invoices, Expenses, Customers use the v2 kit (headers, gradient actions, chips, glass rows with initial tiles, glass search/empty). Mobile: invoice rows match web. Left: invoice detail + create (web + mobile), mobile customers/expenses rows, Home on the kit, both audits.
