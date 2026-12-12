@@ -349,6 +349,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     return (
                       <button
                         key={item.id}
+                        data-tour={`nav-${item.id}`}
                         onClick={() => onSelectSection?.(item.id)}
                         title={compact ? label : undefined}
                         aria-label={label}

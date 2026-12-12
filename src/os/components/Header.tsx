@@ -87,6 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="relative min-w-0 flex-1 max-w-full">
             <button
+              data-tour="profile"
               onClick={() => {
                 setProfileMenuOpen((v) => !v);
                 setNotificationsOpen(false);
@@ -141,6 +142,15 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     onClick={() => {
                       setProfileMenuOpen(false);
+                      window.dispatchEvent(new CustomEvent("raqimo:tour:start"));
+                    }}
+                    className="w-full text-start px-2.5 py-2 rounded-xl text-xs text-white/80 hover:bg-white/5 cursor-pointer"
+                  >
+                    {isAr ? "إعادة تشغيل الجولة التعريفية" : "Replay the intro tour"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setProfileMenuOpen(false);
                       setActiveSection("settings-profile");
                     }}
                     className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-white/5 text-white/80 cursor-pointer"
@@ -169,6 +179,7 @@ export const Header: React.FC<HeaderProps> = ({
           {onOpenCommandPalette && (
             <button
               onClick={onOpenCommandPalette}
+              data-tour="search"
               className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white text-xs flex items-center gap-2 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title={isAr ? "بحث سريع (Ctrl+K)" : "Global Search (Cmd/Ctrl + K)"}
               aria-label="Open global command palette"
@@ -184,6 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
           {onOpenQuickCreate && (
             <button
               onClick={onOpenQuickCreate}
+              data-tour="new"
               className="px-2.5 py-1.5 rounded-xl bg-brand-gradient text-white text-xs font-bold flex items-center gap-1 shadow-sm hover:opacity-95 cursor-pointer shrink-0 whitespace-nowrap"
               title={isAr ? "إنشاء سريع" : "Quick Create"}
               aria-label="Quick create"
@@ -193,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          <div className="text-end hidden xl:block">
+          <div className="text-end hidden xl:block" data-tour="netcash">
             <p className="text-[10px] text-white/60 uppercase tracking-widest font-mono">
               {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
             </p>
@@ -204,6 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={onToggleTheme}
+              data-tour="theme"
             className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             title={isDark ? (isAr ? "الوضع الفاتح" : "Switch to light mode") : (isAr ? "الوضع الداكن" : "Switch to dark mode")}
             aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
@@ -217,6 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={onToggleLanguage}
+              data-tour="language"
             className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 text-[11px] font-bold flex items-center gap-1.5 transition-colors font-mono cursor-pointer shrink-0"
             title={language === "en" ? "التبديل إلى العربية" : "Switch to English"}
             aria-label={language === "en" ? "Switch to Arabic" : "Switch to English"}
@@ -228,6 +242,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setActiveSection("docs")}
+              data-tour="docs"
             aria-current={activeSection === "docs" ? "page" : undefined}
             className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
               activeSection === "docs"
@@ -243,6 +258,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setPlanModalOpen(true)}
+              data-tour="plans"
             className="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-400 text-[11px] font-bold font-mono transition-all hidden xl:flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             title={isAr ? "إدارة الاشتراك" : "Manage subscription"}
           >
@@ -260,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Notification bell */}
-          <div className="relative shrink-0">
+          <div className="relative shrink-0" data-tour="notifications">
             <button
               onClick={() => {
                 setNotificationsOpen(!notificationsOpen);

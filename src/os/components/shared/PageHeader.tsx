@@ -16,7 +16,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   icon,
 }) => {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2" data-tour="page-header">
       <div className="flex items-start gap-3 min-w-0">
         {icon && (
           <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">

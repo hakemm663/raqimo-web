@@ -12,6 +12,7 @@ import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./typ
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
 import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
 import { ToastHost } from "./components/shared/ToastHost";
+import { ProductTour } from "./components/tour/ProductTour";
 import { QuickActionModal } from "../components/QuickActionModal";
 import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
@@ -103,7 +104,24 @@ const SECTION_TO_TAB: Partial<Record<NavSectionId, NavTab>> = {
   "settings-security": "settings",
 };
 
-const SECTION_KEY = "raqimo_os_section";
+const SECTIONS: NavSectionId[] = [
+  "home", "crm-overview", "crm-leads", "crm-contacts", "crm-companies", "crm-deals", "crm-activities", "crm-followups",
+  "social-inbox", "social-publishing", "tasks-overview", "tasks-my", "tasks-projects", "tasks-work", "tasks-boards",
+  "tasks-calendar", "tasks-timeline", "tasks-workload", "products", "ops-inventory", "ops-movements", "ops-orders",
+  "ops-fulfillment", "ops-deliveries", "ops-tracking", "hr-overview", "hr-employees", "hr-attendance", "hr-shifts",
+  "hr-leave", "hr-approvals", "hr-roles", "hr-performance", "invoices", "new-invoice", "expenses", "customers",
+  "reports", "finance-analytics", "ai", "ai-automations", "ai-history", "conn-integrations", "conn-webhooks",
+  "settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan", "docs",
+];
+
+function pathForSection(s: NavSectionId): string {
+  return s === "home" ? "/app" : `/app/${s}`;
+}
+
+function sectionFromPath(pathname: string): NavSectionId {
+  const seg = pathname.replace(/^\/app\/?/, "").split("/")[0] as NavSectionId;
+  return SECTIONS.includes(seg) ? seg : "home";
+}
 
 function toDemoInvoice(inv: Invoice): DemoInvoice {
   const status: DemoInvoice["status"] = inv.status === "void" ? "cancelled" : inv.status;
@@ -142,7 +160,12 @@ function toContact(c: Customer): Contact {
   };
 }
 
-const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void }> = ({ section, go }) => {
+const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
+  section,
+  go,
+  tourOpen,
+  onCloseTour,
+}) => {
   const app = useApp();
   const { setCommandPaletteOpen, openQuickCreate, data } = useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -230,7 +253,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void }> 
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto" data-tour="main">
           <div className="max-w-[1600px] mx-auto">
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>
@@ -239,6 +262,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void }> 
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
+      <ProductTour open={tourOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
         <QuickActionModal />
         <ShareInvoiceModal />
@@ -258,35 +282,77 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void }> 
  */
 export const OsApp: React.FC = () => {
   const app = useApp();
-  const [section, setSection] = useState<NavSectionId>(() => {
-    try {
-      return (sessionStorage.getItem(SECTION_KEY) as NavSectionId) || "home";
-    } catch {
-      return "home";
-    }
-  });
+  const [section, setSection] = useState<NavSectionId>(() => sectionFromPath(window.location.pathname));
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourKey = `raqimo_tour_v2_done:${app.user?.id ?? "anon"}`;
 
+  /** Navigate inside the workspace. Every page gets its own URL so the
+   *  browser's Back / Forward buttons and deep links work. */
   const go = useCallback(
-    (s: NavSectionId) => {
+    (s: NavSectionId, opts?: { replace?: boolean }) => {
       setSection(s);
-      try {
-        sessionStorage.setItem(SECTION_KEY, s);
-      } catch {
-        // ignore
+      const path = pathForSection(s);
+      if (window.location.pathname !== path) {
+        if (opts?.replace) window.history.replaceState({ section: s }, "", path);
+        else window.history.pushState({ section: s }, "", path);
       }
       if (s === "settings-plan") app.setIsSubscriptionModalOpen(true);
       const tab = SECTION_TO_TAB[s];
       if (tab && tab !== app.activeTab) app.setActiveTab(tab);
+      window.scrollTo({ top: 0 });
     },
     [app]
   );
 
+  // Browser Back / Forward.
+  useEffect(() => {
+    const onPop = () => {
+      const s = sectionFromPath(window.location.pathname);
+      setSection(s);
+      const tab = SECTION_TO_TAB[s];
+      if (tab) app.setActiveTab(tab);
+    };
+    window.addEventListener("popstate", onPop);
+    // Normalise the first URL (e.g. "/" or an unknown path → /app).
+    if (window.location.pathname !== pathForSection(section)) {
+      window.history.replaceState({ section }, "", pathForSection(section));
+    }
+    return () => window.removeEventListener("popstate", onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Existing screens navigate with setActiveTab (e.g. after creating an invoice).
   useEffect(() => {
     const target = TAB_TO_SECTION[app.activeTab];
-    if (target && SECTION_TO_TAB[section] !== app.activeTab) setSection(target);
+    if (target && SECTION_TO_TAB[section] !== app.activeTab) go(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.activeTab]);
+
+  // Intro tour: once per user after the v2 upgrade, and on demand.
+  useEffect(() => {
+    let seen = true;
+    try {
+      seen = localStorage.getItem(tourKey) === "1";
+    } catch {
+      // ignore
+    }
+    const timer = seen ? 0 : window.setTimeout(() => setTourOpen(true), 900);
+    const replay = () => setTourOpen(true);
+    window.addEventListener("raqimo:tour:start", replay);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("raqimo:tour:start", replay);
+    };
+  }, [tourKey]);
+
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem(tourKey, "1");
+    } catch {
+      // ignore
+    }
+  }, [tourKey]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", app.isDark ? "dark" : "light");
@@ -356,7 +422,7 @@ export const OsApp: React.FC = () => {
         bridge={bridge}
         onSignOut={() => void app.signOut()}
       >
-        <Shell section={section} go={go} />
+        <Shell section={section} go={go} tourOpen={tourOpen} onCloseTour={closeTour} />
       </WorkspaceProvider>
     </MotionConfig>
   );
