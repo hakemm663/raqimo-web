@@ -21,6 +21,7 @@ import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer"
 import "./os.css";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
+const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
 const CommandCenterPage = lazy(() => import("./components/command-center/CommandCenterPage").then((m) => ({ default: m.CommandCenterPage })));
 const SocialInboxPage = lazy(() => import("./components/social/SocialInboxPage").then((m) => ({ default: m.SocialInboxPage })));
 const SocialPublishingPage = lazy(() => import("./components/social/SocialPublishingPage").then((m) => ({ default: m.SocialPublishingPage })));
@@ -177,7 +178,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
     switch (section) {
       case "home": return <CommandCenterPage />;
       case "finance-analytics": return <DashboardTab />;
-      case "reports": return <InsightsTab />;
+      case "reports": return <ReportsHub />;
       case "invoices": return <InvoicesTab mode="invoices" />;
       case "expenses": return <InvoicesTab mode="expenses" />;
       case "new-invoice": return <CreateInvoiceTab />;
