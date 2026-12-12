@@ -12,6 +12,10 @@ import {
   EyeOff,
   KeyRound,
   ShieldCheck,
+  Users,
+  MessageSquare,
+  Boxes,
+  Sparkles,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { navigate } from "../../lib/navigation";
@@ -236,22 +240,42 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
   const spinner = <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />;
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white flex font-sans antialiased">
+    <div className="min-h-screen bg-[#050505] text-white flex font-sans antialiased relative overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 -start-32 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(38,128,235,0.45),transparent_65%)] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-180px] end-[-120px] w-[480px] h-[480px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.32),transparent_65%)] blur-3xl" />
       {/* Left brand panel (desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[42%] p-12 bg-brand-gradient relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[42%] m-4 p-12 rounded-[32px] rq-glass-card relative overflow-hidden">
         <div className="flex items-center gap-3">
           <RaqimoLogo className="w-11 h-11" />
           <span className="text-2xl font-black">{isAr ? "رقيمو" : "Raqimo"}</span>
         </div>
         <div className="space-y-5 max-w-sm">
           <h1 className="text-4xl font-black leading-tight">
-            {isAr ? "فواتيرك وحساباتك في مكان واحد." : "Invoicing & finances, all in one place."}
+            {isAr ? "نشاطك كله في تطبيق واحد." : "Your whole business, in one app."}
           </h1>
           <p className="text-white/80 text-sm leading-relaxed">
             {isAr
-              ? "أنشئ الفواتير، اعرف من يدين لك، وتابع مصروفاتك وأرباحك — بالعربية والإنجليزية."
-              : "Create invoices, see who owes you, and track your spending and profit — in Arabic and English."}
+              ? "العملاء والرسائل والفواتير والمخزون والتوصيل والفريق — مترابطة، مع مساعد ذكي يخبرك بخطوتك التالية."
+              : "Customers, messages, invoices, stock, deliveries and your team — connected, with an AI assistant that tells you what to do next."}
           </p>
+          <ul className="space-y-2.5 text-sm text-white/85">
+            {[
+              [Users, isAr ? "إدارة العملاء ومراحل البيع" : "CRM, leads & deals pipeline"],
+              [MessageSquare, isAr ? "واتساب وإنستجرام وماسنجر في صندوق واحد" : "WhatsApp, Instagram & Messenger inbox"],
+              [Boxes, isAr ? "الطلبات والمخزون والتوصيل" : "Orders, stock & delivery tracking"],
+              [Sparkles, isAr ? "ذكاء رقيمو بالعربية والإنجليزية" : "Raqimo AI in Arabic & English"],
+            ].map(([Icon, label]) => {
+              const I = Icon as typeof Users;
+              return (
+                <li key={label as string} className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
+                    <I className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                  </span>
+                  {label as string}
+                </li>
+              );
+            })}
+          </ul>
           <div className="flex items-center gap-2 text-white/70 text-xs font-mono">
             <ShieldCheck className="w-4 h-4" />
             {isAr ? "تسجيل دخول آمن" : "Secure sign-in"}
@@ -261,8 +285,8 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
       </div>
 
       {/* Right form panel */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md">
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:px-8 relative">
+        <div className="w-full max-w-md rq-glass-card rounded-[28px] p-6 sm:p-8">
           {/* Mobile brand */}
           <div className="flex lg:hidden items-center gap-3 mb-8 justify-center">
             <RaqimoLogo className="w-10 h-10" />
@@ -486,7 +510,7 @@ const PrimaryButton: React.FC<{ loading: boolean; label: string; isAr: boolean; 
   <button
     type="submit"
     disabled={loading}
-    className="w-full py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white font-extrabold text-xs transition-all shadow-lg flex items-center justify-center gap-2 font-mono disabled:opacity-60"
+    className="w-full py-3 rounded-2xl bg-brand-gradient hover:brightness-110 text-white font-extrabold text-xs transition-all shadow-lg flex items-center justify-center gap-2 font-mono disabled:opacity-60"
   >
     {loading ? spinner : (
       <>

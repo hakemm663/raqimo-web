@@ -21,6 +21,7 @@ export const PAGES = {
   about: "about",
   contact: "contact",
   help: "help",
+  docs: "docs",
   privacy: "privacy",
   terms: "terms",
   refunds: "refunds",

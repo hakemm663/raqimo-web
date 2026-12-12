@@ -19,6 +19,7 @@ import {
   Server,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { DOCS as SITE_DOCS, DOC_CATS as SITE_DOC_CATS } from "../../../site/v2";
 import { NavSectionId } from "../../types/shared";
 import { META_CHANNEL_SPECS, META_WEBHOOK_SPEC, NESTJS_POSTGRES_CONTRACT } from "../../services/metaIntegrationContract";
 import { AI_PROVIDER_DESCRIPTORS, DEFAULT_AI_RETRY_POLICY } from "../../services/aiProviderContracts";
@@ -39,146 +40,39 @@ interface DocArticle {
   badgeAr: string;
 }
 
-const DOC_ARTICLES: DocArticle[] = [
-  {
-    id: "doc_first_session",
-    category: "quickstart",
-    titleEn: "First-Session Quick Start (5-Minute Tour)",
-    titleAr: "دليل البداية السريعة في ٥ دقائق",
-    summaryEn:
-      "How new business owners & operators move from Command Center overview to recording a live sale, tracking inventory, and checking Net Cash.",
-    summaryAr:
-      "كيف يبدأ المستخدم الجديد من مركز القيادة لتسجيل أول مبيعات، متابعة المخزون، ومراقبة صافي النقد الحي.",
-    stepsEn: [
-      "Open Command Center (Home) to review live Sales, Collected Cash, Pending Orders, and AI Insights.",
-      "Use New (+) in the header or Ctrl/Cmd+K Command Palette to jump to any record or create Leads, Tasks, and Deals.",
-      "Switch Display Currency (USD, EGP, SAR, AED) or Active Role (Owner, Sales, Accountant, HR, Employee) in the profile menu to verify live conversions and RBAC.",
-    ],
-    stepsAr: [
-      "افتح مركز القيادة لمراجعة المبيعات، النقد المحصل، الطلبات المعلقة، وتوصيات الذكاء.",
-      "استخدم زر (إنشاء) أو Ctrl/Cmd+K للوصول السريع إلى العملاء المحتملين والمهام والصفقات.",
-      "بدّل عملة العرض أو الدور الوظيفي من قائمة الملف الشخصي للتحقق من التحويل الفوري وصلاحيات RBAC.",
-    ],
-    targetSection: "home",
-    badgeEn: "Onboarding",
-    badgeAr: "البدء السريع",
-  },
-  {
-    id: "doc_social_to_crm",
-    category: "modules",
-    titleEn: "Social Inbox → CRM → Sales Pipeline",
-    titleAr: "صندوق الرسائل → CRM → الصفقات والمشاريع",
-    summaryEn:
-      "Turn incoming WhatsApp, Instagram, and Facebook Messenger conversations into qualified CRM leads, follow-up tasks, won deals, and delivery projects.",
-    summaryAr:
-      "حوّل محادثات واتساب وإنستغرام ومسنجر إلى عملاء محتملين، مهام متابعة، صفقات ناجحة، ومشاريع تنفيذ.",
-    stepsEn: [
-      "In Social Inbox, link duplicate customers to existing CRM Contacts or assign an employee owner.",
-      "Respect Meta 24-hour customer care windows on WhatsApp (use APPROVED templates when the 24h window expires).",
-      "Click Convert to Lead, log a Follow-up (auto-syncs with Tasks), convert the Lead to a Deal, move to Won, and initiate a Project.",
-    ],
-    stepsAr: [
-      "في صندوق الرسائل، اربط العميل بجهة اتصال قائمة أو أسنده لموظف مسؤول.",
-      "التزم بنافذة الـ ٢٤ ساعة في واتساب (استخدم قالب معتمد من Meta عند انتهاء النافذة).",
-      "اضغط تحويل لعميل محتمل، أنشئ متابعة، حوّل إلى صفقة رابحة ثم أنشئ مشروع تسليم.",
-    ],
-    targetSection: "social-inbox",
-    badgeEn: "Social + CRM",
-    badgeAr: "المبيعات والتواصل",
-  },
-  {
-    id: "doc_sales_finance_delivery",
-    category: "modules",
-    titleEn: "Orders → Inventory → Invoices → Delivery Tracking",
-    titleAr: "الطلبات → المخزون → الفواتير → تتبع التوصيل",
-    summaryEn:
-      "End-to-end physical and service order orchestration with stock reservations, duplicate-invoice protection, courier assignment, and live financial reporting.",
-    summaryAr:
-      "إدارة دورة الطلب الكاملة مع حجز المخزون، منع الفواتير المكررة، تعيين المندوب، وتحديث التقارير المالية تلقائياً.",
-    stepsEn: [
-      "Create and confirm an Order in Orders: available stock is reserved automatically and a linked invoice + delivery tracking record are generated.",
-      "Advance status to Dispatched to deduct physical on-hand stock and move delivery tracking to In Transit.",
-      "Mark Delivery as Delivered (automatically updates Order status) and record payment in Invoices to update Reports & Net Cash.",
-    ],
-    stepsAr: [
-      "أنشئ وأكّد طلباً في الطلبات لحجز المخزون وإنشاء فاتورة وسجل تتبع شحنة تلقائياً.",
-      "انقل الطلب إلى مرحلة الشحن لخصم الكمية الفعلية وتحديث التتبع إلى قيد التوصيل.",
-      "سجّل إتمام التوصيل وسداد الفاتورة لتنعكس الأرقام فوراً في التقارير المالية وصافي النقد.",
-    ],
-    targetSection: "ops-orders",
-    badgeEn: "Operations + Finance",
-    badgeAr: "العمليات والمالية",
-  },
-  {
-    id: "doc_hr_workspace",
-    category: "modules",
-    titleEn: "HRMS, Geofence Attendance, Leave & Task Conflicts",
-    titleAr: "الموارد البشرية، الحضور الجغرافي، الإجازات وتعارض المهام",
-    summaryEn:
-      "Onboard employees with roles & shifts, verify geofenced check-ins, approve leave requests, and surface schedule conflicts inside Task assignment.",
-    summaryAr:
-      "إضافة الموظفين بالأدوار والورديات، التحقق من الحضور الجغرافي، اعتماد الإجازات، وكشف التعارضات عند إسناد المهام.",
-    stepsEn: [
-      "Create an employee profile and assign an RBAC Role + Shift Template.",
-      "Record geofenced attendance check-in within the configured office radius.",
-      "Submit and approve a Leave Request (inclusive days calculated automatically); Tasks warns planners when assigning work overlapping approved leave.",
-    ],
-    stepsAr: [
-      "أضف ملف موظف وحدد له الدور الوظيفي والوردية.",
-      "سجّل حضوره ضمن النطاق الجغرافي المسموح لموقع العمل.",
-      "قدّم واعتمد طلب إجازة مع حساب الأيام تلقائياً؛ وتظهر تنبيهات تعارض فورية عند إسناد المهام.",
-    ],
-    targetSection: "hr-employees",
-    badgeEn: "HR + Tasks",
-    badgeAr: "الموارد البشرية",
-  },
-  {
-    id: "doc_ai_governance",
-    category: "admin",
-    titleEn: "AI Governance, Approval Gates & RBAC Enforcement",
-    titleAr: "حوكمة الذكاء الاصطناعي وصلاحيات RBAC",
-    summaryEn:
-      "Every AI proposal carries structured rationale, affected record links, JSON-schema validation, role permission checks, and human-in-the-loop confirmation.",
-    summaryAr:
-      "كل إجراء يقترحه الذكاء الاصطناعي يتضمن مبرراً واضحاً، السجلات المتأثرة، التحقق من المخطط والصلاحيات، وموافقة بشرية قبل التنفيذ.",
-    stepsEn: [
-      "Open the persistent Floating AI Assistant from the bottom-right corner on any screen (minimizes to a compact circular launcher while keeping chat history).",
-      "Request a business brief or operational action; review the structured rationale and affected records.",
-      "Approve or Reject proposals: executions verify active Role permissions + tool schema and append immutable entries to Audit & AI History.",
-    ],
-    stepsAr: [
-      "افتح المساعد الذكي العائم من أي صفحة (ويمكن تصغيره لأيقونة دائرية مع حفظ سجل المحادثة).",
-      "اطلب ملخصاً تنفيذياً أو إجراءً تشغيلياً وراجع المبرر والسجلات المرتبطة.",
-      "اعتمد أو ارفض الإجراء؛ يتحقق النظام من الصلاحيات ويسجل كل محاولة في سجل التدقيق.",
-    ],
-    targetSection: "ai-history",
-    badgeEn: "Security & Audit",
-    badgeAr: "الأمان والتدقيق",
-  },
-  {
-    id: "doc_financial_reports",
-    category: "modules",
-    titleEn: "Live Financial Reports & Currency Consistency",
-    titleAr: "التقارير المالية الحية وتوحيد العملات",
-    summaryEn:
-      "Reports are calculated directly from workspace invoices (excluding voided invoices), actual payments, and expenses converted cleanly into your display currency.",
-    summaryAr:
-      "تُحتسب التقارير مباشرة من فواتير مساحة العمل (باستثناء الملغاة) والمدفوعات الفعلية والمصروفات مع تحويل دقيق للعملة المختارة.",
-    stepsEn: [
-      "Switch between This month, This quarter, This year, and All time to filter ledgers against workspace dates.",
-      "Toggle Bar, Line, and Area chart visualizations with accessible high-contrast palettes in both Dark and Light themes.",
-      "Click any KPI card to drill directly into Invoices, Expenses, or Orders.",
-    ],
-    stepsAr: [
-      "بدّل بين هذا الشهر، هذا الربع، هذا العام، وكل الفترات لتصفية القيود.",
-      "اختر عرض الأعمدة أو الخطي أو المساحي بتباين واضح في الوضعين الداكن والفاتح.",
-      "اضغط على أي بطاقة مؤشر للانتقال مباشرة إلى الفواتير أو المصروفات أو الطلبات.",
-    ],
-    targetSection: "reports",
-    badgeEn: "Finance BI",
-    badgeAr: "التحليلات المالية",
-  },
-];
+const CAT_MAP: Record<string, Exclude<DocsCategory, "all">> = {
+  start: "quickstart",
+  sales: "modules",
+  work: "modules",
+  store: "modules",
+  money: "modules",
+  ai: "modules",
+  account: "admin",
+};
+const SECTION_FOR_DOC: Record<string, NavSectionId> = {
+  "command-center": "home", leads: "crm-leads", contacts: "crm-contacts", deals: "crm-deals", inbox: "social-inbox",
+  "follow-ups": "crm-followups", tasks: "tasks-overview", team: "hr-employees", attendance: "hr-attendance",
+  products: "products", inventory: "ops-inventory", orders: "ops-orders", delivery: "ops-deliveries",
+  invoices: "invoices", expenses: "expenses", reports: "reports", ai: "ai", "language-theme": "settings-profile",
+  security: "settings-security",
+};
+/** Same articles as the public docs at raqmio.com/docs (single source: src/site/v2.ts). */
+const DOC_ARTICLES: DocArticle[] = SITE_DOCS.map((d) => {
+  const cat = SITE_DOC_CATS.find(([k]) => k === d.cat)?.[1];
+  return {
+    id: d.id,
+    category: CAT_MAP[d.cat] ?? "modules",
+    titleEn: d.title.en,
+    titleAr: d.title.ar,
+    summaryEn: d.summary.en,
+    summaryAr: d.summary.ar,
+    stepsEn: d.steps.map((x) => x.en),
+    stepsAr: d.steps.map((x) => x.ar),
+    targetSection: SECTION_FOR_DOC[d.id],
+    badgeEn: cat?.en ?? "",
+    badgeAr: cat?.ar ?? "",
+  };
+});
 
 export const RaqimoDocsPage: React.FC = () => {
   const { language, setActiveSection } = useWorkspace();
@@ -205,10 +99,8 @@ export const RaqimoDocsPage: React.FC = () => {
   const categories: Array<{ id: DocsCategory; en: string; ar: string; icon: React.ReactNode }> = [
     { id: "all", en: "All Guides", ar: "كل الأدلة", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "quickstart", en: "Quick Start", ar: "البدء السريع", icon: <Rocket className="w-3.5 h-3.5" /> },
-    { id: "modules", en: "Module Workflows", ar: "دليل الوحدات", icon: <Layers className="w-3.5 h-3.5" /> },
-    { id: "admin", en: "Admin & RBAC", ar: "الإدارة والصلاحيات", icon: <ShieldCheck className="w-3.5 h-3.5" /> },
-    { id: "transparency", en: "Live vs. Sandbox", ar: "الفعلي والمحاكى", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
-    { id: "architecture", en: "Meta, AI & Backend APIs", ar: "الربط والمعمارية", icon: <Server className="w-3.5 h-3.5" /> },
+    { id: "modules", en: "Features", ar: "المميزات", icon: <Layers className="w-3.5 h-3.5" /> },
+    { id: "admin", en: "Account & security", ar: "الحساب والأمان", icon: <ShieldCheck className="w-3.5 h-3.5" /> },
   ];
 
   const moduleShortcuts: Array<{ id: NavSectionId; en: string; ar: string; icon: React.ReactNode }> = [
@@ -369,7 +261,7 @@ export const RaqimoDocsPage: React.FC = () => {
       )}
 
       {/* Demo vs. Production Transparency Matrix */}
-      {(category === "all" || category === "transparency") && (
+      {category === "transparency" && (
         <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
@@ -415,7 +307,7 @@ export const RaqimoDocsPage: React.FC = () => {
       )}
 
       {/* Developer & Production Architecture: Meta, AI Gateway & NestJS + PostgreSQL */}
-      {(category === "all" || category === "architecture") && (
+      {category === "architecture" && (
         <section className="space-y-4">
           {/* Meta Cloud API Readiness */}
           <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
