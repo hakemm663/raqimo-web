@@ -74,6 +74,9 @@ export interface EmployeeProfile {
   annualLeaveBalance: number;
   sickLeaveBalance: number;
   documents: EmployeeDocument[];
+  /** Raqimo login account (set once the backend created it and e-mailed credentials). */
+  accountUserId?: string;
+  accountStatus?: "active" | "failed";
   performanceSummary: {
     ratingLabel: string;
     goalCompletionPercent: number;

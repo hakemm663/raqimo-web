@@ -45,8 +45,7 @@ export const DealsPage: React.FC = () => {
     selectedDealId,
     setSelectedDealId,
     moveDealStage,
-    openQuickCreate,
-  } = useWorkspace();
+    openQuickCreate, formatMoney } = useWorkspace();
 
   const isAr = language === "ar";
   const [viewMode, setViewMode] = useState<"kanban" | "table" | "analytics">("kanban");
@@ -88,8 +87,8 @@ export const DealsPage: React.FC = () => {
         title={isAr ? "مسار الصفقات والمبيعات" : "Deals & Sales Pipeline"}
         subtitle={
           isAr
-            ? `القيمة المفتوحة: $${kpis.pipelineValue.toLocaleString()} · المرجّحة: $${kpis.weightedPipelineValue.toLocaleString()}`
-            : `Open pipeline: $${kpis.pipelineValue.toLocaleString()} · Weighted forecast: $${kpis.weightedPipelineValue.toLocaleString()}`
+            ? `القيمة المفتوحة: ${formatMoney(kpis.pipelineValue)} · المرجّحة: ${formatMoney(kpis.weightedPipelineValue)}`
+            : `Open pipeline: ${formatMoney(kpis.pipelineValue)} · Weighted forecast: ${formatMoney(kpis.weightedPipelineValue)}`
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
@@ -328,7 +327,7 @@ export const DealsPage: React.FC = () => {
                     tick={{ fontSize: 10, fill: chartColors.axisText, fontWeight: 600 }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                    tickFormatter={(v) => formatMoney(v, true)}
                   />
                   <Tooltip
                     contentStyle={{
@@ -338,7 +337,7 @@ export const DealsPage: React.FC = () => {
                       fontSize: 11,
                       color: chartColors.tooltipText,
                     }}
-                    formatter={(v: any) => [`$${Number(v).toLocaleString()}`, isAr ? "القيمة" : "Value"]}
+                    formatter={(v: any) => [formatMoney(Number(v)), isAr ? "القيمة" : "Value"]}
                   />
                   <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={42}>
                     {stageSummary.map((entry) => (

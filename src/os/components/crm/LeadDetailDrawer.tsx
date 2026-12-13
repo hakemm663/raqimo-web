@@ -41,8 +41,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
     openEntity,
     setSelectedTaskId,
     setActiveSection,
-    pushToast,
-  } = useWorkspace();
+    pushToast, formatMoney } = useWorkspace();
 
   const isAr = language === "ar";
   const [noteInput, setNoteInput] = useState("");
@@ -245,8 +244,8 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
             promptButtonLabel={isAr ? "اقتراح الخطوة التالية" : "Suggest next step"}
             responseSummary={
               isAr
-                ? `العميل ${lead.name} تقييمه ${lead.score}/100 بقيمة متوقعة $${lead.estimatedValue.toLocaleString()}.`
-                : `${lead.name} has a ${lead.score}/100 score and $${lead.estimatedValue.toLocaleString()} potential value.`
+                ? `العميل ${lead.name} تقييمه ${lead.score}/100 بقيمة متوقعة ${formatMoney(lead.estimatedValue)}.`
+                : `${lead.name} has a ${lead.score}/100 score and ${formatMoney(lead.estimatedValue)} potential value.`
             }
             bullets={[
               isAr ? "إرسال ملخص عرض السعر المبدئي اليوم." : "Send tailored scope summary today.",

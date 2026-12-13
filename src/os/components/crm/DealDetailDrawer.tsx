@@ -37,8 +37,7 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
     openQuickCreate,
     setSelectedTaskId,
     setActiveSection,
-    pushToast,
-  } = useWorkspace();
+    pushToast, formatMoney } = useWorkspace();
 
   const isAr = language === "ar";
   const [confirmInvoice, setConfirmInvoice] = useState(false);
@@ -422,8 +421,8 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
         title={isAr ? "إنشاء مسودة فاتورة من الصفقة؟" : "Create Invoice Draft from Deal?"}
         description={
           isAr
-            ? `سيتم إنشاء مسودة فاتورة بقيمة $${deal.value.toLocaleString()} مرتبطة بالصفقة "${deal.title}".`
-            : `This will create a draft invoice for $${deal.value.toLocaleString()} linked to "${deal.title}".`
+            ? `سيتم إنشاء مسودة فاتورة بقيمة ${formatMoney(deal.value)} مرتبطة بالصفقة "${deal.title}".`
+            : `This will create a draft invoice for ${formatMoney(deal.value)} linked to "${deal.title}".`
         }
         confirmLabel={isAr ? "تأكيد الإنشاء" : "Confirm Draft"}
         cancelLabel={isAr ? "إلغاء" : "Cancel"}
@@ -440,10 +439,10 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
         title={isAr ? "إنشاء مشروع تنفيذ لهذه الصفقة؟" : "Launch Delivery Project from Deal?"}
         description={
           isAr
-            ? `سيتم إنشاء مشروع تنفيذ بميزانية مبدئية $${Math.round(deal.value * 0.45).toLocaleString()} مرتبط بهذه الصفقة.`
-            : `Creates a Client Project workspace linked to "${deal.title}" with an initial delivery budget of $${Math.round(
+            ? `سيتم إنشاء مشروع تنفيذ بميزانية مبدئية ${formatMoney(Math.round(deal.value * 0.45))} مرتبط بهذه الصفقة.`
+            : `Creates a Client Project workspace linked to "${deal.title}" with an initial delivery budget of ${formatMoney(Math.round(
                 deal.value * 0.45
-              ).toLocaleString()}.`
+              ))}.`
         }
         confirmLabel={isAr ? "إنشاء المشروع" : "Create Project"}
         cancelLabel={isAr ? "إلغاء" : "Cancel"}

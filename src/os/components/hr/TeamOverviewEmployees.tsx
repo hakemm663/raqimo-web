@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { uploadHrDocument, openHrDocument } from "../../services/hrDocuments";
+import { raqimoApi } from "../../../lib/api";
 import { PageHeader } from "../shared/PageHeader";
 import { computeHRMetrics } from "../../utils/hrMetrics";
 import { EmployeeProfile, RoleId } from "../../types/hr";
@@ -138,7 +139,13 @@ export const EmployeesPage: React.FC = () => {
     assignShift,
     archiveEmployee,
     can,
+    serverRole,
+    serverUserId,
   } = useWorkspace();
+  // Owner + HR/admin manage employees; everyone else only views their own record.
+  const isManager = serverRole === null ? can("hr", "edit") : serverRole === "owner" || serverRole === "admin";
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: "", nameAr: "", jobTitle: "", jobTitleAr: "", phone: "", department: "" });
   const [docBusy, setDocBusy] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
 
@@ -168,13 +175,14 @@ export const EmployeesPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     return data.employees.filter((e) => {
+      if (!isManager && e.accountUserId !== serverUserId) return false;
       if (deptFilter !== "All" && e.department !== deptFilter) return false;
       if (search.trim() && !e.name.toLowerCase().includes(search.toLowerCase()) && !e.jobTitle.toLowerCase().includes(search.toLowerCase())) {
         return false;
       }
       return true;
     });
-  }, [data.employees, deptFilter, search]);
+  }, [data.employees, deptFilter, search, isManager, serverUserId]);
 
   const selectedEmp = data.employees.find((e) => e.id === selectedEmployeeId) || null;
   const empTasks = selectedEmp
@@ -220,7 +228,7 @@ export const EmployeesPage: React.FC = () => {
             : "Manage employee profiles, HR documents, leave balances, shift assignments, and active tasks."
         }
         actions={
-          can("hr", "create") && (
+          (isManager && can("hr", "create")) && (
             <button
               onClick={() => setCreateOpen(true)}
               className="px-4 py-2 rounded-xl bg-brand-gradient text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
@@ -316,15 +324,82 @@ export const EmployeesPage: React.FC = () => {
                   {isAr ? selectedEmp.jobTitleAr : selectedEmp.jobTitle} · {selectedEmp.department}
                 </p>
               </div>
+              <div className="flex items-center gap-2">
+              {isManager && !editing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ name: selectedEmp.name, nameAr: selectedEmp.nameAr, jobTitle: selectedEmp.jobTitle, jobTitleAr: selectedEmp.jobTitleAr, phone: selectedEmp.phone, department: selectedEmp.department });
+                    setEditing(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer hover:bg-cyan-500/20"
+                >
+                  {isAr ? "تعديل" : "Edit"}
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Close employee drawer"
-                onClick={() => setSelectedEmployeeId(null)}
+                onClick={() => { setEditing(false); setSelectedEmployeeId(null); }}
                 className="p-1.5 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
+              </div>
             </div>
+
+            {editing && isManager && (
+              <form
+                className="p-4 rounded-2xl bg-[#0A0A0A] border border-cyan-500/20 space-y-2.5 text-xs"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!form.name.trim()) return;
+                  updateEmployee(selectedEmp.id, {
+                    name: form.name.trim(), nameAr: form.nameAr.trim() || form.name.trim(),
+                    jobTitle: form.jobTitle.trim(), jobTitleAr: form.jobTitleAr.trim() || form.jobTitle.trim(),
+                    phone: form.phone.trim(), department: form.department as typeof selectedEmp.department,
+                  });
+                  if (selectedEmp.accountUserId) {
+                    void raqimoApi.updateTeamMemberProfile(selectedEmp.accountUserId, { displayName: form.name.trim(), jobTitle: form.jobTitle.trim() || undefined });
+                  }
+                  setEditing(false);
+                }}
+              >
+                {([
+                  ["name", isAr ? "الاسم (إنجليزي)" : "Full name"],
+                  ["nameAr", isAr ? "الاسم (عربي)" : "Name (Arabic)"],
+                  ["jobTitle", isAr ? "المسمى الوظيفي" : "Job title"],
+                  ["jobTitleAr", isAr ? "المسمى الوظيفي (عربي)" : "Job title (Arabic)"],
+                  ["phone", isAr ? "الهاتف" : "Phone"],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="block space-y-1">
+                    <span className="text-white/50">{label}</span>
+                    <input
+                      value={form[key]}
+                      onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-[#0F0F0F] border border-white/10 text-white"
+                    />
+                  </label>
+                ))}
+                <label className="block space-y-1">
+                  <span className="text-white/50">{isAr ? "القسم" : "Department"}</span>
+                  <select
+                    value={form.department}
+                    onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl bg-[#0F0F0F] border border-white/10 text-white"
+                  >
+                    {["Engineering", "Design", "Sales & Growth", "Operations", "HR & Finance", "Executive"].map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-[11px] text-white/40">{isAr ? "البريد هو بريد تسجيل الدخول ولا يمكن تغييره هنا." : "The e-mail is the login and can't be changed here."}</p>
+                <div className="flex gap-2 pt-1">
+                  <button type="submit" className="flex-1 py-2 rounded-xl bg-cyan-500 text-black font-bold cursor-pointer hover:bg-cyan-400">{isAr ? "حفظ" : "Save"}</button>
+                  <button type="button" onClick={() => setEditing(false)} className="flex-1 py-2 rounded-xl bg-white/5 text-white/70 font-bold cursor-pointer hover:bg-white/10">{isAr ? "إلغاء" : "Cancel"}</button>
+                </div>
+              </form>
+            )}
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-1">
@@ -345,7 +420,7 @@ export const EmployeesPage: React.FC = () => {
                   aria-label={isAr ? "تغيير الدور الوظيفي" : "Employee Role"}
                   value={selectedEmp.roleId}
                   onChange={(e) => updateEmployee(selectedEmp.id, { roleId: e.target.value as RoleId })}
-                  disabled={!can("hr", "edit")}
+                  disabled={!(isManager && can("hr", "edit"))}
                   className="w-full px-2 py-1 rounded-lg bg-[#0F0F0F] border border-white/10 text-xs font-bold text-cyan-400"
                 >
                   {data.roles.map((r) => (
@@ -361,7 +436,7 @@ export const EmployeesPage: React.FC = () => {
                   aria-label={isAr ? "تعيين الوردية" : "Assigned Shift"}
                   value={selectedEmp.shiftTemplateId}
                   onChange={(e) => assignShift(selectedEmp.id, e.target.value)}
-                  disabled={!can("hr", "edit")}
+                  disabled={!(isManager && can("hr", "edit"))}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-xs text-white"
                 >
                   {data.shiftTemplates.map((sh) => (
@@ -378,7 +453,7 @@ export const EmployeesPage: React.FC = () => {
                 <FileText className="w-3.5 h-3.5 text-cyan-400" />
                 {isAr ? "مستندات الموارد البشرية" : "HR Documents & Certifications"}
               </h4>
-              {can("hr", "edit") && (
+              {(isManager && can("hr", "edit")) && (
                 <label className={`w-full py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${docBusy ? "opacity-60 pointer-events-none" : ""}`}>
                   <FileText className="w-3.5 h-3.5" />
                   <span>{docBusy ? (isAr ? "جارٍ الرفع…" : "Uploading…") : (isAr ? "رفع عقد / مستند (PDF أو صورة)" : "Upload contract / document (PDF or image)")}</span>
@@ -393,7 +468,7 @@ export const EmployeesPage: React.FC = () => {
                       setDocBusy(true);
                       setDocError(null);
                       try {
-                        const path = await uploadHrDocument(selectedEmp.id, file);
+                        const path = await uploadHrDocument(selectedEmp.accountUserId ?? selectedEmp.id, file);
                         updateEmployee(selectedEmp.id, {
                           documents: [
                             {
@@ -458,7 +533,7 @@ export const EmployeesPage: React.FC = () => {
               ))}
             </div>
 
-            {can("hr", "delete") && selectedEmp.employmentStatus !== "Archived" && (
+            {(isManager && can("hr", "delete")) && selectedEmp.employmentStatus !== "Archived" && (
               <button
                 onClick={() => {
                   archiveEmployee(selectedEmp.id);

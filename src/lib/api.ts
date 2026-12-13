@@ -768,6 +768,14 @@ export const raqimoApi = {
     return request<Array<{ userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null }>>('/hr/team-locations');
   },
 
+  async createTeamEmployee(body: { email: string; displayName: string; jobTitle?: string; role: string }) {
+    return request<{ userId: string; role: string; accountCreated: boolean; credentialsSent: boolean; alreadyMember: boolean; message?: string }>(
+      '/team/employees', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async updateTeamMemberProfile(userId: string, body: { displayName?: string; jobTitle?: string }) {
+    return request<any>(`/team/${userId}/profile`, { method: 'PATCH', body: JSON.stringify(body) });
+  },
+
   // --- HR documents (private storage, owner/admin) ---
   async hrDocumentUploadUrl(employeeRef: string, contentType: string) {
     return request<{ signedUrl: string; token: string; storagePath: string }>('/hr/documents/upload-url', {

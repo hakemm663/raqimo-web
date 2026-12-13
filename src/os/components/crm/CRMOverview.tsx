@@ -56,8 +56,7 @@ export const CRMOverview: React.FC = () => {
     openQuickCreate,
     openEntity,
     setActiveSection,
-    resetDemoData,
-  } = useWorkspace();
+    resetDemoData, formatMoney } = useWorkspace();
 
   const isAr = language === "ar";
   const [dateRange, setDateRange] = useState<"30d" | "quarter" | "all">("quarter");
@@ -239,14 +238,14 @@ export const CRMOverview: React.FC = () => {
           },
           {
             label: isAr ? "قيمة المسار" : "Pipeline Value",
-            value: `$${kpis.pipelineValue.toLocaleString()}`,
-            delta: `~$${kpis.weightedPipelineValue.toLocaleString()}`,
+            value: `${formatMoney(kpis.pipelineValue)}`,
+            delta: `~${formatMoney(kpis.weightedPipelineValue)}`,
             icon: <DollarSign className="w-4 h-4 text-cyan-400" />,
             onClick: () => setActiveSection("crm-deals"),
           },
           {
             label: isAr ? "إيرادات رابحة" : "Won Revenue",
-            value: `$${kpis.wonRevenue.toLocaleString()}`,
+            value: `${formatMoney(kpis.wonRevenue)}`,
             delta: "2 Won",
             icon: <TrendingUp className="w-4 h-4 text-emerald-400" />,
             onClick: () => setActiveSection("crm-deals"),
@@ -318,7 +317,7 @@ export const CRMOverview: React.FC = () => {
                   tick={{ fontSize: 9, fill: chartColors.axisText, fontWeight: 600 }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`)}
+                  tickFormatter={(v) => formatMoney(v, true)}
                 />
                 <Tooltip
                   contentStyle={{
@@ -328,7 +327,7 @@ export const CRMOverview: React.FC = () => {
                     fontSize: 11,
                     color: chartColors.tooltipText,
                   }}
-                  formatter={(v: any) => [`$${Number(v).toLocaleString()}`, isAr ? "القيمة" : "Value"]}
+                  formatter={(v: any) => [formatMoney(Number(v)), isAr ? "القيمة" : "Value"]}
                 />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={36}>
                   {pipelineStages.map((entry, idx) => (

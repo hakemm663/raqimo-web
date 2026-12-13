@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
 import {
   BOARD_TEMPLATES,
   CURRENT_USER_ID,
@@ -99,6 +99,9 @@ interface WorkspaceContextValue {
   activeRole: RoleDefinition | undefined;
   can: (module: ModuleKey, action: ActionPermission) => boolean;
   formatMoney: (amountUSD: number, compact?: boolean) => string;
+  /** Real role/user from the backend (owner, admin, accountant, viewer, sales, courier, staff). */
+  serverRole: string | null;
+  serverUserId: string | null;
   setCurrency: (currency: CurrencyCode) => void;
   signedOut: boolean;
   signOutDemo: () => void;
@@ -299,6 +302,11 @@ export interface FinanceBridge {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
+const BACKEND_ROLE: Record<string, string> = {
+  owner: "admin", admin: "admin", manager: "admin", hr_manager: "admin",
+  sales: "sales", accountant: "accountant", operations: "courier", employee: "staff",
+};
+
 export const WorkspaceProvider: React.FC<{
   children: React.ReactNode;
   activeSection: NavSectionId;
@@ -399,6 +407,21 @@ export const WorkspaceProvider: React.FC<{
     return () => { live = false; window.clearInterval(t); };
   }, [businessId]);
 
+  // Real role + global currency (Settings → business currency) from the backend.
+  const [serverRole, setServerRole] = useState<string | null>(null);
+  const [serverUserId, setServerUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void raqimoApi.workspaceContext().then((res) => {
+      if (!live || !res.success || !res.data) return;
+      setServerRole(res.data.me.role);
+      setServerUserId(res.data.me.userId);
+      const cur = res.data.business.currency as CurrencyCode;
+      if (cur) setData((prev) => (prev.businessProfile.defaultCurrency === cur ? prev : { ...prev, businessProfile: { ...prev.businessProfile, defaultCurrency: cur } }));
+    });
+    return () => { live = false; };
+  }, [businessId]);
+
   // Server sync: load the team's shared modules, then save changes (debounced).
   const [synced, setSynced] = useState(false);
   useEffect(() => {
@@ -480,6 +503,38 @@ export const WorkspaceProvider: React.FC<{
       formatCurrency(amountUSD, data.businessProfile.defaultCurrency, isAr, compact),
     [data.businessProfile.defaultCurrency, isAr]
   );
+
+  // Every employee with an e-mail gets a real Raqimo login: the backend creates
+  // the account and e-mails the credentials (owner/admin only, once per employee).
+  const provisioning = useRef(new Set<string>());
+  useEffect(() => {
+    if (!synced || (serverRole !== "owner" && serverRole !== "admin")) return;
+    const pending = data.employees.filter(
+      (e) => e.email && !e.accountUserId && !e.accountStatus && e.employmentStatus !== "Archived" && !provisioning.current.has(e.id),
+    );
+    if (!pending.length) return;
+    pending.forEach((e) => provisioning.current.add(e.id));
+    void (async () => {
+      for (const e of pending) {
+        const res = await raqimoApi.createTeamEmployee({
+          email: e.email.trim(), displayName: e.name, jobTitle: e.jobTitle || undefined, role: BACKEND_ROLE[e.roleId] ?? "staff",
+        });
+        const ok = res.success && res.data?.userId;
+        setData((prev) => ({
+          ...prev,
+          employees: prev.employees.map((x) => (x.id === e.id ? { ...x, accountUserId: ok ? res.data!.userId : undefined, accountStatus: ok ? "active" : "failed" } : x)),
+        }));
+        pushToast(
+          ok ? (isAr ? "تم إنشاء حساب الموظف" : "Employee account ready") : (isAr ? "تعذّر إنشاء حساب الموظف" : "Could not create the employee account"),
+          ok ? (res.data!.alreadyMember ? e.email : res.data!.credentialsSent ? (isAr ? `أُرسلت بيانات الدخول إلى ${e.email}` : `Login details e-mailed to ${e.email}`) : (res.data!.message ?? e.email)) : (res.error ?? e.email),
+          ok ? "success" : "warning",
+        );
+      }
+    })();
+  }, [synced, serverRole, data.employees, isAr, pushToast]);
+
+  const currencyRef = useRef<CurrencyCode>(data.businessProfile.defaultCurrency);
+  currencyRef.current = data.businessProfile.defaultCurrency;
 
   const setCurrency = useCallback(
     (_currency: CurrencyCode) => {
@@ -684,7 +739,7 @@ export const WorkspaceProvider: React.FC<{
             contactId: resultContactId,
             companyId: resultCompanyId,
             value: Number(params.dealValue ?? lead.estimatedValue ?? 0),
-            currency: "USD",
+            currency: currencyRef.current,
             stage: "Qualification",
             probability: 40,
             expectedCloseDate: "2026-12-15",
@@ -714,7 +769,7 @@ export const WorkspaceProvider: React.FC<{
             companyId: resultCompanyId,
             dealId: resultDealId,
             budget: Math.round(Number(params.dealValue ?? lead.estimatedValue ?? 2000) * 0.4),
-            currency: "USD",
+            currency: currencyRef.current,
             labels: ["Client"],
             templateId: "client",
           };
@@ -949,7 +1004,7 @@ export const WorkspaceProvider: React.FC<{
         title: customTitle || deal.title,
         amount: customAmount ?? deal.value,
         paidAmount: 0,
-        currency: deal.currency || "USD",
+        currency: deal.currency || currencyRef.current,
         status: "draft",
         issuedDate: DEMO_TODAY,
         dueDate: "2026-12-23",
@@ -2266,7 +2321,7 @@ export const WorkspaceProvider: React.FC<{
                 title: `Order ${orderNum}`,
                 amount: totalUSD,
                 paidAmount: 0,
-                currency: "USD",
+                currency: currencyRef.current,
                 status: "sent",
                 issuedDate: DEMO_TODAY,
                 dueDate: "2026-12-23",
@@ -2403,7 +2458,7 @@ export const WorkspaceProvider: React.FC<{
                   title: `Order ${order.orderNumber}`,
                   amount: order.totalUSD,
                   paidAmount: 0,
-                  currency: "USD",
+                  currency: currencyRef.current,
                   status: "sent",
                   issuedDate: DEMO_TODAY,
                   dueDate: "2026-12-23",
@@ -2587,7 +2642,7 @@ export const WorkspaceProvider: React.FC<{
         companyId: order.companyId,
         dealId: order.dealId,
         budget: Math.round(order.totalUSD * 0.6),
-        currency: "USD",
+        currency: currencyRef.current,
         labels: ["Service Order"],
         templateId: "client",
       };
@@ -3124,6 +3179,8 @@ export const WorkspaceProvider: React.FC<{
         activeRole,
         can,
         formatMoney,
+        serverRole,
+        serverUserId,
         setCurrency,
         signedOut,
         signOutDemo,
