@@ -745,6 +745,29 @@ export const raqimoApi = {
     return request<any>('/reports/fiscal-settings', { method: 'PUT', body: JSON.stringify(data) });
   },
 
+  // --- Workspace context + attendance ---
+  async workspaceContext() {
+    return request<{
+      business: { id: string; name: string | null; currency: string; geofence: { lat: number; lng: number; radiusM: number } | null };
+      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+    }>('/workspace/context');
+  },
+  async updateWorkspaceProfile(patch: { geofenceLat?: number; geofenceLng?: number; geofenceRadiusM?: number }) {
+    return request<any>('/workspace/profile', { method: 'PATCH', body: JSON.stringify(patch) });
+  },
+  async attendanceToday() {
+    return request<any>('/hr/attendance/today');
+  },
+  async clockIn(lat?: number, lng?: number) {
+    return request<any>('/hr/attendance/clock-in', { method: 'POST', body: JSON.stringify({ lat, lng }) });
+  },
+  async clockOut() {
+    return request<any>('/hr/attendance/clock-out', { method: 'POST' });
+  },
+  async teamLocations() {
+    return request<Array<{ userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null }>>('/hr/team-locations');
+  },
+
   // --- HR documents (private storage, owner/admin) ---
   async hrDocumentUploadUrl(employeeRef: string, contentType: string) {
     return request<{ signedUrl: string; token: string; storagePath: string }>('/hr/documents/upload-url', {

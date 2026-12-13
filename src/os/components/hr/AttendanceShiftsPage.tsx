@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { LocationAttendancePanel } from "./LocationAttendancePanel";
 import { PageHeader } from "../shared/PageHeader";
 import { evaluateGeofence } from "../../utils/hrMetrics";
 
@@ -56,6 +57,11 @@ export const AttendancePage: React.FC = () => {
             ? "محاكاة تفاعلية للتحقق من الموقع الجغرافي عند تسجيل الحضور (إحداثيات تجريبية آمنة)."
             : "Set your location radius here. Staff check in and out from the Raqimo mobile app; Raqimo verifies they are inside the radius."
         }
+      />
+
+      <LocationAttendancePanel
+        isAr={isAr}
+        onGeofenceSaved={(g) => updateGeofenceConfig({ officeLat: g.lat, officeLng: g.lng, permittedRadiusMeters: g.radiusM })}
       />
 
       {/* Simulated Geofence Demo Banner + Controls */}
