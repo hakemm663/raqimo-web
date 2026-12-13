@@ -170,8 +170,13 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   onCloseTour,
 }) => {
   const app = useApp();
-  const { setCommandPaletteOpen, openQuickCreate, data } = useWorkspace();
+  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules } = useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Employees can't open the business overview: their home is "My HR".
+  const isEmployee = !!serverRole && serverRole !== "owner" && serverRole !== "admin";
+  useEffect(() => {
+    if (isEmployee && section === "home" && serverModules && !serverModules.includes("dashboard")) go("hr-overview");
+  }, [isEmployee, section, serverModules, go]);
   const isDark = app.isDark;
 
   const render = () => {

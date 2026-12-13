@@ -97,7 +97,7 @@ export const hrApi = {
     const p = new URLSearchParams(Object.entries({ ...q, limit: "100" }).filter(([, v]) => v) as [string, string][]);
     return list<LeaveRow>(await apiRequest(`/hr/leave?${p}`));
   },
-  requestLeave: (b: { kind: LeaveRow["kind"]; startDate: string; endDate: string; reason?: string }) => ok(apiRequest<LeaveRow>("/hr/leave", json("POST", b))),
+  requestLeave: (b: { kind: LeaveRow["kind"]; startDate: string; endDate: string; reason?: string; userId?: string }) => ok(apiRequest<LeaveRow>("/hr/leave", json("POST", b))),
   decideLeave: (id: string, decision: "approved" | "rejected") => ok(apiRequest<LeaveRow>(`/hr/leave/${id}/decision`, json("POST", { decision }))),
   cancelLeave: (id: string) => ok(apiRequest<LeaveRow>(`/hr/leave/${id}/cancel`, json("POST"))),
 

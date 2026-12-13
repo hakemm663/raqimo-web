@@ -29,7 +29,8 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
     } catch (x) { setErr(x instanceof Error ? x.message : String(x)); } finally { setBusy(null); }
   };
 
-  const showForm = !approvalsOnly && !!me.data && me.data.status === "active";
+  const team = useLoad(() => hrApi.employees("active"), [], roleKnown && isManager && !approvalsOnly);
+  const showForm = !approvalsOnly && (isManager ? (team.data ?? []).length > 0 : !!me.data && me.data.status === "active");
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <PageHeader icon={approvalsOnly ? <CheckSquare className="w-5 h-5" /> : <CalendarRange className="w-5 h-5" />}
@@ -40,7 +41,13 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
           : t("Request time off and track decisions. Balances update automatically when leave is approved or cancelled.", "اطلب إجازة وتابع القرارات. يتحدث الرصيد تلقائيًا عند الموافقة أو الإلغاء.")} />
 
       <div className={`grid grid-cols-1 ${showForm ? "lg:grid-cols-12" : ""} gap-5`}>
-        {showForm && me.data && <div className="lg:col-span-4"><LeaveForm me={me.data} onDone={() => { void rows.reload(); void me.reload(); }} /></div>}
+        {showForm && (
+          <div className="lg:col-span-4">
+            {isManager
+              ? <LeaveForm team={team.data ?? []} onDone={() => { void rows.reload(); void team.reload(); }} />
+              : me.data && <LeaveForm me={me.data} onDone={() => { void rows.reload(); void me.reload(); }} />}
+          </div>
+        )}
         <div className={`${showForm ? "lg:col-span-8" : ""} ${card} space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white">{isManager ? t("Team requests", "طلبات الفريق") : t("My requests", "طلباتي")}</h3>
@@ -84,32 +91,47 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
   );
 };
 
-const LeaveForm: React.FC<{ me: Employee; onDone: () => void }> = ({ me, onDone }) => {
+/** Employees request their own leave; owners/HR record leave for anyone (approved at once). */
+const LeaveForm: React.FC<{ me?: Employee; team?: Employee[]; onDone: () => void }> = ({ me: self, team, onDone }) => {
   const { t, isAr, pushToast } = useHrContext();
   const today = cairoToday();
+  const recording = !!team;
+  const [who, setWho] = useState<string>(() => team?.find((e) => e.userId)?.id ?? "");
+  const me = recording ? team!.find((e) => e.id === who) : self;
   const [f, setF] = useState({ kind: "annual" as LeaveRow["kind"], startDate: today, endDate: today, reason: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const days = f.endDate >= f.startDate ? daysInclusive(f.startDate, f.endDate) : 0;
-  const balance = f.kind === "annual" ? me.annualLeaveDays : f.kind === "sick" ? me.sickLeaveDays : null;
+  const balance = !me ? null : f.kind === "annual" ? me.annualLeaveDays : f.kind === "sick" ? me.sickLeaveDays : null;
   const over = balance != null && days > balance;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!days) { setErr(t("The leave ends before it starts.", "الإجازة تنتهي قبل أن تبدأ.")); return; }
     setBusy(true); setErr(null);
     try {
-      await hrApi.requestLeave({ ...f, reason: f.reason.trim() || undefined });
-      pushToast(t("Leave requested", "تم إرسال الطلب"), t("Your manager has been notified.", "تم إشعار مديرك."), "success");
+      if (recording && !me?.userId) throw new Error(t("Choose an employee with a login.", "اختر موظفًا لديه حساب."));
+      await hrApi.requestLeave({ ...f, reason: f.reason.trim() || undefined, userId: recording ? me!.userId! : undefined });
+      pushToast(recording ? t("Leave recorded", "تم تسجيل الإجازة") : t("Leave requested", "تم إرسال الطلب"),
+        recording ? t(`${me!.fullName} · days deducted from the balance`, `${me!.fullName} · تم خصم الأيام من الرصيد`) : t("Your manager has been notified.", "تم إشعار مديرك."), "success");
       setF({ ...f, reason: "" }); onDone();
     } catch (x) { setErr(x instanceof Error ? x.message : String(x)); } finally { setBusy(false); }
   };
   return (
     <form onSubmit={submit} className={`${card} space-y-3`}>
-      <h3 className="text-sm font-bold text-white flex items-center gap-2"><Plus className="w-4 h-4 text-cyan-400" />{t("Request leave", "طلب إجازة")}</h3>
-      <div className="grid grid-cols-2 gap-2 text-center">
-        <div className={tile}><p className="text-[10px] text-white/50">{t("Annual left", "سنوية متبقية")}</p><p className="text-lg font-black font-mono text-white">{me.annualLeaveDays}</p></div>
-        <div className={tile}><p className="text-[10px] text-white/50">{t("Sick left", "مرضية متبقية")}</p><p className="text-lg font-black font-mono text-white">{me.sickLeaveDays}</p></div>
-      </div>
+      <h3 className="text-sm font-bold text-white flex items-center gap-2"><Plus className="w-4 h-4 text-cyan-400" />{recording ? t("Record leave for an employee", "تسجيل إجازة لموظف") : t("Request leave", "طلب إجازة")}</h3>
+      {recording && (
+        <Field label={t("Employee", "الموظف")} hint={t("Recorded leave is approved immediately and deducted from the balance.", "الإجازة المسجلة تُعتمد فورًا وتُخصم من الرصيد.")}>
+          <select className={input} value={who} onChange={(e) => setWho(e.target.value)}>
+            {team!.filter((e) => e.userId).map((e) => <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode})</option>)}
+          </select>
+        </Field>
+      )}
+      {me && (
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div className={tile}><p className="text-[10px] text-white/50">{t("Annual left", "سنوية متبقية")}</p><p className="text-lg font-black font-mono text-white">{me.annualLeaveDays}</p></div>
+          <div className={tile}><p className="text-[10px] text-white/50">{t("Sick left", "مرضية متبقية")}</p><p className="text-lg font-black font-mono text-white">{me.sickLeaveDays}</p></div>
+        </div>
+      )}
       <Field label={t("Type", "النوع")}>
         <select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as LeaveRow["kind"] })}>
           {Object.entries(LEAVE_LABEL).map(([k, v]) => <option key={k} value={k}>{isAr ? v.ar : v.en}</option>)}
@@ -124,7 +146,7 @@ const LeaveForm: React.FC<{ me: Employee; onDone: () => void }> = ({ me, onDone 
       </p>
       <Field label={t("Reason / handover (optional)", "السبب / التسليم (اختياري)")}><textarea rows={3} maxLength={500} className={input} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
       {err && <ErrorBox message={err} />}
-      <button type="submit" disabled={busy || over || !days} className={`${btnPrimary} w-full`}>{busy ? t("Sending…", "جارٍ الإرسال…") : t("Submit request", "إرسال الطلب")}</button>
+      <button type="submit" disabled={busy || over || !days} className={`${btnPrimary} w-full`}>{busy ? t("Saving…", "جارٍ الحفظ…") : recording ? t("Record approved leave", "تسجيل إجازة معتمدة") : t("Submit request", "إرسال الطلب")}</button>
     </form>
   );
 };

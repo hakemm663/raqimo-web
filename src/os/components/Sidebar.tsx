@@ -96,6 +96,18 @@ const SECTION_MODULE: Partial<Record<string, string>> = {
   reports: "reports", "finance-analytics": "reports", ai: "ai", "ai-automations": "ai", "ai-history": "ai",
 };
 
+/** Pages only owners/admins use; employees never see them. */
+const MANAGER_ONLY = new Set<string>(["hr-approvals", "hr-roles"]);
+/** What employees call the self-service HR pages. */
+const SELF_LABEL: Partial<Record<string, { en: string; ar: string }>> = {
+  "hr-overview": { en: "My HR", ar: "شؤوني" },
+  "hr-employees": { en: "My profile & contract", ar: "ملفي وعقدي" },
+  "hr-attendance": { en: "Check in / out", ar: "تسجيل الحضور" },
+  "hr-shifts": { en: "My shift", ar: "ورديتي" },
+  "hr-leave": { en: "My leave", ar: "إجازاتي" },
+  "hr-performance": { en: "My goals", ar: "أهدافي" },
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
   language,
   isOpen = false,
@@ -257,7 +269,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const restricted = !!serverRole && serverRole !== "owner" && serverRole !== "admin" && !!serverModules;
   const visibleGroups = restricted
     ? groups
-        .map((g) => ({ ...g, items: g.items.filter((it) => { const m = SECTION_MODULE[it.id]; return !m || serverModules!.includes(m); }) }))
+        .map((g) => ({
+          ...g,
+          items: g.items
+            .filter((it) => !MANAGER_ONLY.has(it.id))
+            .filter((it) => { const m = SECTION_MODULE[it.id]; return !m || serverModules!.includes(m); })
+            .map((it) => (SELF_LABEL[it.id] ? { ...it, ...SELF_LABEL[it.id] } : it)),
+        }))
         .filter((g) => g.items.length > 0)
     : groups;
 
