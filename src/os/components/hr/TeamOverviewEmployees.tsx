@@ -17,6 +17,7 @@ import {
   Award,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { uploadHrDocument, openHrDocument } from "../../services/hrDocuments";
 import { PageHeader } from "../shared/PageHeader";
 import { computeHRMetrics } from "../../utils/hrMetrics";
 import { EmployeeProfile, RoleId } from "../../types/hr";
@@ -138,6 +139,8 @@ export const EmployeesPage: React.FC = () => {
     archiveEmployee,
     can,
   } = useWorkspace();
+  const [docBusy, setDocBusy] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
 
   const isAr = language === "ar";
   const [search, setSearch] = useState("");
@@ -375,11 +378,59 @@ export const EmployeesPage: React.FC = () => {
                 <FileText className="w-3.5 h-3.5 text-cyan-400" />
                 {isAr ? "مستندات الموارد البشرية" : "HR Documents & Certifications"}
               </h4>
+              {can("hr", "edit") && (
+                <label className={`w-full py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${docBusy ? "opacity-60 pointer-events-none" : ""}`}>
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{docBusy ? (isAr ? "جارٍ الرفع…" : "Uploading…") : (isAr ? "رفع عقد / مستند (PDF أو صورة)" : "Upload contract / document (PDF or image)")}</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      setDocBusy(true);
+                      setDocError(null);
+                      try {
+                        const path = await uploadHrDocument(selectedEmp.id, file);
+                        updateEmployee(selectedEmp.id, {
+                          documents: [
+                            {
+                              id: `doc_${Date.now()}`,
+                              title: file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Contract",
+                              category: /contract|عقد/i.test(file.name) || file.type === "application/pdf" ? "Contract" : "ID Reference",
+                              restricted: true,
+                              uploadedAt: new Date().toISOString(),
+                              fileRef: path,
+                            },
+                            ...selectedEmp.documents,
+                          ],
+                        });
+                      } catch (err) {
+                        const m = err instanceof Error ? err.message : "";
+                        setDocError(
+                          m === "size" ? (isAr ? "الحد الأقصى 10 ميجابايت." : "Max file size is 10 MB.")
+                          : m === "type" ? (isAr ? "PDF أو صورة فقط." : "PDF or image only.")
+                          : (isAr ? "تعذّر رفع الملف. حاول مرة أخرى." : "Upload failed. Please try again."),
+                        );
+                      } finally {
+                        setDocBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+              )}
+              {docError && <p className="text-[11px] text-rose-400">{docError}</p>}
               {selectedEmp.documents.length === 0 ? (
-                <p className="text-xs text-white/50">{isAr ? "لا توجد مستندات مرفقة." : "No sample documents uploaded."}</p>
+                <p className="text-xs text-white/50">{isAr ? "لا توجد مستندات مرفقة." : "No documents uploaded yet."}</p>
               ) : (
                 selectedEmp.documents.map((doc) => (
-                  <div key={doc.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between text-xs">
+                  <div
+                    key={doc.id}
+                    onClick={() => { if (doc.fileRef.includes("/")) void openHrDocument(doc.fileRef).then((ok) => { if (!ok) setDocError(isAr ? "تعذّر فتح المستند." : "Could not open the document."); }); }}
+                    className={`p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between text-xs ${doc.fileRef.includes("/") ? "cursor-pointer hover:border-cyan-500/30" : ""}`}
+                  >
                     <div>
                       <p className="font-bold text-white">{doc.title}</p>
                       <p className="text-[10px] text-white/50">{doc.category} · {doc.fileRef}</p>

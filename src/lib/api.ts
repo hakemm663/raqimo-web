@@ -745,6 +745,16 @@ export const raqimoApi = {
     return request<any>('/reports/fiscal-settings', { method: 'PUT', body: JSON.stringify(data) });
   },
 
+  // --- HR documents (private storage, owner/admin) ---
+  async hrDocumentUploadUrl(employeeRef: string, contentType: string) {
+    return request<{ signedUrl: string; token: string; storagePath: string }>('/hr/documents/upload-url', {
+      method: 'POST', body: JSON.stringify({ employeeRef, contentType }) });
+  },
+  async hrDocumentViewUrl(storagePath: string) {
+    return request<{ signedUrl: string; expiresIn: number }>('/hr/documents/view-url', {
+      method: 'POST', body: JSON.stringify({ storagePath }) });
+  },
+
   // --- Notifications inbox ---
   async listNotifications() {
     return request<{
