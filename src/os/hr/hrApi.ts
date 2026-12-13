@@ -85,7 +85,7 @@ export const hrApi = {
   createReview: (r: { employeeId: string; period: string; rating: number; strengths?: string; improvements?: string }) => ok(apiRequest<Review>("/hr/reviews", json("POST", r))),
 
   attendance: async (q: { from?: string; to?: string; userId?: string } = {}) => {
-    const p = new URLSearchParams(Object.entries({ ...q, limit: "200" }).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries({ ...q, limit: "100" }).filter(([, v]) => v) as [string, string][]);
     return list<AttendanceRow>(await apiRequest(`/hr/attendance?${p}`));
   },
   today: () => ok(apiRequest<{ state: "not_started" | "on_shift" | "done"; workedMinutes: number; record: AttendanceRow | null; geofence: { lat: number; lng: number; radiusM: number } | null }>("/hr/attendance/today")),
@@ -94,7 +94,7 @@ export const hrApi = {
   teamLocations: async () => list<{ userId: string; name: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null }>(await apiRequest("/hr/team-locations")),
 
   leave: async (q: { status?: LeaveRow["status"]; who?: "me" } = {}) => {
-    const p = new URLSearchParams(Object.entries({ ...q, limit: "200" }).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries({ ...q, limit: "100" }).filter(([, v]) => v) as [string, string][]);
     return list<LeaveRow>(await apiRequest(`/hr/leave?${p}`));
   },
   requestLeave: (b: { kind: LeaveRow["kind"]; startDate: string; endDate: string; reason?: string }) => ok(apiRequest<LeaveRow>("/hr/leave", json("POST", b))),
