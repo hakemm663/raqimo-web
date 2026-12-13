@@ -22,16 +22,16 @@ import "./os.css";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
 const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
-const CommandCenterPage = lazy(() => import("./components/command-center/CommandCenterPage").then((m) => ({ default: m.CommandCenterPage })));
+const CommandCenterPage = lazy(() => import("./overview/BusinessOverviewPage").then((m) => ({ default: m.BusinessOverviewPage })));
 const SocialInboxPage = lazy(() => import("./components/social/SocialInboxPage").then((m) => ({ default: m.SocialInboxPage })));
 const SocialPublishingPage = lazy(() => import("./components/social/SocialPublishingPage").then((m) => ({ default: m.SocialPublishingPage })));
-const CRMOverview = lazy(() => import("./components/crm/CRMOverview").then((m) => ({ default: m.CRMOverview })));
-const LeadsPage = lazy(() => import("./components/crm/LeadsPage").then((m) => ({ default: m.LeadsPage })));
-const ContactsPage = lazy(() => import("./components/crm/ContactsPage").then((m) => ({ default: m.ContactsPage })));
-const CompaniesPage = lazy(() => import("./components/crm/CompaniesPage").then((m) => ({ default: m.CompaniesPage })));
-const DealsPage = lazy(() => import("./components/crm/DealsPage").then((m) => ({ default: m.DealsPage })));
-const ActivitiesPage = lazy(() => import("./components/crm/ActivitiesPage").then((m) => ({ default: m.ActivitiesPage })));
-const FollowUpsPage = lazy(() => import("./components/crm/FollowUpsPage").then((m) => ({ default: m.FollowUpsPage })));
+const CRMOverview = lazy(() => import("./crm/CrmOverviewPage").then((m) => ({ default: m.CrmOverviewPage })));
+const LeadsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.LeadsPage })));
+const ContactsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.ContactsPage })));
+const CompaniesPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.CompaniesPage })));
+const DealsPage = lazy(() => import("./crm/DealsPage").then((m) => ({ default: m.DealsPage })));
+const ActivitiesPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.ActivitiesPage })));
+const FollowUpsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.FollowUpsPage })));
 const TasksOverview = lazy(() => import("./components/tasks/TasksOverview").then((m) => ({ default: m.TasksOverview })));
 const MyTasksPage = lazy(() => import("./components/tasks/MyTasksPage").then((m) => ({ default: m.MyTasksPage })));
 const ProjectsPage = lazy(() => import("./components/tasks/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));

@@ -4,6 +4,7 @@ import { QuickCreateMode, useWorkspace } from "../../context/WorkspaceContext";
 import { DealPriority, DealStage, LeadSource } from "../../types/crm";
 import { BoardTemplateId, TaskPriority } from "../../types/tasks";
 import { getEmployeeLeaveConflict } from "../../utils/hrMetrics";
+import { ActivityForm, ContactForm, DealForm } from "../../crm/shared";
 
 const MODES: Array<{ key: QuickCreateMode; en: string; ar: string; icon: React.ReactNode }> = [
   { key: "task", en: "New Task", ar: "مهمة جديدة", icon: <CheckSquare className="w-3.5 h-3.5" /> },
@@ -28,6 +29,7 @@ export const GlobalQuickCreate: React.FC = () => {
     createContact,
     createDeal,
     logActivity,
+    setActiveSection,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -82,6 +84,20 @@ export const GlobalQuickCreate: React.FC = () => {
   }, [quickCreateDefaults, closeQuickCreate]);
 
   if (!quickCreateDefaults) return null;
+
+  // Sales records are real backend data: use the same forms as the CRM pages.
+  const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined);
+  const crmMode: string = mode;
+  if (crmMode === "lead" || crmMode === "contact") {
+    return <ContactForm mode={crmMode} onClose={closeQuickCreate} onSaved={() => { closeQuickCreate(); setActiveSection(crmMode === "lead" ? "crm-leads" : "crm-contacts"); }} />;
+  }
+  if (crmMode === "deal") {
+    return <DealForm preset={{ customerId: uuid(quickCreateDefaults.contactId), companyId: uuid(quickCreateDefaults.companyId) }} onClose={closeQuickCreate} onSaved={() => { closeQuickCreate(); setActiveSection("crm-deals"); }} />;
+  }
+  if (crmMode === "followup") {
+    const link = { customerId: uuid(quickCreateDefaults.contactId) ?? null, dealId: uuid(quickCreateDefaults.dealId) ?? null, companyId: uuid(quickCreateDefaults.companyId) ?? null };
+    return <ActivityForm mode="schedule" link={link.customerId || link.dealId || link.companyId ? link : undefined} onClose={closeQuickCreate} onSaved={() => { closeQuickCreate(); setActiveSection("crm-followups"); }} />;
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
