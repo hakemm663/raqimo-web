@@ -33,6 +33,7 @@ export const CompanyDetailDrawer: React.FC<CompanyDetailDrawerProps> = ({ compan
     openQuickCreate,
     setSelectedTaskId,
     setActiveSection,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -161,19 +162,19 @@ export const CompanyDetailDrawer: React.FC<CompanyDetailDrawerProps> = ({ compan
                     <div>
                       <p className="text-[10px] text-white/50">{isAr ? "إجمالي الفواتير" : "Total Revenue"}</p>
                       <p className="text-base font-mono font-black text-white mt-0.5">
-                        ${financials.totalRevenue.toLocaleString()}
+                        {formatMoney(financials.totalRevenue)}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] text-white/50">{isAr ? "المحصل" : "Collected"}</p>
                       <p className="text-base font-mono font-black text-emerald-400 mt-0.5">
-                        ${financials.totalPaid.toLocaleString()}
+                        {formatMoney(financials.totalPaid)}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] text-white/50">{isAr ? "المستحق" : "Outstanding"}</p>
                       <p className="text-sm font-mono font-bold text-amber-400 mt-0.5">
-                        ${financials.outstanding.toLocaleString()}
+                        {formatMoney(financials.outstanding)}
                       </p>
                     </div>
                     <div>
@@ -307,7 +308,7 @@ export const CompanyDetailDrawer: React.FC<CompanyDetailDrawerProps> = ({ compan
                       </p>
                     </div>
                     <span className="font-mono font-bold text-emerald-400">
-                      ${d.value.toLocaleString()}
+                      {formatMoney(d.value)}
                     </span>
                   </div>
                 ))}
@@ -323,7 +324,7 @@ export const CompanyDetailDrawer: React.FC<CompanyDetailDrawerProps> = ({ compan
                       : "Deduplicated aggregation across company & linked contacts"}
                   </span>
                   <span className="font-mono font-black text-emerald-400">
-                    ${financials.totalRevenue.toLocaleString()}
+                    {formatMoney(financials.totalRevenue)}
                   </span>
                 </div>
                 {financials.invoices.map((inv) => (
@@ -340,9 +341,9 @@ export const CompanyDetailDrawer: React.FC<CompanyDetailDrawerProps> = ({ compan
                       </p>
                     </div>
                     <div className="text-end font-mono">
-                      <p className="font-bold text-white">${inv.amount.toLocaleString()}</p>
+                      <p className="font-bold text-white">{formatMoney(inv.amount)}</p>
                       <p className="text-[10px] text-emerald-400">
-                        {isAr ? "مدفوع:" : "Paid:"} ${inv.paidAmount.toLocaleString()}
+                        {isAr ? "مدفوع:" : "Paid:"} {formatMoney(inv.paidAmount)}
                       </p>
                     </div>
                   </div>

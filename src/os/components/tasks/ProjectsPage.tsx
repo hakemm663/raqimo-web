@@ -16,6 +16,7 @@ export const ProjectsPage: React.FC = () => {
     selectedProjectId,
     setSelectedProjectId,
     openQuickCreate,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -146,7 +147,7 @@ export const ProjectsPage: React.FC = () => {
                       {formatDisplayDate(proj.dueDate, isAr)}
                     </span>
                     <span className="font-mono font-bold text-white">
-                      ${proj.budget.toLocaleString()}
+                      {formatMoney(proj.budget)}
                     </span>
                   </div>
                 </div>

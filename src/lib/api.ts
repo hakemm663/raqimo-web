@@ -750,6 +750,7 @@ export const raqimoApi = {
     return request<{
       business: { id: string; name: string | null; currency: string; geofence: { lat: number; lng: number; radiusM: number } | null };
       me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+      modules: Array<{ key: string; canWrite: boolean }>;
     }>('/workspace/context');
   },
   async updateWorkspaceProfile(patch: { geofenceLat?: number; geofenceLng?: number; geofenceRadiusM?: number }) {
@@ -774,16 +775,6 @@ export const raqimoApi = {
   },
   async updateTeamMemberProfile(userId: string, body: { displayName?: string; jobTitle?: string }) {
     return request<any>(`/team/${userId}/profile`, { method: 'PATCH', body: JSON.stringify(body) });
-  },
-
-  // --- HR documents (private storage, owner/admin) ---
-  async hrDocumentUploadUrl(employeeRef: string, contentType: string) {
-    return request<{ signedUrl: string; token: string; storagePath: string }>('/hr/documents/upload-url', {
-      method: 'POST', body: JSON.stringify({ employeeRef, contentType }) });
-  },
-  async hrDocumentViewUrl(storagePath: string) {
-    return request<{ signedUrl: string; expiresIn: number }>('/hr/documents/view-url', {
-      method: 'POST', body: JSON.stringify({ storagePath }) });
   },
 
   // --- Notifications inbox ---

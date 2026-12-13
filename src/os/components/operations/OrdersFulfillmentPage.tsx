@@ -282,10 +282,10 @@ export const OrdersPage: React.FC = () => {
               <input
                 type="number"
                 min={0}
-                aria-label={isAr ? "رسوم التوصيل" : "Delivery fee USD"}
+                aria-label={isAr ? "رسوم التوصيل" : "Delivery fee"}
                 value={deliveryFee}
                 onChange={(e) => setDeliveryFee(e.target.value)}
-                placeholder="Delivery USD"
+                placeholder={`${isAr ? "التوصيل" : "Delivery"} (${data.businessProfile.defaultCurrency})`}
                 className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white font-mono"
               />
             </div>

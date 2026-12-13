@@ -102,6 +102,8 @@ interface WorkspaceContextValue {
   /** Real role/user from the backend (owner, admin, accountant, viewer, sales, courier, staff). */
   serverRole: string | null;
   serverUserId: string | null;
+  /** Modules the caller's role may open (from the backend); null until loaded. */
+  serverModules: string[] | null;
   setCurrency: (currency: CurrencyCode) => void;
   signedOut: boolean;
   signOutDemo: () => void;
@@ -302,11 +304,6 @@ export interface FinanceBridge {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-const BACKEND_ROLE: Record<string, string> = {
-  owner: "admin", admin: "admin", manager: "admin", hr_manager: "admin",
-  sales: "sales", accountant: "accountant", operations: "courier", employee: "staff",
-};
-
 export const WorkspaceProvider: React.FC<{
   children: React.ReactNode;
   activeSection: NavSectionId;
@@ -410,12 +407,14 @@ export const WorkspaceProvider: React.FC<{
   // Real role + global currency (Settings → business currency) from the backend.
   const [serverRole, setServerRole] = useState<string | null>(null);
   const [serverUserId, setServerUserId] = useState<string | null>(null);
+  const [serverModules, setServerModules] = useState<string[] | null>(null);
   useEffect(() => {
     let live = true;
     void raqimoApi.workspaceContext().then((res) => {
       if (!live || !res.success || !res.data) return;
       setServerRole(res.data.me.role);
       setServerUserId(res.data.me.userId);
+      setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
       const cur = res.data.business.currency as CurrencyCode;
       if (cur) setData((prev) => (prev.businessProfile.defaultCurrency === cur ? prev : { ...prev, businessProfile: { ...prev.businessProfile, defaultCurrency: cur } }));
     });
@@ -503,35 +502,6 @@ export const WorkspaceProvider: React.FC<{
       formatCurrency(amountUSD, data.businessProfile.defaultCurrency, isAr, compact),
     [data.businessProfile.defaultCurrency, isAr]
   );
-
-  // Every employee with an e-mail gets a real Raqimo login: the backend creates
-  // the account and e-mails the credentials (owner/admin only, once per employee).
-  const provisioning = useRef(new Set<string>());
-  useEffect(() => {
-    if (!synced || (serverRole !== "owner" && serverRole !== "admin")) return;
-    const pending = data.employees.filter(
-      (e) => e.email && !e.accountUserId && !e.accountStatus && e.employmentStatus !== "Archived" && !provisioning.current.has(e.id),
-    );
-    if (!pending.length) return;
-    pending.forEach((e) => provisioning.current.add(e.id));
-    void (async () => {
-      for (const e of pending) {
-        const res = await raqimoApi.createTeamEmployee({
-          email: e.email.trim(), displayName: e.name, jobTitle: e.jobTitle || undefined, role: BACKEND_ROLE[e.roleId] ?? "staff",
-        });
-        const ok = res.success && res.data?.userId;
-        setData((prev) => ({
-          ...prev,
-          employees: prev.employees.map((x) => (x.id === e.id ? { ...x, accountUserId: ok ? res.data!.userId : undefined, accountStatus: ok ? "active" : "failed" } : x)),
-        }));
-        pushToast(
-          ok ? (isAr ? "تم إنشاء حساب الموظف" : "Employee account ready") : (isAr ? "تعذّر إنشاء حساب الموظف" : "Could not create the employee account"),
-          ok ? (res.data!.alreadyMember ? e.email : res.data!.credentialsSent ? (isAr ? `أُرسلت بيانات الدخول إلى ${e.email}` : `Login details e-mailed to ${e.email}`) : (res.data!.message ?? e.email)) : (res.error ?? e.email),
-          ok ? "success" : "warning",
-        );
-      }
-    })();
-  }, [synced, serverRole, data.employees, isAr, pushToast]);
 
   const currencyRef = useRef<CurrencyCode>(data.businessProfile.defaultCurrency);
   currencyRef.current = data.businessProfile.defaultCurrency;
@@ -3181,6 +3151,7 @@ export const WorkspaceProvider: React.FC<{
         formatMoney,
         serverRole,
         serverUserId,
+        serverModules,
         setCurrency,
         signedOut,
         signOutDemo,

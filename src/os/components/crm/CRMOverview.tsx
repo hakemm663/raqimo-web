@@ -457,7 +457,7 @@ export const CRMOverview: React.FC = () => {
                     {lead.name} · {lead.companyName}
                   </p>
                   <p className="text-[11px] text-white/60 mt-0.5">
-                    {isAr ? "لم يتم التواصل بعد · قيمة متوقعة" : "No contact logged yet · Est."} ${lead.estimatedValue.toLocaleString()}
+                    {isAr ? "لم يتم التواصل بعد · قيمة متوقعة" : "No contact logged yet · Est."} {formatMoney(lead.estimatedValue)}
                   </p>
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-white/40 shrink-0" />
@@ -472,7 +472,7 @@ export const CRMOverview: React.FC = () => {
               {isAr ? "الفرص المفتوحة وتواريخ الإغلاق" : "Revenue Opportunities"}
             </h3>
             <span className="text-xs font-mono font-bold text-emerald-400">
-              ${kpis.pipelineValue.toLocaleString()}
+              {formatMoney(kpis.pipelineValue)}
             </span>
           </div>
 
@@ -492,7 +492,7 @@ export const CRMOverview: React.FC = () => {
                     </p>
                   </div>
                   <span className="text-xs font-mono font-black text-white shrink-0">
-                    ${deal.value.toLocaleString()}
+                    {formatMoney(deal.value)}
                   </span>
                 </div>
               );
@@ -567,11 +567,11 @@ export const CRMOverview: React.FC = () => {
                 </div>
                 <div className="text-end shrink-0">
                   <p className="text-xs font-mono font-bold text-emerald-400">
-                    ${item.totalInvoiced.toLocaleString()}
+                    {formatMoney(item.totalInvoiced)}
                   </p>
                   {item.outstanding > 0 && (
                     <p className="text-[10px] font-mono text-amber-400">
-                      ${item.outstanding.toLocaleString()} {isAr ? "مستحق" : "due"}
+                      {formatMoney(item.outstanding)} {isAr ? "مستحق" : "due"}
                     </p>
                   )}
                 </div>

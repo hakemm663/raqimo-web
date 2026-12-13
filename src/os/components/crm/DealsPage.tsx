@@ -181,7 +181,7 @@ export const DealsPage: React.FC = () => {
                     </span>
                   </div>
                   <span className="text-[11px] font-mono font-bold text-emerald-400">
-                    ${stageTotal.toLocaleString()}
+                    {formatMoney(stageTotal)}
                   </span>
                 </div>
 
@@ -216,7 +216,7 @@ export const DealsPage: React.FC = () => {
 
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-mono font-black text-white">
-                            ${deal.value.toLocaleString()}
+                            {formatMoney(deal.value)}
                           </span>
                           <span className="font-mono text-cyan-400">{deal.probability}%</span>
                         </div>
@@ -293,7 +293,7 @@ export const DealsPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-3 text-end font-mono font-bold text-white">
-                        ${d.value.toLocaleString()}
+                        {formatMoney(d.value)}
                       </td>
                       <td className="py-3 px-3 text-end font-mono text-white/70">{d.probability}%</td>
                       <td className="py-3 px-4 text-white/60 whitespace-nowrap">
@@ -375,7 +375,7 @@ export const DealsPage: React.FC = () => {
                     </p>
                   </div>
                   <span className="font-mono font-bold text-emerald-400 flex items-center gap-1">
-                    ${s.value.toLocaleString()}
+                    {formatMoney(s.value)}
                     <ArrowRight className="w-3 h-3 text-white/30" />
                   </span>
                 </div>

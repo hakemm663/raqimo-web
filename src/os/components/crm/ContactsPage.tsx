@@ -26,6 +26,7 @@ export const ContactsPage: React.FC = () => {
     setSelectedContactId,
     openQuickCreate,
     pushToast,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -238,14 +239,14 @@ export const ContactsPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-3 text-end font-mono font-bold text-white tabular-nums">
-                        ${fin.totalInvoiced.toLocaleString()}
+                        {formatMoney(fin.totalInvoiced)}
                       </td>
                       <td
                         className={`py-3 px-3 text-end font-mono font-bold tabular-nums ${
                           fin.outstanding > 0 ? "text-amber-400" : "text-white/50"
                         }`}
                       >
-                        ${fin.outstanding.toLocaleString()}
+                        {formatMoney(fin.outstanding)}
                       </td>
                       <td className="py-3 px-4 text-white/60 whitespace-nowrap">
                         {formatDisplayDate(c.lastInteractionAt, isAr)}
@@ -298,7 +299,7 @@ export const ContactsPage: React.FC = () => {
                 <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
                   <span className="text-white/50">{isAr ? "الفواتير" : "Invoiced"}</span>
                   <span className="font-mono font-bold text-white">
-                    ${fin.totalInvoiced.toLocaleString()}
+                    {formatMoney(fin.totalInvoiced)}
                   </span>
                 </div>
               </div>

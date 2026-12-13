@@ -37,6 +37,7 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
     openQuickCreate,
     setSelectedTaskId,
     setActiveSection,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -260,13 +261,13 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
                 <div className="p-2.5 rounded-xl bg-[#0F0F0F] border border-white/5">
                   <p className="text-[10px] text-white/50">{isAr ? "المفوتر" : "Invoiced"}</p>
                   <p className="text-sm font-mono font-bold text-white mt-0.5">
-                    ${financials.totalInvoiced.toLocaleString()}
+                    {formatMoney(financials.totalInvoiced)}
                   </p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#0F0F0F] border border-white/5">
                   <p className="text-[10px] text-white/50">{isAr ? "المدفوع" : "Collected"}</p>
                   <p className="text-sm font-mono font-bold text-emerald-400 mt-0.5">
-                    ${financials.totalPaid.toLocaleString()}
+                    {formatMoney(financials.totalPaid)}
                   </p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#0F0F0F] border border-white/5">
@@ -276,7 +277,7 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
                       financials.outstanding > 0 ? "text-amber-400" : "text-white/60"
                     }`}
                   >
-                    ${financials.outstanding.toLocaleString()}
+                    {formatMoney(financials.outstanding)}
                   </p>
                 </div>
               </div>
@@ -291,7 +292,7 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
                         {inv.number} · {inv.title}
                       </span>
                       <span className="font-mono text-white/70">
-                        ${inv.amount.toLocaleString()} ({inv.status})
+                        {formatMoney(inv.amount)} ({inv.status})
                       </span>
                     </div>
                   ))}
@@ -326,7 +327,7 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
                         </p>
                       </div>
                       <span className="font-mono font-bold text-emerald-400 shrink-0">
-                        ${d.value.toLocaleString()}
+                        {formatMoney(d.value)}
                       </span>
                     </div>
                   ))}

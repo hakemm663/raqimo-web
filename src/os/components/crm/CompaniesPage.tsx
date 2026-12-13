@@ -16,6 +16,7 @@ export const CompaniesPage: React.FC = () => {
     selectedCompanyId,
     setSelectedCompanyId,
     createCompany,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -170,7 +171,7 @@ export const CompaniesPage: React.FC = () => {
                   <div className="p-2.5 rounded-2xl bg-[#0A0A0A] border border-white/5">
                     <p className="text-[10px] text-white/50">{isAr ? "الإيرادات" : "Revenue"}</p>
                     <p className="text-sm font-mono font-bold text-emerald-400 mt-0.5">
-                      ${fin.totalRevenue.toLocaleString()}
+                      {formatMoney(fin.totalRevenue)}
                     </p>
                   </div>
                 </div>

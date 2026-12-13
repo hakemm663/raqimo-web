@@ -48,6 +48,7 @@ export const LeadsPage: React.FC = () => {
     bulkUpdateLeads,
     saveLeadFilter,
     pushToast,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -420,7 +421,7 @@ export const LeadsPage: React.FC = () => {
                       )}
                       {visibleCols.value && (
                         <td className="py-3 px-3 text-end font-mono font-bold tabular-nums text-white">
-                          ${lead.estimatedValue.toLocaleString()}
+                          {formatMoney(lead.estimatedValue)}
                         </td>
                       )}
                       {visibleCols.owner && (

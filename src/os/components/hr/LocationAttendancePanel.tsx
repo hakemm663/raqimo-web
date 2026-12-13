@@ -24,7 +24,7 @@ function myPosition(): Promise<{ lat: number; lng: number }> {
 }
 
 /** Real geofenced attendance: company location picker, live team map (owner/admin), and check-in for everyone. */
-export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?: (g: Geo) => void }> = ({ isAr, onGeofenceSaved }) => {
+export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?: (g: Geo) => void; onAttendanceChange?: () => void }> = ({ isAr, onGeofenceSaved, onAttendanceChange }) => {
   const [role, setRole] = useState<string | null>(null);
   const [geo, setGeo] = useState<Geo | null>(null);
   const [draft, setDraft] = useState<Geo>(CAIRO);
@@ -140,6 +140,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
       if (!r.success) setMsg({ ok: false, text: r.error || t("Could not record attendance.", "تعذّر تسجيل الحضور.") });
       else setMsg({ ok: true, text: dir === "in" ? t("Checked in.", "تم تسجيل الحضور.") : t("Checked out.", "تم تسجيل الانصراف.") });
       await loadToday(); if (manager) await loadTeam();
+      onAttendanceChange?.();
     } finally { setBusy(false); }
   };
 

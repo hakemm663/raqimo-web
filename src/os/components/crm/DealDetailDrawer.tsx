@@ -92,7 +92,7 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
       companyId: deal.companyId,
       dealId: deal.id,
       budget: Math.round(deal.value * 0.45),
-      currency: deal.currency || "USD",
+      currency: deal.currency || data.businessProfile.defaultCurrency,
       labels: ["Client"],
       templateId: "client",
     });
@@ -129,7 +129,7 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
                 <span className="font-mono text-white/70">{deal.probability}%</span>
                 <span className="text-white/30">·</span>
                 <span className="font-mono font-black text-emerald-400">
-                  ${deal.value.toLocaleString()}
+                  {formatMoney(deal.value)}
                 </span>
               </div>
               <h2 className="text-lg font-black text-white mt-1 truncate">{deal.title}</h2>
@@ -242,7 +242,7 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
                 <label className="text-[10px] text-white/50 block mb-1">
-                  {isAr ? "القيمة (USD)" : "Deal Value (USD)"}
+                  {isAr ? `القيمة (${data.businessProfile.defaultCurrency})` : `Deal Value (${data.businessProfile.defaultCurrency})`}
                 </label>
                 <input
                   type="number"
@@ -346,7 +346,7 @@ export const DealDetailDrawer: React.FC<DealDetailDrawerProps> = ({ deal, onClos
                         </p>
                       </div>
                       <span className="font-mono font-bold text-emerald-400">
-                        ${inv.amount.toLocaleString()}
+                        {formatMoney(inv.amount)}
                       </span>
                     </div>
                   ))}

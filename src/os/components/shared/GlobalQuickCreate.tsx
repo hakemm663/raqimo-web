@@ -133,7 +133,7 @@ export const GlobalQuickCreate: React.FC = () => {
         companyId: companyId || undefined,
         dealId: quickCreateDefaults.dealId,
         budget: numBudget,
-        currency: "USD",
+        currency: data.businessProfile.defaultCurrency,
         labels: labelsInput.split(",").map((s) => s.trim()).filter(Boolean),
         templateId,
       });
@@ -185,7 +185,7 @@ export const GlobalQuickCreate: React.FC = () => {
         contactId: contactId || data.contacts[0]?.id || "",
         companyId: companyId || undefined,
         value: val,
-        currency: "USD",
+        currency: data.businessProfile.defaultCurrency,
         stage: "New Opportunity" as DealStage,
         probability: 25,
         expectedCloseDate: dueDate || "2026-12-15",
@@ -400,11 +400,11 @@ export const GlobalQuickCreate: React.FC = () => {
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {mode === "project"
                     ? isAr
-                      ? "الميزانية (USD)"
-                      : "Budget (USD)"
+                      ? `الميزانية (${data.businessProfile.defaultCurrency})`
+                      : `Budget (${data.businessProfile.defaultCurrency})`
                     : isAr
-                    ? "القيمة التقديرية (USD)"
-                    : "Estimated Value (USD)"}
+                    ? `القيمة التقديرية (${data.businessProfile.defaultCurrency})`
+                    : `Estimated Value (${data.businessProfile.defaultCurrency})`}
                 </label>
                 <input
                   type="number"

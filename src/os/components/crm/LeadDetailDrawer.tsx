@@ -208,7 +208,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 {isAr ? "القيمة التقديرية" : "Est. Value"}
               </label>
               <div className="px-2.5 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-emerald-400 font-mono font-bold">
-                ${lead.estimatedValue.toLocaleString()}
+                {formatMoney(lead.estimatedValue)}
               </div>
             </div>
           </div>
@@ -325,7 +325,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 >
                   <span className="text-white truncate">{d.title}</span>
                   <span className="text-[10px] font-mono text-emerald-400 shrink-0">
-                    ${d.value.toLocaleString()}
+                    {formatMoney(d.value)}
                   </span>
                 </button>
               ))}
@@ -335,7 +335,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                   className="p-2 rounded-xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between"
                 >
                   <span className="text-white">{inv.number}</span>
-                  <span className="font-mono text-white/70">${inv.amount.toLocaleString()} · {inv.status}</span>
+                  <span className="font-mono text-white/70">{formatMoney(inv.amount)} · {inv.status}</span>
                 </div>
               ))}
             </div>

@@ -28,6 +28,7 @@ const AiCopilotPanel = lazy(() => import("./components/AiCopilotPanel").then((m)
 const NotificationsTab = lazy(() => import("./components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
 const SettingsTab = lazy(() => import("./components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
 const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
+const FirstPasswordScreen = lazy(() => import("./components/auth/FirstPasswordScreen").then((m) => ({ default: m.FirstPasswordScreen })));
 const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
 const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
 const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
@@ -246,6 +247,15 @@ useEffect(() => {
   //    instead of leaking the (empty) dashboard shell.
   if (!user) {
     return <AuthScreen initialMode="signin" />;
+  }
+
+  // 5b. Employees created by their employer must replace the temporary password.
+  if (user.user_metadata?.must_change_password === true) {
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <FirstPasswordScreen />
+      </Suspense>
+    );
   }
 
   // 6. Authenticated workspace — Raqimo v2 Business OS shell.

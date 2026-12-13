@@ -209,14 +209,14 @@ export const ProductsCatalogPage: React.FC = () => {
                 type="number"
                 value={costPrice}
                 onChange={(e) => setCostPrice(e.target.value)}
-                placeholder="Cost USD"
+                placeholder={`${isAr ? "التكلفة" : "Cost"} (${data.businessProfile.defaultCurrency})`}
                 className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white font-mono"
               />
               <input
                 type="number"
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
-                placeholder="Sell USD"
+                placeholder={`${isAr ? "سعر البيع" : "Sell"} (${data.businessProfile.defaultCurrency})`}
                 className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white font-mono"
               />
               {kind === "physical" && (

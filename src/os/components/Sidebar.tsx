@@ -81,6 +81,21 @@ interface NavGroupConfig {
   }>;
 }
 
+/** Sidebar section → backend module (role access). Sections not listed are always shown. */
+const SECTION_MODULE: Partial<Record<string, string>> = {
+  home: "dashboard",
+  "crm-overview": "crm", "crm-leads": "crm", "crm-contacts": "crm", "crm-companies": "crm", "crm-deals": "crm",
+  "crm-activities": "crm", "crm-followups": "crm", "social-inbox": "crm", "social-publishing": "crm",
+  "tasks-overview": "tasks", "tasks-my": "tasks", "tasks-work": "tasks", "tasks-boards": "tasks", "tasks-calendar": "tasks",
+  "tasks-timeline": "tasks", "tasks-workload": "tasks", "tasks-projects": "projects",
+  products: "products", "ops-inventory": "inventory", "ops-movements": "inventory", "ops-orders": "orders",
+  "ops-fulfillment": "orders", "ops-deliveries": "deliveries", "ops-tracking": "deliveries",
+  "hr-overview": "attendance", "hr-employees": "attendance", "hr-attendance": "attendance", "hr-shifts": "attendance",
+  "hr-leave": "attendance", "hr-approvals": "attendance", "hr-roles": "attendance", "hr-performance": "attendance",
+  invoices: "invoices", "new-invoice": "invoices", expenses: "expenses", customers: "customers",
+  reports: "reports", "finance-analytics": "reports", ai: "ai", "ai-automations": "ai", "ai-history": "ai",
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
   language,
   isOpen = false,
@@ -90,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   invoiceCount = 6,
 }) => {
   const isAr = language === "ar";
-  const { data, signOutDemo } = useWorkspace();
+  const { data, signOutDemo, serverRole, serverModules } = useWorkspace();
   const me = data.team[0];
   const firstName = (me?.name || "").split(" ")[0];
 
@@ -111,7 +126,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [collapsed]);
 
   const unreadChats = data.conversations.reduce((s, c) => s + c.unreadCount, 0);
-  const pendingLeaves = data.leaveRequests.filter((l) => l.status === "pending").length;
   const activeOrdersCount = data.orders.filter(
     (o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)
   ).length;
@@ -184,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: "hr-employees", en: "Employees", ar: "الموظفون", icon: UserCheck },
         { id: "hr-attendance", en: "Geofenced Attendance", ar: "الحضور الجغرافي", icon: MapPin },
         { id: "hr-shifts", en: "Shifts & Schedule", ar: "الورديات والجدول", icon: Clock },
-        { id: "hr-leave", en: "Leave Requests", ar: "الإجازات", icon: CalendarRange, badge: pendingLeaves || undefined },
+        { id: "hr-leave", en: "Leave Requests", ar: "الإجازات", icon: CalendarRange, badge: undefined },
         { id: "hr-approvals", en: "HR Approvals", ar: "اعتمادات الفريق", icon: CheckSquare },
         { id: "hr-roles", en: "Roles & Permissions", ar: "الأدوار والصلاحيات", icon: ShieldCheck },
         { id: "hr-performance", en: "Performance & Goals", ar: "الأداء والأهداف", icon: Award },
@@ -239,6 +253,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
   ];
+  // Employees (non owner/admin roles) only see the modules their role can open.
+  const restricted = !!serverRole && serverRole !== "owner" && serverRole !== "admin" && !!serverModules;
+  const visibleGroups = restricted
+    ? groups
+        .map((g) => ({ ...g, items: g.items.filter((it) => { const m = SECTION_MODULE[it.id]; return !m || serverModules!.includes(m); }) }))
+        .filter((g) => g.items.length > 0)
+    : groups;
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -320,7 +341,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Nav groups */}
       <div className="rq-side-nav flex-1 overflow-y-auto space-y-4 py-3 no-scrollbar">
-        {groups.map((group) => {
+        {visibleGroups.map((group) => {
           const isGroupOpen = compact ? true : Boolean(openGroups[group.id]);
           return (
             <div key={group.id}>

@@ -36,6 +36,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
     createMilestone,
     toggleMilestoneStatus,
     openEntity,
+    formatMoney,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -333,7 +334,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 {isAr ? "الميزانية المخططة" : "Planned Budget"}
               </p>
               <p className="text-lg font-mono font-black text-white mt-1">
-                ${project.budget.toLocaleString()}
+                {formatMoney(project.budget)}
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
@@ -342,7 +343,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 {isAr ? "الفواتير المرتبطة" : "Linked Invoiced"}
               </p>
               <p className="text-lg font-mono font-black text-emerald-400 mt-1">
-                ${metrics.totalInvoiced.toLocaleString()}
+                {formatMoney(metrics.totalInvoiced)}
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
@@ -351,13 +352,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 {isAr ? "المصروفات المسجلة" : "Recorded Expenses"}
               </p>
               <p className="text-lg font-mono font-black text-rose-400 mt-1">
-                ${metrics.totalSpent.toLocaleString()}
+                {formatMoney(metrics.totalSpent)}
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
               <p className="text-[11px] text-white/50">{isAr ? "المتبقي من الميزانية" : "Remaining Budget"}</p>
               <p className="text-lg font-mono font-black text-cyan-400 mt-1">
-                ${metrics.remainingBudget.toLocaleString()}
+                {formatMoney(metrics.remainingBudget)}
               </p>
             </div>
           </div>
@@ -378,7 +379,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                     <span className="font-mono font-bold text-white">
                       {inv.number} · {inv.title}
                     </span>
-                    <span className="font-mono text-emerald-400">${inv.amount.toLocaleString()}</span>
+                    <span className="font-mono text-emerald-400">{formatMoney(inv.amount)}</span>
                   </div>
                 ))
               )}
@@ -399,7 +400,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                     <span className="font-bold text-white">
                       {exp.title} <span className="text-white/50">({exp.category})</span>
                     </span>
-                    <span className="font-mono text-rose-400">${exp.amount.toLocaleString()}</span>
+                    <span className="font-mono text-rose-400">{formatMoney(exp.amount)}</span>
                   </div>
                 ))
               )}
