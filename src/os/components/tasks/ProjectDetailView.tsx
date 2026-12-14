@@ -298,7 +298,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
 
       {tab === "resources" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {project.memberIds.map((mid) => {
+          {Array.from(new Set([...project.memberIds, ...projectTasks.map((t) => t.assigneeId).filter(Boolean) as string[]])).map((mid) => {
             const m = data.team.find((tm) => tm.id === mid);
             if (!m) return null;
             const assigned = projectTasks.filter((t) => t.assigneeId === m.id);

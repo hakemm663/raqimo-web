@@ -149,7 +149,9 @@ export const TaskBoardView: React.FC<TaskBoardViewProps> = ({
   return (
     <div className="flex gap-3 overflow-x-auto pb-4">
       {activeColumns.map((col) => {
-        const colTasks = tasks.filter((t) => t.status === col.status);
+        // A task whose status has no column in this template shows in the first column instead of disappearing.
+        const known = new Set(activeColumns.map((c) => c.status));
+        const colTasks = tasks.filter((t) => t.status === col.status || (col.id === activeColumns[0]?.id && !known.has(t.status)));
         const isOver = dragOverKey === col.id;
         return (
           <div

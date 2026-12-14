@@ -64,6 +64,8 @@ html[lang="ar"] body {
   color: #0B1220 !important;
 }
 :root[data-theme="light"] .text-white\/90 { color: rgba(11,18,32,.92) !important; }
+:root[data-theme="light"] :is(.text-white\/85, .text-white\/95) { color: rgba(11,18,32,.88) !important; }
+:root[data-theme="light"] .text-white\/15 { color: rgba(11,18,32,.25) !important; }
 :root[data-theme="light"] .text-white\/80 { color: rgba(11,18,32,.82) !important; }
 :root[data-theme="light"] .text-white\/75 { color: rgba(11,18,32,.78) !important; }
 :root[data-theme="light"] .text-white\/70 { color: rgba(11,18,32,.72) !important; }
