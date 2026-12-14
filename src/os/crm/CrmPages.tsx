@@ -88,7 +88,7 @@ export const LeadsPage: React.FC = () => {
                   <td className="px-2" onClick={(e) => e.stopPropagation()}>
                     {canWrite && <div className="flex gap-1.5 justify-end">
                       <button className={btnGhost} title={t("Log contact", "تسجيل تواصل")} onClick={() => setLogging(c)}><PhoneCall className="w-3.5 h-3.5" /></button>
-                      {c.lead_status !== "unqualified" && <button className={btnGhost} onClick={() => setConverting(c)}>{t("Qualify", "تأهيل")}</button>}
+                      {c.lead_status !== "unqualified" && <button className={c.lead_status === "qualified" ? btnPrimary : btnGhost} onClick={() => setConverting(c)}>{c.lead_status === "qualified" ? t("Move to prospects", "نقل للمهتمين") : t("Qualify", "تأهيل")}</button>}
                     </div>}
                   </td>
                 </tr>

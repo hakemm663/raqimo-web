@@ -9,7 +9,8 @@ import { DealForm, LeadStatusBadge, relDay, Select, useCrm, useMembers } from ".
 import { ContactDrawer } from "../crm/ContactDrawer";
 import { BrandIcon } from "./brands";
 import { Conversation, Message, Platform, socialApi, Template } from "./socialApi";
-import { MetaSetupCard, PLATFORM_LABEL, useMetaReturnToast } from "./SocialChannelsPage";
+import { QuickRepliesButton, QuickRepliesModal, QuickReplyMenu, useQuickReplies } from "./QuickReplies";
+import { ConnectFirst, PLATFORM_LABEL, useMetaReturnToast } from "./SocialChannelsPage";
 
 const time = (iso: string, isAr: boolean) => new Date(iso).toLocaleTimeString(isAr ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" });
 const remaining = (iso: string | null) => {
@@ -77,6 +78,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
   const [modal, setModal] = useState<null | "template" | "contact" | "deal">(null);
   const end = useRef<HTMLDivElement>(null);
+  const qr = useQuickReplies();
+  const [qrOpen, setQrOpen] = useState(false);
   useEffect(() => { if (canWrite) socialApi.read(id).then(onChanged).catch(() => undefined); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const h = setInterval(() => void th.reload(), 8000); return () => clearInterval(h); }, [th.reload]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [th.data?.messages.length]);
@@ -161,9 +164,13 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
             ) : (
               <div className="flex items-end gap-2">
                 {aiAgent && <button className={btnGhost} disabled={busy} title={t("Suggest a reply with AI", "اقتراح رد بالذكاء الاصطناعي")} onClick={draft}><Sparkles className="w-4 h-4" /></button>}
+                <QuickRepliesButton onClick={() => setQrOpen(true)} />
+                <div className="relative flex-1 flex">
+                <QuickReplyMenu text={text} items={qr.data ?? []} onPick={setText} />
                 <textarea className={`${input} flex-1 resize-none`} rows={2} value={text} onChange={(e) => setText(e.target.value)} dir="auto"
-                  placeholder={humanOnly ? t("Reply as a human agent (allowed up to 7 days)…", "رد كموظف (مسموح حتى 7 أيام)…") : t("Type a reply… (Enter to send, Shift+Enter for a new line)", "اكتب ردًا… (Enter للإرسال)")}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
+                  placeholder={humanOnly ? t("Reply as a human agent (allowed up to 7 days)…", "رد كموظف (مسموح حتى 7 أيام)…") : t("Type a reply, or / for saved replies… (Enter to send)", "اكتب ردًا أو / للردود المحفوظة… (Enter للإرسال)")}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !text.startsWith("/")) { e.preventDefault(); void send(); } }} />
+                </div>
                 <button className={btnPrimary} disabled={busy || !text.trim()} onClick={() => send()} aria-label={t("Send", "إرسال")}><Send className="w-4 h-4 rtl:-scale-x-100" /></button>
               </div>
             )}
@@ -207,6 +214,7 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
         )}
       </aside>
 
+      {qrOpen && <QuickRepliesModal items={qr.data ?? []} canWrite={canWrite} onClose={() => setQrOpen(false)} onPick={setText} onChanged={() => void qr.reload()} />}
       {modal === "template" && <TemplateModal conv={c} onClose={() => setModal(null)} onSent={() => { setModal(null); void th.reload(); onChanged(); }} />}
       {modal === "contact" && c.customer && <ContactDrawer id={c.customer.id} onClose={() => setModal(null)} onChanged={th.reload} />}
       {modal === "deal" && c.customer && <DealForm preset={{ customerId: c.customer.id }} onClose={() => setModal(null)} onSaved={() => { setModal(null); pushToast(t("Deal created.", "تم إنشاء الصفقة."), "success"); }} />}
@@ -237,7 +245,7 @@ export const SocialInboxPage: React.FC = () => {
     <div className="space-y-5 pb-12 max-w-5xl mx-auto">
       <PageHeader icon={<MessageSquare className="w-5 h-5" />} breadcrumb={t("Sales & Social / Inbox", "المبيعات / الرسائل")} title={t("Social Inbox", "صندوق الرسائل")}
         subtitle={t("WhatsApp, Messenger and Instagram conversations in one place.", "محادثات واتساب وماسنجر وإنستجرام في مكان واحد.")} />
-      <MetaSetupCard status={st.data} onConnect={async () => { try { const { url } = await socialApi.connectUrl(); window.location.href = url; } catch { /* shown on channels page */ } }} />
+      <ConnectFirst what="inbox" />
     </div>
   );
 

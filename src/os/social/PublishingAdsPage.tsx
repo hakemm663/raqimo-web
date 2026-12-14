@@ -5,7 +5,7 @@ import { Badge, btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, f
 import { srcLabel, Stat, useCrm } from "../crm/shared";
 import { BrandIcon } from "./brands";
 import { Channel, Post, socialApi } from "./socialApi";
-import { MetaSetupCard, useMetaReturnToast } from "./SocialChannelsPage";
+import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 
 const STATUS_TONE: Record<Post["status"], "grey" | "cyan" | "amber" | "green" | "rose"> = { draft: "grey", scheduled: "cyan", publishing: "amber", published: "green", partly_failed: "amber", failed: "rose" };
 
@@ -85,7 +85,7 @@ export const PublishingAdsPage: React.FC = () => {
       </div>
 
       {st.error ? <ErrorBox message={st.error} onRetry={st.reload} /> : !st.data ? <Loading /> : tab === "posts" ? (
-        pubChannels.length === 0 ? <MetaSetupCard status={st.data} onConnect={async () => { try { window.location.href = (await socialApi.connectUrl()).url; } catch (e) { fail(e); } }} /> : (
+        pubChannels.length === 0 ? <ConnectFirst what="publishing" /> : (
           <div className={card}>
             {posts.error ? <ErrorBox message={posts.error} onRetry={posts.reload} /> : !posts.data ? <Loading /> : posts.data.length === 0 ? (
               <Empty icon={<Megaphone className="w-5 h-5" />} title={t("No posts yet", "لا توجد منشورات")} hint={t("Write once, post to Facebook and Instagram together.", "اكتب مرة وانشر على فيسبوك وإنستجرام معًا.")}

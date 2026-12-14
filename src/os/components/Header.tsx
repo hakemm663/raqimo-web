@@ -96,8 +96,8 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label={isAr ? "قائمة الملف الشخصي والدور" : "Profile and role switcher menu"}
             >
               <div className="relative shrink-0 hidden sm:block">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center font-bold shadow-sm font-mono text-sm sm:text-base">
-                  Q
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center font-bold shadow-sm text-sm sm:text-base">
+                  {(data.team[0]?.name ?? "").trim().charAt(0).toUpperCase() || "•"}
                 </div>
                 <div className="absolute -bottom-0.5 -end-0.5 w-3 h-3 bg-emerald-500 border-2 border-[#050505] rounded-full" />
               </div>

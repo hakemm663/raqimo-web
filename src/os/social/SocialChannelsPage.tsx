@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Bot, Check, CheckCircle2, Clock, Copy, Link2, PlugZap, Power, ShieldCheck } from "lucide-react";
+import { Bot, Check, CheckCircle2, Clock, Info, Link2, PlugZap, Power, ShieldCheck } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
-import { btnDanger, btnGhost, btnPrimary, card, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
+import { Badge, btnDanger, btnGhost, btnPrimary, card, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
 import { useCrm } from "../crm/shared";
+import { useWorkspace } from "../context/WorkspaceContext";
 import { BrandIcon, Brand } from "./brands";
 import { AiMode, Channel, socialApi, SocialStatus } from "./socialApi";
 
@@ -17,8 +18,6 @@ export const AI_MODE: Record<AiMode, { en: string; ar: string; hintEn: string; h
 export const MetaSetupCard: React.FC<{ status: SocialStatus | null; onConnect?: () => void }> = ({ status, onConnect }) => {
   const { t, role } = useCrm();
   const manager = role === "owner" || role === "admin";
-  const [copied, setCopied] = useState<string | null>(null);
-  const copy = (v: string) => { void navigator.clipboard?.writeText(v); setCopied(v); setTimeout(() => setCopied(null), 1500); };
   const ready = !!status?.configured;
   return (
     <section className={card + " space-y-5"}>
@@ -51,16 +50,39 @@ export const MetaSetupCard: React.FC<{ status: SocialStatus | null; onConnect?: 
           {manager && status?.missing?.length ? <p className="text-[11px] text-white/50" dir="ltr">{t("Missing on the server:", "ناقص على الخادم:")} {status.missing.join(", ")}</p> : null}
         </div>
       )}
-      {manager && status?.webhookUrl && (
-        <div className="grid sm:grid-cols-2 gap-2">
-          {[[t("Webhook URL (Meta → Webhooks)", "رابط Webhook"), status.webhookUrl], [t("OAuth redirect URL", "رابط إعادة التوجيه"), status.callbackUrl ?? ""]].map(([k, v]) => (
-            <button key={k} onClick={() => copy(v)} className="text-start p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 cursor-pointer">
-              <p className="text-[10px] text-white/40">{k}</p>
-              <p className="text-[11px] text-white/80 truncate flex items-center gap-1.5" dir="ltr">{copied === v ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}{v}</p>
-            </button>
+      {ready && manager && (
+        <ol className="grid sm:grid-cols-3 gap-2">
+          {[
+            t("Sign in to Facebook in the Meta window", "سجّل الدخول إلى فيسبوك في نافذة Meta"),
+            t("Choose your Page, Instagram account and WhatsApp number, then allow Raqimo", "اختر صفحتك وحساب إنستجرام ورقم واتساب، ثم اسمح لرقيمو"),
+            t("Come back here — chats start arriving in your inbox", "ارجع هنا — تبدأ المحادثات في الوصول لصندوقك"),
+          ].map((x, i) => (
+            <li key={x} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-[11px] text-white/70 flex gap-2">
+              <span className="w-5 h-5 rounded-full bg-cyan-500/15 text-cyan-400 text-[10px] font-black flex items-center justify-center shrink-0">{i + 1}</span>{x}
+            </li>
           ))}
-        </div>
+        </ol>
       )}
+    </section>
+  );
+};
+
+/** Inbox / Publishing before any channel is connected: one clear next step, not the full setup card. */
+export const ConnectFirst: React.FC<{ what: "inbox" | "publishing" }> = ({ what }) => {
+  const { t } = useCrm();
+  const { setActiveSection } = useWorkspace();
+  return (
+    <section className={card + " flex flex-col items-center text-center gap-3 py-10"}>
+      <div className="flex -space-x-2 rtl:space-x-reverse">
+        {((what === "inbox" ? ["whatsapp", "messenger", "instagram"] : ["facebook", "instagram"]) as Brand[]).map((b) => (
+          <span key={b} className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center ring-4 ring-[#0F0F0F] shadow"><BrandIcon brand={b} size={24} /></span>
+        ))}
+      </div>
+      <h2 className="text-base font-black text-white">{what === "inbox" ? t("No channels connected yet", "لا توجد قنوات مربوطة بعد") : t("Connect your Facebook Page or Instagram to post", "اربط صفحة فيسبوك أو إنستجرام للنشر")}</h2>
+      <p className="text-xs text-white/55 max-w-md">{what === "inbox"
+        ? t("Connect WhatsApp, Messenger or Instagram once. Every chat then lands here, becomes a lead, and Raqimo AI can answer with your real prices.", "اربط واتساب أو ماسنجر أو إنستجرام مرة واحدة. كل محادثة تصل هنا وتصبح عميلًا محتملًا، ويمكن لرقيمو الرد بأسعارك الحقيقية.")
+        : t("Write once, publish to your Page and Instagram now or on a schedule, and see which ads bring leads.", "اكتب مرة وانشر على صفحتك وإنستجرام الآن أو بموعد، واعرف أي إعلان يجلب عملاء.")}</p>
+      <button className={btnPrimary} onClick={() => setActiveSection("social-channels")}><PlugZap className="w-3.5 h-3.5" />{t("Connect channels", "ربط القنوات")}</button>
     </section>
   );
 };
@@ -126,6 +148,21 @@ export function useMetaReturnToast() {
   }, [pushToast, t]);
 }
 
+const PLATFORMS: { key: string; platform: Channel["platform"]; brand: Brand; en: string; ar: string; short: string; shortAr: string; doesEn: string; doesAr: string; needEn: string; needAr: string }[] = [
+  { key: "whatsapp", platform: "whatsapp", brand: "whatsapp", en: "WhatsApp Business", ar: "واتساب للأعمال", short: "WhatsApp", shortAr: "واتساب",
+    doesEn: "Chats from your business number, payment reminders and approved message templates.", doesAr: "محادثات رقم عملك، تذكيرات الدفع وقوالب الرسائل المعتمدة.",
+    needEn: "Needs a WhatsApp Business account. In the Meta window, pick your business and the phone number to use.", needAr: "يحتاج حساب واتساب للأعمال. في نافذة Meta اختر نشاطك ورقم الهاتف." },
+  { key: "messenger", platform: "messenger", brand: "messenger", en: "Facebook Messenger", ar: "ماسنجر فيسبوك", short: "Messenger", shortAr: "ماسنجر",
+    doesEn: "Messages sent to your Facebook Page, answered from one inbox.", doesAr: "الرسائل المرسلة لصفحتك على فيسبوك، تُرد من صندوق واحد.",
+    needEn: "Needs a Facebook Page you manage. Tick it in the Meta window.", needAr: "يحتاج صفحة فيسبوك تديرها. اخترها في نافذة Meta." },
+  { key: "instagram", platform: "instagram", brand: "instagram", en: "Instagram", ar: "إنستجرام", short: "Instagram", shortAr: "إنستجرام",
+    doesEn: "Instagram DMs in the same inbox, plus posting to your feed.", doesAr: "رسائل إنستجرام في نفس الصندوق، والنشر على حسابك.",
+    needEn: "Needs an Instagram professional account linked to your Facebook Page, with “Allow access to messages” on in Instagram settings.", needAr: "يحتاج حساب إنستجرام احترافي مربوط بصفحة فيسبوك، مع تفعيل «السماح بالوصول للرسائل» في إعدادات إنستجرام." },
+  { key: "facebook", platform: "messenger", brand: "facebook", en: "Facebook Page & Lead Ads", ar: "صفحة فيسبوك وإعلانات العملاء", short: "Facebook Page", shortAr: "صفحة فيسبوك",
+    doesEn: "Lead Ads forms land in Leads within seconds, and you can publish posts.", doesAr: "نماذج إعلانات العملاء تصل للعملاء المحتملين خلال ثوانٍ، ويمكنك نشر المنشورات.",
+    needEn: "Connect your Facebook Page and allow lead access in the Meta window.", needAr: "اربط صفحة فيسبوك واسمح بالوصول للعملاء في نافذة Meta." },
+];
+
 export const SocialChannelsPage: React.FC = () => {
   const { t, isAr, role, fail } = useCrm();
   const manager = role === "owner" || role === "admin";
@@ -144,33 +181,59 @@ export const SocialChannelsPage: React.FC = () => {
         actions={manager && s?.configured && active.length > 0 && <button className={btnGhost} onClick={connect}><Link2 className="w-3.5 h-3.5" />{t("Add / refresh channels", "إضافة / تحديث القنوات")}</button>} />
       {st.error ? <ErrorBox message={st.error} onRetry={st.reload} /> : !s ? <Loading /> : (
         <>
-          {active.length === 0 && <MetaSetupCard status={s} onConnect={connect} />}
+          {(active.length === 0 || !s.configured) && <MetaSetupCard status={s} onConnect={connect} />}
           {s.account && (
             <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white/60 flex flex-wrap items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />{t("Connected by", "تم الربط بواسطة")} <b className="text-white">{s.account.meta_user_name}</b>
               · {s.account.scopes.length} {t("permissions", "صلاحيات")} · {s.account.ad_accounts.length} {t("ad accounts", "حسابات إعلانية")}
             </div>
           )}
-          {active.length > 0 && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {active.map((c) => (
-                <div key={c.id} className={card + " space-y-3"}>
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center"><BrandIcon brand={c.platform} size={22} /></span>
-                    <div className="min-w-0"><p className="text-sm font-black text-white truncate">{c.name}</p><p className="text-[11px] text-white/50 truncate" dir="ltr">{c.handle ?? PLATFORM_LABEL[c.platform]}</p></div>
+          <div className="grid md:grid-cols-2 gap-3">
+            {PLATFORMS.map((p) => {
+              const mine = (s.channels ?? []).filter((c) => c.platform === p.platform);
+              const live = mine.filter((c) => c.status === "active");
+              const broken = mine.filter((c) => c.status !== "active");
+              return (
+                <section key={p.key} className={card + " space-y-3"}>
+                  <div className="flex items-start gap-3">
+                    <span className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shrink-0 shadow-sm"><BrandIcon brand={p.brand} size={24} /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-black text-white">{t(p.en, p.ar)}</h3>
+                        {live.length > 0 ? <Badge tone="green">{t("Connected", "مربوط")}</Badge> : broken.length > 0 ? <Badge tone="rose">{t("Needs attention", "يحتاج متابعة")}</Badge> : <Badge>{t("Not connected", "غير مربوط")}</Badge>}
+                      </div>
+                      <p className="text-[11px] text-white/55 mt-0.5">{t(p.doesEn, p.doesAr)}</p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-white/70"><Bot className="w-3.5 h-3.5 text-cyan-400" />{isAr ? AI_MODE[c.ai_mode].ar : AI_MODE[c.ai_mode].en}</span>
-                    {!s.aiAgent && c.ai_mode !== "off" && <span className="text-[10px] text-amber-400">{t("AI agent not deployed yet", "المساعد غير منشور بعد")}</span>}
-                  </div>
-                  {manager && <div className="flex gap-2">
-                    <button className={btnGhost + " flex-1"} onClick={() => setEditing(c)}><Bot className="w-3.5 h-3.5" />{t("AI settings", "إعدادات الذكاء")}</button>
-                    <button className={btnDanger} aria-label={t("Disconnect", "فصل")} onClick={() => setDisc(c)}><Power className="w-3.5 h-3.5" /></button>
-                  </div>}
-                </div>
-              ))}
-            </div>
-          )}
+                  {p.key !== "facebook" && live.map((c) => (
+                    <div key={c.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-white truncate">{c.name}</p>
+                        <p className="text-[11px] text-white/50 truncate flex items-center gap-1"><Bot className="w-3 h-3 text-cyan-400" />{isAr ? AI_MODE[c.ai_mode].ar : AI_MODE[c.ai_mode].en}{c.handle ? <span dir="ltr"> · {c.handle}</span> : null}</p>
+                        {!s.aiAgent && c.ai_mode !== "off" && <p className="text-[10px] text-amber-400">{t("Raqimo AI isn't connected on the server yet", "رقيمو الذكي غير متصل على الخادم بعد")}</p>}
+                      </div>
+                      {manager && <>
+                        <button className={btnGhost} onClick={() => setEditing(c)}><Bot className="w-3.5 h-3.5" />{t("AI", "الذكاء")}</button>
+                        <button className={btnDanger} aria-label={t("Disconnect", "فصل")} title={t("Disconnect", "فصل")} onClick={() => setDisc(c)}><Power className="w-3.5 h-3.5" /></button>
+                      </>}
+                    </div>
+                  ))}
+                  {p.key === "facebook" && live.length > 0 && (
+                    <p className="text-[11px] text-white/60">{t(`Lead Ads and posts work through: ${live.map((c) => c.name).join(", ")}`, `إعلانات العملاء والمنشورات تعمل عبر: ${live.map((c) => c.name).join("، ")}`)}</p>
+                  )}
+                  {broken.map((c) => (
+                    <p key={c.id} className="text-[11px] text-rose-400">{c.name}: {c.last_error ?? t("Disconnected — connect again to restore it.", "مفصول — اربط مجددًا لاستعادته.")}</p>
+                  ))}
+                  {live.length === 0 && (
+                    <div className="flex items-start gap-2 text-[11px] text-white/55"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-cyan-400" />{t(p.needEn, p.needAr)}</div>
+                  )}
+                  {live.length === 0 && manager && s.configured && (
+                    <button className={btnGhost} onClick={connect}><BrandIcon brand="meta" size={14} mono />{t(`Connect ${p.short}`, `ربط ${p.shortAr}`)}</button>
+                  )}
+                </section>
+              );
+            })}
+          </div>
         </>
       )}
       {editing && <ChannelSettings ch={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void st.reload(); }} />}

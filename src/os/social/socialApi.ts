@@ -26,6 +26,7 @@ export interface Message {
   template_name: string | null; status: "received" | "pending_approval" | "queued" | "sent" | "delivered" | "read" | "failed" | "discarded";
   error: string | null; created_at: string;
 }
+export interface QuickReply { id: string; shortcut: string; body: string; updated_at: string }
 export interface Template { name: string; language: string; category: string; body: string; params: number }
 export interface Post {
   id: string; caption: string | null; media_url: string | null; link_url: string | null; channel_ids: string[]; status: "draft" | "scheduled" | "publishing" | "published" | "partly_failed" | "failed";
@@ -59,6 +60,10 @@ const qs = (o: Record<string, string | number | boolean | undefined>) => {
 };
 
 export const socialApi = {
+  quickReplies: () => ok(apiRequest<QuickReply[]>("/social/quick-replies")),
+  addQuickReply: (b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>("/social/quick-replies", json("POST", b))),
+  updateQuickReply: (id: string, b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>(`/social/quick-replies/${id}`, json("PATCH", b))),
+  removeQuickReply: (id: string) => ok(apiRequest<{ ok: true }>(`/social/quick-replies/${id}`, json("DELETE"))),
   status: () => ok(apiRequest<SocialStatus>("/social/status")),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),

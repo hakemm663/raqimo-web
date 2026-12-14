@@ -77,7 +77,7 @@ export const BusinessOverviewPage: React.FC = () => {
       {loadingAll ? <Loading /> : (
         <section className={card + " space-y-2"}>
           <h2 className="text-sm font-black text-white flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-400" />{t("Needs you today", "يحتاجك اليوم")}</h2>
-          {actions.length === 0 ? <p className="text-xs text-emerald-400">{t("Nothing urgent. No overdue invoices, follow-ups or approvals.", "لا شيء عاجل. لا فواتير أو متابعات أو موافقات متأخرة.")}</p> : actions.map((a, i) => { const I = a.icon; return (
+          {actions.length === 0 && [home, overdue, crm, hr].some((x) => x.error) ? <p className="text-xs text-amber-400">{t("Some of your data didn't load, so this list may be incomplete.", "لم يتم تحميل بعض البيانات، لذا قد تكون القائمة ناقصة.")}</p> : actions.length === 0 ? <p className="text-xs text-emerald-400">{t("Nothing urgent. No overdue invoices, follow-ups or approvals.", "لا شيء عاجل. لا فواتير أو متابعات أو موافقات متأخرة.")}</p> : actions.map((a, i) => { const I = a.icon; return (
             <button key={i} onClick={() => go(a.to)} className={`w-full flex items-center justify-between gap-3 p-3 rounded-2xl border text-xs text-start cursor-pointer ${a.tone === "rose" ? "bg-rose-500/10 border-rose-500/20 text-rose-200" : a.tone === "amber" ? "bg-amber-500/10 border-amber-500/20 text-amber-200" : "bg-cyan-500/10 border-cyan-500/20 text-cyan-200"}`}>
               <span className="flex items-center gap-2"><I className="w-4 h-4 shrink-0" />{a.text}</span><span className="font-bold flex items-center gap-1 shrink-0">{a.cta}<ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" /></span>
             </button>

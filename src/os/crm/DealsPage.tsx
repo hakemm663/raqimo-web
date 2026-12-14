@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { CalendarClock, Check, Edit3, FileText, Handshake, PhoneCall, Plus, Search, Trash2, Trophy, XCircle } from "lucide-react";
+import { CalendarClock, Check, Edit3, FileText, Handshake, PhoneCall, Plus, Search, Trash2, Trophy, XCircle, ArrowRight } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, cairoToday, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";
@@ -165,11 +165,11 @@ export const DealsPage: React.FC = () => {
           hint={t("Qualify a lead to open a deal, or add one directly. Track value and stage so you know what money is coming.", "أهّل عميلًا محتملًا لفتح صفقة، أو أضفها مباشرة. تابع القيمة والمرحلة لتعرف المال القادم.")}
           action={canWrite && <button className={btnPrimary} onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" />{t("New deal", "صفقة جديدة")}</button>} /></div>
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
           {columns.map((s) => {
             const items = rows.filter((d) => d.stage === s);
             return (
-              <div key={s} className={`w-72 shrink-0 rounded-3xl bg-[#0B0B0B] border p-3 space-y-2 ${drag ? "border-cyan-500/30" : "border-white/5"}`}
+              <div key={s} className={`flex-1 min-w-[220px] snap-start rounded-3xl bg-[#0B0B0B] border p-3 space-y-2 ${drag ? "border-cyan-500/30" : "border-white/5"}`}
                 onDragOver={(e) => canWrite && e.preventDefault()}
                 onDrop={() => { const d = all.find((x) => x.id === drag); setDrag(null); if (d) void moveTo(d, s); }}>
                 <div className="flex items-center justify-between px-1">
@@ -189,12 +189,15 @@ export const DealsPage: React.FC = () => {
                         <span className={late ? "text-rose-400 font-bold" : "text-white/40"}>{d.expected_close ? fmtDate(d.expected_close, isAr) : `${d.probability}%`}</span>
                       </div>
                       {d.stage === "won" && !d.invoice_id && <p className="text-[10px] font-bold text-amber-400">{t("Not invoiced yet", "لم تتم الفوترة")}</p>}
-                      {canWrite && OPEN.includes(d.stage) && (
-                        <select aria-label={t("Move", "نقل")} onClick={(e) => e.stopPropagation()} value={d.stage} onChange={(e) => void moveTo(d, e.target.value as DealStage)}
-                          className="w-full mt-1 px-2 py-1 rounded-lg bg-black border border-white/10 text-[11px] text-white/70">
-                          {STAGES.map((x) => <option key={x} value={x}>{t("Move to", "نقل إلى")}: {isAr ? STAGE[x].ar : STAGE[x].en}</option>)}
-                        </select>
-                      )}
+                      {canWrite && OPEN.includes(d.stage) && (() => {
+                        const next: DealStage = d.stage === "negotiation" ? "won" : STAGES[STAGES.indexOf(d.stage) + 1];
+                        return (
+                          <button type="button" onClick={(e) => { e.stopPropagation(); void moveTo(d, next); }}
+                            className="w-full mt-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-white/75 flex items-center justify-center gap-1 cursor-pointer">
+                            {next === "won" ? t("Mark as won", "تم الفوز") : `${t("Move to", "نقل إلى")} ${isAr ? STAGE[next].ar : STAGE[next].en}`}<ArrowRight className="w-3 h-3 rtl:rotate-180" />
+                          </button>
+                        );
+                      })()}
                     </div>
                   );
                 })}

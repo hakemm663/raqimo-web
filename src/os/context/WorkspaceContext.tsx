@@ -398,7 +398,8 @@ export const WorkspaceProvider: React.FC<{
         createdAt: n.created_at,
         targetSection: SECTION[n.data?.route] ?? (String(n.type).includes("invoice") || String(n.type).includes("payment") || String(n.type).includes("overdue") ? "invoices" : "home"),
       }));
-      setData((prev) => ({ ...prev, notifications: [...mapped, ...prev.notifications.filter((x) => !x.id.startsWith("srv_"))] }));
+      // Only real notifications from the backend — no sample items.
+      setData((prev) => ({ ...prev, notifications: mapped }));
     };
     void load();
     const t = window.setInterval(load, 60_000);
@@ -1417,6 +1418,7 @@ export const WorkspaceProvider: React.FC<{
   }, []);
 
   const markAllNotificationsRead = useCallback(() => {
+    void raqimoApi.markAllNotificationsRead();
     setData((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, unread: false })),
