@@ -40,8 +40,8 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
   const isAr = language === "ar";
   const [view, setView] = useState<"month" | "week" | "day" | "agenda">("month");
-  const [cursorYear, setCursorYear] = useState(2026);
-  const [cursorMonth, setCursorMonth] = useState(10); // Nov (0-indexed)
+  const [cursorYear, setCursorYear] = useState(() => Number(todayISO.slice(0, 4)));
+  const [cursorMonth, setCursorMonth] = useState(() => Number(todayISO.slice(5, 7)) - 1);
   const [focusDate, setFocusDate] = useState(todayISO);
   const [projectFilter, setProjectFilter] = useState(externalProjectFilter || "all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
@@ -190,8 +190,8 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           </button>
           <button
             onClick={() => {
-              setCursorYear(2026);
-              setCursorMonth(10);
+              setCursorYear(Number(todayISO.slice(0, 4)));
+              setCursorMonth(Number(todayISO.slice(5, 7)) - 1);
               setFocusDate(todayISO);
             }}
             className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-cyan-400 cursor-pointer"

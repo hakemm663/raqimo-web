@@ -21,7 +21,7 @@ import {
 } from "../../utils/taskMetrics";
 import { formatDisplayDate, isDateOverdue } from "../../utils/dateUtils";
 import { PageHeader } from "../shared/PageHeader";
-import { AIInsightPanel } from "../shared/AIInsightPanel";
+import { askRaqimo } from "../../ai/agentApi";
 
 export const TasksOverview: React.FC = () => {
   const {
@@ -29,7 +29,6 @@ export const TasksOverview: React.FC = () => {
     todayISO,
     currentUserId,
     language,
-    insights,
     openQuickCreate,
     setSelectedTaskId,
     setSelectedProjectId,
@@ -71,7 +70,6 @@ export const TasksOverview: React.FC = () => {
     [data.team, data.tasks, todayISO]
   );
 
-  const taskInsights = insights.filter((i) => i.module === "tasks" || i.module === "cross");
 
   return (
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
@@ -278,6 +276,12 @@ export const TasksOverview: React.FC = () => {
             </button>
           </div>
           <div className="space-y-3">
+            {data.projects.length === 0 && (
+              <div className="py-6 text-center space-y-2">
+                <p className="text-xs text-white/55">{isAr ? "لا توجد مشاريع بعد. اجمع مهام كل عميل في مشروع لتتابع التقدم." : "No projects yet. Group each client's tasks into a project to track progress."}</p>
+                <button onClick={() => setActiveSection("tasks-projects")} className="text-[11px] font-bold text-cyan-400 cursor-pointer">{isAr ? "إنشاء مشروع" : "Create a project"} →</button>
+              </div>
+            )}
             {data.projects.map((p) => {
               const m = computeProjectMetrics(p, data.tasks, data.invoices, data.expenses, todayISO);
               return (
@@ -355,46 +359,27 @@ export const TasksOverview: React.FC = () => {
               {isAr ? "توصيات الإنتاجية الذكية" : "AI Productivity Insights"}
             </h3>
           </div>
-          <div className="space-y-2.5">
-            {taskInsights.map((ins) => (
-              <div key={ins.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-1.5">
-                <p className="text-xs font-bold text-white">{isAr ? ins.titleAr : ins.titleEn}</p>
-                <p className="text-[11px] text-white/60 leading-relaxed">
-                  {isAr ? ins.descriptionAr : ins.descriptionEn}
-                </p>
-                {ins.targetSection && (
-                  <button
-                    onClick={() =>
-                      ins.entityType && ins.entityId
-                        ? openEntity(ins.entityType, ins.entityId)
-                        : setActiveSection(ins.targetSection!)
-                    }
-                    className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
-                  >
-                    {isAr ? ins.suggestedActionAr : ins.suggestedActionEn} →
-                  </button>
-                )}
+          {(() => {
+            const unassigned = data.tasks.filter((t) => !t.parentTaskId && t.status !== "Done" && !t.assigneeId).length;
+            const points = [
+              kpis.overdue > 0 && { tone: "text-rose-400", en: `${kpis.overdue} task(s) are overdue — reschedule or finish them first.`, ar: `${kpis.overdue} مهمة متأخرة — أعد جدولتها أو أنهِها أولًا.` },
+              kpis.dueToday > 0 && { tone: "text-amber-400", en: `${kpis.dueToday} task(s) are due today.`, ar: `${kpis.dueToday} مهمة مستحقة اليوم.` },
+              unassigned > 0 && { tone: "text-amber-400", en: `${unassigned} open task(s) have nobody assigned.`, ar: `${unassigned} مهمة مفتوحة بدون مسؤول.` },
+            ].filter(Boolean) as { tone: string; en: string; ar: string }[];
+            return (
+              <div className="space-y-2.5">
+                {points.length === 0
+                  ? <p className="text-xs text-emerald-400">{isAr ? "لا شيء متأخر أو بدون مسؤول. عمل رائع." : "Nothing overdue or unassigned. Nice work."}</p>
+                  : points.map((p) => <p key={p.en} className={`text-xs font-semibold ${p.tone}`}>• {isAr ? p.ar : p.en}</p>)}
+                <button
+                  onClick={() => askRaqimo(isAr ? "إيه المهام اللي فريقي لازم يركز عليها النهارده؟ وإيه المتأخر ومين مسؤول عنه؟" : "Which tasks should my team focus on today? What is overdue and who owns it?")}
+                  className="w-full py-2 rounded-xl bg-brand-gradient text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />{isAr ? "اسأل رقيمو عن الأولويات" : "Ask Raqimo what to focus on"}
+                </button>
               </div>
-            ))}
-          </div>
-          <AIInsightPanel
-            compact
-            contextLabel={isAr ? "ملخص المخاطر اليومي" : "Daily Bottleneck Summary"}
-            promptButtonLabel={isAr ? "تحليل الأولويات" : "Analyze Priorities"}
-            responseSummary={
-              isAr
-                ? `لديك ${kpis.overdue} مهام متأخرة و${kpis.dueToday} مهام مستحقة اليوم. ركّز على إكمال المهام المعيقة لتشغيل مسار التسليم.`
-                : `You have ${kpis.overdue} overdue task(s) and ${kpis.dueToday} due today. Resolving open blockers unblocks downstream delivery tasks.`
-            }
-            bullets={[
-              isAr
-                ? `${kpis.overdue} مهام متأخرة تحتاج إعادة جدولة أو إتمام.`
-                : `${kpis.overdue} overdue task(s) require immediate triage.`,
-              isAr
-                ? `${kpis.dueToday} مهام مستحقة اليوم في قائمة عملك.`
-                : `${kpis.dueToday} task(s) scheduled for completion today.`,
-            ]}
-          />
+            );
+          })()}
         </section>
       </div>
     </div>

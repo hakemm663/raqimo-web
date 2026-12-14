@@ -116,7 +116,7 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
 export const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "rose" | "amber" | "green" }> = ({ label, value, hint, tone }) => (
   <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
     <p className="text-[11px] text-white/50 font-semibold">{label}</p>
-    <p className={`mt-1 text-xl font-black ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : tone === "green" ? "text-emerald-400" : "text-white"}`}>{value}</p>
+    <p title={typeof value === "string" ? value : undefined} className={`mt-1 text-[clamp(1rem,1.5vw,1.25rem)] font-black whitespace-nowrap truncate tabular-nums ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : tone === "green" ? "text-emerald-400" : "text-white"}`}>{value}</p>
     {hint && <p className="mt-0.5 text-[11px] text-white/40">{hint}</p>}
   </div>
 );

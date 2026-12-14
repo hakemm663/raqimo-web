@@ -44,7 +44,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
     "summary"
   );
   const [msTitle, setMsTitle] = useState("");
-  const [msDate, setMsDate] = useState("2026-12-05");
+  const [msDate, setMsDate] = useState(() => new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
 
   const metrics = useMemo(
     () => computeProjectMetrics(project, data.tasks, data.invoices, data.expenses, todayISO),

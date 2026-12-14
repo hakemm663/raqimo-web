@@ -28,21 +28,22 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
   const [scale, setScale] = useState<"day" | "week" | "month">("week");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  // Timeline window anchored around Nov 2026
-  const windowStart = scale === "day" ? "2026-11-16" : scale === "week" ? "2026-11-01" : "2026-10-15";
+  // Window around today: a little history, mostly what's coming.
+  const windowStart = addDaysISO(todayISO, scale === "day" ? -3 : scale === "week" ? -14 : -30);
   const totalDays = scale === "day" ? 21 : scale === "week" ? 45 : 75;
   const windowEnd = addDaysISO(windowStart, totalDays);
 
   const todayOffsetDays = Math.max(0, Math.min(totalDays, daysBetween(windowStart, todayISO)));
   const todayPct = (todayOffsetDays / totalDays) * 100;
 
-  const projects = useMemo(
-    () =>
-      projectIdScope
-        ? data.projects.filter((p) => p.id === projectIdScope)
-        : data.projects,
-    [data.projects, projectIdScope]
-  );
+  const projects = useMemo(() => {
+    const list = projectIdScope ? data.projects.filter((p) => p.id === projectIdScope) : data.projects;
+    // Tasks without a project still belong on the timeline.
+    const loose = projectIdScope ? [] : data.tasks.filter((t) => !t.parentTaskId && !t.projectId && t.dueDate);
+    if (!loose.length) return list;
+    const dates = loose.map((t) => (t.startDate || t.createdAt || t.dueDate!).slice(0, 10)).concat(loose.map((t) => t.dueDate!.slice(0, 10))).sort();
+    return [...list, { ...(list[0] ?? {}), id: "__none", name: isAr ? "مهام بدون مشروع" : "Tasks without a project", startDate: dates[0], dueDate: dates[dates.length - 1] } as typeof data.projects[number]];
+  }, [data.projects, data.tasks, projectIdScope, isAr]);
 
   const ticks = useMemo(() => {
     const step = scale === "day" ? 2 : scale === "week" ? 7 : 15;
@@ -126,7 +127,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
             <div className="divide-y divide-white/5 relative">
               {projects.map((proj) => {
                 const projTasks = data.tasks.filter(
-                  (t) => !t.parentTaskId && t.projectId === proj.id
+                  (t) => !t.parentTaskId && (proj.id === "__none" ? !t.projectId && !!t.dueDate : t.projectId === proj.id)
                 );
                 const projMilestones = data.milestones.filter((m) => m.projectId === proj.id);
                 const isCollapsed = collapsed[proj.id];

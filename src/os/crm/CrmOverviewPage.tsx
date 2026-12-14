@@ -82,7 +82,7 @@ export const CrmOverviewPage: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={o.stages.map((s) => ({ name: isAr ? STAGE[s.stage].ar : STAGE[s.stage].en, value: Number(s.value), count: s.count, stage: s.stage }))} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,.15)" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="name" interval={0} tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} width={64} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
                   <Tooltip cursor={{ fill: "rgba(148,163,184,.08)" }} contentStyle={{ borderRadius: 12, fontSize: 12 }}
                     formatter={(v, _n, item) => [`${money(Number(v ?? 0))} · ${(item?.payload as { count?: number } | undefined)?.count ?? 0} ${t("deals", "صفقة")}`, t("Value", "القيمة")]} />
