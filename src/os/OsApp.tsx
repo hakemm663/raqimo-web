@@ -23,8 +23,10 @@ import "./os.css";
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
 const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
 const CommandCenterPage = lazy(() => import("./overview/BusinessOverviewPage").then((m) => ({ default: m.BusinessOverviewPage })));
-const SocialInboxPage = lazy(() => import("./components/social/SocialInboxPage").then((m) => ({ default: m.SocialInboxPage })));
-const SocialPublishingPage = lazy(() => import("./components/social/SocialPublishingPage").then((m) => ({ default: m.SocialPublishingPage })));
+const SocialInboxPage = lazy(() => import("./social/SocialInboxPage").then((m) => ({ default: m.SocialInboxPage })));
+const SocialChannelsPage = lazy(() => import("./social/SocialChannelsPage").then((m) => ({ default: m.SocialChannelsPage })));
+const UsagePricingPage = lazy(() => import("./social/UsagePricingPage").then((m) => ({ default: m.UsagePricingPage })));
+const SocialPublishingPage = lazy(() => import("./social/PublishingAdsPage").then((m) => ({ default: m.PublishingAdsPage })));
 const CRMOverview = lazy(() => import("./crm/CrmOverviewPage").then((m) => ({ default: m.CrmOverviewPage })));
 const LeadsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.LeadsPage })));
 const ContactsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.ContactsPage })));
@@ -109,7 +111,7 @@ const SECTION_TO_TAB: Partial<Record<NavSectionId, NavTab>> = {
 
 const SECTIONS: NavSectionId[] = [
   "home", "crm-overview", "crm-leads", "crm-contacts", "crm-companies", "crm-deals", "crm-activities", "crm-followups",
-  "social-inbox", "social-publishing", "tasks-overview", "tasks-my", "tasks-projects", "tasks-work", "tasks-boards",
+  "social-inbox", "social-publishing", "social-channels", "social-usage", "tasks-overview", "tasks-my", "tasks-projects", "tasks-work", "tasks-boards",
   "tasks-calendar", "tasks-timeline", "tasks-workload", "products", "ops-inventory", "ops-movements", "ops-orders",
   "ops-fulfillment", "ops-deliveries", "ops-tracking", "hr-overview", "hr-employees", "hr-attendance", "hr-shifts",
   "hr-leave", "hr-approvals", "hr-roles", "hr-performance", "invoices", "new-invoice", "expenses", "customers",
@@ -191,6 +193,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "products": return <ProductsTab />;
       case "social-inbox": return <SocialInboxPage />;
       case "social-publishing": return <SocialPublishingPage />;
+      case "social-channels": return <SocialChannelsPage />;
+      case "social-usage": return <UsagePricingPage />;
       case "crm-overview": return <CRMOverview />;
       case "crm-leads": return <LeadsPage />;
       case "crm-contacts": return <ContactsPage />;

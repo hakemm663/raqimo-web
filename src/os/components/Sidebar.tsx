@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import {
+  PlugZap,
+  Receipt,
   LayoutDashboard,
   FileText,
   PlusCircle,
@@ -85,7 +87,7 @@ interface NavGroupConfig {
 const SECTION_MODULE: Partial<Record<string, string>> = {
   home: "dashboard",
   "crm-overview": "crm", "crm-leads": "crm", "crm-contacts": "crm", "crm-companies": "crm", "crm-deals": "crm",
-  "crm-activities": "crm", "crm-followups": "crm", "social-inbox": "crm", "social-publishing": "crm",
+  "crm-activities": "crm", "crm-followups": "crm", "social-inbox": "crm", "social-publishing": "crm", "social-channels": "crm", "social-usage": "crm",
   "tasks-overview": "tasks", "tasks-my": "tasks", "tasks-work": "tasks", "tasks-boards": "tasks", "tasks-calendar": "tasks",
   "tasks-timeline": "tasks", "tasks-workload": "tasks", "tasks-projects": "projects",
   products: "products", "ops-inventory": "inventory", "ops-movements": "inventory", "ops-orders": "orders",
@@ -97,7 +99,7 @@ const SECTION_MODULE: Partial<Record<string, string>> = {
 };
 
 /** Pages only owners/admins use; employees never see them. */
-const MANAGER_ONLY = new Set<string>(["hr-approvals", "hr-roles"]);
+const MANAGER_ONLY = new Set<string>(["hr-approvals", "hr-roles", "social-channels", "social-usage"]);
 /** What employees call the self-service HR pages. */
 const SELF_LABEL: Partial<Record<string, { en: string; ar: string }>> = {
   "hr-overview": { en: "My HR", ar: "شؤوني" },
@@ -137,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [collapsed]);
 
-  const unreadChats = data.conversations.reduce((s, c) => s + c.unreadCount, 0);
+  const unreadChats = 0; // live unread counts are shown inside Social Inbox (server data)
   const activeOrdersCount = data.orders.filter(
     (o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)
   ).length;
@@ -167,6 +169,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: "crm-followups", en: "Follow-ups", ar: "المتابعات", icon: CalendarClock },
         { id: "social-inbox", en: "Social Inbox", ar: "صندوق الرسائل", icon: MessageSquare, badge: unreadChats || undefined },
         { id: "social-publishing", en: "Publishing & Ads", ar: "النشر والحملات", icon: Megaphone },
+        { id: "social-channels", en: "Channels & AI", ar: "القنوات والذكاء", icon: PlugZap },
+        { id: "social-usage", en: "Usage & pricing", ar: "الاستخدام والأسعار", icon: Receipt },
       ],
     },
     {

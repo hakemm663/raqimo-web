@@ -15,6 +15,8 @@ export type NavSectionId =
   | "crm-followups"
   | "social-inbox"
   | "social-publishing"
+  | "social-channels"
+  | "social-usage"
   // Workspace
   | "tasks-overview"
   | "tasks-my"
