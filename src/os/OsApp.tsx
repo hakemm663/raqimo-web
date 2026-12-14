@@ -53,7 +53,7 @@ const ShiftsPage = lazy(() => import("./components/hr/AttendanceShiftsPage").the
 const LeaveApprovalsPage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.LeaveApprovalsPage })));
 const RolesPermissionsPage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.RolesPermissionsPage })));
 const PerformancePage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.PerformancePage })));
-const IntelligenceHubPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.IntelligenceHubPage })));
+const IntelligenceHubPage = lazy(() => import("./ai/AgentsHubPage").then((m) => ({ default: m.AgentsHubPage })));
 const AutomationsHistoryPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.AutomationsHistoryPage })));
 const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
 const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));

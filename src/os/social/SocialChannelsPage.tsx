@@ -107,9 +107,21 @@ export function useMetaReturnToast() {
       failed: [t("Meta didn't finish the connection. Try again.", "لم يكتمل الربط. حاول مجددًا."), "error"],
       not_configured: [t("Meta isn't set up on the server yet.", "Meta غير مُعد على الخادم بعد."), "error"],
     };
+    const reason = p.get("reason") ?? "";
+    if (m === "connected" && Number(added ?? 0) === 0) {
+      msg.connected = [t("You signed in to Meta, but no Page, Instagram account or WhatsApp number was shared with Raqimo. Connect again and tick them in the Meta window.",
+        "تم تسجيل الدخول في Meta لكن لم تتم مشاركة أي صفحة أو حساب إنستجرام أو رقم واتساب. اربط مرة أخرى واختَرها في نافذة Meta."), "warning"];
+    }
+    if (m === "failed" && reason) {
+      msg.failed = [reason === "token_key"
+        ? t("Server setting SOCIAL_TOKEN_KEY is missing or not 64 hex characters. Fix it in the backend env, redeploy, then connect again.", "إعداد SOCIAL_TOKEN_KEY ناقص أو غير صحيح (64 حرف hex). صحّحه في إعدادات الخادم ثم أعد الربط.")
+        : reason.startsWith("meta_")
+          ? t(`Meta refused the connection (code ${reason.slice(5)}). Check the Valid OAuth Redirect URI and that your Meta app is Live or you are a tester, then try again.`, `رفضت Meta الربط (رمز ${reason.slice(5)}). تأكد من رابط إعادة التوجيه وأن التطبيق Live أو أنك مُختبِر ثم حاول مجددًا.`)
+          : t("Saving the connection failed. Try again in a minute.", "تعذّر حفظ الربط. حاول بعد دقيقة."), "error"];
+    }
     const [text, v] = msg[m.split("&")[0]] ?? msg.failed;
     pushToast(text, v);
-    p.delete("meta"); p.delete("added"); p.delete("inuse");
+    p.delete("meta"); p.delete("added"); p.delete("inuse"); p.delete("reason");
     window.history.replaceState(null, "", window.location.pathname + (p.toString() ? `?${p}` : "") + window.location.hash);
   }, [pushToast, t]);
 }

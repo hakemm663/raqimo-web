@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
+import { askRaqimo } from "../ai/agentApi";
 import {
   BOARD_TEMPLATES,
   CURRENT_USER_ID,
@@ -66,7 +67,7 @@ import {
   detectDuplicateInvoice,
   validateStockTransition,
 } from "../utils/operationsMetrics";
-import { buildAgentProposalsForPrompt, canAgentExecuteTool } from "../utils/intelligenceMetrics";
+import { canAgentExecuteTool } from "../utils/intelligenceMetrics";
 import { isWhatsAppFreeformWindowOpen } from "../services/metaIntegrationContract";
 import { validateToolCallAgainstSchema } from "../services/aiProviderContracts";
 
@@ -2758,31 +2759,10 @@ export const WorkspaceProvider: React.FC<{
     [data.aiProviders, isAr, pushToast]
   );
 
-  const sendAssistantPrompt = useCallback(
-    (prompt: string, explicitAgentId?: string) => {
-      const clean = prompt.trim();
-      if (!clean) return;
-      const agentId = explicitAgentId || assistantActiveAgentId || data.aiAgents[0]?.id || "ag_biz_mgr";
-      const userMsg: AIAssistantMessage = {
-        id: `aim_u_${Date.now()}`,
-        sender: "user",
-        agentId,
-        text: clean,
-        timestamp: new Date().toISOString(),
-      };
-      const { reply, proposals } = buildAgentProposalsForPrompt(clean, data, DEMO_TODAY, isAr);
-      const botMsg: AIAssistantMessage = {
-        id: `aim_b_${Date.now() + 1}`,
-        sender: "assistant",
-        agentId,
-        text: reply,
-        timestamp: new Date().toISOString(),
-        proposals,
-      };
-      setAssistantMessages((prev) => [...prev, userMsg, botMsg]);
-    },
-    [assistantActiveAgentId, data, isAr]
-  );
+  // Every "ask the assistant" entry point goes to the real Raqimo AI agent.
+  const sendAssistantPrompt = useCallback((prompt: string) => {
+    if (prompt.trim()) askRaqimo(prompt.trim());
+  }, []);
 
   const clearAssistantMessages = useCallback(() => {
     setAssistantMessages([

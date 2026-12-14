@@ -126,7 +126,7 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
 
 /** Add or edit a lead / contact. */
 export const ContactForm: React.FC<{ mode: "lead" | "contact"; initial?: Contact | null; onClose: () => void; onSaved: (c: Contact) => void }> = ({ mode, initial, onClose, onSaved }) => {
-  const { t, isAr, currency, fail, pushToast } = useCrm();
+  const { t, isAr, currency, fail, pushToast, userId } = useCrm();
   const { members } = useMembers();
   const [companies, setCompanies] = useState<Company[]>([]);
   useEffect(() => { crmApi.companies().then((r) => setCompanies(r.data)).catch(() => undefined); }, []);
@@ -136,7 +136,8 @@ export const ContactForm: React.FC<{ mode: "lead" | "contact"; initial?: Contact
     lifecycleStage: (initial?.lifecycle_stage ?? (mode === "lead" ? "lead" : "customer")) as Lifecycle,
     leadStatus: (initial?.lead_status ?? "new") as LeadStatus,
     estimatedValue: initial?.estimated_value != null ? String(initial.estimated_value) : "",
-    ownerUserId: initial?.owner_user_id ?? "", notes: initial?.notes ?? "",
+    // New records belong to whoever creates them unless they pick someone else.
+    ownerUserId: (initial ? initial.owner_user_id : userId) ?? "", notes: initial?.notes ?? "",
   });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -197,7 +198,7 @@ export const ContactForm: React.FC<{ mode: "lead" | "contact"; initial?: Contact
         )}
         <Field label={t("Owner", "المسؤول")}>
           <Select value={f.ownerUserId} onChange={set("ownerUserId")}>
-            <option value="">{t("Me", "أنا")}</option>
+            <option value="">{t("Unassigned", "بدون مسؤول")}</option>
             {members.filter((m) => ["owner", "admin", "sales"].includes(m.role)).map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
           </Select>
         </Field>
@@ -210,7 +211,7 @@ export const ContactForm: React.FC<{ mode: "lead" | "contact"; initial?: Contact
 
 /** Create or edit a deal. */
 export const DealForm: React.FC<{ initial?: Deal | null; preset?: { customerId?: string; companyId?: string }; onClose: () => void; onSaved: (d: Deal) => void }> = ({ initial, preset, onClose, onSaved }) => {
-  const { t, currency, fail, pushToast } = useCrm();
+  const { t, currency, fail, pushToast, userId } = useCrm();
   const { members } = useMembers();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -221,7 +222,7 @@ export const DealForm: React.FC<{ initial?: Deal | null; preset?: { customerId?:
   const [f, setF] = useState({
     title: initial?.title ?? "", customerId: initial?.customer_id ?? preset?.customerId ?? "", companyId: initial?.company_id ?? preset?.companyId ?? "",
     value: initial ? String(initial.value) : "", expectedClose: initial?.expected_close ?? "", probability: initial ? String(initial.probability) : "",
-    ownerUserId: initial?.owner_user_id ?? "",
+    ownerUserId: (initial ? initial.owner_user_id : userId) ?? "",
   });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -264,7 +265,7 @@ export const DealForm: React.FC<{ initial?: Deal | null; preset?: { customerId?:
         <Field label={t("Chance to win (%)", "فرصة الفوز (%)")} hint={t("Leave empty to use the stage default.", "اتركه فارغًا لاستخدام نسبة المرحلة.")}><input className={input} type="number" min={0} max={100} value={f.probability} onChange={set("probability")} /></Field>
         <Field label={t("Owner", "المسؤول")}>
           <Select value={f.ownerUserId} onChange={set("ownerUserId")}>
-            <option value="">{t("Me", "أنا")}</option>
+            <option value="">{t("Unassigned", "بدون مسؤول")}</option>
             {members.filter((m) => ["owner", "admin", "sales"].includes(m.role)).map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
           </Select>
         </Field>
@@ -279,11 +280,11 @@ export const ActivityForm: React.FC<{
   mode: "log" | "schedule"; link?: { customerId?: string | null; dealId?: string | null; companyId?: string | null; label?: string };
   onClose: () => void; onSaved: () => void;
 }> = ({ mode, link, onClose, onSaved }) => {
-  const { t, isAr, fail, pushToast } = useCrm();
+  const { t, isAr, fail, pushToast, userId } = useCrm();
   const { members } = useMembers();
   const [contacts, setContacts] = useState<Contact[]>([]);
   useEffect(() => { if (!link?.customerId && !link?.dealId && !link?.companyId) crmApi.contacts({ sort: "recent" }).then((r) => setContacts(r.data)).catch(() => undefined); }, [link]);
-  const [f, setF] = useState({ kind: (mode === "log" ? "call" : "follow_up") as ActivityKind, title: "", body: "", dueAt: tomorrowAt10(), customerId: link?.customerId ?? "", assigneeUserId: "", next: mode === "log" });
+  const [f, setF] = useState({ kind: (mode === "log" ? "call" : "follow_up") as ActivityKind, title: "", body: "", dueAt: tomorrowAt10(), customerId: link?.customerId ?? "", assigneeUserId: userId ?? "", next: mode === "log" });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const kinds: ActivityKind[] = mode === "log" ? ["call", "whatsapp", "meeting", "email", "note"] : ["follow_up", "call", "whatsapp", "meeting", "email"];
@@ -329,7 +330,7 @@ export const ActivityForm: React.FC<{
           <Field label={t("When", "الموعد")}><input className={input} type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></Field>
           <Field label={t("Who does it", "المسؤول")}>
             <Select value={f.assigneeUserId} onChange={set("assigneeUserId")}>
-              <option value="">{t("Me", "أنا")}</option>
+              <option value="">{t("Unassigned", "بدون مسؤول")}</option>
               {members.filter((m) => ["owner", "admin", "sales"].includes(m.role)).map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
             </Select>
           </Field>

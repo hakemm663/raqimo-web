@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarClock,
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "../components/shared/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { raqimoApi } from "../../lib/api";
+import { raqimoApi, resolveBusinessId } from "../../lib/api";
 import { btnGhost, btnPrimary, card, ErrorBox, fmtDate, Loading, useLoad } from "../hr/ui";
 import { hrApi } from "../hr/hrApi";
 import { crmApi } from "../crm/crmApi";
@@ -24,6 +24,19 @@ const Change: React.FC<{ pct: number | null | undefined; inverse?: boolean }> = 
 };
 
 /** The owner's morning view: money, what needs action, sales and team — all real data. */
+
+/** The AI summary changes slowly; reuse it for 30 min (5 min if it fell back) instead of asking on every visit. */
+async function cachedAudit(): Promise<any> {
+  const key = `raqimo:audit:${(await resolveBusinessId()) ?? "-"}`;
+  try {
+    const c = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (c && Date.now() < c.until) return c.data;
+  } catch { /* storage unavailable */ }
+  const data = await unwrap<any>(raqimoApi.getAiAudit());
+  try { sessionStorage.setItem(key, JSON.stringify({ data, until: Date.now() + (data?.source === "ai" ? 30 : 5) * 60_000 })); } catch { /* ignore */ }
+  return data;
+}
+
 export const BusinessOverviewPage: React.FC = () => {
   const { t, isAr, money, role } = useCrm();
   const { setActiveSection, openQuickCreate } = useWorkspace();
@@ -35,7 +48,7 @@ export const BusinessOverviewPage: React.FC = () => {
   const overdue = useLoad(() => unwrap<any>(raqimoApi.listInvoices({ status: "overdue", limit: 5 })).then((d) => (Array.isArray(d) ? d : d?.data ?? [])), [], finance);
   const crm = useLoad(() => crmApi.overview(), [], sales);
   const hr = useLoad(() => hrApi.overview(), [], manager);
-  const audit = useLoad(() => unwrap<any>(raqimoApi.getAiAudit()), [], finance);
+  const audit = useLoad(() => cachedAudit(), [], finance);
   const go = (s: string) => setActiveSection(s as Parameters<typeof setActiveSection>[0]);
 
   const h = home.data;

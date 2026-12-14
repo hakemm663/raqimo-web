@@ -98,6 +98,13 @@ html[lang="ar"] body {
 :root[data-theme="light"] :is(.text-amber-400, .text-amber-300) { color: #B45309 !important; }
 :root[data-theme="light"] :is(.text-rose-400, .text-rose-300) { color: #E11D48 !important; }
 :root[data-theme="light"] :is(.text-blue-400, .text-blue-300) { color: #1D4ED8 !important; }
+:root[data-theme="light"] :is(.text-amber-200, .text-amber-200\/80, .text-amber-100) { color: #92400E !important; }
+:root[data-theme="light"] :is(.text-rose-200, .text-rose-200\/80, .text-rose-100) { color: #BE123C !important; }
+:root[data-theme="light"] :is(.text-cyan-200, .text-cyan-200\/80, .text-cyan-100) { color: #0369A1 !important; }
+:root[data-theme="light"] :is(.text-emerald-200, .text-emerald-200\/80, .text-emerald-100) { color: #047857 !important; }
+
+/* Placeholders stay visible on light inputs */
+:root[data-theme="light"] :is(.placeholder\:text-white\/30, .placeholder\:text-white\/40, .placeholder\:text-white\/50)::placeholder { color: rgba(11,18,32,.45) !important; }
 
 /* Keep colored badge text white */
 :root[data-theme="light"] .bg-brand-gradient,

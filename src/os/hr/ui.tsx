@@ -27,6 +27,12 @@ export function useLoad<T>(fn: () => Promise<T>, deps: React.DependencyList, ena
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, ...deps]);
   useEffect(() => { void reload(); }, [reload]);
+  // A confirmed Raqimo AI action changes business data: refresh what's on screen.
+  useEffect(() => {
+    const on = () => void reload();
+    window.addEventListener("raqimo:ai-action", on);
+    return () => window.removeEventListener("raqimo:ai-action", on);
+  }, [reload]);
   return { data, setData, loading, error, reload };
 }
 
