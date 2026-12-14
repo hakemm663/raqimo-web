@@ -4,13 +4,20 @@ import { PageHeader } from "../components/shared/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { btnGhost, btnPrimary, card, ErrorBox, fmtDate, Loading, useLoad } from "../hr/ui";
 import { crmApi } from "./crmApi";
-import { srcLabel, STAGE, StageBadge, Stat, useCrm } from "./shared";
+import { KIND, relDay, srcLabel, STAGE, StageBadge, Stat, useCrm } from "./shared";
+import type { DealStage } from "./crmApi";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+const STAGE_COLOR: Record<DealStage, string> = { new: "#3B82F6", qualified: "#06B6D4", proposal: "#10B981", negotiation: "#F59E0B", won: "#22C55E", lost: "#F43F5E" };
+const PALETTE = ["#06B6D4", "#3B82F6", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#64748B"];
 
 /** The sales morning view: what needs action now, then how sales are going. */
 export const CrmOverviewPage: React.FC = () => {
   const { t, isAr, money, canWrite } = useCrm();
   const { setActiveSection } = useWorkspace();
   const ov = useLoad(() => crmApi.overview(), []);
+  const open = useLoad(() => crmApi.activities({ state: "open", limit: 5 }).then((r) => r.data), []);
+  const done = useLoad(() => crmApi.activities({ state: "done", limit: 6 }).then((r) => r.data), []);
   if (ov.error) return <div className="max-w-7xl mx-auto"><ErrorBox message={ov.error} onRetry={ov.reload} /></div>;
   if (!ov.data) return <Loading />;
   const o = ov.data;
@@ -24,8 +31,6 @@ export const CrmOverviewPage: React.FC = () => {
     o.followUps.today > 0 && { tone: "cyan", icon: CalendarClock, text: t(`${o.followUps.today} follow-up(s) due today`, `${o.followUps.today} متابعة اليوم`), cta: t("Open list", "افتح القائمة"), to: "crm-followups" },
   ].filter(Boolean) as { tone: string; icon: React.ElementType; text: string; cta: string; to: string }[];
 
-  const openStages = o.stages.filter((s) => s.stage !== "won" && s.stage !== "lost");
-  const maxStage = Math.max(1, ...openStages.map((s) => Number(s.value)));
   const funnel = [
     { k: t("New", "جديد"), v: o.leads.new }, { k: t("Contacted", "تم التواصل"), v: o.leads.contacted }, { k: t("Qualified", "مؤهل"), v: o.leads.qualified },
   ];
@@ -66,19 +71,88 @@ export const CrmOverviewPage: React.FC = () => {
         <Stat label={t("Win rate", "معدل الفوز")} value={o.pipeline.winRate == null ? "—" : `${o.pipeline.winRate}%`} hint={o.conversionRate == null ? t("of closed deals", "من الصفقات المغلقة") : `${t("lead → prospect", "تحويل العملاء")} ${o.conversionRate}%`} />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        <section className={card + " space-y-3"}>
-          <h2 className="text-sm font-black text-white flex items-center gap-2"><TrendingUp className="w-4 h-4 text-cyan-400" />{t("Pipeline by stage", "الصفقات حسب المرحلة")}</h2>
-          {openStages.every((s) => s.count === 0) ? <p className="text-xs text-white/40">{t("No open deals.", "لا توجد صفقات مفتوحة.")}</p> : openStages.map((s) => (
-            <button key={s.stage} onClick={() => go("crm-deals")} className="w-full text-start space-y-1 cursor-pointer">
-              <div className="flex justify-between text-[11px]"><span className="text-white/70">{isAr ? STAGE[s.stage].ar : STAGE[s.stage].en} · {s.count}</span><span className="font-bold text-white">{money(s.value)}</span></div>
-              <div className="h-2 rounded-full bg-white/5"><div className="h-2 rounded-full bg-brand-gradient" style={{ width: `${(Number(s.value) / maxStage) * 100}%` }} /></div>
-            </button>
-          ))}
+      <div className="grid lg:grid-cols-5 gap-4">
+        <section className={card + " lg:col-span-3 space-y-3"}>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-white flex items-center gap-2"><TrendingUp className="w-4 h-4 text-cyan-400" />{t("Pipeline by stage", "الصفقات حسب المرحلة")}</h2>
+            <button className="text-[11px] font-bold text-cyan-400 cursor-pointer" onClick={() => go("crm-deals")}>{t("Open pipeline", "افتح خط المبيعات")}</button>
+          </div>
+          {o.stages.every((s) => s.count === 0) ? <p className="text-xs text-white/40">{t("No deals yet.", "لا توجد صفقات بعد.")}</p> : (
+            <div className="h-56" dir="ltr">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={o.stages.map((s) => ({ name: isAr ? STAGE[s.stage].ar : STAGE[s.stage].en, value: Number(s.value), count: s.count, stage: s.stage }))} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,.15)" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} width={64} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+                  <Tooltip cursor={{ fill: "rgba(148,163,184,.08)" }} contentStyle={{ borderRadius: 12, fontSize: 12 }}
+                    formatter={(v, _n, item) => [`${money(Number(v ?? 0))} · ${(item?.payload as { count?: number } | undefined)?.count ?? 0} ${t("deals", "صفقة")}`, t("Value", "القيمة")]} />
+                  <Bar dataKey="value" radius={[8, 8, 0, 0]} onClick={() => go("crm-deals")} className="cursor-pointer">
+                    {o.stages.map((s) => <Cell key={s.stage} fill={STAGE_COLOR[s.stage]} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <p className="text-[11px] text-white/40">{t(`${o.pipeline.closingThisMonth} deal(s) expected to close by month end.`, `${o.pipeline.closingThisMonth} صفقة متوقع إغلاقها قبل نهاية الشهر.`)}</p>
         </section>
 
-        <section className={card + " space-y-3"}>
+        <section className={card + " lg:col-span-2 space-y-3"}>
+          <h2 className="text-sm font-black text-white">{t("Where your buyers come from", "من أين يأتي المشترون")}</h2>
+          {o.sources.length === 0 ? <p className="text-xs text-white/40">{t("Set a source on each lead to see which channel brings real money.", "حدد مصدر كل عميل لتعرف أي قناة تجلب المال.")}</p> : (() => {
+            const total = o.sources.reduce((n, x) => n + x.leads, 0) || 1;
+            return (
+              <div className="flex items-center gap-4">
+                <div className="w-32 h-32 shrink-0" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart><Pie data={o.sources} dataKey="leads" nameKey="source" innerRadius={38} outerRadius={60} paddingAngle={2} stroke="none">
+                      {o.sources.map((x, i) => <Cell key={x.source} fill={PALETTE[i % PALETTE.length]} />)}
+                    </Pie></PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="flex-1 min-w-0 space-y-1.5">
+                  {o.sources.map((x, i) => (
+                    <li key={x.source} className="flex items-center gap-2 text-xs">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PALETTE[i % PALETTE.length] }} />
+                      <span className="text-white/80 truncate flex-1">{srcLabel(x.source, isAr)}</span>
+                      <span className="text-white font-bold">{x.leads}</span>
+                      <span className="text-white/40 w-10 text-end">{Math.round((x.leads / total) * 100)}%</span>
+                    </li>
+                  ))}
+                  <li className="text-[11px] text-white/45 pt-1">{t("Won from these:", "تم الفوز منها:")} <b className="text-emerald-400">{money(o.sources.reduce((n, x) => n + Number(x.wonValue), 0))}</b></li>
+                </ul>
+              </div>
+            );
+          })()}
+        </section>
+
+        <section className={card + " lg:col-span-2 space-y-3"}>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-white flex items-center gap-2"><CalendarClock className="w-4 h-4 text-amber-400" />{t("Follow-ups to do", "متابعات مطلوبة")}</h2>
+            <button className="text-[11px] font-bold text-cyan-400 cursor-pointer" onClick={() => go("crm-followups")}>{t("View all", "عرض الكل")}</button>
+          </div>
+          {!open.data ? <Loading /> : open.data.length === 0 ? <p className="text-xs text-emerald-400">{t("Nothing scheduled. Plan the next call for each open deal.", "لا شيء مجدول. خطط للمكالمة التالية لكل صفقة.")}</p> : open.data.map((a) => {
+            const late = !!a.due_at && Date.parse(a.due_at) < Date.now();
+            return (
+              <button key={a.id} onClick={() => go("crm-followups")} className="w-full text-start p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 cursor-pointer">
+                <p className="text-xs font-bold text-white truncate">{a.title}</p>
+                <p className="text-[11px] text-white/50 truncate">{[a.customer?.name, a.deal?.title].filter(Boolean).join(" · ") || "—"}</p>
+                <p className={`text-[11px] font-bold ${late ? "text-rose-400" : "text-amber-400"}`}>{late ? t("Overdue · ", "متأخرة · ") : ""}{relDay(a.due_at, isAr)}</p>
+              </button>
+            );
+          })}
+        </section>
+
+        <section className={card + " lg:col-span-3 space-y-3"}>
+          <h2 className="text-sm font-black text-white">{t("Biggest open deals", "أكبر الصفقات المفتوحة")}</h2>
+          {o.topDeals.length === 0 ? <p className="text-xs text-white/40">{t("No open deals.", "لا توجد صفقات مفتوحة.")}</p> : o.topDeals.map((d) => (
+            <button key={d.id} onClick={() => go("crm-deals")} className="w-full flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-xs text-start cursor-pointer">
+              <span className="min-w-0"><b className="text-white block truncate">{d.title}</b><span className="text-white/40">{d.customer_name ?? "—"} · {d.probability}% · {d.expected_close ? fmtDate(d.expected_close, isAr) : t("no close date", "بدون تاريخ")}</span></span>
+              <span className="flex items-center gap-2 shrink-0"><span className="font-black text-white">{money(d.value, d.currency_code)}</span><StageBadge s={d.stage} /></span>
+            </button>
+          ))}
+        </section>
+
+        <section className={card + " lg:col-span-3 space-y-3"}>
           <h2 className="text-sm font-black text-white flex items-center gap-2"><UserPlus className="w-4 h-4 text-cyan-400" />{t("Lead funnel", "مسار العملاء المحتملين")}</h2>
           {funnel.map((f) => (
             <div key={f.k} className="space-y-1">
@@ -89,22 +163,20 @@ export const CrmOverviewPage: React.FC = () => {
           <p className="text-[11px] text-white/40">{t(`${o.leads.convertedThisMonth} qualified this month · ${o.leads.unqualified} marked not a fit.`, `${o.leads.convertedThisMonth} تم تأهيلهم هذا الشهر · ${o.leads.unqualified} غير مناسبين.`)}</p>
         </section>
 
-        <section className={card + " space-y-3"}>
-          <h2 className="text-sm font-black text-white">{t("Where your buyers come from", "من أين يأتي المشترون")}</h2>
-          {o.sources.length === 0 ? <p className="text-xs text-white/40">{t("Set a source on each lead to see which channel brings real money.", "حدد مصدر كل عميل لتعرف أي قناة تجلب المال.")}</p> : (
-            <table className="w-full text-xs"><thead><tr className="text-white/40"><th className="text-start py-1 font-semibold">{t("Source", "المصدر")}</th><th className="text-start font-semibold">{t("Leads", "عملاء")}</th><th className="text-start font-semibold">{t("Qualified", "مؤهلون")}</th><th className="text-start font-semibold">{t("Won", "ربح")}</th></tr></thead>
-              <tbody>{o.sources.map((s) => <tr key={s.source} className="border-t border-white/5"><td className="py-2 text-white">{srcLabel(s.source, isAr)}</td><td className="text-white/70">{s.leads}</td><td className="text-white/70">{s.converted}</td><td className="text-emerald-400 font-bold">{money(s.wonValue)}</td></tr>)}</tbody></table>
-          )}
-        </section>
-
-        <section className={card + " space-y-3"}>
-          <h2 className="text-sm font-black text-white">{t("Biggest open deals", "أكبر الصفقات المفتوحة")}</h2>
-          {o.topDeals.length === 0 ? <p className="text-xs text-white/40">{t("No open deals.", "لا توجد صفقات مفتوحة.")}</p> : o.topDeals.map((d) => (
-            <button key={d.id} onClick={() => go("crm-deals")} className="w-full flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-xs text-start cursor-pointer">
-              <span className="min-w-0"><b className="text-white block truncate">{d.title}</b><span className="text-white/40">{d.customer_name ?? "—"} · {d.expected_close ? fmtDate(d.expected_close, isAr) : t("no close date", "بدون تاريخ")}</span></span>
-              <span className="flex items-center gap-2 shrink-0"><span className="font-black text-white">{money(d.value, d.currency_code)}</span><StageBadge s={d.stage} /></span>
-            </button>
-          ))}
+        <section className={card + " lg:col-span-2 space-y-3"}>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-white">{t("Recent activity", "آخر النشاطات")}</h2>
+            <button className="text-[11px] font-bold text-cyan-400 cursor-pointer" onClick={() => go("crm-activities")}>{t("All", "الكل")}</button>
+          </div>
+          {!done.data ? <Loading /> : done.data.length === 0 ? <p className="text-xs text-white/40">{t("Log calls and WhatsApp chats so the whole team sees the history.", "سجّل المكالمات والمحادثات ليرى الفريق السجل كاملًا.")}</p> : done.data.map((a) => {
+            const I = KIND[a.kind]?.icon ?? CalendarClock;
+            return (
+              <div key={a.id} className="flex items-start gap-2.5">
+                <span className="w-7 h-7 rounded-xl bg-white/5 flex items-center justify-center shrink-0"><I className="w-3.5 h-3.5 text-cyan-400" /></span>
+                <div className="min-w-0"><p className="text-xs text-white truncate">{a.title}</p><p className="text-[10px] text-white/45 truncate">{a.customer?.name ?? "—"} · {relDay(a.done_at ?? a.created_at, isAr)}</p></div>
+              </div>
+            );
+          })}
         </section>
       </div>
     </div>

@@ -26,7 +26,13 @@ const Change: React.FC<{ pct: number | null | undefined; inverse?: boolean }> = 
 /** The owner's morning view: money, what needs action, sales and team — all real data. */
 
 /** The AI summary changes slowly; reuse it for 30 min (5 min if it fell back) instead of asking on every visit. */
-async function cachedAudit(): Promise<any> {
+let auditInflight: Promise<any> | null = null;
+function cachedAudit(): Promise<any> {
+  // One request at a time, then reuse the answer (the page mounts several times while the role loads).
+  auditInflight ??= loadAudit().finally(() => { auditInflight = null; });
+  return auditInflight;
+}
+async function loadAudit(): Promise<any> {
   const key = `raqimo:audit:${(await resolveBusinessId()) ?? "-"}`;
   try {
     const c = JSON.parse(sessionStorage.getItem(key) ?? "null");

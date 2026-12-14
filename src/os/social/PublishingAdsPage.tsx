@@ -127,7 +127,7 @@ export const PublishingAdsPage: React.FC = () => {
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
                   {ads.data.attribution.map((a) => (
                     <div key={a.source} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-1">
-                      <p className="text-[11px] text-white/60 flex items-center gap-1.5"><BrandIcon brand={a.source.startsWith("instagram") ? "instagram" : a.source === "whatsapp" ? "whatsapp" : "facebook"} size={12} />{srcLabel(a.source, isAr) === a.source ? a.source.replace("_", " ") : srcLabel(a.source, isAr)}</p>
+                      <p className="text-[11px] text-white/60 flex items-center gap-1.5"><BrandIcon brand={a.source.startsWith("instagram") ? "instagram" : a.source === "whatsapp" ? "whatsapp" : "facebook"} size={12} />{srcLabel(a.source, isAr)}</p>
                       <p className="text-lg font-black text-white">{a.leads} <span className="text-[10px] font-normal text-white/40">{t("leads", "عملاء")}</span></p>
                       <p className="text-[10px] text-white/50">{a.qualified} {t("qualified", "مؤهلون")} · <span className="text-emerald-400">{money(a.wonValue)}</span></p>
                     </div>

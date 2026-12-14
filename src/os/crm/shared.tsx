@@ -65,6 +65,7 @@ export const SOURCE_LABEL: Record<string, { en: string; ar: string }> = {
   instagram: { en: "Instagram", ar: "إنستجرام" }, facebook: { en: "Facebook", ar: "فيسبوك" }, whatsapp: { en: "WhatsApp", ar: "واتساب" },
   tiktok: { en: "TikTok", ar: "تيك توك" }, website: { en: "Website", ar: "الموقع" }, referral: { en: "Referral", ar: "ترشيح" },
   walk_in: { en: "Walk-in", ar: "زيارة" }, phone: { en: "Phone call", ar: "اتصال" }, event: { en: "Event", ar: "فعالية" },
+  facebook_ads: { en: "Facebook Ads", ar: "إعلانات فيسبوك" }, instagram_ads: { en: "Instagram Ads", ar: "إعلانات إنستجرام" }, messenger: { en: "Messenger", ar: "ماسنجر" },
   other: { en: "Other", ar: "أخرى" }, unknown: { en: "Not set", ar: "غير محدد" },
 };
 export const srcLabel = (s: string | null | undefined, isAr: boolean) => {

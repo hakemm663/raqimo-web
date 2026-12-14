@@ -195,8 +195,18 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string>),
   };
-  return send<T>(endpoint, { ...options, headers });
+  // Several screens ask for the same list at the same moment (shell + page);
+  // share one in-flight GET instead of hitting the API several times.
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (method !== 'GET') return send<T>(endpoint, { ...options, headers });
+  const key = `${businessId ?? '-'}|${endpoint}`;
+  const pending = inflightGets.get(key) as Promise<ApiResponse<T>> | undefined;
+  if (pending) return pending;
+  const p = send<T>(endpoint, { ...options, headers }).finally(() => inflightGets.delete(key));
+  inflightGets.set(key, p);
+  return p;
 }
+const inflightGets = new Map<string, Promise<ApiResponse<unknown>>>();
 
 /** Per-request timeout. Keep generous so slow mobile networks still complete,
  *  short enough that nothing spins forever. */
