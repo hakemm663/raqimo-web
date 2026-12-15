@@ -105,6 +105,12 @@ interface WorkspaceContextValue {
   serverUserId: string | null;
   /** Modules the caller's role may open (from the backend); null until loaded. */
   serverModules: string[] | null;
+  /** Backend business type (freelancer, retail, …); null when not chosen yet or not loaded. */
+  businessType: string | null;
+  /** loading → ready, or error when /workspace/context failed (UI falls back to the generic workspace). */
+  workspaceStatus: "loading" | "ready" | "error";
+  /** Re-read /workspace/context, e.g. after the business type or modules change. */
+  refreshWorkspaceContext: () => Promise<void>;
   setCurrency: (currency: CurrencyCode) => void;
   signedOut: boolean;
   signOutDemo: () => void;
@@ -410,18 +416,30 @@ export const WorkspaceProvider: React.FC<{
   const [serverRole, setServerRole] = useState<string | null>(null);
   const [serverUserId, setServerUserId] = useState<string | null>(null);
   const [serverModules, setServerModules] = useState<string[] | null>(null);
+  const [businessType, setBusinessType] = useState<string | null>(null);
+  const [workspaceStatus, setWorkspaceStatus] = useState<"loading" | "ready" | "error">("loading");
+  const contextRequest = useRef(0);
+  const refreshWorkspaceContext = useCallback(async () => {
+    const req = ++contextRequest.current;
+    const res = await raqimoApi.workspaceContext();
+    if (req !== contextRequest.current) return; // a newer request (or business switch) won
+    if (!res.success || !res.data) {
+      setWorkspaceStatus((s) => (s === "ready" ? s : "error"));
+      return;
+    }
+    setServerRole(res.data.me.role);
+    setServerUserId(res.data.me.userId);
+    setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
+    setBusinessType(res.data.business.type ?? null);
+    setWorkspaceStatus("ready");
+    const cur = res.data.business.currency as CurrencyCode;
+    if (cur) setData((prev) => (prev.businessProfile.defaultCurrency === cur ? prev : { ...prev, businessProfile: { ...prev.businessProfile, defaultCurrency: cur } }));
+  }, []);
   useEffect(() => {
-    let live = true;
-    void raqimoApi.workspaceContext().then((res) => {
-      if (!live || !res.success || !res.data) return;
-      setServerRole(res.data.me.role);
-      setServerUserId(res.data.me.userId);
-      setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
-      const cur = res.data.business.currency as CurrencyCode;
-      if (cur) setData((prev) => (prev.businessProfile.defaultCurrency === cur ? prev : { ...prev, businessProfile: { ...prev.businessProfile, defaultCurrency: cur } }));
-    });
-    return () => { live = false; };
-  }, [businessId]);
+    setWorkspaceStatus("loading");
+    void refreshWorkspaceContext();
+    return () => { contextRequest.current++; };
+  }, [businessId, refreshWorkspaceContext]);
 
   // Server sync: load the team's shared modules, then save changes (debounced).
   const [synced, setSynced] = useState(false);
@@ -3134,6 +3152,9 @@ export const WorkspaceProvider: React.FC<{
         serverRole,
         serverUserId,
         serverModules,
+        businessType,
+        workspaceStatus,
+        refreshWorkspaceContext,
         setCurrency,
         signedOut,
         signOutDemo,

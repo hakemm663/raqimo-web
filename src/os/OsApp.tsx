@@ -19,6 +19,7 @@ import { QuickActionModal } from "../components/QuickActionModal";
 import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
 import "./os.css";
+import { ALL_SECTIONS } from "../features/verticals/sections";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
 const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
@@ -109,15 +110,8 @@ const SECTION_TO_TAB: Partial<Record<NavSectionId, NavTab>> = {
   "settings-security": "settings",
 };
 
-const SECTIONS: NavSectionId[] = [
-  "home", "crm-overview", "crm-leads", "crm-contacts", "crm-companies", "crm-deals", "crm-activities", "crm-followups",
-  "social-inbox", "social-publishing", "social-channels", "social-usage", "tasks-overview", "tasks-my", "tasks-projects", "tasks-work", "tasks-boards",
-  "tasks-calendar", "tasks-timeline", "tasks-workload", "products", "ops-inventory", "ops-movements", "ops-orders",
-  "ops-fulfillment", "ops-deliveries", "ops-tracking", "hr-overview", "hr-employees", "hr-attendance", "hr-shifts",
-  "hr-leave", "hr-approvals", "hr-roles", "hr-performance", "invoices", "new-invoice", "expenses", "customers",
-  "reports", "finance-analytics", "ai", "ai-automations", "ai-history", "conn-integrations", "conn-webhooks",
-  "settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan", "docs",
-];
+/** Every routed section (one catalogue shared with the sidebar and search). */
+const SECTIONS: NavSectionId[] = ALL_SECTIONS;
 
 function pathForSection(s: NavSectionId): string {
   return s === "home" ? "/app" : `/app/${s}`;
@@ -239,7 +233,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
     }
   };
 
-  const netCash = app.home?.net_cash ?? 0;
+  // Hidden until the real figure loads (never a placeholder 0).
+  const netCash = typeof app.home?.net_cash === "number" ? app.home.net_cash : undefined;
 
   // Pointer / touch glow on glass surfaces (same feel as the landing page).
   useEffect(() => {

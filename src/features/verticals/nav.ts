@@ -1,0 +1,97 @@
+import type { NavSectionId } from "../../os/types/shared";
+import { GENERIC_NAV, SHARED_TAIL, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
+import { HEADER_ONLY_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
+
+export interface NavItem {
+  id: NavSectionId;
+  en: string;
+  ar: string;
+  icon: SectionDef["icon"];
+  badge?: number;
+}
+
+export interface NavGroup {
+  id: string;
+  en: string;
+  ar: string;
+  defaultOpen: boolean;
+  items: NavItem[];
+}
+
+export interface NavInput {
+  /** `/workspace/context` → `business.type`. */
+  businessType: string | null;
+  /** `/workspace/context` → `me.role`; null when unknown. */
+  role: string | null;
+  /**
+   * `/workspace/context` → `modules[].key`: modules switched on for the
+   * business that this role may open. Null when unknown (no filtering).
+   */
+  modules: readonly string[] | null;
+  badges?: Partial<Record<NavSectionId, number>>;
+}
+
+const isManager = (role: string | null) => role === null || role === "owner" || role === "admin";
+
+/** Whether this caller should see the section at all. */
+export function canSee(def: SectionDef, input: Pick<NavInput, "role" | "modules" | "businessType">): boolean {
+  const manager = isManager(input.role);
+  if (def.managerOnly && !manager) return false;
+  if (!def.module || !input.modules) return true;
+  const typed = !!verticalFor(input.businessType);
+  // Customer channels are shared by every business: managers always get them.
+  if (def.channel && manager) return true;
+  // A business with no type yet keeps the full workspace for its managers.
+  if (!typed && manager) return true;
+  return input.modules.includes(def.module);
+}
+
+function entryOf(e: NavEntry): { id: NavSectionId; en?: string; ar?: string } {
+  return typeof e === "string" ? { id: e } : e;
+}
+
+/**
+ * The sidebar for this business and this person: the vertical's own groups,
+ * then the shared tail, then "More tools" for anything enabled but unplaced.
+ * Hidden modules and role limits are removed; empty groups are dropped.
+ */
+export function buildNav(input: NavInput): NavGroup[] {
+  const vertical = verticalFor(input.businessType);
+  const defs: NavGroupDef[] = !vertical || vertical.id === "other" ? GENERIC_NAV : [...vertical.nav, ...SHARED_TAIL];
+  const employee = !isManager(input.role);
+  const placed = new Set<NavSectionId>();
+
+  const toItem = (e: NavEntry): NavItem | null => {
+    const { id, en, ar } = entryOf(e);
+    const def = SECTION_BY_ID.get(id);
+    if (!def || placed.has(id) || !canSee(def, input)) return null;
+    placed.add(id);
+    const self = employee ? SELF_SERVICE_LABEL[id] : undefined;
+    const badge = input.badges?.[id];
+    return {
+      id,
+      en: self?.en ?? en ?? def.en,
+      ar: self?.ar ?? ar ?? def.ar,
+      icon: def.icon,
+      ...(badge ? { badge } : {}),
+    };
+  };
+
+  const groups: NavGroup[] = defs.map((g) => ({
+    id: g.id,
+    en: g.en,
+    ar: g.ar,
+    defaultOpen: !!g.defaultOpen,
+    items: g.items.map(toItem).filter((x): x is NavItem => !!x),
+  }));
+
+  const more = SECTION_DEFS.filter((d) => !HEADER_ONLY_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
+  if (more.length) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
+
+  return groups.filter((g) => g.items.length > 0);
+}
+
+/** Flat list of what the caller can open, in sidebar order (for search). */
+export function visibleSections(input: NavInput): NavItem[] {
+  return buildNav(input).flatMap((g) => g.items);
+}

@@ -3,33 +3,19 @@ import {
   Search,
   X,
   Plus,
-  Users,
   UserPlus,
-  Building2,
   Handshake,
   CheckSquare,
-  FolderKanban,
-  BarChart3,
-  CalendarDays,
-  GanttChart,
-  Timer,
-  RotateCcw,
   ArrowRight,
   MessageSquare,
-  Boxes,
   ShoppingBag,
   Truck,
-  MapPin,
   UserCheck,
-  ShieldCheck,
   Sparkles,
-  Plug,
-  PieChart,
-  LayoutDashboard,
-  BookOpen,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { NavSectionId } from "../../types/shared";
+import { useVerticalNav } from "../../../features/verticals/useVerticalNav";
+import { SECTION_BY_ID } from "../../../features/verticals/sections";
 
 interface PaletteItem {
   id: string;
@@ -50,7 +36,6 @@ export const GlobalCommandPalette: React.FC = () => {
     openQuickCreate,
     openEntity,
     setSelectedTaskId,
-    resetDemoData,
     setAssistantOpen,
     formatMoney,
     data,
@@ -58,6 +43,8 @@ export const GlobalCommandPalette: React.FC = () => {
   } = useWorkspace();
 
   const isAr = language === "ar";
+  const { groups: navGroups } = useVerticalNav();
+  const navSections = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -108,47 +95,14 @@ export const GlobalCommandPalette: React.FC = () => {
         icon: <Handshake className="w-4 h-4 text-emerald-400" />,
         onSelect: () => openQuickCreate({ mode: "deal" }),
       },
-      {
-        id: "cmd_reset_demo",
-        groupEn: "Quick Actions",
-        groupAr: "إجراءات سريعة",
-        labelEn: "Reset Demo Data",
-        labelAr: "إعادة تعيين البيانات التجريبية",
-        icon: <RotateCcw className="w-4 h-4 text-amber-400" />,
-        onSelect: () => resetDemoData(),
-      },
     ];
 
-    const navRoutes: Array<{ id: NavSectionId; en: string; ar: string; icon: React.ReactNode }> = [
-      { id: "home", en: "Command Center", ar: "مركز القيادة", icon: <LayoutDashboard className="w-4 h-4 text-cyan-400" /> },
-      { id: "social-inbox", en: "Social Inbox (WhatsApp/IG/FB)", ar: "صندوق الرسائل الاجتماعي", icon: <MessageSquare className="w-4 h-4 text-emerald-400" /> },
-      { id: "social-publishing", en: "Social Publishing & Campaigns", ar: "النشر والحملات", icon: <BarChart3 className="w-4 h-4 text-cyan-400" /> },
-      { id: "crm-overview", en: "CRM Overview", ar: "نظرة عامة CRM", icon: <Users className="w-4 h-4" /> },
-      { id: "crm-leads", en: "Leads", ar: "العملاء المحتملون", icon: <UserPlus className="w-4 h-4" /> },
-      { id: "crm-contacts", en: "Contacts", ar: "جهات الاتصال", icon: <Users className="w-4 h-4" /> },
-      { id: "crm-companies", en: "Companies", ar: "الشركات", icon: <Building2 className="w-4 h-4" /> },
-      { id: "crm-deals", en: "Deals & Pipeline", ar: "الصفقات", icon: <Handshake className="w-4 h-4" /> },
-      { id: "crm-followups", en: "Follow-ups", ar: "المتابعات", icon: <CalendarDays className="w-4 h-4" /> },
-      { id: "tasks-overview", en: "Tasks Overview", ar: "نظرة عامة المهام", icon: <CheckSquare className="w-4 h-4" /> },
-      { id: "tasks-my", en: "My Tasks", ar: "مهامي", icon: <CheckSquare className="w-4 h-4" /> },
-      { id: "tasks-projects", en: "Projects", ar: "المشاريع", icon: <FolderKanban className="w-4 h-4" /> },
-      { id: "tasks-timeline", en: "Timeline", ar: "الخط الزمني", icon: <GanttChart className="w-4 h-4" /> },
-      { id: "tasks-workload", en: "Workload", ar: "أعباء العمل", icon: <Timer className="w-4 h-4" /> },
-      { id: "products", en: "Products & Services", ar: "المنتجات والخدمات", icon: <Boxes className="w-4 h-4 text-cyan-400" /> },
-      { id: "ops-inventory", en: "Inventory & Warehouses", ar: "المخزون والمستودعات", icon: <Boxes className="w-4 h-4 text-amber-400" /> },
-      { id: "ops-orders", en: "Orders", ar: "الطلبات", icon: <ShoppingBag className="w-4 h-4 text-emerald-400" /> },
-      { id: "ops-deliveries", en: "Deliveries & Map", ar: "التوصيل والخريطة", icon: <Truck className="w-4 h-4 text-cyan-400" /> },
-      { id: "ops-tracking", en: "Customer Tracking", ar: "تتبع العميل", icon: <MapPin className="w-4 h-4 text-emerald-400" /> },
-      { id: "hr-employees", en: "Employees Directory", ar: "دليل الموظفين", icon: <UserCheck className="w-4 h-4 text-cyan-400" /> },
-      { id: "hr-attendance", en: "Geofenced Attendance", ar: "الحضور الجغرافي", icon: <MapPin className="w-4 h-4 text-emerald-400" /> },
-      { id: "hr-leave", en: "Leave Requests", ar: "طلبات الإجازة", icon: <CalendarDays className="w-4 h-4 text-amber-400" /> },
-      { id: "hr-roles", en: "Roles & Permissions", ar: "الأدوار والصلاحيات", icon: <ShieldCheck className="w-4 h-4 text-cyan-400" /> },
-      { id: "reports", en: "Financial Reports", ar: "التقارير المالية", icon: <BarChart3 className="w-4 h-4" /> },
-      { id: "finance-analytics", en: "Business Analytics BI", ar: "تحليلات الأعمال الشاملة", icon: <PieChart className="w-4 h-4 text-emerald-400" /> },
-      { id: "ai", en: "Raqimo Intelligence Hub", ar: "مركز وكلاء الذكاء", icon: <Sparkles className="w-4 h-4 text-cyan-400" /> },
-      { id: "conn-integrations", en: "Connections & APIs", ar: "التكاملات وREST", icon: <Plug className="w-4 h-4 text-blue-400" /> },
-      { id: "docs", en: "Raqimo Docs & Architecture", ar: "توثيق رقيمو والمعمارية", icon: <BookOpen className="w-4 h-4 text-cyan-400" /> },
-    ];
+    // Same pages, labels and visibility as the sidebar (business type + role).
+    const docs = SECTION_BY_ID.get("docs");
+    const navRoutes = [...navSections, ...(docs ? [docs] : [])].map((r) => {
+      const Icon = r.icon;
+      return { id: r.id, en: r.en, ar: r.ar, icon: <Icon className="w-4 h-4 text-cyan-400" /> };
+    });
 
     const navItems: PaletteItem[] = navRoutes.map((r) => ({
       id: `nav_${r.id}`,
@@ -273,7 +227,7 @@ export const GlobalCommandPalette: React.FC = () => {
     openEntity,
     openQuickCreate,
     query,
-    resetDemoData,
+    navSections,
     setActiveSection,
     setAssistantOpen,
     setSelectedTaskId,

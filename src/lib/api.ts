@@ -758,8 +758,14 @@ export const raqimoApi = {
   // --- Workspace context + attendance ---
   async workspaceContext() {
     return request<{
-      business: { id: string; name: string | null; currency: string; geofence: { lat: number; lng: number; radiusM: number } | null };
+      business: {
+        id: string; name: string | null; type: string | null; currency: string; onboarded: boolean;
+        geofence: { lat: number; lng: number; radiusM: number } | null;
+      };
       me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+      /** Modules switched on for the business (before role limits). */
+      enabledModules: string[];
+      /** Enabled modules this role may open. */
       modules: Array<{ key: string; canWrite: boolean }>;
     }>('/workspace/context');
   },

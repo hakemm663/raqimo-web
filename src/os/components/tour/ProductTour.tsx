@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import type { NavSectionId } from "../../types/shared";
+import { useVerticalNav } from "../../../features/verticals/useVerticalNav";
 
 /**
  * Raqimo v2 intro tour — glass "story" cards that point at real UI.
@@ -186,8 +187,14 @@ export const ProductTour: React.FC<{
   const [rect, setRect] = useState<Rect | null>(null);
   const [ready, setReady] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
-  const step = TOUR_STEPS[index];
-  const total = TOUR_STEPS.length;
+  // Only tour the pages this business type and role actually have.
+  const { groups } = useVerticalNav();
+  const steps = useMemo(() => {
+    const visible = new Set<NavSectionId>(groups.flatMap((g) => g.items.map((i) => i.id)));
+    return TOUR_STEPS.filter((s) => !s.section || visible.has(s.section));
+  }, [groups]);
+  const step = steps[index];
+  const total = steps.length;
 
   useEffect(() => {
     if (open) setIndex(0);

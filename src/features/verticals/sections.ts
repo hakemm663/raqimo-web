@@ -1,0 +1,125 @@
+import type React from "react";
+import {
+  Activity, ArrowLeftRight, Award, BarChart3, Bell, Boxes, Briefcase, Building2, CalendarClock, CalendarDays,
+  CalendarRange, CheckSquare, Clock, CreditCard, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
+  LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, PieChart, Plug, PlugZap, PlusCircle,
+  Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
+  Wallet, Webhook, Zap, BookOpen,
+} from "lucide-react";
+import type { NavSectionId } from "../../os/types/shared";
+
+/** Backend module keys (raqimo-backend `workspace.presets.ts` → MODULES). */
+export type ModuleKey =
+  | "dashboard" | "invoices" | "expenses" | "customers" | "products" | "proposals" | "crm" | "orders" | "pos"
+  | "inventory" | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "social" | "settings";
+
+export interface Label { en: string; ar: string }
+
+export interface SectionDef extends Label {
+  id: NavSectionId;
+  icon: React.ComponentType<{ className?: string }>;
+  /**
+   * Backend module that must be switched on for the business AND open to the
+   * caller's role (`/workspace/context` → `modules`). No module = always shown.
+   */
+  module?: ModuleKey;
+  /**
+   * Customer channels are shared by every business type, but the backend has
+   * no preset that turns `social` on. Shown to owners/admins always, and to
+   * other roles only when they can open CRM (the API's own rule).
+   */
+  channel?: boolean;
+  /** Owner/admin only. */
+  managerOnly?: boolean;
+}
+
+const S = (
+  id: NavSectionId, en: string, ar: string, icon: SectionDef["icon"],
+  extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly">> = {},
+): SectionDef => ({ id, en, ar, icon, ...extra });
+
+/**
+ * Every page the workspace can route to, with its default label. The order
+ * here is the order of the generic navigation (businesses with no type yet).
+ */
+export const SECTION_DEFS: readonly SectionDef[] = [
+  S("home", "Business Overview", "نظرة عامة للأعمال", LayoutDashboard, { module: "dashboard" }),
+
+  S("crm-overview", "Sales Overview", "نظرة عامة على المبيعات", LayoutDashboard, { module: "crm" }),
+  S("crm-leads", "Leads", "العملاء المحتملون", UserPlus, { module: "crm" }),
+  S("crm-contacts", "Contacts", "جهات الاتصال", Users, { module: "crm" }),
+  S("crm-companies", "Companies", "الشركات", Building2, { module: "crm" }),
+  S("crm-deals", "Deals & Pipeline", "الصفقات", Handshake, { module: "crm" }),
+  S("crm-activities", "Activities", "الأنشطة", Activity, { module: "crm" }),
+  S("crm-followups", "Follow-ups", "المتابعات", CalendarClock, { module: "crm" }),
+  S("social-inbox", "Social Inbox", "صندوق الرسائل", MessageSquare, { module: "crm", channel: true }),
+  S("social-publishing", "Publishing & Ads", "النشر والحملات", Megaphone, { module: "crm", channel: true }),
+  S("social-channels", "Channels & AI", "القنوات والذكاء", PlugZap, { module: "crm", channel: true, managerOnly: true }),
+  S("social-usage", "Usage & pricing", "الاستخدام والأسعار", Receipt, { module: "crm", channel: true, managerOnly: true }),
+
+  S("tasks-overview", "Tasks Overview", "نظرة عامة المهام", LayoutDashboard, { module: "tasks" }),
+  S("tasks-my", "My Tasks", "المهام", CheckSquare, { module: "tasks" }),
+  S("tasks-work", "My Work", "عملي", Briefcase, { module: "tasks" }),
+  S("tasks-projects", "Projects", "المشاريع", FolderKanban, { module: "projects" }),
+  S("tasks-boards", "Boards", "اللوحات", Kanban, { module: "tasks" }),
+  S("tasks-calendar", "Calendar", "التقويم", CalendarDays, { module: "tasks" }),
+  S("tasks-timeline", "Timeline", "الخط الزمني", GanttChart, { module: "tasks" }),
+  S("tasks-workload", "Workload", "عبء العمل", Timer, { module: "tasks" }),
+
+  S("products", "Products & Services", "المنتجات والخدمات", Package, { module: "products" }),
+  S("ops-inventory", "Inventory & Warehouses", "المخزون والمستودعات", Boxes, { module: "inventory" }),
+  S("ops-movements", "Stock Movements", "حركات المخزون", ArrowLeftRight, { module: "inventory" }),
+  S("ops-orders", "Orders", "الطلبات", ShoppingBag, { module: "orders" }),
+  S("ops-fulfillment", "Fulfillment", "التجهيز والتغليف", PackageCheck, { module: "orders" }),
+  S("ops-deliveries", "Deliveries & Map", "التوصيل والخريطة", Truck, { module: "deliveries" }),
+  S("ops-tracking", "Customer Tracking", "تتبع العميل", MapPin, { module: "deliveries" }),
+
+  S("hr-overview", "Team Overview", "نظرة عامة الفريق", UsersRound, { module: "attendance" }),
+  S("hr-employees", "Employees", "الموظفون", UserCheck, { module: "attendance" }),
+  S("hr-attendance", "Geofenced Attendance", "الحضور الجغرافي", MapPin, { module: "attendance" }),
+  S("hr-shifts", "Shifts & Schedule", "الورديات والجدول", Clock, { module: "attendance" }),
+  S("hr-leave", "Leave Requests", "الإجازات", CalendarRange, { module: "attendance" }),
+  S("hr-approvals", "HR Approvals", "اعتمادات الفريق", CheckSquare, { module: "attendance", managerOnly: true }),
+  S("hr-roles", "Roles & Permissions", "الأدوار والصلاحيات", ShieldCheck, { module: "attendance", managerOnly: true }),
+  S("hr-performance", "Performance & Goals", "الأداء والأهداف", Award, { module: "attendance" }),
+
+  S("invoices", "Invoices", "الفواتير", FileText, { module: "invoices" }),
+  S("new-invoice", "New invoice", "فاتورة جديدة", PlusCircle, { module: "invoices" }),
+  S("expenses", "Expenses", "المصروفات", Wallet, { module: "expenses" }),
+  S("customers", "Customers", "العملاء", Users, { module: "customers" }),
+  S("reports", "Reports", "التقارير", BarChart3, { module: "reports" }),
+  S("finance-analytics", "Business Analytics", "تحليلات شاملة", PieChart, { module: "reports" }),
+
+  S("ai", "AI Agents Hub", "وكلاء رقيمو AI", Sparkles, { module: "ai" }),
+  S("ai-automations", "Automations & Rules", "الأتمتة والتذكيرات", Zap, { module: "ai" }),
+  S("ai-history", "Audit & AI History", "سجل التدقيق وAI", History, { module: "ai" }),
+
+  S("conn-integrations", "Integrations", "التكاملات", Plug),
+  S("conn-webhooks", "Webhooks", "الويب هوك", Webhook),
+
+  S("settings-profile", "Business Profile", "ملف المنشأة", Settings),
+  S("settings-workspace", "Workspace & Currency", "إعدادات العملة والمخزون", Sliders),
+  S("settings-notifications", "Notifications", "التنبيهات", Bell),
+  S("settings-security", "Security & Access", "الأمان والصلاحيات", Lock),
+  S("settings-plan", "Subscription & Plan", "الاشتراك والخطة", CreditCard),
+
+  S("docs", "Raqimo Docs", "توثيق رقيمو", BookOpen),
+];
+
+export const SECTION_BY_ID: ReadonlyMap<NavSectionId, SectionDef> = new Map(SECTION_DEFS.map((s) => [s.id, s]));
+
+/** Every routed section id (`/app/<id>`). */
+export const ALL_SECTIONS: NavSectionId[] = SECTION_DEFS.map((s) => s.id);
+
+/** Reachable from the header, never listed in the sidebar. */
+export const HEADER_ONLY_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs"]);
+
+/** What employees call the self-service HR pages. */
+export const SELF_SERVICE_LABEL: Partial<Record<NavSectionId, Label>> = {
+  "hr-overview": { en: "My HR", ar: "شؤوني" },
+  "hr-employees": { en: "My profile & contract", ar: "ملفي وعقدي" },
+  "hr-attendance": { en: "Check in / out", ar: "تسجيل الحضور" },
+  "hr-shifts": { en: "My shift", ar: "ورديتي" },
+  "hr-leave": { en: "My leave", ar: "إجازاتي" },
+  "hr-performance": { en: "My goals", ar: "أهدافي" },
+};
