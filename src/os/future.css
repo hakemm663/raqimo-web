@@ -149,6 +149,8 @@
   box-shadow: 0 10px 24px -10px rgba(31,166,201,.8); }
 .rqx-icon-tile svg { width: 45%; height: 45%; }
 .rqx-eyebrow { font: 700 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .18em; text-transform: uppercase; color: #1fa6c9; }
+/* Arabic letters join: no tracking or monospace (they pull words apart). */
+:root[dir="rtl"] .rqx-eyebrow { font-family: inherit; font-size: 12px; letter-spacing: 0; }
 .rqx-title { font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 900; letter-spacing: -.02em; line-height: 1.15; color: #f1f5f9; }
 .rqx-sub { font-size: 13px; line-height: 1.6; color: rgba(238,243,248,.62); }
 .rqx-label { font-size: 12px; font-weight: 600; color: rgba(238,243,248,.62); }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Loader2, Lock, MinusCircle, PartyPopper, Sparkles, X,
+  ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Globe, Loader2, Lock, MinusCircle, Moon, PartyPopper, Sparkles, Sun, X,
 } from "lucide-react";
 import { RaqimoLogo } from "../../os/components/RaqimoLogo";
 import { useApp } from "../../context/AppContext";
@@ -9,12 +9,14 @@ import type { NavSectionId } from "../../os/types/shared";
 import type { BusinessProfile, CurrencyCode } from "../../types";
 import { GlassCard, LoadError } from "../../components/v2/ui";
 import { buildNav } from "../verticals/nav";
-import { VERTICAL_LIST, VERTICALS, isBusinessType, type BusinessType } from "../verticals/registry";
+import { SHARED_TAIL, VERTICAL_LIST, VERTICALS, isBusinessType, type BusinessType } from "../verticals/registry";
 import type { ModuleKey } from "../verticals/sections";
 import { onboardingApi } from "./onboardingApi";
 import {
   OPTIONAL_MODULES, modulesToSave, optionalOn, stepTarget, type OnboardingSteps,
 } from "./onboardingModel";
+
+const SHARED_GROUP_IDS = new Set(SHARED_TAIL.map((g) => g.id));
 
 type StepId = "type" | "profile" | "tools" | "preview" | "checklist" | "done";
 const FLOW: StepId[] = ["type", "profile", "tools", "preview", "checklist", "done"];
@@ -109,11 +111,27 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
     if (open) titleRef.current?.focus();
   }, [open, step]);
 
-  // Escape = set up later.
+  // Escape = set up later; Tab stays inside the wizard (the page behind is inert to keyboards).
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !saving) onClose();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, textarea, [href], [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const inside = dialogRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -125,6 +143,10 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
     () => (type ? buildNav({ businessType: type, role: serverRole ?? "owner", modules: savedModules }) : []),
     [type, serverRole, savedModules],
   );
+
+  const previewOwn = preview.filter((g) => !SHARED_GROUP_IDS.has(g.id) && g.id !== "more");
+  const previewShared = preview.filter((g) => SHARED_GROUP_IDS.has(g.id));
+  const previewMore = preview.find((g) => g.id === "more")?.items.length ?? 0;
 
   if (!open) return null;
 
@@ -282,7 +304,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
       case "profile":
         return (
-          <div className="space-y-5 max-w-2xl">
+          <div className="space-y-5 max-w-2xl mx-auto">
             {title(
               "Your business details",
               "بيانات نشاطك",
@@ -320,7 +342,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
       case "tools":
         return (
-          <div className="space-y-5 max-w-3xl">
+          <div className="space-y-5 max-w-3xl mx-auto">
             {title(
               "Pick your tools",
               "اختر أدواتك",
@@ -343,7 +365,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 w-9 h-5 rounded-full p-0.5 shrink-0 transition-colors ${on ? "bg-cyan-500" : "bg-white/15"}`}
+                      className={`mt-0.5 w-9 h-5 rounded-full p-0.5 shrink-0 transition-colors ${on ? "bg-cyan-500" : "bg-slate-500/50"}`}
                     >
                       <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4 rtl:-translate-x-4" : ""}`} />
                     </span>
@@ -370,7 +392,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
       case "preview":
         return (
-          <div className="space-y-5 max-w-3xl">
+          <div className="space-y-5 max-w-3xl mx-auto">
             {title(
               "Here's your workspace",
               "هذه مساحة عملك",
@@ -378,7 +400,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               "هذه هي القائمة التي ستراها أنت وفريقك. لن يُحفظ شيء قبل التأكيد.",
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {preview.map((g) => (
+              {previewOwn.map((g) => (
                 <GlassCard key={g.id} className="space-y-2.5">
                   <p className="rqx-eyebrow">{isAr ? g.ar : g.en}</p>
                   <ul className="space-y-1.5">
@@ -395,6 +417,19 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                 </GlassCard>
               ))}
             </div>
+            {previewShared.length > 0 && (
+              <p className="text-xs text-white/60">
+                {t("Also in your menu: ", "وأيضاً في قائمتك: ")}
+                <span className="text-white/85 font-bold">
+                  {previewShared.map((g) => (isAr ? g.ar : g.en)).join(isAr ? "، " : " · ")}
+                </span>
+                {previewMore > 0 && (
+                  <span>
+                    {t(` — plus ${previewMore} more tools.`, ` — و${previewMore} أدوات أخرى.`)}
+                  </span>
+                )}
+              </p>
+            )}
             {errorBox}
             {footer(back("tools"), next(() => void saveWorkspace(), t("Set up my workspace", "جهّز مساحة عملي")))}
           </div>
@@ -403,7 +438,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
       case "checklist": {
         const steps = checklist?.steps ?? [];
         return (
-          <div className="space-y-5 max-w-2xl">
+          <div className="space-y-5 max-w-2xl mx-auto">
             {title(
               "Your first steps",
               "خطواتك الأولى",
@@ -422,7 +457,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] text-white/60">
                     <span>{t("Progress", "التقدّم")}</span>
-                    <span className="font-mono" dir="ltr">{checklist.completionPercentage}%</span>
+                    <span className="font-mono">{checklist.completionPercentage}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={checklist.completionPercentage}>
                     <div className="h-full bg-brand-gradient rounded-full transition-all" style={{ width: `${checklist.completionPercentage}%` }} />
@@ -501,7 +536,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
   })();
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t("Set up your business", "إعداد نشاطك")}>
+    <div ref={dialogRef} className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t("Set up your business", "إعداد نشاطك")}>
       <div className="bg-[#060606] h-full overflow-y-auto">
         <header className="sticky top-0 z-10 bg-[#060606] border-b border-white/10 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -512,19 +547,39 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
             </div>
           </div>
           {step !== "done" && (
-            <div className="flex items-center gap-2 text-[11px] text-white/60 font-mono" aria-live="polite">
-              <span dir="ltr">{isAr ? `الخطوة ${index + 1} من ${visibleSteps}` : `Step ${index + 1} of ${visibleSteps}`}</span>
-              <div className="w-20 sm:w-32 h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div className={`flex items-center gap-2 text-[11px] text-white/60 ${isAr ? "" : "font-mono"}`} aria-live="polite">
+              <span>{isAr ? `الخطوة ${index + 1} من ${visibleSteps}` : `Step ${index + 1} of ${visibleSteps}`}</span>
+              <div className="hidden sm:block w-32 h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div className="h-full bg-brand-gradient transition-all" style={{ width: `${Math.round(((index + 1) / visibleSteps) * 100)}%` }} />
               </div>
             </div>
           )}
+          <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => app.setIsDark(!app.isDark)}
+            className={`${GHOST_BTN} w-11 px-0`}
+            aria-label={app.isDark ? t("Switch to light mode", "الوضع الفاتح") : t("Switch to dark mode", "الوضع الداكن")}
+            title={app.isDark ? t("Switch to light mode", "الوضع الفاتح") : t("Switch to dark mode", "الوضع الداكن")}
+          >
+            {app.isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-blue-600" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => app.setLanguage(isAr ? "en" : "ar")}
+            className={`${GHOST_BTN} px-3`}
+            aria-label={isAr ? "Switch to English" : "التبديل إلى العربية"}
+          >
+            <Globe className="w-4 h-4 text-white/60" />
+            <span>{isAr ? "EN" : "العربية"}</span>
+          </button>
           <button type="button" onClick={onClose} disabled={saving} className={`${GHOST_BTN} px-3`}>
             {step === "checklist" || step === "done" ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
             <span className="hidden sm:inline">
-              {step === "checklist" || step === "done" ? t("Close", "إغلاق") : t("Set up later", "لاحقاً")}
+              {step === "checklist" || step === "done" || businessType ? t("Close", "إغلاق") : t("Set up later", "لاحقاً")}
             </span>
           </button>
+          </div>
         </header>
         <main className="px-4 sm:px-8 py-6 sm:py-10">
           <div className="max-w-5xl mx-auto">{body}</div>

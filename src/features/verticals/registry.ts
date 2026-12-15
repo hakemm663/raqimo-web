@@ -177,6 +177,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         items: ["tasks-projects", named("tasks-my", "Tasks", "المهام"), "tasks-calendar"],
       },
       moneyGroup(true),
+      teamGroup(),
     ],
   },
 
@@ -397,6 +398,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "shipping", en: "Fulfilment & Shipping", ar: "التجهيز والشحن", defaultOpen: true,
         items: ["ops-fulfillment", named("ops-deliveries", "Shipping", "الشحن"), "ops-tracking"],
       },
+      teamGroup(),
       moneyGroup(true),
     ],
   },

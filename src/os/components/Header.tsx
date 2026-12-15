@@ -306,13 +306,11 @@ export const Header: React.FC<HeaderProps> = ({
 
           {netCashAmount !== undefined && (
             <div className="text-end hidden xl:block px-1" data-tour="netcash">
-              <p className="text-[10px] text-white/60 uppercase tracking-widest font-mono">
+              {/* Letter-spacing and mono break Arabic letter joining: English only. */}
+              <p className={`text-[10px] text-white/60 ${isAr ? "" : "uppercase tracking-widest font-mono"}`}>
                 {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
               </p>
-              <p
-                dir="ltr"
-                className={`text-sm font-mono font-bold ${netCashAmount < 0 ? "text-rose-400" : "text-emerald-400"}`}
-              >
+              <p className={`text-sm font-bold ${isAr ? "" : "font-mono"} ${netCashAmount < 0 ? "text-rose-400" : "text-emerald-400"}`}>
                 {netCashAmount > 0 ? "+" : ""}
                 {formatMoney(netCashAmount)}
               </p>
