@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./future.css";
 import { AiDock } from "../components/ai/AiDock";
 import { MotionConfig } from "motion/react";
@@ -403,7 +403,18 @@ export const OsApp: React.FC = () => {
   }, []);
 
   // Existing screens navigate with setActiveTab (e.g. after creating an invoice).
+  // On first load the URL wins: align the old tab with it instead of letting
+  // the default tab ("dashboard") send a deep link / refresh back home.
+  const lastTab = useRef(app.activeTab);
   useEffect(() => {
+    const tab = SECTION_TO_TAB[section];
+    if (tab && tab !== app.activeTab) app.setActiveTab(tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    // Only a real change of tab navigates (effects re-run in dev StrictMode).
+    if (lastTab.current === app.activeTab) return;
+    lastTab.current = app.activeTab;
     const target = TAB_TO_SECTION[app.activeTab];
     if (target && SECTION_TO_TAB[section] !== app.activeTab) go(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
