@@ -325,6 +325,21 @@ export function setActiveBusinessId(id: string) {
 }
 
 /** Build a `?from=&to=&limit=` query string for report endpoints (omits blanks). */
+export type ProposalStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
+export interface ProposalItem { productId?: string; description: string; quantity: number; unitPrice: number }
+export interface Proposal {
+  id: string; proposal_number: string; title: string; status: ProposalStatus; currency: string;
+  line_items: ProposalItem[]; subtotal: number; discount: number; total: number;
+  valid_until: string | null; notes: string | null; sent_at: string | null; responded_at: string | null;
+  converted_invoice_id: string | null; created_at: string; updated_at: string;
+  customer: { id: string; code: string | null; name: string; name_ar: string | null; phone: string | null; email: string | null } | null;
+  deal: { id: string; title: string; stage: string } | null;
+}
+export interface ProposalInput {
+  title: string; customerId?: string; dealId?: string; currency?: string; discount?: number;
+  validUntil?: string; notes?: string; items: ProposalItem[];
+}
+
 type ReportParams = { from?: string; to?: string; limit?: number; period?: 'month' | '30d' | 'quarter' | 'ytd' | 'all' };
 function reportQuery(params: ReportParams): string {
   const q = new URLSearchParams();
@@ -776,6 +791,42 @@ export const raqimoApi = {
       activeDeliveries?: number; openDeals?: number; followUpsDue?: number;
       ordersToFulfil?: number; lowStock?: number; pendingLeave?: number;
     }>('/workspace/today');
+  },
+  // --- Proposals (quotations). Subtotal/total are computed by Postgres. ---
+  async listProposals(params: { status?: string; customerId?: string; q?: string; page?: number; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v));
+    const qs = q.toString();
+    // This endpoint answers { items, total, page, limit } instead of { data, pagination }.
+    const r = await request<{ items: Proposal[]; total: number; page: number; limit: number }>(`/proposals${qs ? `?${qs}` : ''}`);
+    if (!r.success) return { ...r, data: undefined } as ApiResponse<Proposal[]>;
+    const body = r.data;
+    const limit = body?.limit ?? params.limit ?? 20;
+    return {
+      ...r,
+      data: body?.items ?? [],
+      pagination: { total: body?.total ?? 0, limit, offset: ((body?.page ?? 1) - 1) * limit },
+    } as ApiResponse<Proposal[]>;
+  },
+  async getProposal(id: string) {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}`);
+  },
+  async createProposal(body: ProposalInput) {
+    return request<Proposal>('/proposals', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async updateProposal(id: string, body: Partial<ProposalInput>) {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+  },
+  /** draft → sent; sent → accepted | rejected; accepted → converted (creates the invoice). */
+  async proposalAction(id: string, action: 'send' | 'accept' | 'reject') {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+  },
+  async convertProposal(id: string) {
+    return request<{ proposal: Proposal; invoice: { id: string; invoice_number?: string } }>(
+      `/proposals/${encodeURIComponent(id)}/convert`, { method: 'POST' });
+  },
+  async deleteProposal(id: string) {
+    return request<unknown>(`/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
   /** Stock-tracked products at or below their reorder point, lowest first. */
   async lowStock() {

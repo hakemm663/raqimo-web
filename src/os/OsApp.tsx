@@ -32,6 +32,8 @@ const CRMOverview = lazy(() => import("./crm/CrmOverviewPage").then((m) => ({ de
 const LeadsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.LeadsPage })));
 const ContactsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.ContactsPage })));
 const CompaniesPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.CompaniesPage })));
+const CatalogPage = lazy(() => import("../features/catalog/CatalogPage").then((m) => ({ default: m.CatalogPage })));
+const ProposalsPage = lazy(() => import("../features/proposals/ProposalsPage").then((m) => ({ default: m.ProposalsPage })));
 const DealsPage = lazy(() => import("./crm/DealsPage").then((m) => ({ default: m.DealsPage })));
 const ActivitiesPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.ActivitiesPage })));
 const FollowUpsPage = lazy(() => import("./crm/CrmPages").then((m) => ({ default: m.FollowUpsPage })));
@@ -214,7 +216,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "expenses": return <InvoicesTab mode="expenses" />;
       case "new-invoice": return <CreateInvoiceTab />;
       case "customers": return <CustomersTab />;
-      case "products": return <ProductsTab />;
+      case "products": return <CatalogPage />;
       case "social-inbox": return <SocialInboxPage />;
       case "social-publishing": return <SocialPublishingPage />;
       case "social-channels": return <SocialChannelsPage />;
@@ -224,6 +226,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "crm-contacts": return <ContactsPage />;
       case "crm-companies": return <CompaniesPage />;
       case "crm-deals": return <DealsPage />;
+      case "proposals": return <ProposalsPage />;
       case "crm-activities": return <ActivitiesPage />;
       case "crm-followups": return <FollowUpsPage />;
       case "tasks-overview": return <TasksOverview />;

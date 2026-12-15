@@ -106,7 +106,7 @@ export const STEP_TARGET: Record<StepKey, NavSectionId | null> = {
   first_payment: "invoices",
   invite_team: "hr-employees",
   connect_channel: "social-channels",
-  first_proposal: null,
+  first_proposal: "proposals",
   first_project: null,
   first_order: null,
   configure_stock: null,

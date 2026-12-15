@@ -1,7 +1,7 @@
 import type React from "react";
 import {
   Activity, ArrowLeftRight, Award, BarChart3, Bell, Boxes, Briefcase, Building2, CalendarClock, CalendarDays,
-  CalendarRange, CheckSquare, Clock, CreditCard, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
+  CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, PieChart, Plug, PlugZap, PlusCircle,
   Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
   Wallet, Webhook, Zap, BookOpen,
@@ -50,6 +50,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("crm-contacts", "Contacts", "جهات الاتصال", Users, { module: "crm" }),
   S("crm-companies", "Companies", "الشركات", Building2, { module: "crm" }),
   S("crm-deals", "Deals & Pipeline", "الصفقات", Handshake, { module: "crm" }),
+  S("proposals", "Proposals", "عروض الأسعار", FileSignature, { module: "proposals" }),
   S("crm-activities", "Activities", "الأنشطة", Activity, { module: "crm" }),
   S("crm-followups", "Follow-ups", "المتابعات", CalendarClock, { module: "crm" }),
   S("social-inbox", "Social Inbox", "صندوق الرسائل", MessageSquare, { module: "crm", channel: true }),

@@ -50,7 +50,7 @@ describe('first-steps targets', () => {
   });
 
   it('does not send people to pages that cannot complete the step yet', () => {
-    for (const k of ['first_order', 'first_project', 'configure_stock', 'first_delivery', 'first_proposal']) {
+    for (const k of ['first_order', 'first_project', 'configure_stock', 'first_delivery']) {
       expect(stepTarget(k), k).toBeNull();
     }
     expect(stepTarget('unknown_step')).toBeNull();

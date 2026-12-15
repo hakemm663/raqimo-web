@@ -20,7 +20,7 @@ interface Insights {
  * language, owner-only. margin_pct / unit_margin are internal and shown ONLY
  * here to the owner, never on any customer-facing surface.
  */
-export const ProductsTab: React.FC = () => {
+export const ProductsTab: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { language, currency } = useApp();
   const isAr = language === "ar";
   const [data, setData] = useState<Insights | null>(null);
@@ -42,7 +42,12 @@ export const ProductsTab: React.FC = () => {
   const money = (n?: number) => formatCurrency(n ?? 0, currency, isAr);
   const nm = (p: ProductRow) => (isAr ? p.name_ar || p.name : p.name) || (isAr ? "منتج" : "Product");
 
-  const Header = (
+  const Header = embedded ? (
+    <div>
+      <h2 className="text-sm font-black text-white">{isAr ? "كيف تُباع" : "How they sell"}</h2>
+      <p className="text-xs text-white/55">{isAr ? "من فواتيرك الصادرة — تتحدث تلقائيًا." : "From your issued invoices — updates on its own."}</p>
+    </div>
+  ) : (
     <div className="flex items-center gap-2.5">
       <span className="w-10 h-10 rounded-2xl bg-brand-subtle text-brand-teal border border-brand/20 flex items-center justify-center">
         <Package className="w-5 h-5" />
@@ -70,6 +75,8 @@ export const ProductsTab: React.FC = () => {
   }
 
   const empty = data.totals.products === 0;
+  // In the catalog page, sales insights only appear once something has sold.
+  if (embedded && !(data.totals.sold > 0)) return null;
 
   return (
     <div className="space-y-6">

@@ -11,6 +11,7 @@ export type NavSectionId =
   | "crm-contacts"
   | "crm-companies"
   | "crm-deals"
+  | "proposals"
   | "crm-activities"
   | "crm-followups"
   | "social-inbox"
