@@ -1,3 +1,4 @@
+import { useTerms } from "../../features/verticals/useTerms";
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, NewCustomerInput } from "../../context/AppContext";
 import { PageHeader, LoadError } from "../v2/ui";
@@ -19,6 +20,9 @@ export const CustomersTab: React.FC = () => {
     customers, invoices, language, currency, setActiveTab, setDraftInvoicePreFill, setDetailInvoiceId,
     addCustomer, updateCustomer, removeCustomer, business, dataError, retryDataLoad } = useApp();
   const isAr = language === "ar";
+  const terms = useTerms();
+  const one = isAr ? terms.customer.ar : terms.customer.en.toLowerCase();
+  const many = isAr ? terms.customers.ar : terms.customers.en;
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("owed");
@@ -65,13 +69,13 @@ export const CustomersTab: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<Users />}
-        breadcrumb={isAr ? "المالية" : "Finance"}
-        title={isAr ? "العملاء" : "Customers"}
-        subtitle={`${customers.length} ${isAr ? "عميل" : customers.length === 1 ? "customer" : "customers"}`}
+        breadcrumb={many}
+        title={many}
+        subtitle={`${customers.length} ${isAr ? terms.customer.ar : customers.length === 1 ? one : many.toLowerCase()}`}
         actions={
           <button onClick={() => setForm({ mode: "add" })} className="rqx-btn">
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{isAr ? "إضافة عميل" : "Add customer"}</span>
+            <span>{isAr ? `إضافة ${one}` : `Add ${one}`}</span>
           </button>
         }
       />
@@ -79,7 +83,7 @@ export const CustomersTab: React.FC = () => {
       {customers.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <Stat label={isAr ? "مستحق لك" : "Owed to you"} value={formatCurrency(totals.owed, currency, isAr)} tone="rose" />
-          <Stat label={isAr ? "عملاء عليهم مبالغ" : "Customers who owe"} value={String(totals.owing)} />
+          <Stat label={isAr ? `${many} عليهم مبالغ` : `${many} who owe`} value={String(totals.owing)} />
           <Stat label={isAr ? "لديهم فواتير متأخرة" : "With overdue invoices"} value={String(totals.overdue)} tone={totals.overdue ? "amber" : undefined} />
         </div>
       )}
@@ -108,10 +112,10 @@ export const CustomersTab: React.FC = () => {
           <Users className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
           <p className="text-sm font-bold text-white">{isAr ? "لا يوجد عملاء بعد" : "No customers yet"}</p>
           <p className="text-xs text-white/60">
-            {isAr ? "أضف عميلك الأول لتصدر له فاتورة وتتابع ما يدين لك به." : "Add your first customer to invoice them and track what they owe you."}
+            {isAr ? "أضف عميلك الأول لتصدر له فاتورة وتتابع ما يدين لك به." : `Add your first ${one} to invoice them and track what they owe you.`}
           </p>
           <button onClick={() => setForm({ mode: "add" })} className="rqx-btn">
-            {isAr ? "إضافة عميل" : "Add customer"}
+            {isAr ? `إضافة ${one}` : `Add ${one}`}
           </button>
         </div>
       ) : filtered.length === 0 ? (

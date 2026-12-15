@@ -9,6 +9,8 @@ import { hrApi } from "../hr/hrApi";
 import { crmApi } from "../crm/crmApi";
 import { Stat, useCrm } from "../crm/shared";
 import { useVerticalNav } from "../../features/verticals/useVerticalNav";
+import { SetupCard } from "./SetupCard";
+import { useApp } from "../../context/AppContext";
 import { VERTICALS, type WidgetId } from "../../features/verticals/registry";
 import { dashboardWidgets, hasModule, homeLabel, isFinanceRole, isManagerRole, widgetSpan } from "../../features/verticals/dashboard";
 import {
@@ -47,6 +49,7 @@ export const BusinessOverviewPage: React.FC = () => {
   const { t, isAr, money, role, currency } = useCrm();
   const { setActiveSection, openQuickCreate, businessType, serverModules } = useWorkspace();
   const { vertical } = useVerticalNav();
+  const app = useApp();
   const [period, setPeriod] = useState<Period>("month");
   const finance = isFinanceRole(role);
   const manager = isManagerRole(role);
@@ -113,6 +116,8 @@ export const BusinessOverviewPage: React.FC = () => {
           {finance && <button className={btnPrimary} onClick={() => go("new-invoice")}><Plus className="w-3.5 h-3.5" />{t("New invoice", "فاتورة جديدة")}</button>}
           {!finance && has("crm") && openQuickCreate && <button className={btnPrimary} onClick={() => openQuickCreate({ mode: "lead" })}><Plus className="w-3.5 h-3.5" />{t("Add lead", "إضافة عميل محتمل")}</button>}
         </div>} />
+
+      {manager && <SetupCard t={t} isAr={isAr} go={go} businessKey={app.business?.id ?? "-"} />}
 
       {loadingAll ? <Loading /> : (
         <section className={card + " space-y-2"}>

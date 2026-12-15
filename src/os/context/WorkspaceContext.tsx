@@ -3288,3 +3288,8 @@ export function useWorkspace() {
   if (!ctx) throw new Error("useWorkspace must be used inside WorkspaceProvider");
   return ctx;
 }
+
+/** The workspace when inside its provider, else null (for screens shared with the legacy app). */
+export function useOptionalWorkspace() {
+  return useContext(WorkspaceContext);
+}
