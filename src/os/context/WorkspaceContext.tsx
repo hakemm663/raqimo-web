@@ -9,6 +9,9 @@ import {
   generateContextualAIInsights,
 } from "../services/workspaceSeed";
 import { workspaceRepository, workspaceSync } from "../services/workspaceRepository";
+import { workApi } from "../../features/work/workApi";
+import { apiRequest } from "../../lib/api";
+import { commentIn, isServerId, milestoneIn, projectIn, projectOut, taskIn, taskOut } from "../../features/work/workMapping";
 import { raqimoApi } from "../../lib/api";
 import type { WorkspaceNotification } from "../types/shared";
 import { CRMActivity, Company, Contact, Deal, DealStage, Lead, LeadStatus } from "../types/crm";
@@ -1208,16 +1211,131 @@ export const WorkspaceProvider: React.FC<{
     [isAr, pushToast]
   );
 
+  // ── Work (projects, tasks, milestones, comments) — backend `/work/*` ─────────
+  // The task screens keep their shapes (features/work/workMapping); reads come
+  // from the API and every change is written through to it. New records get a
+  // temporary id until the server answers, then switch to the real one.
+  const meRef = useRef<string | null>(null);
+  meRef.current = serverUserId;
+  const pendingTask = useRef(new Map<string, Partial<Task>>());
+  const [workStatus, setWorkStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const workFail = useCallback((res: { error?: string } | null | undefined) => {
+    pushToast(isAr ? "لم يُحفظ التغيير" : "Change not saved", res?.error || (isAr ? "تعذّر الوصول إلى رقيمو." : "Could not reach Raqimo."), "error");
+  }, [isAr, pushToast]);
+
+  const loadWork = useCallback(async (allowImport: boolean) => {
+    const me = meRef.current;
+    setWorkStatus((s) => (s === "ready" ? s : "loading"));
+    const [p, t, team] = await Promise.all([workApi.projects(), workApi.tasks(), apiRequest<any[]>("/team")]);
+    if (!p.success || !t.success) { setWorkStatus("error"); return; }
+    let projects = p.data ?? [];
+    let tasks = t.data ?? [];
+    // First visit after the switch: bring over what the team kept in the old shared copy.
+    const local = storeRef.current;
+    const isManager = serverRoleRef.current === "owner" || serverRoleRef.current === "admin";
+    if (allowImport && isManager && projects.length === 0 && tasks.length === 0 && (local.tasks.length > 0 || local.projects.length > 0)) {
+      const imp = await workApi.importOld();
+      if (imp.success) return loadWork(false);
+    }
+    const ms = await Promise.all(projects.slice(0, 60).map(async (row: any) => {
+      const r = await workApi.milestones(row.id);
+      return r.success && Array.isArray(r.data) ? r.data.map((m) => milestoneIn(m, row.id)) : [];
+    }));
+    const COLORS = ["#1FA6C9", "#8B5CF6", "#F59E0B", "#10B981", "#F43F5E", "#6366F1", "#14B8A6"];
+    const realTeam = team.success && Array.isArray(team.data) ? team.data.filter((m: any) => m.userId && m.userId !== me) : null;
+    setData((prev) => ({
+      ...prev,
+      // Assignees are real members (ids match the backend); "me" stays first.
+      team: realTeam ? [prev.team.find((x) => x.id === CURRENT_USER_ID) ?? prev.team[0], ...realTeam.map((m: any, i: number) => {
+        const name = m.fullName || m.email || "Member";
+        return {
+          id: m.userId, name, nameAr: name, role: m.jobTitle || m.role, roleAr: m.jobTitle || m.role, email: m.email ?? "",
+          initials: name.trim().split(/\s+/).map((w: string) => w[0]).join("").slice(0, 2).toUpperCase(),
+          color: COLORS[(i + 1) % COLORS.length], weeklyCapacityHours: 40,
+        };
+      })].filter(Boolean) : prev.team,
+      projects: projects.map((r: any) => projectIn(r, me)),
+      tasks: tasks.map((r: any) => {
+        const mapped = taskIn(r, me);
+        const old = prev.tasks.find((x) => x.id === mapped.id);
+        return old ? { ...mapped, dependencyIds: old.dependencyIds } : mapped;
+      }),
+      milestones: ms.flat(),
+      comments: prev.comments.filter((c) => isServerId(c.id)),
+    }));
+    setWorkStatus("ready");
+  }, []);
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const serverRoleRef = useRef<string | null>(null);
+  serverRoleRef.current = serverRole;
+  useEffect(() => {
+    if (workspaceStatus !== "ready" || !serverUserId) return;
+    void loadWork(true);
+    const onFocus = () => { void loadWork(false); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [businessId, workspaceStatus, serverUserId, loadWork]);
+
+  // Opening a task loads what the list leaves out: its dependencies and comments.
+  useEffect(() => {
+    if (!selectedTaskId || !isServerId(selectedTaskId)) return;
+    let live = true;
+    const me = meRef.current;
+    void Promise.all([workApi.task(selectedTaskId), workApi.comments(selectedTaskId)]).then(([d, c]) => {
+      if (!live) return;
+      setData((prev) => ({
+        ...prev,
+        tasks: d.success && d.data ? prev.tasks.map((x) => (x.id === selectedTaskId ? { ...x, dependencyIds: (d.data.blocked_by ?? []).map((b: any) => b.id) } : x)) : prev.tasks,
+        comments: c.success && Array.isArray(c.data)
+          ? [...prev.comments.filter((x) => x.taskId !== selectedTaskId), ...c.data.map((r) => commentIn(r, me))]
+          : prev.comments,
+      }));
+    });
+    return () => { live = false; };
+  }, [selectedTaskId]);
+
+  /** Swap a temporary id for the server's everywhere it is referenced. */
+  const adoptTaskId = useCallback((tempId: string, real: Task) => {
+    setData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((x) => {
+        if (x.id === tempId) return { ...real, dependencyIds: x.dependencyIds };
+        return {
+          ...x,
+          parentTaskId: x.parentTaskId === tempId ? real.id : x.parentTaskId,
+          dependencyIds: x.dependencyIds.map((d) => (d === tempId ? real.id : d)),
+        };
+      }),
+      comments: prev.comments.map((c) => (c.taskId === tempId ? { ...c, taskId: real.id } : c)),
+    }));
+    setSelectedTaskId((cur) => (cur === tempId ? real.id : cur));
+  }, []);
+
   // ── Tasks & Projects Actions ────────────────────────────────────────────────
   const createTask = useCallback(
     (input: Omit<Task, "id" | "createdAt" | "updatedAt">) => {
       const taskId = `tk_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      const now = new Date().toISOString();
       const newTask: Task = {
         ...input,
         id: taskId,
-        createdAt: DEMO_TODAY,
-        updatedAt: DEMO_TODAY,
+        createdAt: now,
+        updatedAt: now,
       };
+      void workApi.createTask(taskOut(input, meRef.current)).then((res) => {
+        if (!res.success || !res.data) {
+          setData((prev) => ({ ...prev, tasks: prev.tasks.filter((x) => x.id !== taskId) }));
+          pendingTask.current.delete(taskId);
+          workFail(res);
+          return;
+        }
+        const real = taskIn(res.data, meRef.current);
+        adoptTaskId(taskId, real);
+        const later = pendingTask.current.get(taskId);
+        pendingTask.current.delete(taskId);
+        if (later && Object.keys(later).length) void workApi.updateTask(real.id, taskOut(later, meRef.current)).then((u) => { if (!u.success) workFail(u); });
+      });
       const conflict = getEmployeeLeaveConflict(
         input.assigneeId,
         input.dueDate,
@@ -1237,7 +1355,7 @@ export const WorkspaceProvider: React.FC<{
       }
       return newTask;
     },
-    [data.employees, data.leaveRequests, isAr, pushToast]
+    [data.employees, data.leaveRequests, isAr, pushToast, adoptTaskId, workFail]
   );
 
   const updateTask = useCallback(
@@ -1261,9 +1379,15 @@ export const WorkspaceProvider: React.FC<{
           );
         }
       }
+      if (isServerId(id)) {
+        const body = taskOut(patch, meRef.current);
+        if (Object.keys(body).length) void workApi.updateTask(id, body).then((res) => { if (!res.success) { workFail(res); void loadWork(false); } });
+      } else {
+        pendingTask.current.set(id, { ...(pendingTask.current.get(id) ?? {}), ...patch });
+      }
       setData((prev) => {
         const tasks = prev.tasks.map((t) =>
-          t.id === id ? { ...t, ...patch, updatedAt: DEMO_TODAY } : t
+          t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t
         );
         const updated = tasks.find((t) => t.id === id);
         // Sync linked Follow-up activity if status changed
@@ -1281,7 +1405,7 @@ export const WorkspaceProvider: React.FC<{
         return { ...prev, tasks, activities };
       });
     },
-    [data.employees, data.leaveRequests, data.tasks, isAr, pushToast]
+    [data.employees, data.leaveRequests, data.tasks, isAr, pushToast, workFail, loadWork]
   );
 
   const moveTaskStatus = useCallback(
@@ -1294,6 +1418,7 @@ export const WorkspaceProvider: React.FC<{
 
   const deleteTask = useCallback(
     (id: string) => {
+      if (isServerId(id)) void workApi.deleteTask(id).then((res) => { if (!res.success) { workFail(res); void loadWork(false); } });
       setData((prev) => ({
         ...prev,
         tasks: prev.tasks
@@ -1306,7 +1431,7 @@ export const WorkspaceProvider: React.FC<{
       if (selectedTaskId === id) setSelectedTaskId(null);
       pushToast(isAr ? "تم حذف المهمة" : "Task deleted", undefined, "info");
     },
-    [isAr, pushToast, selectedTaskId]
+    [isAr, pushToast, selectedTaskId, workFail, loadWork]
   );
 
   const addTaskDependency = useCallback(
@@ -1319,6 +1444,9 @@ export const WorkspaceProvider: React.FC<{
         return { ok: false, error: msg };
       }
 
+      if (isServerId(taskId) && isServerId(blockerTaskId)) {
+        void workApi.addDependency(taskId, blockerTaskId).then((res) => { if (!res.success) workFail(res); });
+      }
       setData((prev) => ({
         ...prev,
         tasks: prev.tasks.map((t) =>
@@ -1330,10 +1458,13 @@ export const WorkspaceProvider: React.FC<{
       pushToast(isAr ? "تم ربط الاعتماد" : "Dependency added");
       return { ok: true };
     },
-    [data.tasks, isAr, pushToast]
+    [data.tasks, isAr, pushToast, workFail]
   );
 
   const removeTaskDependency = useCallback((taskId: string, blockerTaskId: string) => {
+    if (isServerId(taskId) && isServerId(blockerTaskId)) {
+      void workApi.removeDependency(taskId, blockerTaskId).then((res) => { if (!res.success) workFail(res); });
+    }
     setData((prev) => ({
       ...prev,
       tasks: prev.tasks.map((t) =>
@@ -1342,7 +1473,7 @@ export const WorkspaceProvider: React.FC<{
           : t
       ),
     }));
-  }, []);
+  }, [workFail]);
 
   const addTaskComment = useCallback(
     (taskId: string, content: string, parentCommentId?: string) => {
@@ -1356,9 +1487,16 @@ export const WorkspaceProvider: React.FC<{
         createdAt: new Date().toISOString(),
       };
       setData((prev) => ({ ...prev, comments: [...prev.comments, comment] }));
+      if (isServerId(taskId)) {
+        void workApi.addComment(taskId, content, isServerId(parentCommentId) ? parentCommentId : undefined).then((res) => {
+          if (!res.success || !res.data) { workFail(res); setData((prev) => ({ ...prev, comments: prev.comments.filter((c) => c.id !== comment.id) })); return; }
+          const real = commentIn(res.data, meRef.current);
+          setData((prev) => ({ ...prev, comments: prev.comments.map((c) => (c.id === comment.id ? real : c)) }));
+        });
+      }
       pushToast(isAr ? "تمت إضافة التعليق" : "Comment posted");
     },
-    [isAr, pushToast]
+    [isAr, pushToast, workFail]
   );
 
   const toggleCommentReaction = useCallback((commentId: string, emoji: string) => {
@@ -1379,52 +1517,81 @@ export const WorkspaceProvider: React.FC<{
   const createProject = useCallback(
     (input: Omit<Project, "id">) => {
       const templateCols = BOARD_TEMPLATES[input.templateId as BoardTemplateId]?.columns;
+      const tempId = `pj_${Date.now()}`;
       const newProj: Project = {
         ...input,
-        id: `pj_${Date.now()}`,
+        id: tempId,
         customColumns: input.customColumns || templateCols,
       };
       setData((prev) => ({ ...prev, projects: [newProj, ...prev.projects] }));
+      void workApi.createProject(projectOut(input, meRef.current)).then((res) => {
+        if (!res.success || !res.data) {
+          setData((prev) => ({ ...prev, projects: prev.projects.filter((x) => x.id !== tempId) }));
+          workFail(res);
+          return;
+        }
+        const real = projectIn(res.data, meRef.current);
+        setData((prev) => ({
+          ...prev,
+          projects: prev.projects.map((x) => (x.id === tempId ? { ...real, customColumns: x.customColumns, resources: x.resources } : x)),
+          tasks: prev.tasks.map((x) => (x.projectId === tempId ? { ...x, projectId: real.id } : x)),
+          milestones: prev.milestones.map((m) => (m.projectId === tempId ? { ...m, projectId: real.id } : m)),
+        }));
+        setSelectedProjectId((cur) => (cur === tempId ? real.id : cur));
+      });
       pushToast(isAr ? "تم إنشاء المشروع" : "Project created", newProj.name);
       return newProj;
     },
-    [isAr, pushToast]
+    [isAr, pushToast, workFail]
   );
 
   const updateProject = useCallback((id: string, patch: Partial<Project>) => {
+    if (isServerId(id)) {
+      const body = projectOut(patch, meRef.current);
+      if (Object.keys(body).length) void workApi.updateProject(id, body).then((res) => { if (!res.success) { workFail(res); void loadWork(false); } });
+    }
     setData((prev) => ({
       ...prev,
       projects: prev.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
-  }, []);
+  }, [workFail, loadWork]);
 
   const deleteProject = useCallback(
     (id: string) => {
+      if (isServerId(id)) void workApi.deleteProject(id).then((res) => { if (!res.success) { workFail(res); void loadWork(false); } });
       setData((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.id !== id) }));
       if (selectedProjectId === id) setSelectedProjectId(null);
       pushToast(isAr ? "تم حذف المشروع" : "Project deleted", undefined, "info");
     },
-    [isAr, pushToast, selectedProjectId]
+    [isAr, pushToast, selectedProjectId, workFail, loadWork]
   );
 
   const createMilestone = useCallback(
     (input: Omit<Milestone, "id">) => {
       const m: Milestone = { ...input, id: `ms_${Date.now()}` };
       setData((prev) => ({ ...prev, milestones: [...prev.milestones, m] }));
+      if (isServerId(input.projectId)) {
+        void workApi.createMilestone(input.projectId, { title: input.title, dueDate: input.dueDate || null, status: input.status }).then((res) => {
+          if (!res.success || !res.data) { workFail(res); setData((prev) => ({ ...prev, milestones: prev.milestones.filter((x) => x.id !== m.id) })); return; }
+          const real = milestoneIn(res.data, input.projectId);
+          setData((prev) => ({ ...prev, milestones: prev.milestones.map((x) => (x.id === m.id ? real : x)) }));
+        });
+      }
       pushToast(isAr ? "تمت إضافة المرحلة الرئيسية" : "Milestone added", m.title);
       return m;
     },
-    [isAr, pushToast]
+    [isAr, pushToast, workFail]
   );
 
   const toggleMilestoneStatus = useCallback((id: string) => {
+    const cur = storeRef.current.milestones.find((m) => m.id === id);
+    const next = cur?.status === "completed" ? "upcoming" : "completed";
+    if (isServerId(id)) void workApi.updateMilestone(id, { status: next }).then((res) => { if (!res.success) workFail(res); });
     setData((prev) => ({
       ...prev,
-      milestones: prev.milestones.map((m) =>
-        m.id === id ? { ...m, status: m.status === "completed" ? "upcoming" : "completed" } : m
-      ),
+      milestones: prev.milestones.map((m) => (m.id === id ? { ...m, status: next } : m)),
     }));
-  }, []);
+  }, [workFail]);
 
   // ── Notifications ───────────────────────────────────────────────────────────
   const markNotificationRead = useCallback((id: string) => {

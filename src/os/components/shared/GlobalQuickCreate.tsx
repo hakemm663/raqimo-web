@@ -47,7 +47,7 @@ export const GlobalQuickCreate: React.FC = () => {
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [dueDate, setDueDate] = useState(todayISO);
   const [labelsInput, setLabelsInput] = useState("");
-  const [valueAmount, setValueAmount] = useState("5000");
+  const [valueAmount, setValueAmount] = useState("");
   const [source, setSource] = useState<LeadSource>("Website");
   const [contactId, setContactId] = useState("");
   const [companyId, setCompanyId] = useState("");
@@ -67,7 +67,7 @@ export const GlobalQuickCreate: React.FC = () => {
     setPriority("Medium");
     setDueDate(quickCreateDefaults.dueDate || todayISO);
     setLabelsInput("");
-    setValueAmount("5000");
+    setValueAmount("");
     setSource("Website");
     setContactId(quickCreateDefaults.contactId || data.contacts[0]?.id || "");
     setCompanyId(quickCreateDefaults.companyId || "");
@@ -118,7 +118,7 @@ export const GlobalQuickCreate: React.FC = () => {
         description: description.trim(),
         status: "To Do",
         priority,
-        projectId: projectId || data.projects[0]?.id || "pj_nile",
+        projectId: projectId || data.projects[0]?.id || "",
         assigneeId: assigneeId || currentUserId,
         reporterId: currentUserId,
         startDate: todayISO,
@@ -144,7 +144,7 @@ export const GlobalQuickCreate: React.FC = () => {
         ownerId: assigneeId || currentUserId,
         memberIds: [assigneeId || currentUserId],
         startDate: todayISO,
-        dueDate: dueDate || "2026-12-20",
+        dueDate: dueDate,
         customerId: contactId || undefined,
         companyId: companyId || undefined,
         dealId: quickCreateDefaults.dealId,
@@ -204,7 +204,7 @@ export const GlobalQuickCreate: React.FC = () => {
         currency: data.businessProfile.defaultCurrency,
         stage: "New Opportunity" as DealStage,
         probability: 25,
-        expectedCloseDate: dueDate || "2026-12-15",
+        expectedCloseDate: dueDate || todayISO,
         ownerId: assigneeId || currentUserId,
         source,
         priority: (priority === "No Priority" ? "Medium" : priority) as DealPriority,

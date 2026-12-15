@@ -7,7 +7,6 @@ import {
   Circle,
   DollarSign,
   Receipt,
-  Wallet,
   Building2,
   Handshake,
 } from "lucide-react";
@@ -44,6 +43,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
     "summary"
   );
   const [msTitle, setMsTitle] = useState("");
+  const [budgetDraft, setBudgetDraft] = useState(() => (project.budget ? String(project.budget) : ""));
   const [msDate, setMsDate] = useState(() => new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
 
   const metrics = useMemo(
@@ -326,85 +326,55 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       )}
 
       {tab === "finances" && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
-              <p className="text-[11px] text-white/50 flex items-center gap-1">
-                <DollarSign className="w-3.5 h-3.5 text-blue-400" />
-                {isAr ? "الميزانية المخططة" : "Planned Budget"}
-              </p>
-              <p className="text-lg font-mono font-black text-white mt-1">
-                {formatMoney(project.budget)}
-              </p>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form
+            className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = Number(budgetDraft);
+              if (budgetDraft.trim() === "" || (Number.isFinite(n) && n >= 0)) {
+                updateProject(project.id, { budget: budgetDraft.trim() === "" ? 0 : n });
+              }
+            }}
+          >
+            <p className="text-[11px] text-white/50 flex items-center gap-1">
+              <DollarSign className="w-3.5 h-3.5 text-blue-400" />
+              {isAr ? "الميزانية المخططة" : "Planned budget"}
+            </p>
+            <p className="text-lg font-mono font-black text-white">
+              {project.budget ? formatMoney(project.budget) : isAr ? "لم تُحدد" : "Not set"}
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min={0}
+                inputMode="decimal"
+                value={budgetDraft}
+                onChange={(e) => setBudgetDraft(e.target.value)}
+                placeholder={isAr ? "مثال: 15000" : "e.g. 15000"}
+                aria-label={isAr ? "الميزانية المخططة" : "Planned budget"}
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+              />
+              <button
+                type="submit"
+                disabled={budgetDraft === String(project.budget || "")}
+                className="px-3 py-2 rounded-xl bg-cyan-500 text-black text-xs font-bold disabled:opacity-40"
+              >
+                {isAr ? "حفظ" : "Save"}
+              </button>
             </div>
-            <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
-              <p className="text-[11px] text-white/50 flex items-center gap-1">
-                <Receipt className="w-3.5 h-3.5 text-emerald-400" />
-                {isAr ? "الفواتير المرتبطة" : "Linked Invoiced"}
-              </p>
-              <p className="text-lg font-mono font-black text-emerald-400 mt-1">
-                {formatMoney(metrics.totalInvoiced)}
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
-              <p className="text-[11px] text-white/50 flex items-center gap-1">
-                <Wallet className="w-3.5 h-3.5 text-rose-400" />
-                {isAr ? "المصروفات المسجلة" : "Recorded Expenses"}
-              </p>
-              <p className="text-lg font-mono font-black text-rose-400 mt-1">
-                {formatMoney(metrics.totalSpent)}
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
-              <p className="text-[11px] text-white/50">{isAr ? "المتبقي من الميزانية" : "Remaining Budget"}</p>
-              <p className="text-lg font-mono font-black text-cyan-400 mt-1">
-                {formatMoney(metrics.remainingBudget)}
-              </p>
-            </div>
-          </div>
+          </form>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2.5">
-              <h3 className="text-xs font-bold text-white">
-                {isAr ? "الفواتير المرتبطة" : "Linked Invoices"} ({metrics.projectInvoices.length})
-              </h3>
-              {metrics.projectInvoices.length === 0 ? (
-                <p className="text-xs text-white/50">{isAr ? "لا توجد فواتير مرتبطة." : "No linked invoices."}</p>
-              ) : (
-                metrics.projectInvoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between text-xs"
-                  >
-                    <span className="font-mono font-bold text-white">
-                      {inv.number} · {inv.title}
-                    </span>
-                    <span className="font-mono text-emerald-400">{formatMoney(inv.amount)}</span>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2.5">
-              <h3 className="text-xs font-bold text-white">
-                {isAr ? "المصروفات المسجلة" : "Project Expenses"} ({metrics.projectExpenses.length})
-              </h3>
-              {metrics.projectExpenses.length === 0 ? (
-                <p className="text-xs text-white/50">{isAr ? "لا توجد مصروفات مسجلة." : "No project expenses."}</p>
-              ) : (
-                metrics.projectExpenses.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between text-xs"
-                  >
-                    <span className="font-bold text-white">
-                      {exp.title} <span className="text-white/50">({exp.category})</span>
-                    </span>
-                    <span className="font-mono text-rose-400">{formatMoney(exp.amount)}</span>
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="lg:col-span-2 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2">
+            <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
+              <Receipt className="w-3.5 h-3.5 text-emerald-400" />
+              {isAr ? "ما كسبه المشروع وما صرفه" : "What this project earned and spent"}
+            </h3>
+            <p className="text-xs text-white/60 leading-relaxed">
+              {isAr
+                ? "لا يمكن ربط الفواتير والمصروفات بمشروع بعد. عند إضافة هذا الربط، سيعرض رقيمو هنا ما فوترته وما صرفته على هذا المشروع مقارنةً بالميزانية."
+                : "Invoices and expenses can't be linked to a project yet. Once they can, Raqimo will show here what you billed and spent on this project against its budget."}
+            </p>
           </div>
         </div>
       )}

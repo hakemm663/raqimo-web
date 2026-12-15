@@ -65,7 +65,10 @@ export const workspaceRepository = {
 // cache. Finance keys are never sent (they live in their own API).
 
 type Versions = Record<string, number>;
-const SKIP = new Set(["version", "invoices", "expenses"]);
+// Projects, tasks, milestones and comments live in the backend work tables
+// (`/work/*`, see features/work). The old shared copy of them is left on the
+// server untouched so `POST /work/import` can still copy it over once.
+const SKIP = new Set(["version", "invoices", "expenses", "projects", "tasks", "milestones", "comments"]);
 const serverVersion = new Map<string, Versions>();
 const lastSent = new Map<string, Record<string, string>>();
 
