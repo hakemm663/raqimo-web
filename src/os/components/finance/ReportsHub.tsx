@@ -4,15 +4,13 @@ import { Chips, PageHeader } from "../../../components/v2/ui";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
 const InsightsTab = lazy(() => import("../../../components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
-const BusinessAnalyticsPage = lazy(() => import("./BusinessAnalyticsPage").then((m) => ({ default: m.BusinessAnalyticsPage })));
+const OperationsReport = lazy(() => import("../../overview/OperationsReport").then((m) => ({ default: m.OperationsReport })));
 
 /**
  * Reports hub: one place for every report.
  *  • Finance — live numbers from the backend (invoices, payments, expenses).
- *  • Business OS — CRM, social, team, operations and projects analytics.
- *    These modules still keep their data in this browser until their
- *    backend endpoints ship (see docs/RAQIMO_V2_VISION.md §8), so the tab
- *    says so instead of pretending the numbers are synced.
+ *  • Sales, team & operations — the server-computed panels (CRM, projects,
+ *    orders, stock, team, receivables) for the modules this business uses.
  */
 export const ReportsHub: React.FC = () => {
   const { language } = useWorkspace();
@@ -35,13 +33,8 @@ export const ReportsHub: React.FC = () => {
           { id: "os", label: isAr ? "المبيعات والفريق والعمليات" : "Sales, team & operations" },
         ]}
       />
-      {tab === "os" && (
-        <p className="rqx-sub">
-          {isAr ? "بيانات هذه الوحدات محفوظة على هذا الجهاز حتى يتم ربطها بالخادم قريباً." : "These modules keep their data on this device until their server sync ships."}
-        </p>
-      )}
       <Suspense fallback={<div className="rqx-glass h-40 animate-pulse" />}>
-        {tab === "finance" ? <InsightsTab /> : <BusinessAnalyticsPage />}
+        {tab === "finance" ? <InsightsTab /> : <OperationsReport />}
       </Suspense>
     </div>
   );

@@ -1,5 +1,6 @@
 import React from "react";
-import { ArrowRight, Boxes, Crown, Handshake, Hourglass, PackageCheck, Sparkles, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Boxes, Crown, FolderKanban, Handshake, Hourglass, PackageCheck, Sparkles, TrendingUp, Users } from "lucide-react";
+import { apiRequest } from "../../lib/api";
 import type { Terminology } from "../../features/verticals/registry";
 import { raqimoApi } from "../../lib/api";
 import { btnGhost, card, ErrorBox, Loading, useLoad } from "../hr/ui";
@@ -247,3 +248,31 @@ export const StockPanel: React.FC<{ ctx: WidgetCtx; className?: string }> = ({ c
   );
 };
 
+
+/** Projects and tasks from `/work/overview` (counts come from the server). */
+export const WorkPanel: React.FC<{ ctx: WidgetCtx; className?: string }> = ({ ctx, className }) => {
+  const { t, go } = ctx;
+  const work = useLoad(() => unwrap<any>(apiRequest<any>("/work/overview")), []);
+  return (
+    <Panel icon={FolderKanban} title={t("Projects & tasks", "المشاريع والمهام")} className={className}
+      footer={{ label: t("Open projects", "فتح المشاريع"), onClick: () => go("tasks-projects") }}>
+      <Body load={work}>{(d) => d.total === 0 && !d.projects?.active ? (
+        <Empty>{t("No projects or tasks yet.", "لا توجد مشاريع أو مهام بعد.")}</Empty>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label={t("Open tasks", "مهام مفتوحة")} value={d.open} />
+            <Stat label={t("Overdue", "متأخرة")} value={d.overdue} tone={d.overdue ? "rose" : undefined} />
+            <Stat label={t("Due this week", "مستحقة هذا الأسبوع")} value={d.dueThisWeek} />
+            <Stat label={t("Done this week", "أُنجزت هذا الأسبوع")} value={d.completedThisWeek} tone="green" />
+          </div>
+          {(d.projects?.top ?? []).slice(0, 4).map((p: any) => (
+            <Row key={p.id} title={p.name} onClick={() => go("tasks-projects")}
+              sub={t(`${p.doneCount}/${p.taskCount} tasks done${p.overdueCount ? ` · ${p.overdueCount} overdue` : ""}`, `${p.doneCount}/${p.taskCount} مهام منجزة${p.overdueCount ? ` · ${p.overdueCount} متأخرة` : ""}`)}
+              value={`${p.progress}%`} tone={p.overdueCount ? "amber" : undefined} />
+          ))}
+        </>
+      )}</Body>
+    </Panel>
+  );
+};
