@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
+  Building2,
   BookOpen,
   CheckCheck,
   ChevronDown,
@@ -20,6 +21,7 @@ import {
 import { useWorkspace } from "../context/WorkspaceContext";
 import { ROLE_LABEL } from "../hr/ui";
 import { verticalFor } from "../../features/verticals/registry";
+import { openOnboarding } from "../../features/onboarding/openOnboarding";
 
 interface HeaderProps {
   isDark: boolean;
@@ -191,6 +193,20 @@ export const Header: React.FC<HeaderProps> = ({
                     <Settings className="w-3.5 h-3.5 text-cyan-400" />
                     <span>{isAr ? "إعدادات المنشأة والحساب" : "Business & profile settings"}</span>
                   </button>
+                  {(serverRole === "owner" || serverRole === "admin") && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        openOnboarding();
+                      }}
+                      className={MENU_ITEM}
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>{vertical ? (isAr ? "نوع النشاط والإعداد" : "Business type & setup") : (isAr ? "أكمل إعداد نشاطك" : "Finish setting up your business")}</span>
+                    </button>
+                  )}
                   <button type="button" role="menuitem" onClick={() => go("settings-plan")} className={MENU_ITEM}>
                     <CreditCard className="w-3.5 h-3.5 text-blue-400" />
                     <span>{isAr ? "الاشتراك والخطة" : "Subscription & plan"}</span>

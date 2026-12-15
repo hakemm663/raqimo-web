@@ -58,6 +58,7 @@ const IntelligenceHubPage = lazy(() => import("./ai/AgentsHubPage").then((m) => 
 const AutomationsHistoryPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.AutomationsHistoryPage })));
 const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
 const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));
+const OnboardingWizard = lazy(() => import("../features/onboarding/OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })));
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
 
 // ── existing, API-backed Raqimo screens (finance + account) ──────────────────
@@ -166,8 +167,37 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   onCloseTour,
 }) => {
   const app = useApp();
-  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules } = useWorkspace();
+  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, businessType, workspaceStatus } = useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Business setup: opens by itself for an owner/admin whose business has no
+  // type yet (unless they chose "Set up later"), and on demand from the menu.
+  const isManager = serverRole === "owner" || serverRole === "admin";
+  const laterKey = `raqimo_setup_later:${app.business.id || "default"}`;
+  const [wizardOpen, setWizardOpen] = useState(false);
+  useEffect(() => {
+    if (workspaceStatus !== "ready" || !isManager || businessType) return;
+    let later = false;
+    try {
+      later = localStorage.getItem(laterKey) === "1";
+    } catch {
+      // ignore
+    }
+    if (!later) setWizardOpen(true);
+  }, [workspaceStatus, isManager, businessType, laterKey]);
+  useEffect(() => {
+    const open = () => setWizardOpen(true);
+    window.addEventListener("raqimo:onboarding:open", open);
+    return () => window.removeEventListener("raqimo:onboarding:open", open);
+  }, []);
+  const closeWizard = useCallback(() => {
+    setWizardOpen(false);
+    try {
+      localStorage.setItem(laterKey, "1");
+    } catch {
+      // ignore
+    }
+  }, [laterKey]);
   // Employees can't open the business overview: their home is "My HR".
   const isEmployee = !!serverRole && serverRole !== "owner" && serverRole !== "admin";
   useEffect(() => {
@@ -300,8 +330,18 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <GlobalQuickCreate />
       <ToastHost />
       <AiDock isAr={app.language === "ar"} hidden={section === "ai"} onExpand={() => go("ai")} />
-      <ProductTour open={tourOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
+      <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
+        {isManager && wizardOpen && (
+          <OnboardingWizard
+            open
+            onClose={closeWizard}
+            onGo={(s) => {
+              closeWizard();
+              go(s);
+            }}
+          />
+        )}
         <QuickActionModal />
         <ShareInvoiceModal />
         <InvoiceDetailDrawer />
