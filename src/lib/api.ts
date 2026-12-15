@@ -769,6 +769,19 @@ export const raqimoApi = {
       modules: Array<{ key: string; canWrite: boolean }>;
     }>('/workspace/context');
   },
+  /** Today's counts for the caller; a key is present only when the role may open that module. */
+  async workspaceToday() {
+    return request<{
+      myOpenTasks: number; myOverdueTasks: number;
+      activeDeliveries?: number; openDeals?: number; followUpsDue?: number;
+      ordersToFulfil?: number; lowStock?: number; pendingLeave?: number;
+    }>('/workspace/today');
+  },
+  /** Stock-tracked products at or below their reorder point, lowest first. */
+  async lowStock() {
+    return request<Array<{ id: string; name: string; sku: string | null; stock_qty: number; low_stock_threshold: number | null; unit_price: number }>>(
+      '/commerce/stock/low');
+  },
   async updateWorkspaceProfile(patch: { geofenceLat?: number; geofenceLng?: number; geofenceRadiusM?: number }) {
     return request<any>('/workspace/profile', { method: 'PATCH', body: JSON.stringify(patch) });
   },

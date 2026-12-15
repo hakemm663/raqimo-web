@@ -39,6 +39,10 @@ export interface Terminology {
   orders: Label;
 }
 
+/** Overview panels, in display order (see `dashboard.ts` for who sees each). */
+export type WidgetId =
+  | "sales" | "team" | "ai" | "topCustomers" | "topProducts" | "aging" | "stock" | "operations";
+
 export interface VerticalDefinition {
   id: BusinessType;
   name: Label;
@@ -50,6 +54,8 @@ export interface VerticalDefinition {
    * appended by `buildNav`, and any enabled page not listed lands in "More".
    */
   nav: NavGroupDef[];
+  /** Overview panels for this vertical, most important first. */
+  dashboard: WidgetId[];
 }
 
 const L = (en: string, ar: string): Label => ({ en, ar });
@@ -150,6 +156,9 @@ export const GENERIC_NAV: NavGroupDef[] = [
   },
 ];
 
+/** Panels for an untyped business and for "other": universal, real-data panels. */
+export const GENERIC_DASHBOARD: WidgetId[] = ["sales", "team", "aging", "topCustomers", "topProducts", "ai"];
+
 export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
   freelancer: {
     id: "freelancer",
@@ -179,6 +188,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       moneyGroup(true),
       teamGroup(),
     ],
+    dashboard: ["topCustomers", "aging", "sales", "topProducts", "ai"],
   },
 
   agency: {
@@ -210,6 +220,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true, "finance-analytics"),
     ],
+    dashboard: ["sales", "team", "topCustomers", "aging", "topProducts", "ai"],
   },
 
   services: {
@@ -240,6 +251,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["topCustomers", "topProducts", "sales", "aging", "team", "ai"],
   },
 
   retail: {
@@ -270,6 +282,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["operations", "stock", "topProducts", "topCustomers", "team", "ai"],
   },
 
   pharmacy: {
@@ -306,6 +319,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["stock", "topProducts", "operations", "team", "ai"],
   },
 
   furniture: {
@@ -342,6 +356,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["sales", "operations", "stock", "topCustomers", "aging", "ai"],
   },
 
   restaurant: {
@@ -371,6 +386,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["operations", "topProducts", "stock", "team", "ai"],
   },
 
   ecommerce: {
@@ -401,6 +417,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       teamGroup(),
       moneyGroup(true),
     ],
+    dashboard: ["operations", "stock", "topProducts", "topCustomers", "sales", "ai"],
   },
 
   other: {
@@ -410,6 +427,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
     icon: LayoutGrid,
     terms: TERMS_DEFAULT,
     nav: GENERIC_NAV,
+    dashboard: GENERIC_DASHBOARD,
   },
 };
 
