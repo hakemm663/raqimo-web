@@ -141,7 +141,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
   },
   {
     id: "operations", en: "Operations & Stock", ar: "العمليات والمخزون", defaultOpen: true,
-    items: ["products", "ops-inventory", "ops-movements", "ops-orders", "ops-fulfillment", "ops-deliveries", "ops-tracking"],
+    items: ["products", "ops-inventory", "ops-orders", "ops-deliveries"],
   },
   { ...teamGroup(), id: "hr", en: "Team & HRMS", ar: "الفريق والموارد البشرية" },
   {
@@ -274,13 +274,12 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
           named("ops-orders", "Sales & Orders", "المبيعات والطلبات"),
           named("products", "Products", "المنتجات"),
           named("ops-inventory", "Inventory", "المخزون"),
-          "ops-movements",
           "customers",
         ],
       },
       {
         id: "fulfilment", en: "Fulfilment", ar: "التجهيز والتوصيل",
-        items: ["ops-fulfillment", named("ops-deliveries", "Deliveries", "التوصيل"), "ops-tracking"],
+        items: [named("ops-deliveries", "Deliveries", "التوصيل")],
       },
       teamGroup(),
       moneyGroup(true),
@@ -311,13 +310,12 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
           named("ops-orders", "Sales", "المبيعات"),
           named("products", "Medicines & items", "الأدوية والأصناف"),
           named("ops-inventory", "Stock", "المخزون"),
-          "ops-movements",
           "customers",
         ],
       },
       {
         id: "delivery", en: "Home delivery", ar: "التوصيل للمنازل",
-        items: [named("ops-deliveries", "Deliveries", "التوصيل"), "ops-tracking"],
+        items: [named("ops-deliveries", "Deliveries", "التوصيل")],
       },
       teamGroup(),
       moneyGroup(true),
@@ -385,7 +383,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       },
       {
         id: "delivery", en: "Delivery", ar: "التوصيل",
-        items: ["ops-fulfillment", named("ops-deliveries", "Deliveries", "التوصيل"), "ops-tracking"],
+        items: [named("ops-deliveries", "Deliveries", "التوصيل")],
       },
       teamGroup(),
       moneyGroup(true),
@@ -416,7 +414,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
       },
       {
         id: "shipping", en: "Fulfilment & Shipping", ar: "التجهيز والشحن", defaultOpen: true,
-        items: ["ops-fulfillment", named("ops-deliveries", "Shipping", "الشحن"), "ops-tracking"],
+        items: [named("ops-deliveries", "Shipping", "الشحن")],
       },
       teamGroup(),
       moneyGroup(true),

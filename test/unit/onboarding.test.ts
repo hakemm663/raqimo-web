@@ -49,10 +49,10 @@ describe('first-steps targets', () => {
     for (const target of Object.values(STEP_TARGET)) if (target) expect(ALL_SECTIONS).toContain(target);
   });
 
-  it('does not send people to pages that cannot complete the step yet', () => {
-    for (const k of ['first_order', 'configure_stock', 'first_delivery']) {
-      expect(stepTarget(k), k).toBeNull();
-    }
+  it('sends store steps to the API-backed orders, stock and delivery pages', () => {
+    expect(stepTarget('first_order')).toBe('ops-orders');
+    expect(stepTarget('configure_stock')).toBe('ops-inventory');
+    expect(stepTarget('first_delivery')).toBe('ops-deliveries');
     expect(stepTarget('unknown_step')).toBeNull();
   });
 });

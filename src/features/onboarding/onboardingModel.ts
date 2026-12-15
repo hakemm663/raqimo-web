@@ -108,9 +108,9 @@ export const STEP_TARGET: Record<StepKey, NavSectionId | null> = {
   connect_channel: "social-channels",
   first_proposal: "proposals",
   first_project: "tasks-projects",
-  first_order: null,
-  configure_stock: null,
-  first_delivery: null,
+  first_order: "ops-orders",
+  configure_stock: "ops-inventory",
+  first_delivery: "ops-deliveries",
 };
 
 export function stepTarget(key: string): NavSectionId | null {

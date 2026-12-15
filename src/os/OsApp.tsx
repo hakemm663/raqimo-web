@@ -44,11 +44,8 @@ const BoardsPage = lazy(() => import("./components/tasks/BoardsPage").then((m) =
 const CalendarPage = lazy(() => import("./components/tasks/CalendarPage").then((m) => ({ default: m.CalendarPage })));
 const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
-const InventoryPage = lazy(() => import("./components/operations/ProductsInventoryPage").then((m) => ({ default: m.InventoryPage })));
-const OrdersPage = lazy(() => import("./components/operations/OrdersFulfillmentPage").then((m) => ({ default: m.OrdersPage })));
-const FulfillmentPage = lazy(() => import("./components/operations/OrdersFulfillmentPage").then((m) => ({ default: m.FulfillmentPage })));
-const DeliveriesPage = lazy(() => import("./components/operations/DeliveriesTrackingPage").then((m) => ({ default: m.DeliveriesPage })));
-const CustomerTrackingPage = lazy(() => import("./components/operations/DeliveriesTrackingPage").then((m) => ({ default: m.CustomerTrackingPage })));
+const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
+const DeliveriesPage = lazy(() => import("./v2/pages/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
 const TeamOverviewPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.TeamOverviewPage })));
 const EmployeesPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.EmployeesPage })));
 const AttendancePage = lazy(() => import("./components/hr/AttendanceShiftsPage").then((m) => ({ default: m.AttendancePage })));
@@ -237,12 +234,14 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "tasks-calendar": return <CalendarPage />;
       case "tasks-timeline": return <TimelinePage />;
       case "tasks-workload": return <WorkloadPage />;
-      case "ops-inventory": return <InventoryPage />;
-      case "ops-movements": return <InventoryPage movementsOnly />;
-      case "ops-orders": return <OrdersPage />;
-      case "ops-fulfillment": return <FulfillmentPage />;
-      case "ops-deliveries": return <DeliveriesPage />;
-      case "ops-tracking": return <CustomerTrackingPage />;
+      // Orders, stock and deliveries come from the commerce/deliveries API.
+      // Movements, fulfilment and tracking are views of the same pages.
+      case "ops-inventory":
+      case "ops-movements": return <CommercePage key="stock" initial="stock" />;
+      case "ops-orders":
+      case "ops-fulfillment": return <CommercePage key="orders" initial="orders" />;
+      case "ops-deliveries":
+      case "ops-tracking": return <DeliveriesPage />;
       case "hr-overview": return <TeamOverviewPage />;
       case "hr-employees": return <EmployeesPage />;
       case "hr-attendance": return <AttendancePage />;

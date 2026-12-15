@@ -331,17 +331,29 @@ export const WorkspaceProvider: React.FC<{
   const [store, setData] = useState<WorkspaceSnapshot>(() => workspaceRepository.load(businessId, seed));
   const data = useMemo<WorkspaceSnapshot>(
     () => {
-      if (!finance) return store;
+      // The business's name, currency and contacts always follow the real
+      // account (they can change after this store was created or synced).
+      const bp = store.businessProfile;
+      const businessProfile = {
+        ...bp,
+        name: seed.businessName,
+        nameAr: seed.businessNameAr || seed.businessName,
+        defaultCurrency: seed.currency,
+        email: seed.email || bp.email,
+        phone: seed.phone || bp.phone,
+      };
+      if (!finance) return { ...store, businessProfile };
       const real = finance.contacts ?? [];
       const realIds = new Set(real.map((c) => c.id));
       return {
         ...store,
+        businessProfile,
         invoices: finance.invoices,
         expenses: finance.expenses,
         contacts: [...real, ...store.contacts.filter((c) => !realIds.has(c.id))],
       };
     },
-    [store, finance]
+    [store, finance, seed.businessName, seed.businessNameAr, seed.currency, seed.email, seed.phone]
   );
   const meName = data.team.find((t) => t.id === CURRENT_USER_ID)?.name || seed.ownerName;
 
@@ -1243,10 +1255,16 @@ export const WorkspaceProvider: React.FC<{
     }));
     const COLORS = ["#1FA6C9", "#8B5CF6", "#F59E0B", "#10B981", "#F43F5E", "#6366F1", "#14B8A6"];
     const realTeam = team.success && Array.isArray(team.data) ? team.data.filter((m: any) => m.userId && m.userId !== me) : null;
+    const myRow = team.success && Array.isArray(team.data) ? team.data.find((m: any) => m.userId === me) : null;
+    const myName = typeof myRow?.fullName === "string" ? myRow.fullName.trim() : "";
+    const withMyName = (m: (typeof data.team)[number]) => (myName && m.name !== myName
+      ? { ...m, name: myName, nameAr: myName, initials: myName.split(/\s+/).map((w: string) => w[0]).join("").slice(0, 2).toUpperCase() }
+      : m);
     setData((prev) => ({
       ...prev,
-      // Assignees are real members (ids match the backend); "me" stays first.
-      team: realTeam ? [prev.team.find((x) => x.id === CURRENT_USER_ID) ?? prev.team[0], ...realTeam.map((m: any, i: number) => {
+      // Assignees are real members (ids match the backend); "me" stays first,
+      // named as on the team list (not the email prefix).
+      team: realTeam ? [withMyName(prev.team.find((x) => x.id === CURRENT_USER_ID) ?? prev.team[0]), ...realTeam.map((m: any, i: number) => {
         const name = m.fullName || m.email || "Member";
         return {
           id: m.userId, name, nameAr: name, role: m.jobTitle || m.role, roleAr: m.jobTitle || m.role, email: m.email ?? "",
