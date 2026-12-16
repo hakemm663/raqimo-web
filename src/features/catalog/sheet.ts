@@ -231,6 +231,10 @@ export function mapColumns(rows: string[][]): Mapping | null {
 
 export type ImportRow = { row: number } & Partial<Record<Field, string>>;
 
+/** Same reading of a yes/no cell as the backend's import (products.import.ts parseYes). */
+export const isYes = (v: string | undefined) =>
+  /^(y|yes|true|1|x|✓|✔|rx|نعم|ايوه|أيوه|اه|روشتة|بروشتة)$/i.test((v ?? "").trim());
+
 /** Rows under the header, as text, with the sheet's own row numbers (1-based). Blank rows are skipped. */
 export function toImportRows(rows: string[][], m: Mapping): ImportRow[] {
   const out: ImportRow[] = [];

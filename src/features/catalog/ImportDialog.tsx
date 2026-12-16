@@ -4,7 +4,7 @@ import { btnGhost, btnPrimary, Modal } from "../../os/hr/ui";
 import { useCrm } from "../../os/crm/shared";
 import { raqimoApi } from "../../lib/api";
 import {
-  chunkByName, Field, ImportRow, mapColumns, matchPhoto, Mapping, readSheet, Sheet, SheetError, SheetPhoto, templateCsv,
+  chunkByName, Field, ImportRow, isYes, mapColumns, matchPhoto, Mapping, readSheet, Sheet, SheetError, SheetPhoto, templateCsv,
   toCsv, toImportRows,
 } from "./sheet";
 import { pool, uploadProductPhoto } from "./photos";
@@ -237,7 +237,7 @@ export const ImportDialog: React.FC<{ onClose: () => void; onDone: () => void; p
               <ProductThumb name={r.name ?? ""} collection={r.collection} image={thumbs.get(r.row) ?? (isLink(r.image) ? r.image : null)} className="w-10 h-10" />
               <span className="min-w-0 flex-1">
                 <b className="text-sm text-white block truncate">{r.name || <span className="text-rose-300">{t("No name", "بلا اسم")}</span>}{(r.size || r.colour) && <span className="text-white/55 font-normal"> · {[r.size, r.colour].filter(Boolean).join(" · ")}</span>}</b>
-                <span className="text-[11px] text-white/45">{t("Row", "صف")} {r.row}{r.sku && <> · <span className="font-mono">{r.sku}</span></>}{r.collection && <> · {r.collection}</>}{r.stock && <> · {t(`${r.stock} in stock`, `${r.stock} متوفر`)}</>}{r.expiry && <> · {t("exp", "ينتهي")} {r.expiry}</>}{r.batch && <> · {r.batch}</>}</span>
+                <span className="text-[11px] text-white/45">{t("Row", "صف")} {r.row}{r.sku && <> · <span className="font-mono">{r.sku}</span></>}{r.collection && <> · {r.collection}</>}{r.stock && <> · {t(`${r.stock} in stock`, `${r.stock} متوفر`)}</>}{r.expiry && <> · {t("exp", "ينتهي")} {r.expiry}</>}{r.batch && <> · {r.batch}</>}{isYes(r.rx) && <> · <b className="text-rose-300">Rx</b></>}</span>
               </span>
               <span className="text-sm font-black text-white tabular-nums">{r.price && Number.isFinite(Number(r.price.replace(/,/g, ""))) ? money(Number(r.price.replace(/,/g, ""))) : r.price ?? "—"}</span>
             </li>

@@ -286,7 +286,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               return (
                 <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50 flex flex-col justify-start">
                   <ProductThumb name={p.name} collection={p.collection} image={p.image_url} className="w-full h-24 mb-2" />
-                  <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}{p.rx_only && <span className="ms-1.5 text-[10px] font-bold text-rose-400 align-middle">Rx</span>}</p>
+                  <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}{p.rx_only && <span className="mx-1.5 text-[10px] font-bold text-rose-400 align-middle">Rx</span>}</p>
                   <p className="rqx-sub text-xs mt-1 px-1">{money(p.unit_price)}</p>
                   {p.sku && <p className="rqx-sub text-[11px] font-mono truncate px-1">{p.sku}</p>}
                   {p.track_stock && <p className={`text-[11px] mt-1 px-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
@@ -329,7 +329,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           {cart.map((l, i) => (
             <li key={`${l.productId ?? l.description}-${i}`} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <p className="line-clamp-2 break-words rqx-strong text-sm leading-snug" title={l.description}>{l.description}{rxNames.includes(l.description) && <span className="ms-1.5 text-[10px] font-bold text-rose-400">Rx</span>}</p>
+                <p className="line-clamp-2 break-words rqx-strong text-sm leading-snug" title={l.description}>{l.description}{rxNames.includes(l.description) && <span className="mx-1.5 text-[10px] font-bold text-rose-400">Rx</span>}</p>
                 <p className="rqx-sub text-[11px]">{money(l.unitPrice)}</p>
               </div>
               <GhostButton aria-label={t("One less", "أقل")} onClick={() => setCart(setQuantity(cart, i, l.quantity - 1, all))} className="!px-2"><Minus className="w-3 h-3" /></GhostButton>

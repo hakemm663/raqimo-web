@@ -54,7 +54,7 @@ export const ExpiryPanel: React.FC<{ writable: boolean; refreshKey: number; onCh
                 <li key={b.id} className="flex items-center gap-3 p-3">
                   <ProductThumb name={b.product?.name ?? "?"} collection={b.product?.collection} image={b.product?.image_url} className="w-10 h-10" />
                   <span className="min-w-0 flex-1">
-                    <b className="rqx-strong text-sm block truncate">{label(b.product)}{b.product?.rx_only && <span className="ms-1.5 text-[10px] text-rose-300">Rx</span>}</b>
+                    <b className="rqx-strong text-sm block truncate">{label(b.product)}{b.product?.rx_only && <span className="mx-1.5 text-[10px] text-rose-300">Rx</span>}</b>
                     <span className="rqx-sub text-xs">{t("Batch", "تشغيلة")} {b.batch_no ?? "—"} · {t("exp", "ينتهي")} {date(b.expiry_date)} · {t(`${b.qty_left} left`, `${b.qty_left} متبقي`)}</span>
                   </span>
                   <StatusBadge tone={d < 0 ? "negative" : d <= 30 ? "warning" : "info"}>

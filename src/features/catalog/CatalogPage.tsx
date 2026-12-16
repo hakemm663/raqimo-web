@@ -154,7 +154,7 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
           </Field>
           <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
             <input type="checkbox" className="mt-1" checked={trackStock} onChange={(e) => setTrackStock(e.target.checked)} />
-            <span>{t("Count stock for this item", "احسب مخزون هذا الصنف")}<span className="block text-[11px] text-white/45">{t("Sales take it out and returns put it back. Add your starting count from Orders → Stock.", "البيع يخصم والمرتجع يعيد. أضف الكمية الحالية من الطلبات ← المخزون.")}</span></span>
+            <span>{t("Count stock for this item", "احسب مخزون هذا الصنف")}<span className="block text-[11px] text-white/45">{t("Sales take it out and returns put it back. Add your starting count from the Stock tab.", "البيع يخصم والمرتجع يعيد. أضف الكمية الحالية من تبويب المخزون.")}</span></span>
           </label>
           {trackStock && (
             <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">

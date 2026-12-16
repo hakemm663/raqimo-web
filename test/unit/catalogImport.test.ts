@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
-  cellNumber, chunkByName, mapColumns, matchPhoto, readCsv, readXlsx, templateCsv, toImportRows, type ImportRow,
+  cellNumber, chunkByName, isYes, mapColumns, matchPhoto, readCsv, readXlsx, templateCsv, toImportRows, type ImportRow,
 } from "../../src/features/catalog/sheet";
 import { glyphHue, productGlyph } from "../../src/features/catalog/glyph";
 import { collectionsOf, matches, type PosProduct } from "../../src/features/pos/register";
@@ -204,5 +204,12 @@ describe("pharmacy", () => {
     expect(productGlyph("Item", "العناية بالشعر")).toBe("beauty");
     expect(productGlyph("Item", "Medicines")).toBe("pill");
     expect(productGlyph("Item", "مستلزمات طبية")).toBe("bandage");
+  });
+});
+
+describe("prescription cell", () => {
+  it("reads yes the way the backend does", () => {
+    for (const v of ["yes", "Y", "TRUE", "1", "x", "✓", "Rx", "نعم", "روشتة"]) expect(isYes(v)).toBe(true);
+    for (const v of [undefined, "", "no", "0", "لا", "maybe"]) expect(isYes(v)).toBe(false);
   });
 });
