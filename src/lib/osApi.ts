@@ -61,7 +61,7 @@ export interface LowStock { id: string; name: string; sku: string | null; stock_
 export interface Delivery {
   id: string; status: string; address: string | null; city: string | null; recipient_name: string | null; recipient_phone: string | null;
   courier_user_id: string | null; dest_lat: number | null; dest_lng: number | null; last_lat: number | null; last_lng: number | null;
-  last_seen_at: string | null; eta_minutes: number | null; proof_note: string | null; failure_reason: string | null;
+  last_seen_at: string | null; eta_minutes: number | null; arrived_at?: string | null; dest_source?: "dispatcher" | "customer" | null; proof_note: string | null; failure_reason: string | null;
   delivered_at: string | null; tracking_url: string | null; order_id: string | null; updated_at: string;
   order?: { id: string; order_number: string; total: number; currency_code: string } | null;
 }

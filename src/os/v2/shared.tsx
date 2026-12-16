@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Loader2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { osApi, ModuleKey, Role, TeamMember, WorkspaceContext, ApiResponse } from "../../lib/osApi";
@@ -107,10 +108,12 @@ export const Modal: React.FC<{ open: boolean; title: string; onClose: () => void
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal to <body>: a modal opened inside a glass card (backdrop-filter)
+  // would otherwise be positioned and clipped by that card, not the screen.
+  return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label={title} dir={isAr ? "rtl" : "ltr"}>
       <button className="absolute inset-0 bg-black/55 backdrop-blur-sm" aria-label={tr(isAr, "Close", "إغلاق")} onClick={onClose} />
-      <div className={`relative rqx-glass w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"} max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6`}>
+      <div className={`relative rqx-glass rqx-modal w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"} max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6`}>
         <div className="flex items-center justify-between gap-3 mb-5">
           <h2 className="text-lg font-bold rqx-strong">{title}</h2>
           <button onClick={onClose} className="rqx-chip !px-2.5" aria-label={tr(isAr, "Close", "إغلاق")}><X className="w-4 h-4" /></button>
@@ -118,7 +121,8 @@ export const Modal: React.FC<{ open: boolean; title: string; onClose: () => void
         <div className="space-y-4">{children}</div>
         {footer && <div className="mt-6 flex items-center justify-end gap-2 flex-wrap">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

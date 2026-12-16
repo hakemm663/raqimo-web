@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -96,7 +97,8 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
-  return (
+  // Portal: opened from inside a glass card it would otherwise be clipped to it.
+  return createPortal(
     <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4`}>
@@ -106,7 +108,8 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

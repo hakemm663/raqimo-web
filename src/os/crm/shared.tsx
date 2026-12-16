@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Mail, MessageCircle, Phone, StickyNote, Users, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -98,7 +99,8 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
-  return (
+  // Portal: opened from inside a glass card it would otherwise be clipped to it.
+  return createPortal(
     <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={onClose}>
       <aside role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
         className="w-full max-w-xl h-full overflow-y-auto bg-[#0B0B0B] border-s border-white/10 p-6 space-y-5">
@@ -109,7 +111,8 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         {children}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

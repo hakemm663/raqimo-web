@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { TileMap, type TileCircle } from "./TileMap";
 
 /**
  * Google Maps for Raqimo (web). Uses the official Maps JavaScript API with a
@@ -7,9 +8,11 @@ import React, { useEffect, useRef, useState } from "react";
  * Maps JavaScript API only. Optional VITE_GOOGLE_MAPS_MAP_ID enables a
  * cloud-styled vector map with Advanced Markers.
  *
- * With no key configured, `fallback` is rendered instead, so nothing breaks.
+ * With no key configured (or if Google fails to load) Raqimo's own tile map is
+ * drawn instead — same pins, circles and route — unless `fallback` is given.
  */
-export type MapPin = { id: string; lat: number; lng: number; label?: string; tone?: "hub" | "ok" | "late" };
+export type MapPin = { id: string; lat: number; lng: number; label?: string; tone?: "hub" | "ok" | "late"; kind?: "shop" | "courier" | "dest" };
+export type MapCircle = TileCircle;
 
 const KEY = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 const MAP_ID = (import.meta as any).env?.VITE_GOOGLE_MAPS_MAP_ID as string | undefined;
@@ -52,7 +55,13 @@ export const RaqimoMap: React.FC<{
   isDark?: boolean;
   className?: string;
   fallback?: React.ReactNode;
-}> = ({ pins, isAr, isDark = true, className = "h-72", fallback }) => {
+  /** Geofences, e.g. the shop radius or the drop-off arrival zone. */
+  circles?: MapCircle[];
+  /** Drawn as a dashed line through these points (shop → courier → drop-off). */
+  route?: { lat: number; lng: number }[];
+  /** Tap-to-pick a location (built-in map only). */
+  onPick?: (p: { lat: number; lng: number }) => void;
+}> = ({ pins, isAr, isDark = true, className = "h-72", fallback, circles = [], route = [], onPick }) => {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -74,7 +83,7 @@ export const RaqimoMap: React.FC<{
             ...(MAP_ID ? { mapId: MAP_ID } : { styles: isDark ? DARK_STYLE : undefined }),
           });
         }
-        markersRef.current.forEach((m) => (m.map !== undefined ? (m.map = null) : m.setMap?.(null)));
+        markersRef.current.forEach((m) => (m.map !== undefined && !m.setMap ? (m.map = null) : m.setMap?.(null)));
         markersRef.current = [];
         const bounds = new maps.LatLngBounds();
         pins.forEach((p) => {
@@ -92,14 +101,23 @@ export const RaqimoMap: React.FC<{
             }));
           }
         });
-        if (pins.length > 1) mapRef.current.fitBounds(bounds, 48);
+        circles.forEach((g) => {
+          const color = TONE[g.tone ?? "hub"];
+          markersRef.current.push(new maps.Circle({ map: mapRef.current, center: { lat: g.lat, lng: g.lng }, radius: g.radiusM, strokeColor: color, strokeOpacity: 0.7, strokeWeight: 2, fillColor: color, fillOpacity: 0.12 }));
+          bounds.extend({ lat: g.lat, lng: g.lng });
+        });
+        if (route.length > 1) {
+          markersRef.current.push(new maps.Polyline({ map: mapRef.current, path: route, strokeColor: "#2680eb", strokeOpacity: 0.9, strokeWeight: 4 }));
+        }
+        if (pins.length + circles.length > 1) mapRef.current.fitBounds(bounds, 48);
+        else if (pins[0]) { mapRef.current.setCenter({ lat: pins[0].lat, lng: pins[0].lng }); mapRef.current.setZoom(15); }
       })
       .catch(() => !cancelled && setFailed(true));
     return () => { cancelled = true; };
-  }, [pins, isAr, isDark]);
+  }, [pins, circles, route, isAr, isDark]);
 
   if (!KEY || failed) {
-    return <>{fallback ?? null}</>;
+    return <>{fallback ?? <TileMap pins={pins} circles={circles} route={route} isAr={isAr} isDark={isDark} className={className} onPick={onPick} />}</>;
   }
   return <div ref={ref} className={`w-full rounded-2xl overflow-hidden border border-white/10 ${className}`} role="region" aria-label={isAr ? "خريطة" : "Map"} />;
 };

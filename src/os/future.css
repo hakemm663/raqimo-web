@@ -175,3 +175,7 @@
 .rqx-badge { align-self: flex-start; width: fit-content; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: currentColor; }
 .rqx-badge { background: color-mix(in srgb, currentColor 14%, transparent); border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .rqx-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+/* Dialogs sit on a dimmed page: give them a solid surface so text stays crisp. */
+.rqx-modal { background-color: rgba(10,15,24,.97) !important; }
+:root[data-theme="light"] .rqx-modal { background-color: #FFFFFF !important; }
