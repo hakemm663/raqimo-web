@@ -118,6 +118,23 @@ describe('request (business-scoped): headers + pagination strip', () => {
     expect(headers.Authorization).toBe('Bearer test-token');
   });
 
+  it('getInvoiceTimeline unwraps { data } even without pagination', async () => {
+    setActiveBusinessId('biz-qa-1');
+    const events = [{ id: 'e1', type: 'viewed', created_at: '2026-10-01T10:00:00Z' }];
+    vi.stubGlobal('fetch', vi.fn(async () => res({ data: events })));
+    const r = await raqimoApi.getInvoiceTimeline('inv1');
+    expect(r.success).toBe(true);
+    expect(r.data).toEqual(events);
+  });
+
+  it('getInvoiceTimeline also accepts a bare array', async () => {
+    setActiveBusinessId('biz-qa-1');
+    const events = [{ id: 'e2', type: 'paid', created_at: '2026-10-01T11:00:00Z' }];
+    vi.stubGlobal('fetch', vi.fn(async () => res(events)));
+    const r = await raqimoApi.getInvoiceTimeline('inv1');
+    expect(r.data).toEqual(events);
+  });
+
   it('maps a non-OK business-scoped response to an error string', async () => {
     setActiveBusinessId('biz-qa-1');
     vi.stubGlobal('fetch', vi.fn(async () => res({ error: 'Nope' }, { ok: false, status: 400 })));

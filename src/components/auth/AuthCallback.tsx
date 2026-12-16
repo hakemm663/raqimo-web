@@ -31,6 +31,8 @@ export const AuthCallback: React.FC = () => {
       }
     });
 
+    const fallbackMsg = isAr ? "تعذّر إكمال تسجيل الدخول. حاول مرة أخرى." : "Couldn't complete sign-in. Please try again.";
+
     const readError = (): string | null => {
       const q = new URLSearchParams(window.location.search);
       const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -46,7 +48,16 @@ export const AuthCallback: React.FC = () => {
         return;
       }
 
-      // Session may already be established by detectSessionInUrl.
+      // Did this page load actually carry an auth return? A bare /auth/callback
+      // (back button, bookmark, refresh after the URL was cleaned) has nothing
+      // to complete — send it to sign-in instead of showing an error.
+      const hadAuthParams =
+        /(?:access_token|refresh_token|type=recovery)/.test(window.location.hash) ||
+        /[?&]code=/.test(window.location.search);
+
+      // initialize() resolves once detectSessionInUrl has processed the URL and
+      // returns the real reason if that failed (expired link, reused code…).
+      const { error: initErr } = await supabase.auth.initialize();
       const { data: existing } = await supabase.auth.getSession();
       if (existing.session) {
         finish();
@@ -56,22 +67,31 @@ export const AuthCallback: React.FC = () => {
       // PKCE fallback: exchange the ?code=… for a session.
       const code = new URLSearchParams(window.location.search).get("code");
       if (code) {
-        const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-        if (exErr) {
-          if (!cancelled) setError(exErr.message);
-          return;
-        }
-        finish();
+        const { data: ex, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (ex?.session) { finish(); return; }
+        if (!cancelled) setError((exErr || initErr)?.message || fallbackMsg);
         return;
       }
 
-      // Give detectSessionInUrl a moment (hash-based implicit flow), then check.
-      setTimeout(async () => {
+      if (!hadAuthParams && !initErr) {
+        if (!cancelled) navigate("/auth", true);
+        return;
+      }
+
+      if (initErr) {
+        if (!cancelled) setError(initErr.message || fallbackMsg);
+        return;
+      }
+
+      // Session saving can trail initialize() slightly on slow devices — wait
+      // for SIGNED_IN (up to 8s) before declaring failure.
+      const deadline = Date.now() + 8000;
+      while (!cancelled && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 400));
         const { data } = await supabase.auth.getSession();
-        if (cancelled) return;
-        if (data.session) finish();
-        else setError(isAr ? "تعذّر إكمال تسجيل الدخول." : "Couldn't complete sign-in.");
-      }, 800);
+        if (data.session) { finish(); return; }
+      }
+      if (!cancelled) setError(fallbackMsg);
     };
 
     const finish = () => {
