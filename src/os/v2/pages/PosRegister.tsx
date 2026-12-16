@@ -10,9 +10,9 @@ import {
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
 import { ExchangeDraft, ReturnDialog, methodLabel } from "./PosReturns";
+import { CustomerPicker, type TillCustomer } from "./PosCustomer";
 
 const products = () => apiRequest<PosProduct[]>("/products?limit=100");
-const customers = () => apiRequest<{ id: string; name: string }[]>("/customers?limit=100&sort=recent");
 
 const METHODS: [string, string, string][] = [["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"]];
 
@@ -29,9 +29,9 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const { ctx } = useAccess();
   const businessId = ctx?.business.id ?? "";
   const list = useLoad(products);
-  const people = useLoad(customers);
   const all = list.data ?? [];
-  const [customerId, setCustomerId] = useState("");
+  const [customer, setCustomer] = useState<TillCustomer | null>(null);
+  const customerId = customer?.id ?? "";
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState("cash");
@@ -87,18 +87,18 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
     setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
   };
 
-  const reset = () => { setCart([]); setCustomerId(""); setTendered(""); setNotice(null); setQ(""); setExchange(null); };
+  const reset = () => { setCart([]); setCustomer(null); setTendered(""); setNotice(null); setQ(""); setExchange(null); };
 
   const hold = () => {
     if (!cart.length) return;
-    persistHeld([...held, { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId }]);
+    persistHeld([...held, { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId, customerName: customer?.name ?? null, customerPhone: customer?.phone ?? null }]);
     reset();
     setNotice({ tone: "ok", text: t("Sale held — serve the next customer.", "تم تعليق البيع — خدمة العميل التالي.") });
   };
   const resume = (h: HeldSale) => {
-    if (cart.length) persistHeld([...held.filter((x) => x.id !== h.id), { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId }]);
+    if (cart.length) persistHeld([...held.filter((x) => x.id !== h.id), { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId, customerName: customer?.name ?? null, customerPhone: customer?.phone ?? null }]);
     else persistHeld(held.filter((x) => x.id !== h.id));
-    setCart(h.lines); setCustomerId(h.customerId); setTendered(""); setShowHeld(false); setNotice(null);
+    setCart(h.lines); setCustomer(h.customerId ? { id: h.customerId, name: h.customerName ?? "", phone: h.customerPhone } : null); setTendered(""); setShowHeld(false); setNotice(null);
   };
 
   const checkout = async (paid: boolean) => {
@@ -124,7 +124,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       if (!r.success || !r.data) return;
       order = r.data.order;
     }
-    const name = (people.data ?? []).find((c) => c.id === customerId)?.name ?? null;
+    const name = customer?.name || null;
     // The receipt prints the invoice as billed in Postgres (number, VAT, payments).
     const rec = await osApi.commerce.receipt(orderId);
     const billed = rec.success && rec.data ? rec.data : null;
@@ -293,12 +293,10 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               : <p className="flex justify-between font-bold"><span className="rqx-strong">{t("To pay", "المطلوب")}</span><span className="rqx-strong">{money(split.due)}</span></p>}
           </div>
         )}
-        <Field label={t("Customer", "العميل")}>
-          <select className={inputCls} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-            <option value="">{counter ? t("Walk-in customer", "عميل بدون اسم") : t("Choose a customer", "اختر العميل")}</option>
-            {(people.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
+        <div>
+          <p className="rqx-label block mb-1.5">{t("Customer", "العميل")}</p>
+          <CustomerPicker value={customer} onChange={setCustomer} required={!counter} />
+        </div>
         <div role="radiogroup" aria-label={t("Paid by", "طريقة الدفع")} className="grid grid-cols-4 gap-1.5">
           {METHODS.map(([v, en, ar]) => (
             <button key={v} role="radio" aria-checked={method === v} onClick={() => setMethod(v)}

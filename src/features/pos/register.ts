@@ -93,7 +93,7 @@ export function changeDue(total: number, tendered: number | null): number | null
 // ── Held sales: a cashier parks a sale to serve the next person ────────────
 // Kept on this device only (a till is one device); nothing is billed yet.
 
-export interface HeldSale { id: string; at: string; lines: CartLine[]; customerId: string }
+export interface HeldSale { id: string; at: string; lines: CartLine[]; customerId: string; customerName?: string | null; customerPhone?: string | null }
 
 const key = (businessId: string) => `raqimo.pos.held.${businessId}`;
 
