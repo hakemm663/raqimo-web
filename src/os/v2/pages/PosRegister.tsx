@@ -5,7 +5,7 @@ import { apiRequest } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, DiscountMode, HeldSale, PosProduct, addToCart, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, itemName, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
@@ -47,6 +47,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const [discMode, setDiscMode] = useState<DiscountMode>("pct");
   const [discValue, setDiscValue] = useState("");
   const [showDisc, setShowDisc] = useState(false);
+  const [chooser, setChooser] = useState<Extract<Tile, { kind: "style" }> | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
   const act = useAction();
 
@@ -55,7 +56,8 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return all.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.sku ?? "").toLowerCase().includes(s)).slice(0, 60);
+    const hits = all.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.sku ?? "").toLowerCase().includes(s) || (p.variant_label ?? "").toLowerCase().includes(s));
+    return tilesOf(hits).slice(0, 60);
   }, [all, q]);
   // VAT on top at the business rate (0 = not VAT-registered), as the invoice bills it.
   // A discount on the whole sale (not with an exchange); VAT is charged after it, like the invoice.
@@ -72,10 +74,10 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
 
   const add = (p: PosProduct) => {
     const r = addToCart(cart, p);
-    if (!r.added) { setNotice({ tone: "bad", text: t(`${p.name}: no more in stock.`, `${p.name}: لا يوجد مخزون إضافي.`) }); return; }
+    if (!r.added) { setNotice({ tone: "bad", text: t(`${itemName(p)}: no more in stock.`, `${itemName(p)}: لا يوجد مخزون إضافي.`) }); return; }
     setCart(r.cart);
     const left = roomFor(p, r.cart);
-    setNotice({ tone: "ok", text: `${p.name} · ${money(p.unit_price)}${Number.isFinite(left) ? ` · ${t(`${left} left`, `متبقي ${left}`)}` : ""}` });
+    setNotice({ tone: "ok", text: `${itemName(p)} · ${money(p.unit_price)}${Number.isFinite(left) ? ` · ${t(`${left} left`, `متبقي ${left}`)}` : ""}` });
   };
 
   const scan = async (code: string) => {
@@ -87,7 +89,11 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       p = findByCode(found, code);
       if (p) list.setData([...all.filter((x) => x.id !== p!.id), p]);
     }
-    if (p) { add(p); setQ(""); return; }
+    if (p) {
+      const kids = all.filter((x) => x.parent_id === p!.id);
+      if (kids.length) setChooser({ kind: "style", style: p, variants: kids }); else add(p);
+      setQ(""); return;
+    }
     scanRef.current?.select();
     setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
   };
@@ -147,7 +153,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   // F2 = scan field, F9 = charge. Only while no dialog is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (done || camera || showHeld || showReturns) return;
+      if (done || camera || showHeld || showReturns || chooser) return;
       if (e.key === "F2") { e.preventDefault(); scanRef.current?.focus(); scanRef.current?.select(); }
       if (e.key === "F9" && counter) { e.preventDefault(); void checkout(true); }
     };
@@ -227,11 +233,26 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         <Body loading={list.loading} error={list.error} onRetry={list.reload} empty={!list.loading && !all.length}
           emptyNode={<EmptyState icon={<Boxes className="w-6 h-6" />} title={t("Add products first", "أضف منتجاتك أولًا")} body={t("Your catalog appears here for one-tap selling. Give each product its barcode as the SKU to sell by scanning.", "سيظهر كتالوجك هنا للبيع بلمسة. ضع باركود كل منتج في خانة الكود لتبيع بالمسح.")} />}>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
-            {shown.map((p) => {
+            {shown.map((tile) => {
+              if (tile.kind === "style") {
+                const { style, variants } = tile;
+                const left = styleStock(variants);
+                const out = left <= 0;
+                const prices = [...new Set(variants.map((v) => Number(v.unit_price)))].sort((a, b) => a - b);
+                return (
+                  <button key={style.id} onClick={() => setChooser(tile)} disabled={out} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
+                    <p className="font-semibold rqx-strong text-sm line-clamp-2">{style.name}</p>
+                    <p className="rqx-sub text-xs mt-1">{prices.length > 1 ? `${money(prices[0])} – ${money(prices[prices.length - 1])}` : money(prices[0])}</p>
+                    <p className="rqx-sub text-[11px]">{t(`${variants.length} sizes/colours`, `${variants.length} مقاس/لون`)}</p>
+                    <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : Number.isFinite(left) ? `${left} ${t("in stock", "متوفر")}` : ""}</p>
+                  </button>
+                );
+              }
+              const p = tile.product;
               const out = p.track_stock && !p.allow_negative_stock && Number(p.stock_qty) <= 0;
               return (
                 <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
-                  <p className="font-semibold rqx-strong text-sm line-clamp-2">{p.name}</p>
+                  <p className="font-semibold rqx-strong text-sm line-clamp-2">{itemName(p)}</p>
                   <p className="rqx-sub text-xs mt-1">{money(p.unit_price)}</p>
                   {p.sku && <p className="rqx-sub text-[11px] font-mono truncate">{p.sku}</p>}
                   {p.track_stock && <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
@@ -402,6 +423,25 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
             </li>
           ))}
         </ul>
+      </Modal>
+
+      <Modal open={!!chooser} onClose={() => { setChooser(null); scanRef.current?.focus(); }} title={chooser ? `${chooser.style.name} · ${t("choose size / colour", "اختر المقاس / اللون")}` : ""}>
+        {chooser && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {chooser.variants.map((v) => {
+              const room = roomFor(v, cart);
+              const out = room <= 0;
+              return (
+                <button key={v.id} disabled={out} onClick={() => { add(v); setChooser(null); setTimeout(() => scanRef.current?.focus(), 0); }}
+                  className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
+                  <p className="font-bold rqx-strong">{v.variant_label}</p>
+                  <p className="rqx-sub text-xs">{money(v.unit_price)}</p>
+                  {v.track_stock && <p className={`text-[11px] ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${Number.isFinite(room) ? room : v.stock_qty} ${t("left", "متبقي")}`}</p>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Modal>
 
       <ReturnDialog open={showReturns} onClose={() => { setShowReturns(false); setTimeout(() => scanRef.current?.focus(), 0); }}

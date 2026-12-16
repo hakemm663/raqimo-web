@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToCart, billOf, cartTotal, changeDue, discountAmount, exchangeSplit, saleBill, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
+  addToCart, billOf, itemName, styleStock, tilesOf, variantLabels, cartTotal, changeDue, discountAmount, exchangeSplit, saleBill, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
   type PosProduct,
 } from "../../src/features/pos/register";
 import { renderReceipt } from "../../src/features/pos/printReceipt";
@@ -108,5 +108,28 @@ describe("sale discount", () => {
   it("charges VAT after the discount, like the invoice", () => {
     expect(saleBill(900, 90, 14)).toEqual({ subtotal: 900, discount: 90, net: 810, vatRate: 14, vat: 113.4, total: 923.4 });
     expect(saleBill(962, 0, 14).total).toBe(1096.68);
+  });
+});
+
+describe("sizes and colours", () => {
+  const style: PosProduct = { id: "s1", name: "Linen shirt", unit_price: 600 };
+  const m: PosProduct = { id: "v1", name: "Linen shirt", unit_price: 600, parent_id: "s1", variant_label: "M · Black", track_stock: true, stock_qty: 3, sku: "LS-M-BK" };
+  const l: PosProduct = { id: "v2", name: "Linen shirt", unit_price: 650, parent_id: "s1", variant_label: "L · Black", track_stock: true, stock_qty: 0 };
+  const orphan: PosProduct = { id: "v9", name: "Old style", unit_price: 100, parent_id: "gone", variant_label: "S" };
+
+  it("shows one tile per style and keeps plain products and orphans as their own tiles", () => {
+    const tiles = tilesOf([style, m, l, tee, orphan]);
+    expect(tiles.map((x) => (x.kind === "style" ? `style:${x.style.id}:${x.variants.length}` : x.product.id))).toEqual(["style:s1:2", "p1", "v9"]);
+    expect(styleStock([m, l])).toBe(3);
+  });
+  it("names the line with its size and colour, and scanning a size's barcode adds that size", () => {
+    expect(itemName(m)).toBe("Linen shirt · M · Black");
+    expect(findByCode([style, m, l], "ls-m-bk")?.id).toBe("v1");
+    expect(addToCart([], m).cart[0].description).toBe("Linen shirt · M · Black");
+  });
+  it("builds the size × colour grid", () => {
+    expect(variantLabels("S, M", "Black، White")).toEqual(["S · Black", "S · White", "M · Black", "M · White"]);
+    expect(variantLabels("S, M, M", "")).toEqual(["S", "M"]);
+    expect(variantLabels("", "Red")).toEqual(["Red"]);
   });
 });

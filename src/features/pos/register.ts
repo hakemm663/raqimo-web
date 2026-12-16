@@ -13,7 +13,13 @@ export interface PosProduct {
   track_stock?: boolean;
   stock_qty?: number;
   allow_negative_stock?: boolean;
+  /** A size/colour points to its style and says what it is ("M · Blue"). */
+  parent_id?: string | null;
+  variant_label?: string | null;
 }
+
+/** What the receipt and invoice call it: "Linen shirt · M · Blue". */
+export const itemName = (p: Pick<PosProduct, "name" | "variant_label">) => (p.variant_label ? `${p.name} · ${p.variant_label}` : p.name);
 
 export interface CartLine {
   productId?: string;
@@ -53,7 +59,7 @@ export function addToCart(cart: readonly CartLine[], p: PosProduct, qty = 1): Ad
   if (roomFor(p, cart) < qty) return { cart: [...cart], added: false };
   const i = cart.findIndex((l) => l.productId === p.id);
   if (i >= 0) return { cart: cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity + qty } : l)), added: true };
-  return { cart: [...cart, { productId: p.id, description: p.name, quantity: qty, unitPrice: Number(p.unit_price), sku: p.sku ?? null }], added: true };
+  return { cart: [...cart, { productId: p.id, description: itemName(p), quantity: qty, unitPrice: Number(p.unit_price), sku: p.sku ?? null }], added: true };
 }
 
 /** Sets a line's quantity (at least 1, at most what is in stock). */
@@ -151,4 +157,39 @@ export function saleBill(subtotal: number, discount: number, vatRate: number) {
   const net = r2(subtotal - d);
   const vat = r2(net * rate / 100);
   return { subtotal: r2(subtotal), discount: d, net, vatRate: rate, vat, total: r2(net + vat) };
+}
+
+// ── Styles with sizes/colours ────────────────────────────────────────────────
+
+export type Tile = { kind: "single"; product: PosProduct } | { kind: "style"; style: PosProduct; variants: PosProduct[] };
+
+/**
+ * The till's product grid: one tile per style (its sizes/colours chosen in a
+ * second tap) and one per plain product. A variant whose style is not loaded
+ * still sells on its own.
+ */
+export function tilesOf(products: readonly PosProduct[]): Tile[] {
+  const byParent = new Map<string, PosProduct[]>();
+  for (const p of products) if (p.parent_id) byParent.set(p.parent_id, [...(byParent.get(p.parent_id) ?? []), p]);
+  const ids = new Set(products.map((p) => p.id));
+  const tiles: Tile[] = [];
+  for (const p of products) {
+    if (p.parent_id && ids.has(p.parent_id)) continue;
+    const kids = byParent.get(p.id);
+    tiles.push(kids?.length ? { kind: "style", style: p, variants: kids } : { kind: "single", product: p });
+  }
+  return tiles;
+}
+
+/** Units on the shelf across a style's sizes (Infinity if any size is not counted). */
+export const styleStock = (variants: readonly PosProduct[]) =>
+  variants.reduce((a, v) => (!v.track_stock || v.allow_negative_stock ? Infinity : a + Math.max(0, Number(v.stock_qty ?? 0))), 0);
+
+/** Sizes × colours → labels like "M · Black" (either list may be empty). */
+export function variantLabels(sizes: string, colours: string): string[] {
+  const split = (s: string) => [...new Set(s.split(/[,،\n]+/).map((x) => x.trim()).filter(Boolean))];
+  const a = split(sizes), b = split(colours);
+  if (!a.length) return b;
+  if (!b.length) return a;
+  return a.flatMap((x) => b.map((y) => `${x} · ${y}`));
 }

@@ -751,6 +751,10 @@ export const raqimoApi = {
   async deleteProduct(id: string) {
     return request<any>(`/products/${id}`, { method: 'DELETE' });
   },
+  /** Sizes/colours of a style (owner/admin). Each becomes its own product with its own barcode and stock. */
+  async createVariants(id: string, variants: { label: string; sku?: string; unitPrice?: number; openingStock?: number }[]) {
+    return request<any>(`/products/${id}/variants`, { method: 'POST', body: JSON.stringify({ variants }) });
+  },
 
   // --- CFO reports ---
   async getCashFlowForecast(days = 90) {

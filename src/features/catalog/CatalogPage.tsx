@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Edit3, Package, Plus, ScanLine, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Edit3, Layers, Package, Plus, ScanLine, Search, Trash2, X } from "lucide-react";
 import { PageHeader } from "../../os/components/shared/PageHeader";
 import { useWorkspace } from "../../os/context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, input, Loading, Modal, useLoad } from "../../os/hr/ui";
@@ -7,6 +7,7 @@ import { Select, useCrm } from "../../os/crm/shared";
 import { raqimoApi } from "../../lib/api";
 import { verticalFor, VERTICALS } from "../verticals/registry";
 import { ProductsTab } from "../../components/tabs/ProductsTab";
+import { variantLabels } from "../pos/register";
 
 /**
  * The business's catalog (`/products`): what it sells, named for the vertical
@@ -21,7 +22,8 @@ const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
 };
 
 interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
-  sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean }
+  sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean;
+  parent_id?: string | null; variant_label?: string | null }
 
 const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?: string }>) => {
   const r = await p;
@@ -106,6 +108,82 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
   );
 };
 
+/**
+ * Sizes & colours of one style (a clothes shop's "Linen shirt"): sizes × colours
+ * become rows, each its own product with its own barcode, price and opening
+ * stock. The style itself stops counting stock — its sizes do.
+ */
+type VRow = { label: string; sku: string; price: string; stock: string };
+const VariantsForm: React.FC<{ style: Product; existing: Product[]; onClose: () => void; onSaved: () => void }> = ({ style, existing, onClose, onSaved }) => {
+  const { t, money, fail, pushToast } = useCrm();
+  const [sizes, setSizes] = useState("");
+  const [colours, setColours] = useState("");
+  const [rows, setRows] = useState<VRow[]>([]);
+  const [busy, setBusy] = useState(false);
+  const taken = new Set(existing.map((v) => (v.variant_label ?? "").toLowerCase()));
+  const blocked = style.track_stock && Number(style.stock_qty) > 0;
+  const build = () => {
+    const keep = new Map(rows.map((r) => [r.label, r]));
+    const next = variantLabels(sizes, colours).filter((l) => !taken.has(l.toLowerCase()))
+      .map((l) => keep.get(l) ?? { label: l, sku: "", price: String(style.unit_price), stock: "" });
+    setRows(next);
+  };
+  const patch = (i: number, k: keyof VRow) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setRows(rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)));
+  const save = async () => {
+    if (!rows.length) return pushToast(t("Type the sizes or colours, then press Make the list.", "اكتب المقاسات أو الألوان ثم اضغط إنشاء القائمة."), "error");
+    if (rows.some((r) => r.price === "" || Number(r.price) < 0)) return pushToast(t("Every row needs a price (0 or more).", "كل صف يحتاج سعرًا (صفر أو أكثر)."), "error");
+    setBusy(true);
+    try {
+      await unwrap(raqimoApi.createVariants(style.id, rows.map((r) => ({
+        label: r.label, unitPrice: Number(r.price),
+        ...(r.sku.trim() ? { sku: r.sku.trim() } : {}),
+        ...(r.stock !== "" && Number(r.stock) > 0 ? { openingStock: Math.floor(Number(r.stock)) } : {}),
+      }))));
+      pushToast(t(`${rows.length} added.`, `تمت إضافة ${rows.length}.`), "success");
+      onSaved();
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title={t(`Sizes & colours · ${style.name}`, `المقاسات والألوان · ${style.name_ar || style.name}`)} onClose={onClose} wide>
+      {blocked ? (
+        <p className="text-xs text-amber-300 bg-amber-400/10 rounded-xl p-3">{t(
+          `${style.name} still counts ${style.stock_qty} in stock as one item. Set its count to 0 first (Inventory → adjust), then add the sizes with their own counts.`,
+          `${style.name_ar || style.name} ما زال يعدّ ${style.stock_qty} في المخزون كصنف واحد. اجعل العدد صفرًا أولًا (المخزون ← تعديل)، ثم أضف المقاسات بأعدادها.`)}</p>
+      ) : (<>
+        <p className="text-xs text-white/55">{t("Each size/colour gets its own barcode, price and stock. The cashier taps the style, then picks one.", "لكل مقاس/لون باركود وسعر ومخزون خاص. الكاشير يضغط على الموديل ثم يختار.")}</p>
+        {existing.length > 0 && <p className="text-[11px] text-white/45">{t("Already added:", "مضاف بالفعل:")} {existing.map((v) => v.variant_label).join("، ")}</p>}
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label={t("Sizes (comma separated)", "المقاسات (مفصولة بفاصلة)")}><input className={input} value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="S, M, L, XL" /></Field>
+          <Field label={t("Colours (comma separated)", "الألوان (مفصولة بفاصلة)")}><input className={input} value={colours} onChange={(e) => setColours(e.target.value)} placeholder={t("Black, White", "أسود، أبيض")} /></Field>
+        </div>
+        <button className={btnGhost} onClick={build} disabled={!sizes.trim() && !colours.trim()}><Layers className="w-3.5 h-3.5" />{t("Make the list", "إنشاء القائمة")}</button>
+        {rows.length > 0 && (
+          <div className="space-y-2 max-h-[45vh] overflow-y-auto pe-1">
+            <div className="hidden sm:grid grid-cols-[1fr_1.2fr_.8fr_.7fr_auto] gap-2 text-[11px] text-white/45 font-bold">
+              <span>{t("Option", "الخيار")}</span><span>{t("Barcode / code", "الباركود / الكود")}</span><span>{t("Price", "السعر")}</span><span>{t("In stock now", "المتوفر الآن")}</span><span className="w-8" />
+            </div>
+            {rows.map((r, i) => (
+              <div key={r.label} className="grid grid-cols-2 sm:grid-cols-[1fr_1.2fr_.8fr_.7fr_auto] gap-2 items-center">
+                <b className="text-sm text-white col-span-2 sm:col-span-1 truncate">{r.label}</b>
+                <input className={input} value={r.sku} onChange={patch(i, "sku")} placeholder={t("Scan or type", "امسح أو اكتب")} aria-label={t(`Barcode for ${r.label}`, `باركود ${r.label}`)} />
+                <input className={input} type="number" min={0} step="0.01" value={r.price} onChange={patch(i, "price")} aria-label={t(`Price for ${r.label}`, `سعر ${r.label}`)} />
+                <input className={input} type="number" min={0} step="1" value={r.stock} onChange={patch(i, "stock")} placeholder="0" aria-label={t(`Stock for ${r.label}`, `مخزون ${r.label}`)} />
+                <button className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-rose-400 cursor-pointer justify-self-end" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t(`Drop ${r.label}`, `إزالة ${r.label}`)}><X className="w-3.5 h-3.5" /></button>
+              </div>
+            ))}
+            <p className="text-[11px] text-white/45">{t(`${rows.length} options · from ${money(Math.min(...rows.map((r) => Number(r.price) || 0)))}`, `${rows.length} خيار · من ${money(Math.min(...rows.map((r) => Number(r.price) || 0)))}`)}</p>
+          </div>
+        )}
+      </>)}
+      <div className="flex justify-end gap-2">
+        <button className={btnGhost} onClick={onClose}>{t("Cancel", "إلغاء")}</button>
+        {!blocked && <button className={btnPrimary} onClick={save} disabled={busy || !rows.length}><Check className="w-3.5 h-3.5" />{busy ? t("Saving…", "جارٍ الحفظ…") : t("Add them", "إضافتها")}</button>}
+      </div>
+    </Modal>
+  );
+};
+
 export const CatalogPage: React.FC = () => {
   const { t, isAr, money, role, fail, pushToast } = useCrm();
   const { businessType } = useWorkspace();
@@ -125,6 +203,8 @@ export const CatalogPage: React.FC = () => {
   const [editing, setEditing] = useState<Product | null | "new">(null);
   const [removing, setRemoving] = useState<Product | null>(null);
   const [insightsKey, setInsightsKey] = useState(0);
+  const [sizing, setSizing] = useState<Product | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const remove = async () => {
     if (!removing) return;
@@ -137,6 +217,40 @@ export const CatalogPage: React.FC = () => {
   const rows = list.data?.rows ?? [];
   const noun = terms.product;
   const nm = (p: Product) => (isAr ? p.name_ar || p.name : p.name);
+  // Sizes/colours sit under their style; a size whose style didn't match the search shows on its own.
+  const kidsOf = new Map<string, Product[]>();
+  for (const p of rows) if (p.parent_id) kidsOf.set(p.parent_id, [...(kidsOf.get(p.parent_id) ?? []), p]);
+  const ids = new Set(rows.map((p) => p.id));
+  const top = rows.filter((p) => !p.parent_id || !ids.has(p.parent_id));
+  const canSize = canDelete && !isService;
+  const row = (p: Product, child = false) => {
+    const kids = child ? [] : kidsOf.get(p.id) ?? [];
+    const stock = kids.reduce((a, k) => a + (k.track_stock ? Number(k.stock_qty) : 0), 0);
+    const label = child ? p.variant_label ?? nm(p) : p.variant_label && p.parent_id ? `${nm(p)} · ${p.variant_label}` : nm(p);
+    return (
+      <li key={p.id} className={`flex items-center justify-between gap-3 py-2.5 ${child ? "ps-6" : ""}`}>
+        <span className="min-w-0">
+          {kids.length > 0 ? (
+            <button className="flex items-center gap-1.5 text-sm font-bold text-white cursor-pointer max-w-full" aria-expanded={!!open[p.id]} onClick={() => setOpen({ ...open, [p.id]: !open[p.id] })}>
+              <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open[p.id] ? "" : "-rotate-90 rtl:rotate-90"}`} /><span className="truncate">{label}</span>
+            </button>
+          ) : <b className={`text-sm block truncate ${child ? "text-white/85" : "text-white"}`}>{label}</b>}
+          <span className="text-[11px] text-white/45">
+            {kids.length > 0 ? <>{t(`${kids.length} sizes/colours`, `${kids.length} مقاس/لون`)} · {t(`${stock} in stock`, `${stock} متوفر`)}</> : <>
+            {t("per", "لكل")} {UNIT_LABEL[p.unit as (typeof UNITS)[number]] ? t(...UNIT_LABEL[p.unit as (typeof UNITS)[number]]).toLowerCase() : p.unit}
+            {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}
+            {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
+            {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}</>}</span>
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>
+          {canSize && !p.parent_id && <button aria-label={t(`Sizes & colours of ${p.name}`, `مقاسات وألوان ${p.name}`)} title={t("Sizes & colours", "المقاسات والألوان")} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setSizing(p)}><Layers className="w-3.5 h-3.5" /></button>}
+          {canWrite && <button aria-label={t(`Edit ${label}`, `تعديل ${label}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setEditing(p)}><Edit3 className="w-3.5 h-3.5" /></button>}
+          {canDelete && <button aria-label={t(`Remove ${label}`, `حذف ${label}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-rose-400 cursor-pointer" onClick={() => setRemoving(p)}><Trash2 className="w-3.5 h-3.5" /></button>}
+        </span>
+      </li>
+    );
+  };
 
   return (
     <div className="space-y-6 pb-12 max-w-6xl mx-auto">
@@ -163,21 +277,11 @@ export const CatalogPage: React.FC = () => {
             action={!query && canWrite ? <button className={btnPrimary + " mt-2"} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)}</button> : undefined} />
         ) : (
           <ul className="divide-y divide-white/5">
-            {rows.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="min-w-0">
-                  <b className="text-sm text-white block truncate">{nm(p)}</b>
-                  <span className="text-[11px] text-white/45">{t("per", "لكل")} {UNIT_LABEL[p.unit as (typeof UNITS)[number]] ? t(...UNIT_LABEL[p.unit as (typeof UNITS)[number]]).toLowerCase() : p.unit}
-                    {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}
-                    {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
-                    {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}</span>
-                </span>
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>
-                  {canWrite && <button aria-label={t(`Edit ${p.name}`, `تعديل ${p.name}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setEditing(p)}><Edit3 className="w-3.5 h-3.5" /></button>}
-                  {canDelete && <button aria-label={t(`Remove ${p.name}`, `حذف ${p.name}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-rose-400 cursor-pointer" onClick={() => setRemoving(p)}><Trash2 className="w-3.5 h-3.5" /></button>}
-                </span>
-              </li>
+            {top.map((p) => (
+              <React.Fragment key={p.id}>
+                {row(p)}
+                {open[p.id] && (kidsOf.get(p.id) ?? []).map((k) => row(k, true))}
+              </React.Fragment>
             ))}
           </ul>
         )}
@@ -187,9 +291,12 @@ export const CatalogPage: React.FC = () => {
 
       {editing && <ProductForm initial={editing === "new" ? null : editing} isService={isService} noun={noun} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); void list.reload(); setInsightsKey((k) => k + 1); }} />}
+      {sizing && <VariantsForm style={sizing} existing={kidsOf.get(sizing.id) ?? []} onClose={() => setSizing(null)}
+        onSaved={() => { setOpen({ ...open, [sizing.id]: true }); setSizing(null); void list.reload(); }} />}
       {removing && (
         <Modal title={t(`Remove ${removing.name}?`, `حذف ${removing.name}؟`)} onClose={() => setRemoving(null)}>
           <p className="text-xs text-white/60">{t("If it is on any invoice it is archived (hidden from pickers, kept on past invoices). Otherwise it is deleted.", "إن كان في أي فاتورة فسيُؤرشف (يُخفى من الاختيار ويبقى في الفواتير السابقة)، وإلا فسيُحذف.")}</p>
+          {(kidsOf.get(removing.id)?.length ?? 0) > 0 && <p className="text-xs text-amber-300">{t(`Its ${kidsOf.get(removing.id)!.length} sizes/colours are removed with it, the same way.`, `تُحذف معه مقاساته وألوانه (${kidsOf.get(removing.id)!.length}) بنفس الطريقة.`)}</p>}
           <div className="flex justify-end gap-2"><button className={btnGhost} onClick={() => setRemoving(null)}>{t("Keep", "إبقاء")}</button><button className={btnDanger} onClick={remove}>{t("Remove", "حذف")}</button></div>
         </Modal>
       )}
