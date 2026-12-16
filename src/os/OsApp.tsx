@@ -116,9 +116,13 @@ function pathForSection(s: NavSectionId): string {
   return s === "home" ? "/app" : `/app/${s}`;
 }
 
+/** Retired pages whose old links should still land somewhere sensible. */
+const RETIRED: Record<string, NavSectionId> = { "finance-analytics": "reports" };
+
 function sectionFromPath(pathname: string): NavSectionId {
-  const seg = pathname.replace(/^\/app\/?/, "").split("/")[0] as NavSectionId;
-  return SECTIONS.includes(seg) ? seg : "home";
+  const seg = pathname.replace(/^\/app\/?/, "").split("/")[0];
+  if (RETIRED[seg]) return RETIRED[seg];
+  return SECTIONS.includes(seg as NavSectionId) ? (seg as NavSectionId) : "home";
 }
 
 function toDemoInvoice(inv: Invoice): DemoInvoice {
@@ -206,8 +210,6 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const render = () => {
     switch (section) {
       case "home": return <CommandCenterPage />;
-      // Old "Business analytics" duplicated the overview + reports; old links land on Reports.
-      case "finance-analytics":
       case "reports": return <ReportsHub />;
       case "invoices": return <InvoicesTab mode="invoices" />;
       case "expenses": return <InvoicesTab mode="expenses" />;

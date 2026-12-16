@@ -82,7 +82,7 @@ Exit: same as Phase 1.
 | Feature | Web | Mobile |
 |---|---|---|
 | Reports (period, money in/out, top products/customers, where money goes) | `reports` | `reports_page` |
-| Business analytics (cash outlook, net profit) | `finance-analytics` | inside `reports_page` |
+| Business analytics — retired 2026-12-16, merged into Reports (`/app/finance-analytics` redirects) | `reports` | `reports_page` |
 | Raqimo AI chat (premium, proposals you confirm, voice) | `ai` + AI dock on every page | `ai_chat_page` + floating AI button |
 | AI automations, AI history | `ai-automations`, `ai-history` | — (later) |
 

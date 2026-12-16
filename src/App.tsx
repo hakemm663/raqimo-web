@@ -13,9 +13,6 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
 // Screens load on demand so the first paint only downloads what it needs.
-// DashboardTab is lazy too: it owns the recharts bundle (~125 KB gzip), which
-// would otherwise sit in the initial download even before the user sees a chart.
-const DashboardTab = lazy(() => import("./components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
 const PublicTrackingPage = lazy(() => import("./os/v2/pages/PublicTrackingPage").then((m) => ({ default: m.PublicTrackingPage })));
 const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
 const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));

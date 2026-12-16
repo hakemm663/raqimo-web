@@ -2,7 +2,7 @@ import type React from "react";
 import {
   Activity, ArrowLeftRight, Award, BarChart3, Bell, Boxes, Briefcase, Building2, CalendarClock, CalendarDays,
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
-  LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, PieChart, Plug, PlugZap, PlusCircle,
+  LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
   Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
   Wallet, Webhook, Zap, BookOpen,
 } from "lucide-react";
@@ -89,7 +89,6 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("expenses", "Expenses", "المصروفات", Wallet, { module: "expenses" }),
   S("customers", "Customers", "العملاء", Users, { module: "customers" }),
   S("reports", "Reports", "التقارير", BarChart3, { module: "reports" }),
-  S("finance-analytics", "Business Analytics", "تحليلات شاملة", PieChart, { module: "reports" }),
 
   S("ai", "AI Agents Hub", "وكلاء رقيمو AI", Sparkles, { module: "ai" }),
   S("ai-automations", "Automations & Rules", "الأتمتة والتذكيرات", Zap, { module: "ai" }),
