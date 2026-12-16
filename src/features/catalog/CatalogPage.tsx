@@ -25,7 +25,8 @@ export const ExpiryText: React.FC<{ date: string }> = ({ date }) => {
   const { t } = useCrm();
   const days = daysLeft(date);
   const tone = days < 0 ? "text-rose-400" : days <= 60 ? "text-amber-400" : "";
-  return <span className={tone}>{days < 0 ? t(`expired ${date}`, `منتهي ${date}`) : t(`exp ${date}`, `ينتهي ${date}`)}</span>;
+  const d = <bdi dir="ltr">{date}</bdi>;
+  return <span className={`${tone} whitespace-nowrap`}>{days < 0 ? t("expired", "منتهي") : t("exp", "ينتهي")} {d}</span>;
 };
 
 const UNITS = ["unit", "piece", "service", "hour", "day", "kg", "litre"] as const;
@@ -316,8 +317,8 @@ export const CatalogPage: React.FC = () => {
     const stock = kids.reduce((a, k) => a + (k.track_stock ? Number(k.stock_qty) : 0), 0);
     const label = child ? p.variant_label ?? nm(p) : p.variant_label && p.parent_id ? `${nm(p)} · ${p.variant_label}` : nm(p);
     return (
-      <li key={p.id} className={`flex items-center justify-between gap-3 py-2.5 ${child ? "ps-6" : ""}`}>
-        <span className="min-w-0 flex items-center gap-3">
+      <li key={p.id} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 ${child ? "ps-6" : ""}`}>
+        <span className="min-w-0 flex-1 basis-56 flex items-center gap-3">
         <ProductThumb name={p.name} collection={p.collection} image={p.image_url ?? (child ? rows.find((x) => x.id === p.parent_id)?.image_url : null)} className={child ? "w-9 h-9" : "w-11 h-11"} />
         <span className="min-w-0">
           {kids.length > 0 ? (
@@ -333,11 +334,11 @@ export const CatalogPage: React.FC = () => {
             {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
             {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}
             {p.next_expiry && <> · <ExpiryText date={p.next_expiry} /></>}
-            {p.vat_rate != null && <> · {t(`VAT ${Number(p.vat_rate)}%`, `ضريبة ${Number(p.vat_rate)}%`)}</>}
+            {p.vat_rate != null && <> · <span className="whitespace-nowrap">{t(`VAT ${Number(p.vat_rate)}%`, `ضريبة ${Number(p.vat_rate)}%`)}</span></>}
             {p.rx_only && <> · <b className="text-rose-300">Rx</b></>}</>}</span>
         </span>
         </span>
-        <span className="flex items-center gap-2 shrink-0">
+        <span className="flex items-center gap-2 shrink-0 ms-auto">
           <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>
           {canSize && !p.parent_id && !["service", "hour", "day"].includes(p.unit ?? "") && <button aria-label={t(`Sizes & colours of ${p.name}`, `مقاسات وألوان ${p.name}`)} title={t("Sizes & colours", "المقاسات والألوان")} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setSizing(p)}><Layers className="w-3.5 h-3.5" /></button>}
           {canWrite && <button aria-label={t(`Edit ${label}`, `تعديل ${label}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setEditing(p)}><Edit3 className="w-3.5 h-3.5" /></button>}
