@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Info, X, ChevronDown, Lock } from "lucide-react";
+import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Info, X, ChevronDown, Lock, FilePlus2 } from "lucide-react";
+import { PageHeader } from "../v2/ui";
 import { formatCurrency, businessToday } from "../../utils/formatters";
 import { CurrencyCode, InvoiceQuota } from "../../types";
 import { raqimoApi } from "../../lib/api";
@@ -153,22 +154,24 @@ export const CreateInvoiceTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-black text-white">{isAr ? "فاتورة جديدة" : "New invoice"}</h1>
-          <p className="text-xs text-white/45 mt-0.5">{isAr ? "اختر العميل، أضف ما بعته، وأرسل الرابط." : "Pick the customer, add what you sold, send the link."}</p>
-        </div>
-        <button onClick={() => setActiveTab("ai")} className="px-3.5 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold text-white/80 flex items-center gap-1.5 hover:bg-white/10">
-          <Sparkles className="w-4 h-4 text-emerald-400" aria-hidden="true" /> {isAr ? "اطلبها من رقيمو AI" : "Ask Raqimo AI to draft it"}
-        </button>
-      </div>
+      <PageHeader
+        breadcrumb={isAr ? "المالية" : "FINANCE"}
+        title={isAr ? "فاتورة جديدة" : "New invoice"}
+        subtitle={isAr ? "اختر العميل، أضف ما بعته، وأرسل الرابط." : "Pick the customer, add what you sold, send the link."}
+        icon={<FilePlus2 className="w-5 h-5" />}
+        actions={
+          <button type="button" onClick={() => setActiveTab("ai")} className="rqx-chip">
+            <Sparkles className="w-4 h-4 text-emerald-400" aria-hidden="true" /> {isAr ? "اطلبها من رقيمو AI" : "Ask Raqimo AI to draft it"}
+          </button>
+        }
+      />
 
       {quota && quota.limit !== null && (
         <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${quotaOut ? "bg-rose-500/10 border-rose-500/25 text-rose-100" : quotaLow ? "bg-amber-500/10 border-amber-500/25 text-amber-100" : "bg-white/[0.03] border-white/10 text-white/70"}`}>
           <span>
             {isAr
-              ? `استخدمت ${quota.used} من ${quota.limit} فواتير في الخطة المجانية هذا الشهر.`
-              : `You've used ${quota.used} of ${quota.limit} Free-plan invoices this month.`}
+              ? `استخدمت ${quota.used} من ${quota.limit} فاتورة في خطتك هذا الشهر.`
+              : `You've used ${quota.used} of ${quota.limit} invoices in your plan this month.`}
             {quotaOut && (isAr ? ` يتجدد الرصيد في ${quota.resets_at.slice(0, 10)}.` : ` Your allowance renews on ${quota.resets_at.slice(0, 10)}.`)}
           </span>
         </div>

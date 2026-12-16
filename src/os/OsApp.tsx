@@ -61,7 +61,6 @@ const OnboardingWizard = lazy(() => import("../features/onboarding/OnboardingWiz
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
 
 // ── existing, API-backed Raqimo screens (finance + account) ──────────────────
-const DashboardTab = lazy(() => import("../components/tabs/DashboardTab").then((m) => ({ default: m.DashboardTab })));
 const InvoicesTab = lazy(() => import("../components/tabs/InvoicesTab").then((m) => ({ default: m.InvoicesTab })));
 const CreateInvoiceTab = lazy(() => import("../components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
 const InsightsTab = lazy(() => import("../components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
@@ -207,7 +206,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const render = () => {
     switch (section) {
       case "home": return <CommandCenterPage />;
-      case "finance-analytics": return <DashboardTab />;
+      // Old "Business analytics" duplicated the overview + reports; old links land on Reports.
+      case "finance-analytics":
       case "reports": return <ReportsHub />;
       case "invoices": return <InvoicesTab mode="invoices" />;
       case "expenses": return <InvoicesTab mode="expenses" />;
@@ -322,7 +322,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto" data-tour="main">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-28 lg:pb-28 overflow-y-auto" data-tour="main">
           <div key={section} className="rq-view max-w-[1600px] mx-auto">
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>

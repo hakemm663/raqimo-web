@@ -146,7 +146,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
   { ...teamGroup(), id: "hr", en: "Team & HRMS", ar: "الفريق والموارد البشرية" },
   {
     id: "finance", en: "Finance & Analytics", ar: "المالية والتحليلات", defaultOpen: true,
-    items: ["invoices", "new-invoice", "expenses", "customers", "reports", "finance-analytics"],
+    items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
   },
   { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["ai", "ai-automations", "ai-history"] },
   { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations", "conn-webhooks"] },
@@ -220,7 +220,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         items: ["tasks-projects", "tasks-boards", named("tasks-my", "Tasks", "المهام"), "tasks-timeline", "tasks-workload"],
       },
       teamGroup(),
-      moneyGroup(true, "finance-analytics"),
+      moneyGroup(true),
     ],
     dashboard: ["sales", "team", "topCustomers", "aging", "topProducts", "ai"],
   },

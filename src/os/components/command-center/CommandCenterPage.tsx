@@ -460,7 +460,7 @@ export const CommandCenterPage: React.FC = () => {
               </h3>
             </div>
             <button
-              onClick={() => setActiveSection("finance-analytics")}
+              onClick={() => setActiveSection("reports")}
               className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>{isAr ? "تحليلات BI" : "BI Analytics"}</span>
