@@ -188,7 +188,7 @@ const LABELS: Record<string, [string, string]> = {
   manual: ["Manual", "يدوي"], pos: ["Counter", "كاشير"], online: ["Online", "أونلاين"], social: ["Social", "سوشيال"], whatsapp: ["WhatsApp", "واتساب"],
   low: ["Low", "منخفضة"], medium: ["Medium", "متوسطة"], high: ["High", "عالية"], urgent: ["Urgent", "عاجلة"],
   owner: ["Owner", "المالك"], admin: ["Admin", "مدير"], accountant: ["Accountant", "محاسب"], viewer: ["Viewer", "مشاهد"],
-  sales: ["Sales", "مبيعات"], courier: ["Courier", "مندوب توصيل"], staff: ["Staff", "موظف"],
+  sales: ["Sales", "مبيعات"], courier: ["Courier", "مندوب توصيل"], staff: ["Staff", "موظف"], cashier: ["Cashier", "كاشير"],
   call: ["Call", "مكالمة"], meeting: ["Meeting", "اجتماع"], note: ["Note", "ملاحظة"], email: ["Email", "بريد"], follow_up: ["Follow-up", "متابعة"],
   annual: ["Annual", "سنوية"], sick: ["Sick", "مرضية"], unpaid: ["Unpaid", "بدون أجر"], other: ["Other", "أخرى"],
 };

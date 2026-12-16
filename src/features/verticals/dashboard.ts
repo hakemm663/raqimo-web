@@ -24,7 +24,7 @@ export const WIDGET_RULES: Record<WidgetId, WidgetRule> = {
 
 /** Roles that see money (reports are owner/admin/accountant/viewer). Unknown yet → yes, as before. */
 export const isFinanceRole = (role: string | null | undefined) =>
-  role !== "sales" && role !== "staff" && role !== "courier";
+  role !== "sales" && role !== "staff" && role !== "courier" && role !== "cashier";
 export const isManagerRole = (role: string | null | undefined) => role === "owner" || role === "admin";
 
 /** `modules` null = not loaded / not reported: don't hide anything on that basis. */

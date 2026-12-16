@@ -45,8 +45,9 @@ export const ROLE_LABEL: Record<string, { en: string; ar: string }> = {
   sales: { en: "Sales", ar: "مبيعات" },
   courier: { en: "Operations & delivery", ar: "العمليات والتوصيل" },
   staff: { en: "Team member", ar: "عضو فريق" },
+  cashier: { en: "Cashier (sales register)", ar: "كاشير (شاشة البيع)" },
 };
-export const ASSIGNABLE = ["admin", "accountant", "viewer", "sales", "courier", "staff"] as const;
+export const ASSIGNABLE = ["admin", "accountant", "viewer", "sales", "courier", "staff", "cashier"] as const;
 export const EMPLOYMENT_LABEL: Record<string, { en: string; ar: string }> = {
   full_time: { en: "Full-time", ar: "دوام كامل" }, part_time: { en: "Part-time", ar: "دوام جزئي" },
   contract: { en: "Contract", ar: "عقد" }, intern: { en: "Intern", ar: "متدرب" },

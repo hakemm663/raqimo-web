@@ -3,7 +3,7 @@ import { apiRequest, ApiResponse } from "../../lib/api";
 // Real Team & HRMS data from the Raqimo backend (RLS: managers see the team,
 // employees see only their own records).
 
-export type AccessRole = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff";
+export type AccessRole = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff" | "cashier";
 export type EmploymentType = "full_time" | "part_time" | "contract" | "intern";
 
 export interface Shift { id: string; name: string; startTime: string; endTime: string; workDays: number[]; graceMinutes: number }

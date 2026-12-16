@@ -160,7 +160,7 @@ const MODULE_LABEL: Record<string, { en: string; ar: string }> = {
   attendance: { en: "Attendance & leave", ar: "الحضور والإجازات" }, hr: { en: "Team & HR", ar: "الفريق والموارد البشرية" },
   reports: { en: "Reports", ar: "التقارير" }, ai: { en: "Raqimo AI", ar: "ذكاء رقيمو" }, social: { en: "Social", ar: "التواصل" }, settings: { en: "Settings", ar: "الإعدادات" },
 };
-const ROLE_ORDER = ["owner", "admin", "accountant", "viewer", "sales", "staff", "courier"];
+const ROLE_ORDER = ["owner", "admin", "accountant", "viewer", "sales", "staff", "cashier", "courier"];
 
 export const RolesPermissionsPage: React.FC = () => {
   const { t, isAr, isManager, roleKnown, role, pushToast } = useHrContext();

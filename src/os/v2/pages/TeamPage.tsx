@@ -4,7 +4,7 @@ import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState, StatCard } from 
 import { osApi, Role } from "../../../lib/osApi";
 import { Body, Field, Modal, ActionError, GhostButton, inputCls, label, STATUS_TONE, currentPosition, invalidateTeam, useAccess, useAction, useLang, useLoad, useTeam } from "../shared";
 
-const ROLES: Role[] = ["admin", "accountant", "viewer", "sales", "staff", "courier"];
+const ROLES: Role[] = ["admin", "accountant", "viewer", "sales", "staff", "cashier", "courier"];
 const ROLE_HINT: Record<Role, [string, string]> = {
   owner: ["Everything", "كل شيء"],
   admin: ["Everything except removing the owner", "كل شيء عدا حذف المالك"],
@@ -13,6 +13,7 @@ const ROLE_HINT: Record<Role, [string, string]> = {
   sales: ["Leads, deals, follow-ups, orders — no expenses", "العملاء والصفقات والمتابعات والطلبات — بدون المصروفات"],
   staff: ["Counter sales, orders, stock, tasks — no finance", "الكاشير والطلبات والمخزون والمهام — بدون الحسابات"],
   courier: ["Only their own deliveries, tasks and attendance", "توصيلاته ومهامه وحضوره فقط"],
+  cashier: ["Only the sales register on the store computer: sell, print receipts, open and close the cash drawer", "شاشة البيع فقط على جهاز المحل: البيع وطباعة الإيصالات وفتح وإغلاق الدرج"],
 };
 
 /** Team (owner creates employee accounts), attendance and leave. */

@@ -45,6 +45,7 @@ const CalendarPage = lazy(() => import("./components/tasks/CalendarPage").then((
 const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
+const CashierScreen = lazy(() => import("./v2/pages/CashierScreen").then((m) => ({ default: m.CashierScreen })));
 const DeliveriesPage = lazy(() => import("./v2/pages/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
 const TeamOverviewPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.TeamOverviewPage })));
 const EmployeesPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.EmployeesPage })));
@@ -202,9 +203,12 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   }, [laterKey]);
   // Employees can't open the business overview: their home is "My HR".
   const isEmployee = !!serverRole && serverRole !== "owner" && serverRole !== "admin";
+  // A cashier's whole workspace is the register on the store computer.
+  const isCashier = serverRole === "cashier";
   useEffect(() => {
+    if (isCashier) { if (section !== "pos") go("pos"); return; }
     if (isEmployee && section === "home" && serverModules && !serverModules.includes("dashboard")) go("hr-overview");
-  }, [isEmployee, section, serverModules, go]);
+  }, [isCashier, isEmployee, section, serverModules, go]);
   const isDark = app.isDark;
 
   const render = () => {
@@ -299,6 +303,18 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       cancelAnimationFrame(raf);
     };
   }, []);
+
+  // The till is full screen: no sidebar, header, AI button, tour or setup wizard.
+  if (section === "pos" || isCashier) {
+    return (
+      <>
+        <Suspense fallback={<Fallback />}>
+          <CashierScreen canExit={!isCashier} onExit={() => go("ops-orders")} />
+        </Suspense>
+        <ToastHost />
+      </>
+    );
+  }
 
   return (
     <div className="rq-app min-h-screen flex transition-colors duration-200">

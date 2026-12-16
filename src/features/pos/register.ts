@@ -70,6 +70,18 @@ export function setQuantity(cart: readonly CartLine[], index: number, qty: numbe
 export const cartTotal = (cart: readonly CartLine[]) =>
   Math.round(cart.reduce((a, l) => a + l.quantity * l.unitPrice, 0) * 100) / 100;
 
+/**
+ * What the till will charge: VAT on top at the business rate, rounded the way
+ * Postgres bills the invoice (recalculate_invoice_totals), so the cash the
+ * cashier asks for matches the invoice to the piastre.
+ */
+export function billOf(subtotal: number, vatRate: number) {
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const rate = Math.min(100, Math.max(0, Number(vatRate) || 0));
+  const vat = r2(subtotal * rate / 100);
+  return { subtotal: r2(subtotal), vatRate: rate, vat, total: r2(subtotal + vat) };
+}
+
 export const cartCount = (cart: readonly CartLine[]) => cart.reduce((a, l) => a + l.quantity, 0);
 
 /** Change to hand back; null while the cash received does not cover the total. */

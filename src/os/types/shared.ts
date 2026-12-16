@@ -32,6 +32,7 @@ export type NavSectionId =
   | "ops-inventory"
   | "ops-movements"
   | "ops-orders"
+  | "pos"
   | "ops-fulfillment"
   | "ops-deliveries"
   | "ops-tracking"

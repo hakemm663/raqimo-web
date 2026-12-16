@@ -271,6 +271,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "store", en: "Store", ar: "المتجر", defaultOpen: true,
         items: [
           named("home", "Store Overview", "نظرة عامة على المتجر"),
+          "pos",
           named("ops-orders", "Sales & Orders", "المبيعات والطلبات"),
           named("products", "Products", "المنتجات"),
           named("ops-inventory", "Inventory", "المخزون"),
@@ -307,6 +308,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "pharmacy", en: "Pharmacy", ar: "الصيدلية", defaultOpen: true,
         items: [
           named("home", "Pharmacy Overview", "نظرة عامة على الصيدلية"),
+          "pos",
           named("ops-orders", "Sales", "المبيعات"),
           named("products", "Medicines & items", "الأدوية والأصناف"),
           named("ops-inventory", "Stock", "المخزون"),
@@ -375,6 +377,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "restaurant", en: "Restaurant", ar: "المطعم", defaultOpen: true,
         items: [
           named("home", "Restaurant Overview", "نظرة عامة على المطعم"),
+          "pos",
           "ops-orders",
           named("products", "Menu", "قائمة الطعام"),
           named("ops-inventory", "Ingredients & stock", "المكونات والمخزون"),

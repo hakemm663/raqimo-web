@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToCart, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity, type PosProduct,
+  addToCart, billOf, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity, type PosProduct,
 } from "../../src/features/pos/register";
 import { renderReceipt } from "../../src/features/pos/printReceipt";
 
@@ -42,6 +42,13 @@ describe("POS register", () => {
     expect(changeDue(900, 900)).toBe(0);
     expect(changeDue(900, 500)).toBeNull();
     expect(changeDue(900, null)).toBeNull();
+  });
+
+  it("bills VAT on top like the invoice does", () => {
+    expect(billOf(962, 14)).toEqual({ subtotal: 962, vatRate: 14, vat: 134.68, total: 1096.68 });
+    expect(billOf(450, 0)).toEqual({ subtotal: 450, vatRate: 0, vat: 0, total: 450 });
+    expect(billOf(0.05, 14).vat).toBe(0.01);
+    expect(billOf(100, 250).vatRate).toBe(100);
   });
 
   it("keeps held sales per business and ignores broken storage", () => {

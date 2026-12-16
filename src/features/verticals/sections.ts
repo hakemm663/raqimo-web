@@ -3,7 +3,7 @@ import {
   Activity, ArrowLeftRight, Award, BarChart3, Bell, Boxes, Briefcase, Building2, CalendarClock, CalendarDays,
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
-  Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
+  Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
   Wallet, Webhook, Zap, BookOpen,
 } from "lucide-react";
 import type { NavSectionId } from "../../os/types/shared";
@@ -70,6 +70,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("products", "Products & Services", "المنتجات والخدمات", Package, { module: "products" }),
   S("ops-inventory", "Inventory & Warehouses", "المخزون والمستودعات", Boxes, { module: "inventory" }),
   S("ops-movements", "Stock Movements", "حركات المخزون", ArrowLeftRight, { module: "inventory" }),
+  S("pos", "Cashier screen", "شاشة الكاشير", Monitor, { module: "pos" }),
   S("ops-orders", "Orders", "الطلبات", ShoppingBag, { module: "orders" }),
   S("ops-fulfillment", "Fulfillment", "التجهيز والتغليف", PackageCheck, { module: "orders" }),
   S("ops-deliveries", "Deliveries & Map", "التوصيل والخريطة", Truck, { module: "deliveries" }),

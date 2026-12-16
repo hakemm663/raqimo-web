@@ -6,13 +6,13 @@ import { apiRequest, ApiResponse } from "./api";
  * enforces every permission; these types only describe the payloads.
  */
 
-export type Role = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff";
+export type Role = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff" | "cashier";
 export type ModuleKey =
   | "dashboard" | "invoices" | "expenses" | "customers" | "products" | "crm" | "orders" | "pos" | "inventory"
   | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "settings";
 
 export interface WorkspaceContext {
-  business: { id: string; name: string | null; type: string | null; currency: string; logoUrl: string | null; onboarded: boolean; geofence: { lat: number; lng: number; radiusM: number } | null };
+  business: { id: string; name: string | null; type: string | null; currency: string; vatRate?: number; logoUrl: string | null; onboarded: boolean; geofence: { lat: number; lng: number; radiusM: number } | null };
   me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean };
   enabledModules: ModuleKey[];
   modules: { key: ModuleKey; canWrite: boolean }[];
@@ -55,6 +55,20 @@ export interface Order {
   id: string; order_number: string | null; status: string; channel: string; total: number; currency_code: string;
   notes: string | null; invoice_id: string | null; customer_id: string | null; created_at: string;
   customer?: { id: string; name: string; phone: string | null } | null; items?: OrderItem[];
+}
+/** A cashier's till shift; takings are computed in Postgres from their payments. */
+export interface PosShift {
+  id: string; openedAt: string; openingCash: number; closedAt: string | null; cashier: string | null;
+  cashSales: number; otherSales: number; salesCount: number; byMethod: Record<string, number>; expectedCash: number;
+  countedCash: number | null; difference: number | null; notes: string | null;
+}
+/** What a printed receipt shows (GET /commerce/orders/:id/receipt). */
+export interface PosReceipt {
+  business: { name: string | null; nameAr: string | null; address: string | null; phone: string | null; taxNumber: string | null; commercialRegister: string | null };
+  orderNumber: string | null; invoiceNumber: string | null; issuedAt: string; currency: string;
+  subtotal: number; discount: number; vatRate: number; vatAmount: number; total: number; paid: number;
+  payments: { method: string; amount: number }[];
+  items: { description: string; quantity: number; unitPrice: number; lineTotal: number }[];
 }
 export interface StockMovement { id: string; qty_change: number; reason: string; note: string | null; created_at: string; product?: { id: string; name: string; sku: string | null } | null }
 export interface LowStock { id: string; name: string; sku: string | null; stock_qty: number; low_stock_threshold: number | null }
@@ -119,6 +133,10 @@ export const osApi = {
     lowStock: () => get<LowStock[]>("/commerce/stock/low"),
     movements: () => get<StockMovement[]>("/commerce/stock/movements?limit=100"),
     addStock: (b: { productId: string; qtyChange: number; reason: "purchase" | "adjustment" | "return"; note?: string }) => post("/commerce/stock/movements", b),
+    receipt: (orderId: string) => get<PosReceipt>(`/commerce/orders/${orderId}/receipt`),
+    shift: () => get<PosShift | null>("/commerce/pos/shift"),
+    openShift: (openingCash: number) => post<PosShift>("/commerce/pos/shift/open", { openingCash }),
+    closeShift: (countedCash: number, notes?: string) => post<PosShift>("/commerce/pos/shift/close", { countedCash, notes }),
   },
   deliveries: {
     list: (p: { state?: string; courier?: "me" } = {}) => get<Delivery[]>(`/deliveries${qs({ ...p, limit: 100 })}`),
