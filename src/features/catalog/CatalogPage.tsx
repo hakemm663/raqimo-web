@@ -244,7 +244,7 @@ export const CatalogPage: React.FC = () => {
         </span>
         <span className="flex items-center gap-2 shrink-0">
           <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>
-          {canSize && !p.parent_id && <button aria-label={t(`Sizes & colours of ${p.name}`, `مقاسات وألوان ${p.name}`)} title={t("Sizes & colours", "المقاسات والألوان")} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setSizing(p)}><Layers className="w-3.5 h-3.5" /></button>}
+          {canSize && !p.parent_id && !["service", "hour", "day"].includes(p.unit ?? "") && <button aria-label={t(`Sizes & colours of ${p.name}`, `مقاسات وألوان ${p.name}`)} title={t("Sizes & colours", "المقاسات والألوان")} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setSizing(p)}><Layers className="w-3.5 h-3.5" /></button>}
           {canWrite && <button aria-label={t(`Edit ${label}`, `تعديل ${label}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer" onClick={() => setEditing(p)}><Edit3 className="w-3.5 h-3.5" /></button>}
           {canDelete && <button aria-label={t(`Remove ${label}`, `حذف ${label}`)} className="p-2 rounded-xl bg-white/5 text-white/60 hover:text-rose-400 cursor-pointer" onClick={() => setRemoving(p)}><Trash2 className="w-3.5 h-3.5" /></button>}
         </span>
