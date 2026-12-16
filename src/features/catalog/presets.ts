@@ -30,3 +30,15 @@ export function collectionPresets(businessType: string | null | undefined): Pres
 
 /** Pharmacy products count batches and expiry dates by default. */
 export const tracksExpiry = (businessType: string | null | undefined) => businessType === "pharmacy";
+
+/** "Medicines", "أدوية", "Medicine", "Drugs"… — the pharmacy's VAT-exempt shelf. */
+const MEDICINE = /^(medicines?|drugs?|pharmaceuticals?|أدوية|ادوية|أدويه|ادويه|دواء|الأدوية|الادوية)$/i;
+export const isMedicineCollection = (collection: string | null | undefined) => MEDICINE.test((collection ?? "").trim());
+
+/**
+ * The VAT % an item starts with, or null for the business rate. Medicines at
+ * a pharmacy are VAT-exempt in Egypt, so they start at 0%; the owner can
+ * still type another rate.
+ */
+export const defaultVatFor = (businessType: string | null | undefined, collection: string | null | undefined): number | null =>
+  businessType === "pharmacy" && isMedicineCollection(collection) ? 0 : null;

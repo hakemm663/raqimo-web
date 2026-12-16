@@ -67,15 +67,15 @@ export interface PosShift {
 /** A sale found for a return (GET /commerce/pos/returns/lookup). */
 export interface ReturnLookup {
   orderId: string; orderNumber: string | null; invoiceNumber: string | null; invoiceStatus: string | null; issuedAt: string;
-  customer: string | null; currency: string; vatRate: number; total: number; returnedTotal: number;
-  lines: { orderItemId: string; productId: string | null; description: string; quantity: number; unitPrice: number; returned: number }[];
+  customer: string | null; currency: string; vatRate: number; vatMixed?: boolean; total: number; returnedTotal: number;
+  lines: { orderItemId: string; productId: string | null; description: string; quantity: number; unitPrice: number; returned: number; vatRate?: number }[];
 }
 export type ReturnLine = { orderItemId: string; quantity: number };
 /** A return (credit note) as the database recorded it. */
 export interface PosReturn {
   id: string; returnNumber: string; kind: "refund" | "exchange"; createdAt: string;
   orderNumber: string | null; invoiceNumber: string | null; business: PosReceipt["business"];
-  currency: string; vatRate: number; subtotal: number; vatAmount: number; total: number;
+  currency: string; vatRate: number; vatMixed?: boolean; subtotal: number; vatAmount: number; total: number;
   refunded: number; refundMethod: string | null; creditApplied: number; reason: string | null; cashier: string | null;
   items: { description: string; quantity: number; unitPrice: number; lineTotal: number }[];
 }
@@ -84,7 +84,7 @@ export interface PosExchangeResult { return: PosReturn; invoiceId: string; total
 export interface PosReceipt {
   business: { name: string | null; nameAr: string | null; address: string | null; phone: string | null; taxNumber: string | null; commercialRegister: string | null };
   orderNumber: string | null; invoiceNumber: string | null; issuedAt: string; currency: string;
-  subtotal: number; discount: number; vatRate: number; vatAmount: number; total: number; paid: number;
+  subtotal: number; discount: number; vatRate: number; vatMixed?: boolean; vatAmount: number; total: number; paid: number;
   payments: { method: string; amount: number }[];
   items: { description: string; quantity: number; unitPrice: number; lineTotal: number }[];
 }

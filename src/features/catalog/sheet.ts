@@ -190,7 +190,7 @@ export async function readSheet(file: File): Promise<Sheet> {
 
 // ── columns ──────────────────────────────────────────────────────────────────
 
-export type Field = "name" | "nameAr" | "sku" | "price" | "cost" | "size" | "colour" | "collection" | "stock" | "image" | "batch" | "expiry" | "rx";
+export type Field = "name" | "nameAr" | "sku" | "price" | "cost" | "size" | "colour" | "collection" | "stock" | "image" | "batch" | "expiry" | "rx" | "vat";
 
 /** Header words shops actually use, English and Arabic. Matching ignores case, spaces and punctuation. */
 const ALIASES: Record<Field, string[]> = {
@@ -207,6 +207,7 @@ const ALIASES: Record<Field, string[]> = {
   batch: ["batch", "batchno", "batchnumber", "lot", "lotno", "lotnumber", "التشغيلة", "رقمالتشغيلة", "تشغيلة", "باتش", "لوت"],
   expiry: ["expiry", "expirydate", "exp", "expdate", "expires", "expiration", "expirationdate", "bestbefore", "الصلاحية", "تاريخالصلاحية", "انتهاءالصلاحية", "تاريخالانتهاء", "ينتهي"],
   rx: ["rx", "prescription", "prescriptiononly", "rxonly", "روشتة", "بروشتة", "بوصفة", "وصفةطبية", "يحتاجروشتة"],
+  vat: ["vat", "vatrate", "vat%", "tax", "taxrate", "tax%", "ضريبة", "الضريبة", "ضريبةالقيمةالمضافة", "نسبةالضريبة"],
 };
 const norm = (s: string) => s.toLowerCase().replace(/[\s_\-./()#:]+/g, "").replace(/[أإآ]/g, "ا");
 const LOOKUP = new Map<string, Field>();
@@ -282,14 +283,14 @@ export function matchPhoto(cell: string | undefined, files: readonly File[]): Fi
 const csvCell = (v: string) => (/[",\n\r;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 export const toCsv = (rows: string[][]) => "﻿" + rows.map((r) => r.map((c) => csvCell(c ?? "")).join(",")).join("\r\n");
 
-/** The sheet to start from: headers plus example rows — a pharmacy gets batch, expiry and prescription columns. */
+/** The sheet to start from: headers plus example rows — a pharmacy gets batch, expiry, prescription and VAT columns. */
 export const TEMPLATE_HEADERS = ["name", "name_ar", "barcode", "price", "cost", "size", "colour", "collection", "stock", "image"];
-export const PHARMACY_HEADERS = ["name", "name_ar", "barcode", "price", "cost", "collection", "stock", "batch", "expiry", "prescription", "image"];
+export const PHARMACY_HEADERS = ["name", "name_ar", "barcode", "price", "cost", "collection", "stock", "batch", "expiry", "prescription", "vat", "image"];
 export const templateCsv = (kind: "pharmacy" | "default" = "default") => kind === "pharmacy" ? toCsv([
   PHARMACY_HEADERS,
-  ["Augmentin 1g 14 tablets", "أوجمنتين 1 جم 14 قرص", "6221025000011", "120", "95", "Medicines", "20", "B2391", "09/2027", "yes", ""],
-  ["Panadol Extra 24 tablets", "بنادول إكسترا 24 قرص", "6221025000028", "45", "36", "Medicines", "50", "P7710", "31/03/2028", "no", ""],
-  ["Vitamin C serum 30ml", "سيروم فيتامين سي 30 مل", "6221025000035", "350", "220", "Skin care", "8", "VC-04", "12/2027", "", "vitc-serum.jpg"],
+  ["Augmentin 1g 14 tablets", "أوجمنتين 1 جم 14 قرص", "6221025000011", "120", "95", "Medicines", "20", "B2391", "09/2027", "yes", "0", ""],
+  ["Panadol Extra 24 tablets", "بنادول إكسترا 24 قرص", "6221025000028", "45", "36", "Medicines", "50", "P7710", "31/03/2028", "no", "0", ""],
+  ["Vitamin C serum 30ml", "سيروم فيتامين سي 30 مل", "6221025000035", "350", "220", "Skin care", "8", "VC-04", "12/2027", "", "14", "vitc-serum.jpg"],
 ]) : toCsv([
   TEMPLATE_HEADERS,
   ["Linen shirt", "قميص كتان", "6221000000011", "450", "250", "M", "Black", "Shirts", "6", "linen-black.jpg"],

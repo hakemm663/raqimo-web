@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { vatPercent } from "../../lib/vat";
 import {
   X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle,
 } from "lucide-react";
@@ -255,7 +256,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                 <div className="p-3 text-xs space-y-1 font-mono">
                   <div className="flex justify-between text-white/60"><span>{isAr ? "المجموع" : "Subtotal"}</span><span>{money(invoice.subtotal)}</span></div>
                   {invoice.discount > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? "الخصم" : "Discount"}</span><span>−{money(invoice.discount)}</span></div>}
-                  {invoice.vatRate > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? `ضريبة ${invoice.vatRate}%` : `VAT ${invoice.vatRate}%`}</span><span>{money(invoice.vatAmount)}</span></div>}
+                  {(invoice.vatRate > 0 || invoice.vatAmount > 0) && <div className="flex justify-between text-white/60"><span>{vatPercent(invoice.subtotal, invoice.discount, invoice.vatRate, invoice.vatAmount) == null ? (isAr ? "ضريبة القيمة المضافة" : "VAT") : (isAr ? `ضريبة ${invoice.vatRate}%` : `VAT ${invoice.vatRate}%`)}</span><span>{money(invoice.vatAmount)}</span></div>}
                   <div className="flex justify-between font-bold text-white pt-1 border-t border-white/5"><span>{isAr ? "الإجمالي" : "Total"}</span><span>{money(invoice.total)}</span></div>
                 </div>
               </div>

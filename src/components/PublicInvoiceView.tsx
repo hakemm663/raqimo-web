@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { vatPercent } from "../lib/vat";
 import { Check, Copy, Download, Globe, Loader2, MessageCircle, AlertCircle } from "lucide-react";
 import { formatCurrency, formatDate, waPhone } from "../utils/formatters";
 import { supabase } from "../lib/supabase";
@@ -232,7 +233,7 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
             <div className="mt-4 ms-auto w-full sm:w-72 space-y-1.5 text-sm font-mono">
               <div className="flex justify-between text-white/60"><span>{t("Subtotal", "المجموع")}</span><span>{money(inv.subtotal)}</span></div>
               {Number(inv.discount_amount) > 0 && <div className="flex justify-between text-white/60"><span>{t("Discount", "الخصم")}</span><span>−{money(inv.discount_amount)}</span></div>}
-              {Number(inv.vat_rate) > 0 && <div className="flex justify-between text-white/60"><span>{t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
+              {(Number(inv.vat_rate) > 0 || Number(inv.vat_amount) > 0) && <div className="flex justify-between text-white/60"><span>{vatPercent(inv.subtotal, inv.discount_amount, inv.vat_rate, inv.vat_amount) == null ? t("VAT", "ضريبة القيمة المضافة") : t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
               <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10"><span>{t("Total", "الإجمالي")}</span><span>{money(inv.total)}</span></div>
             </div>
           </section>

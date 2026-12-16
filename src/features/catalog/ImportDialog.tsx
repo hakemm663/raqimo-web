@@ -8,6 +8,7 @@ import {
   toCsv, toImportRows,
 } from "./sheet";
 import { pool, uploadProductPhoto } from "./photos";
+import { isMedicineCollection } from "./presets";
 import { ProductThumb } from "./ProductThumb";
 
 /**
@@ -26,11 +27,11 @@ const FIELD_LABEL: Record<Field, [string, string]> = {
   name: ["Name", "الاسم"], nameAr: ["Arabic name", "الاسم بالعربي"], sku: ["Barcode", "الباركود"], price: ["Price", "السعر"],
   cost: ["Cost", "التكلفة"], size: ["Size", "المقاس"], colour: ["Colour", "اللون"], collection: ["Collection", "المجموعة"],
   stock: ["Stock", "الكمية"], image: ["Photo", "الصورة"], batch: ["Batch", "التشغيلة"], expiry: ["Expiry", "الصلاحية"],
-  rx: ["Prescription", "روشتة"],
+  rx: ["Prescription", "روشتة"], vat: ["VAT %", "الضريبة %"],
 };
 const FIELD_HEADER: Record<Field, string> = {
   name: "name", nameAr: "name_ar", sku: "barcode", price: "price", cost: "cost", size: "size", colour: "colour",
-  collection: "collection", stock: "stock", image: "image", batch: "batch", expiry: "expiry", rx: "prescription",
+  collection: "collection", stock: "stock", image: "image", batch: "batch", expiry: "expiry", rx: "prescription", vat: "vat",
 };
 
 export function issueText(t: (en: string, ar: string) => string, i: Issue): string {
@@ -51,6 +52,7 @@ export function issueText(t: (en: string, ar: string) => string, i: Issue): stri
     case "label_taken": return t(`This product already has ${d}.`, `هذا المنتج لديه ${d} بالفعل.`);
     case "style_has_stock": return t(`It counts ${d} in stock as one item — set that to 0 first, then add sizes.`, `يعدّ ${d} في المخزون كصنف واحد — اجعله صفرًا أولًا ثم أضف المقاسات.`);
     case "expiry_invalid": return t(`Expiry “${d}” isn't a date — use 31/03/2027 or 03/2027.`, `الصلاحية «${d}» ليست تاريخًا — اكتب 31/03/2027 أو 03/2027.`);
+    case "vat_invalid": return t(`VAT “${d}” isn't a rate from 0 to 100 — write 0 or 14.`, `الضريبة «${d}» ليست نسبة من 0 إلى 100 — اكتب 0 أو 14.`);
     case "batch_too_long": return t("Batch number is longer than 60 characters.", "رقم التشغيلة أطول من 60 حرفًا.");
     case "expiry_passed": return t(`Expired on ${d} — added, but its stock wasn't counted in. Don't sell it.`, `انتهت صلاحيته في ${d} — أُضيف لكن لم تُحسب كميته. لا تبِعه.`);
     case "save_failed": return t(`Not saved${d ? `: ${d}` : "."}`, `لم يُحفظ${d ? `: ${d}` : "."}`);
@@ -85,7 +87,9 @@ export const ImportDialog: React.FC<{ onClose: () => void; onDone: () => void; p
   const [progress, setProgress] = useState({ done: 0, total: 0, photos: false });
   const [result, setResult] = useState<Result | null>(null);
 
-  const rows = useMemo(() => (sheet && mapping ? toImportRows(sheet.rows, mapping) : []), [sheet, mapping]);
+  // At a pharmacy, a medicine row without its own VAT goes in at 0% (VAT-exempt).
+  const rows = useMemo(() => (sheet && mapping ? toImportRows(sheet.rows, mapping) : [])
+    .map((r) => (pharmacy && r.vat === undefined && isMedicineCollection(r.collection) ? { ...r, vat: "0" } : r)), [sheet, mapping, pharmacy]);
   const photoFor = (r: ImportRow): { blob: Blob; name: string } | null => {
     const placed: SheetPhoto | undefined = sheet?.photos.get(r.row - 1);
     if (placed) return { blob: placed.blob, name: placed.name };
@@ -194,8 +198,8 @@ export const ImportDialog: React.FC<{ onClose: () => void; onDone: () => void; p
           "One row per product, or per size/colour: rows with the same name and a size or colour become one product with its sizes, each with its own barcode and stock. Columns: name, barcode, price, size, colour, collection, stock, image (a link, a photo file name, or a picture placed on the row). Cost and Arabic name are optional.",
           "صف لكل منتج، أو لكل مقاس/لون: الصفوف التي لها نفس الاسم مع مقاس أو لون تصبح منتجًا واحدًا بمقاساته، لكل منها باركود ومخزون. الأعمدة: الاسم، الباركود، السعر، المقاس، اللون، المجموعة، الكمية، الصورة (رابط، أو اسم ملف صورة، أو صورة موضوعة على الصف). التكلفة والاسم بالعربي اختياريان.")}</p>
         {pharmacy && <p className="text-xs text-cyan-300/90">{t(
-          "Pharmacy columns: batch, expiry (31/03/2027 or 03/2027 — a month means its last day) and prescription (yes/no). Each row's stock goes in as that batch, and the till sells the earliest expiry first.",
-          "أعمدة الصيدلية: التشغيلة، الصلاحية (31/03/2027 أو 03/2027 — الشهر يعني آخر يوم فيه) والروشتة (نعم/لا). كمية كل صف تدخل كتشغيلة، والكاشير يبيع الأقرب انتهاءً أولًا.")}</p>}
+          "Pharmacy columns: batch, expiry (31/03/2027 or 03/2027 — a month means its last day), prescription (yes/no) and VAT % (medicines without one go in at 0%). Each row's stock goes in as that batch, and the till sells the earliest expiry first.",
+          "أعمدة الصيدلية: التشغيلة، الصلاحية (31/03/2027 أو 03/2027 — الشهر يعني آخر يوم فيه)، والروشتة (نعم/لا)، والضريبة % (الأدوية بدونها تدخل بـ 0%). كمية كل صف تدخل كتشغيلة، والكاشير يبيع الأقرب انتهاءً أولًا.")}</p>}
         <button className={btnGhost} onClick={() => download(pharmacy ? "raqimo-pharmacy-template.csv" : "raqimo-products-template.csv", templateCsv(pharmacy ? "pharmacy" : "default"))}><Download className="w-3.5 h-3.5" />{t("Download the template", "تنزيل النموذج")}</button>
         <label className="block rounded-2xl border border-dashed border-white/15 p-5 text-center cursor-pointer hover:border-white/30">
           <FileSpreadsheet className="w-6 h-6 mx-auto text-white/50" />
@@ -237,7 +241,7 @@ export const ImportDialog: React.FC<{ onClose: () => void; onDone: () => void; p
               <ProductThumb name={r.name ?? ""} collection={r.collection} image={thumbs.get(r.row) ?? (isLink(r.image) ? r.image : null)} className="w-10 h-10" />
               <span className="min-w-0 flex-1">
                 <b className="text-sm text-white block truncate">{r.name || <span className="text-rose-300">{t("No name", "بلا اسم")}</span>}{(r.size || r.colour) && <span className="text-white/55 font-normal"> · {[r.size, r.colour].filter(Boolean).join(" · ")}</span>}</b>
-                <span className="text-[11px] text-white/45">{t("Row", "صف")} {r.row}{r.sku && <> · <span className="font-mono">{r.sku}</span></>}{r.collection && <> · {r.collection}</>}{r.stock && <> · {t(`${r.stock} in stock`, `${r.stock} متوفر`)}</>}{r.expiry && <> · {t("exp", "ينتهي")} {r.expiry}</>}{r.batch && <> · {r.batch}</>}{isYes(r.rx) && <> · <b className="text-rose-300">Rx</b></>}</span>
+                <span className="text-[11px] text-white/45">{t("Row", "صف")} {r.row}{r.sku && <> · <span className="font-mono">{r.sku}</span></>}{r.collection && <> · {r.collection}</>}{r.stock && <> · {t(`${r.stock} in stock`, `${r.stock} متوفر`)}</>}{r.expiry && <> · {t("exp", "ينتهي")} {r.expiry}</>}{r.batch && <> · {r.batch}</>}{r.vat !== undefined && <> · {t(`VAT ${r.vat.replace(/%$/, "")}%`, `ضريبة ${r.vat.replace(/%$/, "")}%`)}</>}{isYes(r.rx) && <> · <b className="text-rose-300">Rx</b></>}</span>
               </span>
               <span className="text-sm font-black text-white tabular-nums">{r.price && Number.isFinite(Number(r.price.replace(/,/g, ""))) ? money(Number(r.price.replace(/,/g, ""))) : r.price ?? "—"}</span>
             </li>

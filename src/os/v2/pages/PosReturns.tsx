@@ -52,7 +52,7 @@ export const ReturnDialog: React.FC<{ open: boolean; onClose: () => void; onExch
     if (!r.success) return;
     if (!r.data) { setMissing(true); return; }
     setSale(r.data);
-    setPicks(r.data.lines.map((l) => ({ orderItemId: l.orderItemId, description: l.description, unitPrice: Number(l.unitPrice), quantity: Number(l.quantity), returned: Number(l.returned), take: 0 })));
+    setPicks(r.data.lines.map((l) => ({ orderItemId: l.orderItemId, description: l.description, unitPrice: Number(l.unitPrice), quantity: Number(l.quantity), returned: Number(l.returned), take: 0, vatRate: l.vatRate == null ? undefined : Number(l.vatRate) })));
   };
 
   const chosen = picks.filter((p) => p.take > 0);
@@ -94,7 +94,7 @@ export const ReturnDialog: React.FC<{ open: boolean; onClose: () => void; onExch
       rows: [
         ...(done.vatAmount > 0 ? [
           { label: t("Subtotal", "المجموع الفرعي"), value: money(done.subtotal, cur) },
-          { label: t(`VAT (${done.vatRate}%)`, `ضريبة القيمة المضافة (${done.vatRate}%)`), value: money(done.vatAmount, cur) },
+          { label: done.vatMixed ? t("VAT", "ضريبة القيمة المضافة") : t(`VAT (${done.vatRate}%)`, `ضريبة القيمة المضافة (${done.vatRate}%)`), value: money(done.vatAmount, cur) },
         ] : []),
         { label: t("Total returned", "إجمالي المرتجع"), value: money(done.total, cur), strong: true },
         { label: `${t("Refunded", "تم الرد")} · ${methodLabel(isAr, done.refundMethod)}`, value: money(done.refunded, cur) },
@@ -168,7 +168,7 @@ export const ReturnDialog: React.FC<{ open: boolean; onClose: () => void; onExch
               </ul>
               {value && value.total > 0 && (
                 <p className="text-sm flex justify-between border-t border-white/10 pt-2">
-                  <span className="rqx-sub">{value.vat > 0 ? t(`Value incl. VAT ${value.vatRate}%`, `القيمة شاملة الضريبة ${value.vatRate}%`) : t("Value", "القيمة")}</span>
+                  <span className="rqx-sub">{value.vat > 0 ? (value.vatMixed ? t("Value incl. VAT", "القيمة شاملة الضريبة") : t(`Value incl. VAT ${value.vatRate}%`, `القيمة شاملة الضريبة ${value.vatRate}%`)) : t("Value", "القيمة")}</span>
                   <span className="rqx-strong font-bold">{money(value.total, sale.currency)}</span>
                 </p>
               )}

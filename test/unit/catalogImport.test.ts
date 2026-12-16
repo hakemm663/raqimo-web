@@ -4,6 +4,7 @@ import {
   cellNumber, chunkByName, isYes, mapColumns, matchPhoto, readCsv, readXlsx, templateCsv, toImportRows, type ImportRow,
 } from "../../src/features/catalog/sheet";
 import { glyphHue, productGlyph } from "../../src/features/catalog/glyph";
+import { defaultVatFor } from "../../src/features/catalog/presets";
 import { collectionsOf, matches, type PosProduct } from "../../src/features/pos/register";
 
 /** A minimal zip (deflated entries, no CRC check needed by the reader). */
@@ -211,5 +212,24 @@ describe("prescription cell", () => {
   it("reads yes the way the backend does", () => {
     for (const v of ["yes", "Y", "TRUE", "1", "x", "✓", "Rx", "نعم", "روشتة"]) expect(isYes(v)).toBe(true);
     for (const v of [undefined, "", "no", "0", "لا", "maybe"]) expect(isYes(v)).toBe(false);
+  });
+});
+
+describe("VAT", () => {
+  it("finds a VAT column in English or Arabic", () => {
+    expect(mapColumns([["Name", "Price", "VAT %"]])?.columns.vat).toBe(2);
+    expect(mapColumns([["الاسم", "السعر", "الضريبة"]])?.columns.vat).toBe(2);
+  });
+  it("the pharmacy template has a VAT column, 0 for medicines", () => {
+    const rows = readCsv(templateCsv("pharmacy"));
+    const vat = rows[0].indexOf("vat");
+    expect(vat).toBeGreaterThan(-1);
+    expect(rows.slice(1).filter((r) => r[5] === "Medicines").every((r) => r[vat] === "0")).toBe(true);
+  });
+  it("medicines at a pharmacy start at 0%; other shops and shelves use the business rate", () => {
+    expect(defaultVatFor("pharmacy", "Medicines")).toBe(0);
+    expect(defaultVatFor("pharmacy", "أدوية")).toBe(0);
+    expect(defaultVatFor("pharmacy", "Skin care")).toBeNull();
+    expect(defaultVatFor("retail", "Medicines")).toBeNull();
   });
 });

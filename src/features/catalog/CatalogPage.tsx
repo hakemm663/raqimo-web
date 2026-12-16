@@ -11,7 +11,7 @@ import { variantLabels } from "../pos/register";
 import { ImportDialog, issueText } from "./ImportDialog";
 import { ProductThumb } from "./ProductThumb";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES, uploadProductPhoto } from "./photos";
-import { collectionPresets, tracksExpiry } from "./presets";
+import { collectionPresets, defaultVatFor, tracksExpiry } from "./presets";
 import { daysLeft } from "./expiry";
 
 /**
@@ -76,6 +76,15 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
   const [allowNegative, setAllowNegative] = useState(initial?.allow_negative_stock ?? false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  // Medicines at a pharmacy start at 0% VAT; a rate the owner typed is never overwritten.
+  const [vatAuto, setVatAuto] = useState(false);
+  const pickCollection = (v: string) => {
+    const d = defaultVatFor(businessType, v);
+    let vatRate = f.vatRate;
+    if (d != null && f.vatRate === "") { vatRate = String(d); setVatAuto(true); }
+    else if (d == null && vatAuto) { vatRate = ""; setVatAuto(false); }
+    setF({ ...f, collection: v, vatRate });
+  };
   const save = async () => {
     if (!f.name.trim()) return pushToast(t("Add a name.", "اكتب الاسم."), "error");
     if (f.unitPrice === "" || Number(f.unitPrice) < 0) return pushToast(t("Add a price (0 or more).", "اكتب السعر (صفر أو أكثر)."), "error");
@@ -128,8 +137,10 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
         <Field label={t(`Cost to you (${currency})`, `التكلفة عليك (${currency})`)} hint={t("Optional. Only you see it; it shows your profit per sale.", "اختياري. يظهر لك فقط لحساب ربحك.")}>
           <input className={input} type="number" min={0} step="0.01" value={f.costPrice} onChange={set("costPrice")} />
         </Field>
-        <Field label={t("VAT %", "ضريبة القيمة المضافة %")} hint={t("Leave empty to use your business default.", "اتركه فارغًا لاستخدام الإعداد الافتراضي.")}>
-          <input className={input} type="number" min={0} max={100} step="0.01" value={f.vatRate} onChange={set("vatRate")} />
+        <Field label={t("VAT %", "ضريبة القيمة المضافة %")} hint={vatAuto
+          ? t("Medicines are VAT-exempt, so this starts at 0%. Type a rate if this item is taxed.", "الأدوية معفاة من الضريبة، لذلك تبدأ بـ 0%. اكتب نسبة إذا كان هذا الصنف خاضعًا للضريبة.")
+          : t("Leave empty to use your business rate. The till charges each item at its own rate.", "اتركه فارغًا لاستخدام نسبة نشاطك. الكاشير يحسب كل صنف بنسبته.")}>
+          <input className={input} type="number" min={0} max={100} step="0.01" value={f.vatRate} onChange={(e) => { setVatAuto(false); setF({ ...f, vatRate: e.target.value }); }} />
         </Field>
         {!isService && <>
           <Field label={t("Barcode / SKU", "الباركود / الكود")} hint={t("Scan the item's barcode into this box. The till sells by scanning it.", "امسح باركود الصنف داخل هذه الخانة. الكاشير يبيع بمسحه.")}>
@@ -139,11 +150,11 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
             </span>
           </Field>
           <Field label={t("Collection", "المجموعة")} hint={t("Groups it at the till, e.g. Shirts, Summer 2027, Vitamins.", "يجمّعه في شاشة الكاشير، مثل: قمصان، صيف 2027، فيتامينات.")}>
-            <input className={input} value={f.collection} onChange={set("collection")} maxLength={80} list="rq-collections" />
+            <input className={input} value={f.collection} onChange={(e) => pickCollection(e.target.value)} maxLength={80} list="rq-collections" />
             {presets.length > 0 && (
               <span className="flex flex-wrap gap-1 mt-1.5">
                 {presets.map(([en, ar]) => { const v = isAr ? ar : en; return (
-                  <button key={en} type="button" onClick={() => setF({ ...f, collection: v })}
+                  <button key={en} type="button" onClick={() => pickCollection(v)}
                     className={`text-[11px] px-2 py-0.5 rounded-lg border ${f.collection === v ? "border-cyan-400/60 bg-cyan-400/15 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>{v}</button>
                 ); })}
               </span>
@@ -322,6 +333,7 @@ export const CatalogPage: React.FC = () => {
             {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
             {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}
             {p.next_expiry && <> · <ExpiryText date={p.next_expiry} /></>}
+            {p.vat_rate != null && <> · {t(`VAT ${Number(p.vat_rate)}%`, `ضريبة ${Number(p.vat_rate)}%`)}</>}
             {p.rx_only && <> · <b className="text-rose-300">Rx</b></>}</>}</span>
         </span>
         </span>

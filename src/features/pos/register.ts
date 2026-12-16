@@ -24,6 +24,8 @@ export interface PosProduct {
   rx_only?: boolean;
   /** Earliest expiry that still has stock (pharmacy batches). */
   next_expiry?: string | null;
+  /** Its own VAT % (0 for an exempt medicine); null → the business rate. */
+  vat_rate?: number | null;
 }
 
 /** What the receipt and invoice call it: "Linen shirt · M · Blue". */
@@ -35,6 +37,8 @@ export interface CartLine {
   quantity: number;
   unitPrice: number;
   sku?: string | null;
+  /** The product's own VAT % when it has one. */
+  vatRate?: number | null;
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -67,7 +71,7 @@ export function addToCart(cart: readonly CartLine[], p: PosProduct, qty = 1): Ad
   if (roomFor(p, cart) < qty) return { cart: [...cart], added: false };
   const i = cart.findIndex((l) => l.productId === p.id);
   if (i >= 0) return { cart: cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity + qty } : l)), added: true };
-  return { cart: [...cart, { productId: p.id, description: itemName(p), quantity: qty, unitPrice: Number(p.unit_price), sku: p.sku ?? null }], added: true };
+  return { cart: [...cart, { productId: p.id, description: itemName(p), quantity: qty, unitPrice: Number(p.unit_price), sku: p.sku ?? null, ...(p.vat_rate == null ? {} : { vatRate: Number(p.vat_rate) }) }], added: true };
 }
 
 /** Sets a line's quantity (at least 1, at most what is in stock). */
@@ -127,7 +131,7 @@ export function saveHeld(storage: Pick<Storage, "setItem">, businessId: string, 
 // ── Returns and exchanges ────────────────────────────────────────────────────
 
 /** A line of the original sale and how many the customer brings back. */
-export interface ReturnPick { orderItemId: string; description: string; unitPrice: number; quantity: number; returned: number; take: number }
+export interface ReturnPick { orderItemId: string; description: string; unitPrice: number; quantity: number; returned: number; take: number; vatRate?: number }
 
 /** How many of a sold line can still come back. */
 export const returnable = (l: Pick<ReturnPick, "quantity" | "returned">) => Math.max(0, Number(l.quantity) - Number(l.returned));
@@ -135,9 +139,14 @@ export const returnable = (l: Pick<ReturnPick, "quantity" | "returned">) => Math
 /** Clamp what the cashier picked to what can still come back. */
 export const pickQty = (l: ReturnPick, take: number) => Math.min(returnable(l), Math.max(0, Math.floor(Number(take) || 0)));
 
-/** Value of the picked lines with the sale's VAT — the server's figure is final. */
-export const returnValue = (picks: readonly ReturnPick[], vatRate: number) =>
-  billOf(picks.reduce((a, l) => a + l.take * l.unitPrice, 0), vatRate);
+/** Value of the picked lines with each line's VAT — the server's figure is final. */
+export function returnValue(picks: readonly ReturnPick[], vatRate: number) {
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const base = picks.reduce((a, l) => a + l.take * l.unitPrice, 0);
+  if (!picks.some((l) => l.vatRate != null && l.vatRate !== vatRate)) return { ...billOf(base, vatRate), vatMixed: false };
+  const vat = r2(picks.reduce((a, l) => a + l.take * l.unitPrice * (l.vatRate ?? vatRate), 0) / 100);
+  return { subtotal: r2(base), vatRate, vat, total: r2(base + vat), vatMixed: true };
+}
 
 /** Exchange: the credit pays the new sale first; the rest is due, or given back. */
 export function exchangeSplit(total: number, credit: number) {
@@ -165,6 +174,27 @@ export function saleBill(subtotal: number, discount: number, vatRate: number) {
   const net = r2(subtotal - d);
   const vat = r2(net * rate / 100);
   return { subtotal: r2(subtotal), discount: d, net, vatRate: rate, vat, total: r2(net + vat) };
+}
+
+/**
+ * The bill for a cart as Postgres will make it (order_checkout + recalc_invoice):
+ * a line whose product has its own VAT rate (e.g. a 0% medicine) keeps it;
+ * the rest use the business rate. When rates mix, VAT is each line's VAT with
+ * the discount spread over lines by value.
+ */
+export function cartBill(cart: readonly CartLine[], discount: number, businessRate: number) {
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const clamp = (n: number) => Math.min(100, Math.max(0, Number(n) || 0));
+  const def = clamp(businessRate);
+  const lines = cart.map((l) => ({ amount: r2(l.quantity * l.unitPrice), rate: l.vatRate != null && clamp(l.vatRate) !== def ? clamp(l.vatRate) : null }));
+  const mixed = lines.some((l) => l.rate != null);
+  if (!mixed) return { ...saleBill(lines.reduce((a, l) => a + l.amount, 0), discount, def), vatMixed: false };
+  const subtotal = r2(lines.reduce((a, l) => a + l.amount, 0));
+  const d = r2(Math.min(Math.max(0, discount), subtotal));
+  const net = r2(subtotal - d);
+  const weighted = lines.reduce((a, l) => a + l.amount * (l.rate ?? def), 0);
+  const vat = subtotal > 0 ? r2(weighted / 100 * net / subtotal) : 0;
+  return { subtotal, discount: d, net, vatRate: def, vat, total: r2(net + vat), vatMixed: true };
 }
 
 // ── Styles with sizes/colours ────────────────────────────────────────────────

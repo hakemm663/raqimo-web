@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToCart, billOf, itemName, styleStock, tilesOf, variantLabels, cartTotal, changeDue, discountAmount, exchangeSplit, saleBill, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
+  addToCart, billOf, cartBill, itemName, styleStock, tilesOf, variantLabels, cartTotal, changeDue, discountAmount, exchangeSplit, saleBill, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
   type PosProduct,
 } from "../../src/features/pos/register";
 import { renderReceipt } from "../../src/features/pos/printReceipt";
+import { vatPercent } from "../../src/lib/vat";
 
 const tee: PosProduct = { id: "p1", name: "Cotton T-shirt", unit_price: 450, sku: "6221234567890", track_stock: true, stock_qty: 2 };
 const polo: PosProduct = { id: "p2", name: "Polo shirt", unit_price: 620, sku: "ELB-M-PL02", track_stock: true, stock_qty: 0, allow_negative_stock: true };
@@ -89,7 +90,7 @@ describe("returns and exchanges", () => {
     expect(pickQty(line, 1.7)).toBe(1);
   });
   it("values the return with the sale's VAT", () => {
-    expect(returnValue([{ ...line, take: 2 }], 14)).toEqual({ subtotal: 900, vatRate: 14, vat: 126, total: 1026 });
+    expect(returnValue([{ ...line, take: 2 }], 14)).toEqual({ subtotal: 900, vatRate: 14, vat: 126, total: 1026, vatMixed: false });
   });
   it("spends the credit first, then asks for the rest or gives the difference back", () => {
     expect(exchangeSplit(600, 513)).toEqual({ applied: 513, due: 87, back: 0 });
@@ -131,5 +132,40 @@ describe("sizes and colours", () => {
     expect(variantLabels("S, M", "Black، White")).toEqual(["S · Black", "S · White", "M · Black", "M · White"]);
     expect(variantLabels("S, M, M", "")).toEqual(["S", "M"]);
     expect(variantLabels("", "Red")).toEqual(["Red"]);
+  });
+});
+
+describe("VAT per item", () => {
+  const med = { id: "m", name: "Panadol", unit_price: 100, vat_rate: 0 };
+  const cream = { id: "c", name: "Cream", unit_price: 100 };
+  it("a 0% medicine next to a 14% cream: VAT only on the cream", () => {
+    let cart = addToCart([], med).cart;
+    cart = addToCart(cart, cream).cart;
+    const b = cartBill(cart, 0, 14);
+    expect(b).toMatchObject({ subtotal: 200, vat: 14, total: 214, vatMixed: true });
+  });
+  it("spreads a discount over the lines like the invoice", () => {
+    const cart = addToCart(addToCart([], med).cart, cream).cart;
+    // 20 off 200 → each line keeps 90%: VAT = 100 × 14% × 0.9.
+    expect(cartBill(cart, 20, 14)).toMatchObject({ net: 180, vat: 12.6, total: 192.6 });
+  });
+  it("a product at the business rate is not a mixed bill", () => {
+    const cart = addToCart([], { ...cream, vat_rate: 14 }).cart;
+    expect(cartBill(cart, 0, 14)).toMatchObject({ vat: 14, vatMixed: false });
+    expect(cartBill(cart, 0, 14)).toMatchObject(saleBill(100, 0, 14));
+  });
+  it("returns refund each line's own VAT", () => {
+    const picks = [
+      { orderItemId: "1", description: "Panadol", unitPrice: 100, quantity: 1, returned: 0, take: 1, vatRate: 0 },
+      { orderItemId: "2", description: "Cream", unitPrice: 100, quantity: 1, returned: 0, take: 1, vatRate: 14 },
+    ];
+    expect(returnValue(picks.slice(0, 1), 14)).toMatchObject({ vat: 0, total: 100, vatMixed: true });
+    expect(returnValue(picks, 14)).toMatchObject({ vat: 14, total: 214 });
+    expect(returnValue(picks.slice(1), 14)).toMatchObject({ vat: 14, vatMixed: false });
+  });
+  it("prints no single % on a mixed invoice", () => {
+    expect(vatPercent(200, 0, 14, 14)).toBeNull();
+    expect(vatPercent(200, 20, 14, 25.2)).toBe(14);
+    expect(vatPercent(100, 0, 0, 0)).toBe(0);
   });
 });

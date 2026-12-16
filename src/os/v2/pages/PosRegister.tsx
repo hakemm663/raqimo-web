@@ -5,7 +5,7 @@ import { apiRequest, type ApiResponse } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, collectionsOf, itemName, matches, rxInCart, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, collectionsOf, itemName, matches, rxInCart, styleStock, tilesOf, cartCount, discountAmount, cartBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
@@ -83,7 +83,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   // VAT on top at the business rate (0 = not VAT-registered), as the invoice bills it.
   // A discount on the whole sale (not with an exchange); VAT is charged after it, like the invoice.
   const discount = exchange ? 0 : discountAmount(cartTotal(cart), discMode, Number(discValue));
-  const bill = saleBill(cartTotal(cart), discount, ctx?.business.vatRate ?? 0);
+  const bill = cartBill(cart, discount, ctx?.business.vatRate ?? 0);
   const total = bill.total;
   // Exchange: the returned goods' credit pays first; the rest is due or given back.
   const split = exchange ? exchangeSplit(total, exchange.credit) : null;
@@ -222,7 +222,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           ...(r.discount > 0 ? [{ label: t("Discount", "الخصم"), value: `−${money(r.discount, cur)}` }] : []),
         ] : []),
         ...(r && r.vatAmount > 0 ? [
-          { label: t(`VAT (${r.vatRate}%)`, `ضريبة القيمة المضافة (${r.vatRate}%)`), value: money(r.vatAmount, cur) },
+          { label: r.vatMixed ? t("VAT", "ضريبة القيمة المضافة") : t(`VAT (${r.vatRate}%)`, `ضريبة القيمة المضافة (${r.vatRate}%)`), value: money(r.vatAmount, cur) },
         ] : []),
         { label: t("Total", "الإجمالي"), value: money(r?.total ?? o.total, cur), strong: true },
         ...paidRows,
@@ -348,7 +348,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           <p className="rqx-sub text-xs flex flex-wrap justify-between gap-x-3 -mt-2">
             <span>{t("Subtotal", "المجموع الفرعي")} {money(bill.subtotal)}</span>
             {bill.discount > 0 && <span className="text-amber-400">{t("Discount", "الخصم")} −{money(bill.discount)}</span>}
-            {bill.vat > 0 && <span>{t(`VAT ${bill.vatRate}%`, `الضريبة ${bill.vatRate}%`)} {money(bill.vat)}</span>}
+            {bill.vat > 0 && <span>{bill.vatMixed ? t("VAT", "الضريبة") : t(`VAT ${bill.vatRate}%`, `الضريبة ${bill.vatRate}%`)} {money(bill.vat)}</span>}
           </p>
         )}
         {cart.length > 0 && !exchange && (showDisc ? (
