@@ -189,47 +189,48 @@ export const home = {
     "اشتراك واحد يعمل على لوحة التحكم والموبايل."
   ),
   pricingBillingNote: bi(
-    "You can start on the Free plan today. Online payment for the paid plans isn't open yet.",
-    "يمكنك البدء بالخطة المجانية اليوم. الدفع الإلكتروني للخطط المدفوعة غير متاح بعد."
+    `Every new business gets all of Raqimo free for ${site.pricing.trialDays} days — no card needed. Pick a plan when the trial ends and pay by card inside the app.`,
+    `كل نشاط جديد يحصل على كل مميزات رقيمو مجانًا لمدة ${site.pricing.trialDays} أيام — بدون بطاقة. اختر خطتك عند انتهاء التجربة وادفع بالبطاقة من داخل التطبيق.`
   ),
   plans: [
     {
-      id: "free",
-      name: bi("Free", "المجانية"),
-      price: bi(`0 ${site.pricing.currency}`, `0 ${site.pricing.currency}`),
+      id: "starter",
+      name: bi("Starter", "المبتدئ"),
+      price: bi(`${site.pricing.starterMonthly.toLocaleString("en-US")} ${site.pricing.currency}`, `${site.pricing.starterMonthly.toLocaleString("en-US")} ${site.pricing.currency}`),
       per: bi("/ month", "/ شهريًا"),
-      blurb: bi("For getting started.", "للبداية."),
+      blurb: bi("For getting the books in order.", "لتنظيم الحسابات من البداية."),
       features: [
-        bi(`Up to ${site.pricing.freeInvoiceLimit} invoices / month`, `حتى ${site.pricing.freeInvoiceLimit} فواتير / شهريًا`),
-        bi("PDF export & shareable links", "تصدير PDF وروابط للمشاركة"),
-        bi("Expense tracking with receipts", "تتبّع المصروفات مع الإيصالات"),
-        bi("Raqimo AI — 30 questions a day", "رقيمو AI — 30 سؤالًا يوميًا"),
+        bi(`${site.pricing.starterInvoiceLimit} invoices / month`, `${site.pricing.starterInvoiceLimit} فاتورة / شهريًا`),
+        bi("Up to 3 team members", "حتى 3 أعضاء في الفريق"),
+        bi("Invoices, expenses & customers", "الفواتير والمصروفات والعملاء"),
+        bi("Core reports", "التقارير الأساسية"),
       ],
     },
     {
       id: "pro",
-      name: bi("Pro", "الاحترافية"),
-      price: bi(`${site.pricing.proMonthly} ${site.pricing.currency}`, `${site.pricing.proMonthly} ${site.pricing.currency}`),
+      name: bi("Pro", "برو"),
+      price: bi(`${site.pricing.proMonthly.toLocaleString("en-US")} ${site.pricing.currency}`, `${site.pricing.proMonthly.toLocaleString("en-US")} ${site.pricing.currency}`),
       per: bi("/ month", "/ شهريًا"),
       blurb: bi("Everything most businesses need.", "كل ما تحتاجه معظم الأعمال."),
       popular: true,
       features: [
         bi("Unlimited invoices", "فواتير غير محدودة"),
-        bi("Raqimo AI — 300 questions a day", "رقيمو AI — 300 سؤال يوميًا"),
-        bi("WhatsApp reminders", "تذكيرات واتساب"),
-        bi("Web + mobile sync", "مزامنة الويب والموبايل"),
+        bi("Up to 20 team members", "حتى 20 عضوًا في الفريق"),
+        bi("CRM, projects & deliveries", "CRM والمشاريع والتوصيل"),
+        bi("Attendance & leave", "الحضور والإجازات"),
       ],
     },
     {
       id: "business",
-      name: bi("Business", "الأعمال"),
-      price: bi(`${site.pricing.businessMonthly} ${site.pricing.currency}`, `${site.pricing.businessMonthly} ${site.pricing.currency}`),
+      name: bi("Business", "أعمال"),
+      price: bi(`${site.pricing.businessMonthly.toLocaleString("en-US")} ${site.pricing.currency}`, `${site.pricing.businessMonthly.toLocaleString("en-US")} ${site.pricing.currency}`),
       per: bi("/ month", "/ شهريًا"),
       blurb: bi("For growing teams.", "للفِرق المتنامية."),
       features: [
-        bi("Everything in Pro", "كل مميزات الاحترافية"),
-        bi("Raqimo AI — 1,000 questions a day", "رقيمو AI — 1000 سؤال يوميًا"),
-        bi("Priority support", "دعم ذو أولوية"),
+        bi("Everything in Pro", "كل مميزات برو"),
+        bi("Raqimo AI accountant & insights", "محاسب رقيمو الذكي والرؤى"),
+        bi("Social inbox & marketing", "صندوق الرسائل الاجتماعي والتسويق"),
+        bi("Unlimited team members", "أعضاء فريق بلا حدود"),
       ],
     },
   ],
@@ -272,10 +273,10 @@ export const faq: { q: Bi; a: Bi }[] = [
     ),
   },
   {
-    q: bi("Is there a free plan, and what are the limits?", "هل توجد خطة مجانية، وما حدودها؟"),
+    q: bi("Can I try it for free?", "هل يمكنني التجربة مجانًا؟"),
     a: bi(
-      `Yes — the Free plan lets you create up to ${site.pricing.freeInvoiceLimit} invoices each month, with PDF export, shareable links, and expense tracking. Paid plans remove the invoice limit.`,
-      `نعم — تتيح لك الخطة المجانية إنشاء حتى ${site.pricing.freeInvoiceLimit} فواتير شهريًا، مع تصدير PDF وروابط للمشاركة وتتبّع المصروفات. وترفع الخطط المدفوعة حدّ الفواتير.`
+      `Yes — every new business gets every Raqimo feature free for ${site.pricing.trialDays} days, no card required. We email you a countdown, and when the trial ends you choose Starter, Pro or Business and pay by card. Your data stays in your account.`,
+      `نعم — كل نشاط جديد يحصل على كل مميزات رقيمو مجانًا لمدة ${site.pricing.trialDays} أيام بدون بطاقة. نرسل لك تذكيرًا بالأيام المتبقية، وعند انتهاء التجربة تختار المبتدئ أو برو أو أعمال وتدفع بالبطاقة. وتبقى بياناتك في حسابك.`
     ),
   },
   {

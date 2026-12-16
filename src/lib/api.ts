@@ -262,8 +262,10 @@ async function send<T>(endpoint: string, options: RequestInit): Promise<ApiRespo
     if (!response.ok) {
       const raw = json && (json.message || json.error);
       const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
-      // 5xx bodies are generic by design; keep the friendly text.
-      const error = response.status >= 500 ? fallbackMessage(response.status) : message;
+      // 5xx bodies are generic by design; keep the friendly text. A 503 is the
+      // exception: the backend writes it for the user (e.g. "card payments are
+      // temporarily unavailable"), so show it.
+      const error = response.status >= 500 && !(response.status === 503 && raw) ? fallbackMessage(response.status) : message;
       if (import.meta.env.DEV) console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status} (${requestId}): ${message}`);
       last = { success: false, error, status: response.status, code: json?.code, requestId };
       // 5xx and 429 are transient; every other 4xx is final.

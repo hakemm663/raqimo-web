@@ -79,7 +79,7 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
     ...(site.pricing.published
       ? {
           offers: [
-            { "@type": "Offer", price: "0", priceCurrency: site.pricing.currency },
+            { "@type": "Offer", price: String(site.pricing.starterMonthly), priceCurrency: site.pricing.currency },
             { "@type": "Offer", price: String(site.pricing.proMonthly), priceCurrency: site.pricing.currency },
             { "@type": "Offer", price: String(site.pricing.businessMonthly), priceCurrency: site.pricing.currency },
           ],
