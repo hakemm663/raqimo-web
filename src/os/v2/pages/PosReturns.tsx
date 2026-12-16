@@ -122,7 +122,7 @@ export const ReturnDialog: React.FC<{ open: boolean; onClose: () => void; onExch
   return (
     <Modal open={open} onClose={close} wide title={t("Returns and exchanges", "المرتجعات والاستبدال")} footer={sale && paid && !nothingLeft ? <>
       <GhostButton disabled={!lines.length || act.busy} onClick={exchange}><Repeat className="w-4 h-4" />{t("Exchange for other items", "استبدال بأصناف أخرى")}</GhostButton>
-      <button className="rqx-btn" disabled={!lines.length || act.busy} onClick={() => void refund()}><RotateCcw className="w-4 h-4" />{t("Refund", "رد المبلغ")}{value ? ` · ${money(value.total, sale.currency)}` : ""}</button>
+      <button className="rqx-btn" disabled={!lines.length || act.busy} onClick={() => void refund()}><RotateCcw className="w-4 h-4" />{t("Refund", "رد المبلغ")}{value && value.total > 0 ? ` · ${money(value.total, sale.currency)}` : ""}</button>
     </> : undefined}>
       <form className="flex gap-2 items-end" onSubmit={(e) => { e.preventDefault(); void find(); }}>
         <Field label={t("Invoice or order number on the receipt", "رقم الفاتورة أو الطلب على الإيصال")}>

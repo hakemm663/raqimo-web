@@ -236,12 +236,14 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       </GlassCard>
 
       <GlassCard className="space-y-3 lg:sticky! lg:top-4 self-start">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold rqx-strong flex items-center gap-2"><Receipt className="w-4 h-4" />
-            {counter ? t("Current sale", "البيع الحالي") : t("New order", "طلب جديد")}
-            {cart.length > 0 && <span className="rqx-sub text-xs font-normal">({cartCount(cart) === 1 ? t("1 item", "قطعة واحدة") : t(`${cartCount(cart)} items`, `${cartCount(cart)} قطعة`)})</span>}
-          </h2>
-          <div className="flex items-center gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-bold rqx-strong flex items-center gap-2 whitespace-nowrap"><Receipt className="w-4 h-4 shrink-0" />
+              {counter ? t("Current sale", "البيع الحالي") : t("New order", "طلب جديد")}
+            </h2>
+            {cart.length > 0 && <p className="rqx-sub text-xs">{cartCount(cart) === 1 ? t("1 item", "قطعة واحدة") : t(`${cartCount(cart)} items`, `${cartCount(cart)} قطعة`)}</p>}
+          </div>
+          <div className="flex flex-wrap justify-end items-center gap-1">
             {counter && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={() => setShowReturns(true)}><RotateCcw className="w-3.5 h-3.5" />{t("Returns", "مرتجع")}</GhostButton>}
             {counter && held.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={() => setShowHeld(true)}>{t("Held", "المعلقة")} ({held.length})</GhostButton>}
             {cart.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={reset}>{t("Clear", "إفراغ")}</GhostButton>}
@@ -350,7 +352,12 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       </>}>
         {done && (
           <div className="space-y-1">
-            <p className="rqx-strong text-3xl font-extrabold">{money(done.receipt?.total ?? done.order.total, done.receipt?.currency ?? done.order.currency_code)}</p>
+            {done.swap ? (
+              <>
+                <p className="rqx-strong text-3xl font-extrabold">{money(Math.max(0, (done.receipt?.total ?? done.order.total) - done.swap.credit), done.order.currency_code)}</p>
+                <p className="rqx-sub text-sm">{t("Collected", "تم تحصيل")} · {t("sale", "البيع")} {money(done.receipt?.total ?? done.order.total, done.order.currency_code)} − {t("exchange credit", "رصيد الاستبدال")} {money(done.swap.credit, done.order.currency_code)}</p>
+              </>
+            ) : <p className="rqx-strong text-3xl font-extrabold">{money(done.receipt?.total ?? done.order.total, done.receipt?.currency ?? done.order.currency_code)}</p>}
             {done.swap && done.swap.back > 0 && <p className="text-amber-400 font-semibold">{t("Give back", "رُد للعميل")}: {money(done.swap.back, done.order.currency_code)} · {methodName(done.swap.backMethod ?? "cash")}</p>}
             {done.change !== null && <p className="text-emerald-400 font-semibold">{t("Change to give", "الباقي للعميل")}: {money(done.change, done.order.currency_code)}</p>}
             <p className="rqx-sub">{done.receipt?.invoiceNumber ? `${t("Invoice", "فاتورة")} ${done.receipt.invoiceNumber}` : `${t("Order", "الطلب")} ${done.order.order_number}`} · {t("stock updated.", "تم تحديث المخزون.")}</p>
