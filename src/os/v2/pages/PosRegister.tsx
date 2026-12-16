@@ -260,7 +260,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
                 const out = left <= 0;
                 const prices = [...new Set(variants.map((v) => Number(v.unit_price)))].sort((a, b) => a - b);
                 return (
-                  <button key={style.id} onClick={() => setChooser(tile)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                  <button key={style.id} onClick={() => setChooser(tile)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50 flex flex-col justify-start">
                     <ProductThumb name={style.name} collection={style.collection} image={style.image_url ?? variants.find((v) => v.image_url)?.image_url} className="w-full h-24 mb-2" />
                     <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{style.name}</p>
                     <p className="rqx-sub text-xs mt-1 px-1">{prices.length > 1 ? `${money(prices[0])} – ${money(prices[prices.length - 1])}` : money(prices[0])}</p>
@@ -272,7 +272,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               const p = tile.product;
               const out = p.track_stock && !p.allow_negative_stock && Number(p.stock_qty) <= 0;
               return (
-                <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50 flex flex-col justify-start">
                   <ProductThumb name={p.name} collection={p.collection} image={p.image_url} className="w-full h-24 mb-2" />
                   <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}</p>
                   <p className="rqx-sub text-xs mt-1 px-1">{money(p.unit_price)}</p>
@@ -316,7 +316,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           {cart.map((l, i) => (
             <li key={`${l.productId ?? l.description}-${i}`} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <p className="truncate rqx-strong text-sm">{l.description}</p>
+                <p className="line-clamp-2 break-words rqx-strong text-sm leading-snug" title={l.description}>{l.description}</p>
                 <p className="rqx-sub text-[11px]">{money(l.unitPrice)}</p>
               </div>
               <GhostButton aria-label={t("One less", "أقل")} onClick={() => setCart(setQuantity(cart, i, l.quantity - 1, all))} className="!px-2"><Minus className="w-3 h-3" /></GhostButton>
@@ -456,7 +456,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               const out = room <= 0;
               return (
                 <button key={v.id} disabled={out} onClick={() => { add(v); setChooser(null); setTimeout(() => scanRef.current?.focus(), 0); }}
-                  className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                  className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50 flex flex-col justify-start">
                   <ProductThumb name={v.name} collection={v.collection} image={v.image_url ?? chooser.style.image_url} className="w-full h-20 mb-2" />
                   <p className="font-bold rqx-strong">{v.variant_label}</p>
                   <p className="rqx-sub text-xs">{money(v.unit_price)}</p>
