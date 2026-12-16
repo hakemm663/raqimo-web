@@ -12,7 +12,12 @@ export type ModuleKey =
   | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "settings";
 
 export interface WorkspaceContext {
-  business: { id: string; name: string | null; type: string | null; currency: string; vatRate?: number; logoUrl: string | null; onboarded: boolean; geofence: { lat: number; lng: number; radiusM: number } | null };
+  business: { id: string; name: string | null; type: string | null; currency: string; vatRate?: number; logoUrl: string | null; onboarded: boolean;
+    /** False once the type is chosen: an account runs one kind of business (Raqimo's own accounts excepted). */
+    canSwitchType?: boolean;
+    /** Printed at the bottom of till and return receipts. */
+    receiptFooter?: string | null;
+    geofence: { lat: number; lng: number; radiusM: number } | null };
   me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean };
   enabledModules: ModuleKey[];
   modules: { key: ModuleKey; canWrite: boolean }[];

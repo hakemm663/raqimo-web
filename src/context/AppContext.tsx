@@ -335,6 +335,7 @@ function mapBusiness(b: ApiRow): BusinessProfile {
     phone: str(b.phone),
     email: str(b.email),
     address: str(b.address),
+    receiptFooter: str(b.receipt_footer),
     defaultCurrency: (str(b.default_currency) || "EGP") as CurrencyCode,
     defaultVatRate: num(b.default_vat_rate, 14),
     bankDetails: {
@@ -928,6 +929,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (updates.phone !== undefined) payload.phone = updates.phone;
     if (updates.email !== undefined) payload.email = updates.email;
     if (updates.address !== undefined) payload.address = updates.address;
+    if (updates.receiptFooter !== undefined) payload.receiptFooter = updates.receiptFooter;
     if (updates.defaultCurrency !== undefined) payload.defaultCurrency = updates.defaultCurrency;
     if (updates.defaultVatRate !== undefined) payload.defaultVatRate = updates.defaultVatRate;
     if (updates.bankDetails) {

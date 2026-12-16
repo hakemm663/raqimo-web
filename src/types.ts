@@ -220,6 +220,8 @@ export interface BusinessProfile {
   phone: string;
   email: string;
   address: string;
+  /** A short line at the bottom of till and return receipts. */
+  receiptFooter?: string;
   defaultCurrency: CurrencyCode;
   defaultVatRate: number;
   subscriptionTier?: "free" | "pro" | "business";

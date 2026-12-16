@@ -45,7 +45,9 @@ interface Props {
  */
 export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
   const app = useApp();
-  const { businessType, serverModules, serverRole, refreshWorkspaceContext } = useWorkspace();
+  const { businessType, canSwitchType, serverModules, serverRole, refreshWorkspaceContext } = useWorkspace();
+  // An account runs one kind of business: once chosen, only the tools can change.
+  const typeLocked = !!businessType && !canSwitchType;
   const isAr = app.language === "ar";
   const t = (en: string, ar: string) => (isAr ? ar : en);
 
@@ -242,25 +244,36 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
       case "type":
         return (
           <div className="space-y-5">
-            {title(
-              "What kind of business do you run?",
-              "ما نوع نشاطك التجاري؟",
-              "Raqimo shapes your menu, words and first steps around it. You can change it later.",
-              "سيُخصّص رقيمو القائمة والمصطلحات والخطوات الأولى حسب اختيارك. يمكنك تغييره لاحقاً.",
-            )}
+            {typeLocked
+              ? title(
+                  "Your kind of business",
+                  "نوع نشاطك",
+                  "It was set when you signed up. In the next steps you can still choose which tools are on.",
+                  "تم تحديده عند التسجيل. في الخطوات التالية يمكنك اختيار الأدوات المفعّلة.",
+                )
+              : title(
+                  "What kind of business do you run?",
+                  "ما نوع نشاطك التجاري؟",
+                  "Raqimo shapes your menu, words and first steps around it. Choose carefully: each Raqimo account runs one kind of business, and it stays once set.",
+                  "سيُخصّص رقيمو القائمة والمصطلحات والخطوات الأولى حسب اختيارك. اختر بعناية: كل حساب في رقيمو يدير نوع نشاط واحدًا، ولا يتغيّر بعد تحديده.",
+                )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" role="radiogroup" aria-label={t("Business type", "نوع النشاط")}>
               {VERTICAL_LIST.map((v) => {
                 const Icon = v.icon;
                 const selected = type === v.id;
+                const locked = typeLocked && v.id !== businessType;
                 return (
                   <button
                     key={v.id}
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    disabled={locked}
                     onClick={() => setType(v.id)}
-                    className={`text-start p-4 rounded-2xl border transition-colors cursor-pointer flex gap-3 min-h-[88px] ${
-                      selected ? "bg-cyan-500/10 border-cyan-500/60" : "bg-[#0F0F0F] border-white/10 hover:border-white/25"
+                    className={`text-start p-4 rounded-2xl border transition-colors flex gap-3 min-h-[88px] ${
+                      selected ? "bg-cyan-500/10 border-cyan-500/60 cursor-pointer"
+                        : locked ? "bg-[#0F0F0F] border-white/10 opacity-40 cursor-not-allowed"
+                        : "bg-[#0F0F0F] border-white/10 hover:border-white/25 cursor-pointer"
                     }`}
                   >
                     <span className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">
@@ -277,6 +290,15 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                 );
               })}
             </div>
+            {typeLocked && (
+              <p className="text-xs rqx-sub bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 flex items-start gap-2">
+                <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                {t(
+                  "An account runs one kind of business. To run another kind, create a separate Raqimo account.",
+                  "كل حساب يدير نوع نشاط واحدًا. لإدارة نوع آخر، أنشئ حسابًا منفصلًا في رقيمو.",
+                )}
+              </p>
+            )}
             {businessType && type && type !== businessType && (
               <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5">
                 {t(

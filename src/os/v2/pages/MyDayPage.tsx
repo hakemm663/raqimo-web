@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Sun, CheckSquare, Truck, Handshake, ShoppingBag, Boxes, CalendarRange, Store, MapPin } from "lucide-react";
+import { Sun, CheckSquare, Truck, Handshake, ShoppingBag, Boxes, CalendarRange, Store, MapPin, Lock } from "lucide-react";
 import { PageHeader, GlassCard, StatCard } from "../../../components/v2/ui";
 import { osApi, ModuleKey } from "../../../lib/osApi";
 import { Body, Field, ActionError, inputCls, label, currentPosition, invalidateAccess, useAccess, useAction, useLang, useLoad } from "../shared";
@@ -64,13 +64,15 @@ export const WorkspaceSetupPage: React.FC = () => {
   const curType = type ?? ctx?.business.type ?? "";
   const curMods = mods ?? ctx?.enabledModules ?? [];
   const g = geo ?? { lat: ctx?.business.geofence?.lat?.toString() ?? "", lng: ctx?.business.geofence?.lng?.toString() ?? "", r: ctx?.business.geofence?.radiusM?.toString() ?? "150" };
-  const pickType = (v: string) => { setType(v); setMods(presets.data?.typePresets[v] ?? null); };
+  // An account runs one kind of business: once chosen, only the tools can change (Raqimo's own accounts excepted).
+  const typeLocked = !!ctx?.business.type && ctx.business.canSwitchType === false;
+  const pickType = (v: string) => { if (typeLocked) return; setType(v); setMods(presets.data?.typePresets[v] ?? null); };
   const toggle = (m: ModuleKey) => setMods(curMods.includes(m) ? curMods.filter((x) => x !== m) : [...curMods, m]);
   const useHere = async () => { const p = await currentPosition(); if (p) setGeo({ lat: p.lat.toFixed(6), lng: p.lng.toFixed(6), r: g.r }); };
   const save = async () => {
     setSaved(false);
     const r = await act.run(() => osApi.workspace.update({
-      businessType: curType || undefined, enabledModules: curMods,
+      businessType: (!typeLocked && curType) || undefined, enabledModules: curMods,
       ...(g.lat && g.lng ? { geofenceLat: Number(g.lat), geofenceLng: Number(g.lng), geofenceRadiusM: Number(g.r) || 150 } : {}),
     }));
     if (r.success) { invalidateAccess(); setSaved(true); setTimeout(() => window.location.reload(), 600); }
@@ -81,12 +83,22 @@ export const WorkspaceSetupPage: React.FC = () => {
         subtitle={t("Tell Raqimo what you do — it switches on the tools you need and hides the rest.", "أخبر رقيمو بطبيعة نشاطك — وسيفعّل الأدوات التي تحتاجها ويخفي الباقي.")} icon={<Store className="w-5 h-5" />} />
       <Body loading={presets.loading} error={presets.error} onRetry={presets.reload}>
         <GlassCard className="space-y-3">
-          <h2 className="font-bold rqx-strong">{t("Business type", "نوع النشاط")}</h2>
+          <h2 className="font-bold rqx-strong flex items-center gap-2">{typeLocked && <Lock className="w-4 h-4" />}{t("Business type", "نوع النشاط")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            {TYPES.map(([v, en, ar]) => (
-              <button key={v} onClick={() => pickType(v)} className={`rqx-chip justify-center !py-3 ${curType === v ? "is-on" : ""}`} aria-pressed={curType === v}>{isAr ? ar : en}</button>
-            ))}
+            {TYPES.map(([v, en, ar]) => {
+              const locked = typeLocked && curType !== v;
+              return (
+                <button key={v} onClick={() => pickType(v)} disabled={locked} aria-pressed={curType === v}
+                  className={`rqx-chip justify-center !py-3 ${curType === v ? "is-on" : ""} ${locked ? "opacity-40 cursor-not-allowed" : ""}`}>{isAr ? ar : en}</button>
+              );
+            })}
           </div>
+          {typeLocked && (
+            <p className="rqx-sub text-sm">{t(
+              "Set when you signed up. An account runs one kind of business; to run another kind, create a separate Raqimo account. You can still turn tools on and off below.",
+              "تم تحديده عند التسجيل. كل حساب يدير نوع نشاط واحدًا؛ لإدارة نوع آخر أنشئ حسابًا منفصلًا في رقيمو. يمكنك تفعيل الأدوات أو إيقافها بالأسفل.",
+            )}</p>
+          )}
         </GlassCard>
         <GlassCard className="space-y-3">
           <h2 className="font-bold rqx-strong">{t("Modules", "الأدوات")}</h2>

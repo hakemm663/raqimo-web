@@ -230,7 +230,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         ...(d.tendered !== null ? [{ label: t("Cash received", "المبلغ المستلم"), value: money(d.tendered, o.currency_code) }] : []),
         ...(d.change !== null ? [{ label: t("Change", "الباقي"), value: money(d.change, o.currency_code) }] : []),
       ],
-      footer: [t("Thank you for your visit", "شكرًا لزيارتكم"), "Raqimo"],
+      footer: [ctx?.business.receiptFooter?.trim() || t("Thank you for your visit", "شكرًا لزيارتكم"), "Raqimo"],
     };
   };
   const receipt = useMemo(() => (done ? receiptOf(done) : null), [done, isAr]); // eslint-disable-line react-hooks/exhaustive-deps

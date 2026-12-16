@@ -818,6 +818,8 @@ export const raqimoApi = {
     return request<{
       business: {
         id: string; name: string | null; type: string | null; currency: string; onboarded: boolean;
+        /** False once the type is chosen (one kind of business per account). */
+        canSwitchType?: boolean;
         geofence: { lat: number; lng: number; radiusM: number } | null;
       };
       me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };

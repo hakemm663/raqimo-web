@@ -110,6 +110,8 @@ interface WorkspaceContextValue {
   serverModules: string[] | null;
   /** Backend business type (freelancer, retail, …); null when not chosen yet or not loaded. */
   businessType: string | null;
+  /** False once the type is chosen: an account runs one kind of business (Raqimo's own accounts excepted). */
+  canSwitchType: boolean;
   /** loading → ready, or error when /workspace/context failed (UI falls back to the generic workspace). */
   workspaceStatus: "loading" | "ready" | "error";
   /** Re-read /workspace/context, e.g. after the business type or modules change. */
@@ -434,6 +436,7 @@ export const WorkspaceProvider: React.FC<{
   const [serverUserId, setServerUserId] = useState<string | null>(null);
   const [serverModules, setServerModules] = useState<string[] | null>(null);
   const [businessType, setBusinessType] = useState<string | null>(null);
+  const [canSwitchType, setCanSwitchType] = useState(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"loading" | "ready" | "error">("loading");
   const contextRequest = useRef(0);
   const refreshWorkspaceContext = useCallback(async () => {
@@ -448,6 +451,7 @@ export const WorkspaceProvider: React.FC<{
     setServerUserId(res.data.me.userId);
     setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
     setBusinessType(res.data.business.type ?? null);
+    setCanSwitchType(res.data.business.canSwitchType ?? !res.data.business.type);
     setWorkspaceStatus("ready");
     const cur = res.data.business.currency as CurrencyCode;
     if (cur) setData((prev) => (prev.businessProfile.defaultCurrency === cur ? prev : { ...prev, businessProfile: { ...prev.businessProfile, defaultCurrency: cur } }));
@@ -3340,6 +3344,7 @@ export const WorkspaceProvider: React.FC<{
         serverUserId,
         serverModules,
         businessType,
+        canSwitchType,
         workspaceStatus,
         refreshWorkspaceContext,
         setCurrency,

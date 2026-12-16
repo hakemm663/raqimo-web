@@ -99,7 +99,7 @@ export const ReturnDialog: React.FC<{ open: boolean; onClose: () => void; onExch
         { label: t("Total returned", "إجمالي المرتجع"), value: money(done.total, cur), strong: true },
         { label: `${t("Refunded", "تم الرد")} · ${methodLabel(isAr, done.refundMethod)}`, value: money(done.refunded, cur) },
       ],
-      footer: [t("Keep this receipt with your invoice", "احتفظ بهذا الإيصال مع فاتورتك"), "Raqimo"],
+      footer: [t("Keep this receipt with your invoice", "احتفظ بهذا الإيصال مع فاتورتك"), ...(ctx?.business.receiptFooter?.trim() ? [ctx.business.receiptFooter.trim()] : []), "Raqimo"],
     };
   }, [done, isAr]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -33,7 +33,7 @@ const CSS = `
   td.a { text-align: end; white-space: nowrap; padding-inline-start: 4px; }
   .row { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
   .row.s { font-size: 15px; font-weight: 700; }
-  .f { text-align: center; font-size: 11px; margin-top: 8px; }
+  .f { text-align: center; font-size: 11px; margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
 `;
 
 function el<K extends keyof HTMLElementTagNameMap>(d: Document, tag: K, cls?: string, text?: string) {
