@@ -12,8 +12,12 @@ export function useLang() {
   const { language, business } = useApp();
   const isAr = language === "ar";
   const currency = (business as any)?.default_currency ?? (business as any)?.currency ?? "EGP";
-  const money = (n: number | null | undefined, cur?: string) =>
-    `${cur ?? currency} ${Number(n ?? 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  // Whole amounts stay short (EGP 1,026); any piastres always show two places (EGP 461.70).
+  const money = (n: number | null | undefined, cur?: string) => {
+    const v = Math.round(Number(n ?? 0) * 100) / 100;
+    const dp = Number.isInteger(v) ? 0 : 2;
+    return `${cur ?? currency} ${v.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: dp, maximumFractionDigits: 2 })}`;
+  };
   const date = (d: string | null | undefined) =>
     d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) : "—";
   const time = (d: string | null | undefined) =>
