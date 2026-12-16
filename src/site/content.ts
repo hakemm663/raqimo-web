@@ -185,12 +185,12 @@ export const home = {
 
   pricingTitle: bi("Simple, honest pricing", "أسعار بسيطة وواضحة"),
   pricingSub: bi(
-    "One subscription works across your web dashboard and mobile app.",
-    "اشتراك واحد يعمل على لوحة التحكم والموبايل."
+    "One plan per business, on the web and in the mobile app. Your business, clearly.",
+    "خطة واحدة لكل نشاط، على الويب وفي تطبيق الموبايل. نشاطك، بوضوح."
   ),
   pricingBillingNote: bi(
-    `Every new business gets all of Raqimo free for ${site.pricing.trialDays} days — no card needed. Pick a plan when the trial ends and pay by card inside the app.`,
-    `كل نشاط جديد يحصل على كل مميزات رقيمو مجانًا لمدة ${site.pricing.trialDays} أيام — بدون بطاقة. اختر خطتك عند انتهاء التجربة وادفع بالبطاقة من داخل التطبيق.`
+    `Every new business gets all of Raqimo free for ${site.pricing.trialDays} days — no card needed. Pick a plan when the trial ends and pay by card on Paymob's secure page — your receipt arrives by email.`,
+    `كل نشاط جديد يحصل على كل مميزات رقيمو مجانًا لمدة ${site.pricing.trialDays} أيام — بدون بطاقة. اختر خطتك عند انتهاء التجربة وادفع بالبطاقة على صفحة Paymob الآمنة — ويصلك الإيصال بالبريد.`
   ),
   plans: [
     {
@@ -202,8 +202,9 @@ export const home = {
       features: [
         bi(`${site.pricing.starterInvoiceLimit} invoices / month`, `${site.pricing.starterInvoiceLimit} فاتورة / شهريًا`),
         bi("Up to 3 team members", "حتى 3 أعضاء في الفريق"),
-        bi("Invoices, expenses & customers", "الفواتير والمصروفات والعملاء"),
+        bi("Invoices, expenses, customers & products", "الفواتير والمصروفات والعملاء والمنتجات"),
         bi("Core reports", "التقارير الأساسية"),
+        bi("30 Raqimo AI questions a day", "٣٠ سؤالًا يوميًا لرقيمو الذكي"),
       ],
     },
     {
@@ -216,8 +217,10 @@ export const home = {
       features: [
         bi("Unlimited invoices", "فواتير غير محدودة"),
         bi("Up to 20 team members", "حتى 20 عضوًا في الفريق"),
-        bi("CRM, projects & deliveries", "CRM والمشاريع والتوصيل"),
+        bi("Cashier screen, orders & stock", "شاشة الكاشير والطلبات والمخزون"),
+        bi("CRM, proposals, projects & deliveries", "CRM والعروض والمشاريع والتوصيل"),
         bi("Attendance & leave", "الحضور والإجازات"),
+        bi("300 Raqimo AI questions a day", "٣٠٠ سؤال يوميًا لرقيمو الذكي"),
       ],
     },
     {
@@ -231,6 +234,7 @@ export const home = {
         bi("Raqimo AI accountant & insights", "محاسب رقيمو الذكي والرؤى"),
         bi("Social inbox & marketing", "صندوق الرسائل الاجتماعي والتسويق"),
         bi("Unlimited team members", "أعضاء فريق بلا حدود"),
+        bi("1,000 Raqimo AI questions a day", "١٬٠٠٠ سؤال يوميًا لرقيمو الذكي"),
       ],
     },
   ],
@@ -280,6 +284,20 @@ export const faq: { q: Bi; a: Bi }[] = [
     ),
   },
   {
+    q: bi("Which businesses is Raqimo for?", "لأي أنشطة يصلح رقيمو؟"),
+    a: bi(
+      "Freelancers, agencies, service businesses, retail and clothing stores, pharmacies, furniture shops, restaurants and cafés, online stores and more. You pick your type once when you sign up, and Raqimo shows the tools made for it — one account runs one business. To run a second kind of business, open a separate account.",
+      "المستقلون والوكالات وشركات الخدمات ومحلات التجزئة والملابس والصيدليات ومعارض الأثاث والمطاعم والكافيهات والمتاجر الإلكترونية وغيرها. تختار نوع نشاطك مرة واحدة عند التسجيل، ويعرض لك رقيمو الأدوات المصممة له — كل حساب يدير نشاطًا واحدًا. ولإدارة نوع نشاط آخر افتح حسابًا منفصلًا."
+    ),
+  },
+  {
+    q: bi("Can I sell at the counter with it?", "هل أستطيع البيع على الكاونتر به؟"),
+    a: bi(
+      "Yes. The cashier screen scans barcodes, handles sizes and colours, cash and card, held sales, returns and shift counts, and prints a receipt with your own footer. Pharmacies also get batches, expiry dates and prescription checks.",
+      "نعم. شاشة الكاشير تمسح الباركود وتتعامل مع المقاسات والألوان والنقدي والبطاقة والبيع المعلّق والمرتجعات وجرد الوردية، وتطبع إيصالًا بسطرك الخاص. والصيدليات تحصل أيضًا على التشغيلات وتواريخ الصلاحية وتأكيد الروشتة."
+    ),
+  },
+  {
     q: bi("Does it work in Arabic and English? On which devices?", "هل يعمل بالعربية والإنجليزية؟ وعلى أي أجهزة؟"),
     a: bi(
       "Yes — fully in Arabic and English, with right-to-left support, on the web dashboard and on iOS and Android. Your account stays in sync across all of them.",
@@ -308,8 +326,8 @@ export const about = {
       "يساعد رقيمو أصحاب الأعمال والمستقلين على تنظيم فواتيرهم ومصروفاتهم وفهم أرقامهم — دون الحاجة لأن يكونوا محاسبين."
     ),
     bi(
-      "You can send invoices, record what you spend, see who owes you, and ask plain-language questions about your money — in Arabic and English, on the web and on your phone, always in sync.",
-      "يمكنك إرسال الفواتير وتسجيل مصروفاتك ومعرفة من يدين لك وطرح أسئلة بلغة بسيطة عن أموالك — بالعربية والإنجليزية، على الويب وعلى هاتفك، وبتزامن دائم."
+      "You can sell at the counter, keep your stock and expiry dates right, send invoices, record what you spend, see who owes you, and ask plain-language questions about your money — in Arabic and English, on the web and on your phone, always in sync. Your business, clearly.",
+      "يمكنك البيع على الكاونتر وضبط مخزونك وتواريخ الصلاحية وإرسال الفواتير وتسجيل مصروفاتك ومعرفة من يدين لك وطرح أسئلة بلغة بسيطة عن أموالك — بالعربية والإنجليزية، على الويب وعلى هاتفك، وبتزامن دائم. نشاطك، بوضوح."
     ),
     bi(
       "Raqimo is a record-keeping and insights tool. It does not provide financial, legal, or tax advice, and it does not hold or move money — when your customer pays, they use their own payment method.",

@@ -27,7 +27,8 @@ const SettingsTab = lazy(() => import("./components/tabs/SettingsTab").then((m) 
 const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
 const FirstPasswordScreen = lazy(() => import("./components/auth/FirstPasswordScreen").then((m) => ({ default: m.FirstPasswordScreen })));
 const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
-const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
+/** Where App.tsx leaves Paymob's return parameters for the subscription page. */
+const BILLING_RETURN_KEY = "raqimo.billing.return";
 const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
 const OsApp = lazy(() => import("./os/OsApp").then((m) => ({ default: m.OsApp })));
@@ -154,15 +155,18 @@ useEffect(() => {
 }, [sidebarCollapsed, sidebarPreferenceLoaded]);
 
 
-  // Back from Paymob checkout (PAYMOB_REDIRECT_URL …?billing=done): show the
-  // plans screen, which reads the subscription the webhook just updated.
+  // Back from Paymob checkout (PAYMOB_REDIRECT_URL …?billing=done, plus the
+  // parameters Paymob appends): keep them for the subscription page, which
+  // asks our server — never the URL — whether the payment was confirmed.
   useEffect(() => {
     if (!user) return;
     const q = new URLSearchParams(window.location.search);
-    if (!q.has("billing")) return;
-    q.delete("billing");
-    window.history.replaceState({}, "", `${window.location.pathname}${q.toString() ? `?${q}` : ""}`);
-    setIsSubscriptionModalOpen(true);
+    if (!q.has("billing") && !q.has("merchant_order_id")) return;
+    const keep: Record<string, string> = { at: String(Date.now()) };
+    for (const k of ["merchant_order_id", "success", "pending", "id"]) { const v = q.get(k); if (v) keep[k] = v; }
+    try { sessionStorage.setItem(BILLING_RETURN_KEY, JSON.stringify(keep)); } catch { /* ignore */ }
+    window.history.replaceState({}, "", "/app/settings-plan");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   }, [user?.id]);
 
   const isAuthPath = path.startsWith("/auth");

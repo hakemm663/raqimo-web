@@ -70,7 +70,7 @@ const ProductsTab = lazy(() => import("../components/tabs/ProductsTab").then((m)
 const AiAccountantTab = lazy(() => import("../components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
 const NotificationsTab = lazy(() => import("../components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
 const SettingsTab = lazy(() => import("../components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
-const SubscriptionModal = lazy(() => import("../components/modals/SubscriptionModal").then((m) => ({ default: m.SubscriptionModal })));
+const SubscriptionPage = lazy(() => import("../features/billing/SubscriptionPage").then((m) => ({ default: m.SubscriptionPage })));
 const ReceiptScanModal = lazy(() => import("../components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 
 const Fallback: React.FC = () => (
@@ -264,7 +264,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "settings-notifications": return <NotificationsTab />;
       case "settings-profile":
       case "settings-security": return <SettingsTab />;
-      case "settings-plan": return <SettingsTab />;
+      case "settings-plan": return <SubscriptionPage />;
       case "settings-workspace": return <SettingsPages section={section} />;
       case "docs": return <RaqimoDocsPage />;
       default: return <IntelligenceHubPage />;
@@ -365,7 +365,6 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         <QuickActionModal />
         <ShareInvoiceModal />
         <InvoiceDetailDrawer />
-        <SubscriptionModal isOpen={app.isSubscriptionModalOpen} onClose={() => app.setIsSubscriptionModalOpen(false)} />
         <ReceiptScanModal isOpen={app.isReceiptScanModalOpen} onClose={() => app.setIsReceiptScanModalOpen(false)} />
       </Suspense>
     </div>
@@ -394,13 +393,20 @@ export const OsApp: React.FC = () => {
         if (opts?.replace) window.history.replaceState({ section: s }, "", path);
         else window.history.pushState({ section: s }, "", path);
       }
-      if (s === "settings-plan") app.setIsSubscriptionModalOpen(true);
       const tab = SECTION_TO_TAB[s];
       if (tab && tab !== app.activeTab) app.setActiveTab(tab);
       window.scrollTo({ top: 0 });
     },
     [app]
   );
+
+  // Anything that still asks for the old plans modal (notifications, older
+  // buttons) opens the subscription page instead.
+  useEffect(() => {
+    if (!app.isSubscriptionModalOpen) return;
+    app.setIsSubscriptionModalOpen(false);
+    go("settings-plan");
+  }, [app.isSubscriptionModalOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Browser Back / Forward.
   useEffect(() => {

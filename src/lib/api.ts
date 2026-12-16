@@ -672,15 +672,27 @@ export const raqimoApi = {
 
   // --- Billing ---
   async getBillingPlans() {
-    return request<Array<{ id: 'free' | 'pro' | 'business'; nameEn: string; nameAr: string; priceEgp: number; invoiceLimit: number | null; cardPaymentsAvailable: boolean }>>(
-      '/billing/plans');
+    return request<BillingPlan[]>('/billing/plans');
   },
   async getSubscription() {
-    return request<{ plan: 'free' | 'pro' | 'business'; status: string; current_period_end: string | null; cancel_at_period_end: boolean; card_last4?: string | null; card_brand?: string | null }>(
+    return request<{ plan: string; status: string; current_period_end: string | null; cancel_at_period_end: boolean; card_last4?: string | null; card_brand?: string | null }>(
       '/billing/subscription');
   },
+  /** Current plan, trial and renewal state (owner/admin). */
+  async getBillingAccess() {
+    return request<BillingAccess>('/billing/access');
+  },
+  /** Where a checkout stands after Paymob sends the buyer back. */
+  async getCheckoutStatus(merchantOrderId: string) {
+    return request<{ merchantOrderId: string; plan: PaidPlanId; amountEgp: number; status: 'pending' | 'paid' | 'failed' }>(
+      `/billing/checkout/${encodeURIComponent(merchantOrderId)}`);
+  },
+  /** Recent subscription payments, paid and failed. */
+  async getBillingPayments() {
+    return request<BillingPayment[]>('/billing/payments');
+  },
   /** Starts a Paymob checkout; the browser is then sent to `checkoutUrl`. */
-  async startCheckout(plan: 'pro' | 'business') {
+  async startCheckout(plan: PaidPlanId) {
     return request<{ checkoutUrl: string; merchantOrderId: string; plan: string; amountEgp: number }>(
       '/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
   },
@@ -935,3 +947,20 @@ export const raqimoApi = {
 };
 
 export const api = raqimoApi;
+
+// ── Billing (subscription) ──────────────────────────────────────────────────
+export type PaidPlanId = 'starter' | 'pro' | 'business';
+export interface BillingPlan {
+  id: PaidPlanId; nameEn: string; nameAr: string; priceEgp: number; amountCents: number;
+  invoiceLimit: number | null; teamMembersLimit: number | null;
+  featuresEn: string[]; featuresAr: string[]; cardPaymentsAvailable: boolean;
+}
+export interface BillingAccess {
+  plan: string; displayPlan: string; status: string; isTrial: boolean; isActive: boolean;
+  trialEndsAt: string | null; trialDaysLeft: number | null; periodEnd: string | null;
+  cancelAtPeriodEnd: boolean; card: { last4: string; brand: string | null } | null;
+}
+export interface BillingPayment {
+  id: string; reference: string | null; plan: PaidPlanId | null; planNameEn: string | null; planNameAr: string | null;
+  amountEgp: number; currency: string; status: 'success' | 'failed' | 'refunded'; createdAt: string;
+}
