@@ -1,13 +1,13 @@
-import React, { useMemo, useState } from "react";
-import { ShoppingBag, Plus, Minus, Trash2, Boxes, Receipt, PackagePlus, Search } from "lucide-react";
+import React, { useState } from "react";
+import { ShoppingBag, Boxes, Receipt, PackagePlus } from "lucide-react";
 import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState, StatCard } from "../../../components/v2/ui";
 import { apiRequest } from "../../../lib/api";
 import { osApi, Order } from "../../../lib/osApi";
+import { PosRegister } from "./PosRegister";
 import { Body, Field, Modal, ActionError, GhostButton, inputCls, label, STATUS_TONE, useAccess, useAction, useLang, useLoad } from "../shared";
 
 interface Product { id: string; name: string; unit_price: number; track_stock?: boolean; stock_qty?: number; sku?: string | null }
 const products = () => apiRequest<Product[]>("/products?limit=100");
-const customers = () => apiRequest<{ id: string; name: string }[]>("/customers?limit=100&sort=recent");
 
 const NEXT: Record<string, string[]> = {
   confirmed: ["fulfilling", "ready", "delivered", "cancelled"], fulfilling: ["ready", "delivered", "cancelled"],
@@ -33,122 +33,13 @@ export const CommercePage: React.FC<{ initial?: "orders" | "pos" | "stock" }> = 
         { id: "orders", label: t("Orders", "الطلبات") },
         ...(can("inventory") ? [{ id: "stock", label: t("Stock", "المخزون") }] : []),
       ]} />
-      {tab === "pos" && sells && <Pos counter={counter} onDone={() => setTab("orders")} />}
+      {tab === "pos" && sells && <PosRegister counter={counter} onDone={() => setTab("orders")} />}
       {tab === "orders" && <Orders />}
       {tab === "stock" && <Stock />}
     </div>
   );
 };
 
-type Line = { productId?: string; description: string; quantity: number; unitPrice: number };
-
-const Pos: React.FC<{ counter: boolean; onDone: () => void }> = ({ counter, onDone }) => {
-  const { t, money, isAr } = useLang();
-  const list = useLoad(products);
-  const people = useLoad(customers);
-  const [customerId, setCustomerId] = useState("");
-  const [q, setQ] = useState("");
-  const [cart, setCart] = useState<Line[]>([]);
-  const [method, setMethod] = useState("cash");
-  const [channel, setChannel] = useState(counter ? "pos" : "whatsapp");
-  const [receipt, setReceipt] = useState<{ total: number; currency: string; order: string | null } | null>(null);
-  const act = useAction();
-  const shown = useMemo(() => (list.data ?? []).filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || (p.sku ?? "").includes(q)).slice(0, 30), [list.data, q]);
-  const total = cart.reduce((a, l) => a + l.quantity * l.unitPrice, 0);
-  const addProduct = (p: Product) => setCart((c) => {
-    const i = c.findIndex((l) => l.productId === p.id);
-    if (i >= 0) return c.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
-    return [...c, { productId: p.id, description: p.name, quantity: 1, unitPrice: Number(p.unit_price) }];
-  });
-  const qty = (i: number, d: number) => setCart((c) => c.map((l, j) => (j === i ? { ...l, quantity: Math.max(1, l.quantity + d) } : l)));
-  const checkout = async (paid: boolean) => {
-    const created = await act.run(() => osApi.commerce.createOrder({ channel, status: "confirmed", customerId: customerId || undefined, items: cart }));
-    if (!created.success || !created.data) return;
-    const done = await act.run(() => osApi.commerce.checkout(created.data!.id, { mode: paid ? "paid_now" : "sent", paymentMethod: method }));
-    if (done.success && done.data) { setReceipt({ total: done.data.receipt.total, currency: done.data.receipt.currency, order: done.data.order.order_number }); setCart([]); setCustomerId(""); void list.reload(); }
-  };
-  return (
-    <div className="grid lg:grid-cols-[1fr_380px] gap-4">
-      <GlassCard className="space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute top-3 start-3 rqx-sub" aria-hidden="true" />
-          <input className={`${inputCls} ps-9`} placeholder={t("Search products or scan SKU…", "ابحث عن منتج أو امسح الكود…")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search products", "بحث")} autoFocus />
-        </div>
-        <Body loading={list.loading} error={list.error} onRetry={list.reload} empty={!list.loading && !list.data?.length}
-          emptyNode={<EmptyState icon={<Boxes className="w-6 h-6" />} title={t("Add products first", "أضف منتجاتك أولًا")} body={t("Your catalog appears here for one-tap selling.", "سيظهر كتالوجك هنا للبيع بلمسة.")} />}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
-            {shown.map((p) => {
-              const out = p.track_stock && Number(p.stock_qty) <= 0;
-              return (
-                <button key={p.id} onClick={() => addProduct(p)} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl">
-                  <p className="font-semibold rqx-strong text-sm line-clamp-2">{p.name}</p>
-                  <p className="rqx-sub text-xs mt-1">{money(p.unit_price)}</p>
-                  {p.track_stock && <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
-                </button>
-              );
-            })}
-          </div>
-        </Body>
-      </GlassCard>
-      <GlassCard className="space-y-3 lg:sticky lg:top-24 self-start">
-        <h2 className="font-bold rqx-strong flex items-center gap-2"><Receipt className="w-4 h-4" />{counter ? t("Current sale", "البيع الحالي") : t("New order", "طلب جديد")}</h2>
-        {!cart.length && <p className="rqx-sub text-sm">{t("Tap products to add them.", "اضغط على المنتجات لإضافتها.")}</p>}
-        <ul className="space-y-2">
-          {cart.map((l, i) => (
-            <li key={i} className="flex items-center gap-2">
-              <span className="flex-1 min-w-0 truncate rqx-strong text-sm">{l.description}</span>
-              <GhostButton aria-label="−" onClick={() => qty(i, -1)} className="!px-2"><Minus className="w-3 h-3" /></GhostButton>
-              <span className="w-6 text-center rqx-strong text-sm">{l.quantity}</span>
-              <GhostButton aria-label="+" onClick={() => qty(i, 1)} className="!px-2"><Plus className="w-3 h-3" /></GhostButton>
-              <span className="w-24 text-end rqx-strong text-sm">{money(l.quantity * l.unitPrice)}</span>
-              <button aria-label={t("Remove", "حذف")} onClick={() => setCart(cart.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4 rqx-sub" /></button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex justify-between items-center pt-2 border-t border-white/10">
-          <span className="rqx-sub">{t("Total", "الإجمالي")}</span><span className="text-2xl font-extrabold rqx-strong">{money(total)}</span>
-        </div>
-        <Field label={t("Customer", "العميل")}>
-          <select className={inputCls} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-            <option value="">{counter ? t("Walk-in customer", "عميل بدون اسم") : t("Choose a customer", "اختر العميل")}</option>
-            {(people.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label={t("Paid by", "طريقة الدفع")}>
-            <select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value)}>
-              {[["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"]].map(([v, en, ar]) => <option key={v} value={v}>{isAr ? ar : en}</option>)}
-            </select>
-          </Field>
-          <Field label={t("Channel", "القناة")}>
-            <select className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
-              {(counter ? ["pos", "whatsapp", "social", "online", "manual"] : ["whatsapp", "social", "online", "manual"]).map((c) => <option key={c} value={c}>{label(isAr, c)}</option>)}
-            </select>
-          </Field>
-        </div>
-        <ActionError error={act.error} />
-        {counter ? (
-          <>
-            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(true)}>{t("Charge & finish", "تحصيل وإنهاء")} · {money(total)}</button>
-            <GhostButton className="w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Save as order (pay later)", "حفظ كطلب (دفع لاحق)")}</GhostButton>
-          </>
-        ) : (
-          <>
-            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Save order", "حفظ الطلب")} · {money(total)}</button>
-            <GhostButton className="w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(true)}>{t("Already paid — save as paid", "مدفوع بالفعل — حفظ كمدفوع")}</GhostButton>
-          </>
-        )}
-      </GlassCard>
-      <Modal open={!!receipt} onClose={() => setReceipt(null)} title={counter ? t("Sale complete", "تم البيع") : t("Order saved", "تم حفظ الطلب")} footer={<>
-        <GhostButton onClick={() => { setReceipt(null); onDone(); }}>{t("View orders", "عرض الطلبات")}</GhostButton>
-        <button className="rqx-btn" onClick={() => setReceipt(null)}>{counter ? t("New sale", "بيع جديد") : t("Another order", "طلب آخر")}</button>
-      </>}>
-        <p className="rqx-strong text-3xl font-extrabold">{receipt ? money(receipt.total, receipt.currency) : ""}</p>
-        <p className="rqx-sub">{t("Order", "الطلب")} {receipt?.order} · {t("invoice created and stock updated.", "تم إنشاء الفاتورة وتحديث المخزون.")}</p>
-      </Modal>
-    </div>
-  );
-};
 
 const Orders: React.FC = () => {
   const { t, isAr, money, date } = useLang();

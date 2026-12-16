@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Edit3, Package, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Edit3, Package, Plus, ScanLine, Search, Trash2 } from "lucide-react";
 import { PageHeader } from "../../os/components/shared/PageHeader";
 import { useWorkspace } from "../../os/context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, input, Loading, Modal, useLoad } from "../../os/hr/ui";
@@ -20,7 +20,8 @@ const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
   day: ["Day", "يوم"], kg: ["Kilogram", "كيلوجرام"], litre: ["Litre", "لتر"],
 };
 
-interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean }
+interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
+  sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean }
 
 const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?: string }>) => {
   const r = await p;
@@ -34,7 +35,10 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
     name: initial?.name ?? "", nameAr: initial?.name_ar ?? "", unit: initial?.unit ?? (isService ? "service" : "piece"),
     unitPrice: initial ? String(initial.unit_price) : "", costPrice: initial?.cost_price != null ? String(initial.cost_price) : "",
     vatRate: initial?.vat_rate != null ? String(initial.vat_rate) : "",
+    sku: initial?.sku ?? "", reorderAt: initial?.low_stock_threshold != null ? String(initial.low_stock_threshold) : "",
   });
+  const [trackStock, setTrackStock] = useState(initial?.track_stock ?? !isService);
+  const [allowNegative, setAllowNegative] = useState(initial?.allow_negative_stock ?? false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
@@ -44,6 +48,12 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
     if (f.nameAr.trim()) body.nameAr = f.nameAr.trim();
     if (f.costPrice !== "") body.costPrice = Number(f.costPrice);
     if (f.vatRate !== "") body.vatRate = Math.min(100, Math.max(0, Number(f.vatRate)));
+    if (!isService) {
+      if (f.sku.trim() || initial?.sku) body.sku = f.sku.trim();
+      body.trackStock = trackStock;
+      body.allowNegativeStock = allowNegative;
+      if (f.reorderAt !== "") body.lowStockThreshold = Math.max(0, Math.floor(Number(f.reorderAt)));
+    }
     setBusy(true);
     try {
       await unwrap(initial ? raqimoApi.updateProduct(initial.id, body) : raqimoApi.createProduct(body));
@@ -66,6 +76,27 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
         <Field label={t("VAT %", "ضريبة القيمة المضافة %")} hint={t("Leave empty to use your business default.", "اتركه فارغًا لاستخدام الإعداد الافتراضي.")}>
           <input className={input} type="number" min={0} max={100} step="0.01" value={f.vatRate} onChange={set("vatRate")} />
         </Field>
+        {!isService && <>
+          <Field label={t("Barcode / SKU", "الباركود / الكود")} hint={t("Scan the item's barcode into this box. The till sells by scanning it.", "امسح باركود الصنف داخل هذه الخانة. الكاشير يبيع بمسحه.")}>
+            <span className="relative block">
+              <ScanLine className="w-3.5 h-3.5 text-white/40 absolute top-1/2 -translate-y-1/2 start-3" aria-hidden="true" />
+              <input className={`${input} ps-8 font-mono`} value={f.sku} onChange={set("sku")} maxLength={64} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+            </span>
+          </Field>
+          <Field label={t("Reorder at", "حد إعادة الطلب")} hint={t("Raqimo warns you when stock reaches this number (default 5).", "ينبهك رقيمو عندما يصل المخزون لهذا الرقم (الافتراضي 5).")}>
+            <input className={input} type="number" min={0} step="1" value={f.reorderAt} onChange={set("reorderAt")} disabled={!trackStock} />
+          </Field>
+          <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
+            <input type="checkbox" className="mt-1" checked={trackStock} onChange={(e) => setTrackStock(e.target.checked)} />
+            <span>{t("Count stock for this item", "احسب مخزون هذا الصنف")}<span className="block text-[11px] text-white/45">{t("Sales take it out and returns put it back. Add your starting count from Orders → Stock.", "البيع يخصم والمرتجع يعيد. أضف الكمية الحالية من الطلبات ← المخزون.")}</span></span>
+          </label>
+          {trackStock && (
+            <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
+              <input type="checkbox" className="mt-1" checked={allowNegative} onChange={(e) => setAllowNegative(e.target.checked)} />
+              <span>{t("Keep selling when the count reaches zero", "استمر في البيع عند وصول المخزون لصفر")}</span>
+            </label>
+          )}
+        </>}
       </div>
       <div className="flex justify-end gap-2">
         <button className={btnGhost} onClick={onClose}>{t("Cancel", "إلغاء")}</button>
@@ -137,7 +168,9 @@ export const CatalogPage: React.FC = () => {
                 <span className="min-w-0">
                   <b className="text-sm text-white block truncate">{nm(p)}</b>
                   <span className="text-[11px] text-white/45">{t("per", "لكل")} {UNIT_LABEL[p.unit as (typeof UNITS)[number]] ? t(...UNIT_LABEL[p.unit as (typeof UNITS)[number]]).toLowerCase() : p.unit}
-                    {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}</span>
+                    {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}
+                    {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
+                    {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}</span>
                 </span>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>

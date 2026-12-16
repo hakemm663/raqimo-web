@@ -1,0 +1,339 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Boxes, Camera, Minus, Pause, Plus, Printer, Receipt, ScanLine, Trash2, X } from "lucide-react";
+import { EmptyState, GlassCard } from "../../../components/v2/ui";
+import { apiRequest } from "../../../lib/api";
+import { osApi, Order } from "../../../lib/osApi";
+import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
+import {
+  CartLine, HeldSale, PosProduct, addToCart, cartCount, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+} from "../../../features/pos/register";
+import type { ReceiptDoc } from "../../../features/pos/printReceipt";
+import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
+
+const products = () => apiRequest<PosProduct[]>("/products?limit=100");
+const customers = () => apiRequest<{ id: string; name: string }[]>("/customers?limit=100&sort=recent");
+
+const METHODS: [string, string, string][] = [["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"]];
+
+type Done = { order: Order; method: string | null; tendered: number | null; change: number | null; customer: string | null };
+
+/**
+ * The till: scan or tap to ring up, park a sale for the next customer, take
+ * cash and give change, then print the receipt. `counter` is false for stores
+ * without a POS (they take WhatsApp/online orders here instead).
+ */
+export const PosRegister: React.FC<{ counter: boolean; onDone: () => void }> = ({ counter, onDone }) => {
+  const { t, money, isAr, date, time } = useLang();
+  const { ctx } = useAccess();
+  const businessId = ctx?.business.id ?? "";
+  const list = useLoad(products);
+  const people = useLoad(customers);
+  const all = list.data ?? [];
+  const [customerId, setCustomerId] = useState("");
+  const [q, setQ] = useState("");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [method, setMethod] = useState("cash");
+  const [channel, setChannel] = useState(counter ? "pos" : "whatsapp");
+  const [tendered, setTendered] = useState("");
+  const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const [held, setHeld] = useState<HeldSale[]>([]);
+  const [showHeld, setShowHeld] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
+  const act = useAction();
+
+  useEffect(() => { if (businessId) setHeld(loadHeld(localStorage, businessId)); }, [businessId]);
+  const persistHeld = (next: HeldSale[]) => { setHeld(next); if (businessId) saveHeld(localStorage, businessId, next); };
+
+  const shown = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return all.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.sku ?? "").toLowerCase().includes(s)).slice(0, 60);
+  }, [all, q]);
+  const total = cartTotal(cart);
+  const cash = method === "cash" && counter;
+  const tenderedNum = tendered.trim() === "" ? null : Number(tendered);
+  const change = changeDue(total, tenderedNum);
+  const short = cash && tenderedNum !== null && change === null;
+
+  const add = (p: PosProduct) => {
+    const r = addToCart(cart, p);
+    if (!r.added) { setNotice({ tone: "bad", text: t(`${p.name}: no more in stock.`, `${p.name}: لا يوجد مخزون إضافي.`) }); return; }
+    setCart(r.cart);
+    const left = roomFor(p, r.cart);
+    setNotice({ tone: "ok", text: `${p.name} · ${money(p.unit_price)}${Number.isFinite(left) ? ` · ${t(`${left} left`, `متبقي ${left}`)}` : ""}` });
+  };
+
+  const scan = async (code: string) => {
+    let p = findByCode(all, code);
+    // The till keeps the first 100 products; a larger catalogue is searched on the server.
+    if (!p && code.trim()) {
+      const r = await apiRequest<PosProduct[]>(`/products?limit=20&search=${encodeURIComponent(code.trim())}`);
+      const found = r.success && Array.isArray(r.data) ? r.data : [];
+      p = findByCode(found, code);
+      if (p) list.setData([...all.filter((x) => x.id !== p!.id), p]);
+    }
+    if (p) { add(p); setQ(""); return; }
+    scanRef.current?.select();
+    setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
+  };
+
+  const reset = () => { setCart([]); setCustomerId(""); setTendered(""); setNotice(null); setQ(""); };
+
+  const hold = () => {
+    if (!cart.length) return;
+    persistHeld([...held, { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId }]);
+    reset();
+    setNotice({ tone: "ok", text: t("Sale held — serve the next customer.", "تم تعليق البيع — خدمة العميل التالي.") });
+  };
+  const resume = (h: HeldSale) => {
+    if (cart.length) persistHeld([...held.filter((x) => x.id !== h.id), { id: `h_${Date.now()}`, at: new Date().toISOString(), lines: cart, customerId }]);
+    else persistHeld(held.filter((x) => x.id !== h.id));
+    setCart(h.lines); setCustomerId(h.customerId); setTendered(""); setShowHeld(false); setNotice(null);
+  };
+
+  const checkout = async (paid: boolean) => {
+    if (!cart.length || act.busy || (paid && short)) return;
+    const created = await act.run(() => osApi.commerce.createOrder({
+      channel, status: "confirmed", customerId: customerId || undefined,
+      items: cart.map(({ productId, description, quantity, unitPrice }) => ({ productId, description, quantity, unitPrice })),
+    }));
+    if (!created.success || !created.data) return;
+    const r = await act.run(() => osApi.commerce.checkout(created.data!.id, { mode: paid ? "paid_now" : "sent", paymentMethod: method }));
+    if (!r.success || !r.data) return;
+    const name = (people.data ?? []).find((c) => c.id === customerId)?.name ?? null;
+    setDone({
+      order: r.data.order, method: paid ? method : null, customer: name,
+      tendered: paid && cash ? tenderedNum : null, change: paid && cash ? change : null,
+    });
+    reset();
+    void list.reload();
+  };
+
+  // F2 = scan field, F9 = charge. Only while no dialog is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (done || camera || showHeld) return;
+      if (e.key === "F2") { e.preventDefault(); scanRef.current?.focus(); scanRef.current?.select(); }
+      if (e.key === "F9" && counter) { e.preventDefault(); void checkout(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const paper = useRef<ReceiptPaperHandle>(null);
+  const receiptOf = (d: Done): ReceiptDoc => {
+    const o = d.order;
+    const methodName = d.method ? (METHODS.find((m) => m[0] === d.method)?.[isAr ? 2 : 1] ?? d.method) : t("Pay later", "دفع لاحق");
+    return {
+      rtl: isAr,
+      title: counter ? t("Sales receipt", "إيصال بيع") : t("Order", "طلب"),
+      business: ctx?.business.name ?? "Raqimo",
+      meta: [
+        `${t("No.", "رقم")} ${o.order_number ?? ""}`,
+        `${date(o.created_at)} · ${time(o.created_at)}`,
+        ctx?.me.displayName ? `${t("Cashier", "الكاشير")}: ${ctx.me.displayName}` : "",
+        d.customer ? `${t("Customer", "العميل")}: ${d.customer}` : "",
+      ],
+      lines: (o.items ?? []).map((l) => ({ name: l.description, qty: `×${l.quantity}`, amount: money(l.line_total ?? l.quantity * l.unit_price, o.currency_code) })),
+      rows: [
+        { label: t("Total", "الإجمالي"), value: money(o.total, o.currency_code), strong: true },
+        { label: t("Paid by", "طريقة الدفع"), value: methodName },
+        ...(d.tendered !== null ? [{ label: t("Cash received", "المبلغ المستلم"), value: money(d.tendered, o.currency_code) }] : []),
+        ...(d.change !== null ? [{ label: t("Change", "الباقي"), value: money(d.change, o.currency_code) }] : []),
+      ],
+      footer: [t("Thank you for your visit", "شكرًا لزيارتكم"), "Raqimo"],
+    };
+  };
+  const receipt = useMemo(() => (done ? receiptOf(done) : null), [done, isAr]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="grid lg:grid-cols-[1fr_400px] gap-4">
+      <GlassCard className="space-y-3">
+        <div className="flex gap-2">
+          <form className="relative flex-1" onSubmit={(e) => { e.preventDefault(); void scan(q); }}>
+            <ScanLine className="w-4 h-4 absolute top-3 start-3 rqx-sub" aria-hidden="true" />
+            <input ref={scanRef} className={`${inputCls} ps-9`} value={q} onChange={(e) => setQ(e.target.value)} autoFocus
+              placeholder={t("Scan a barcode, or type a SKU or name (F2)", "امسح الباركود أو اكتب الكود أو الاسم (F2)")}
+              aria-label={t("Scan or search products", "مسح أو بحث المنتجات")} />
+          </form>
+          {typeof window !== "undefined" && "BarcodeDetector" in window && (
+            <GhostButton onClick={() => setCamera(true)} aria-label={t("Scan with camera", "المسح بالكاميرا")}><Camera className="w-4 h-4" /><span className="hidden sm:inline">{t("Camera", "كاميرا")}</span></GhostButton>
+          )}
+        </div>
+        {notice && (
+          <p role="status" className={`text-sm rounded-xl px-3 py-2 border ${notice.tone === "ok" ? "border-emerald-400/30 text-emerald-400 bg-emerald-400/5" : "border-rose-400/30 text-rose-400 bg-rose-400/5"}`}>{notice.text}</p>
+        )}
+        <Body loading={list.loading} error={list.error} onRetry={list.reload} empty={!list.loading && !all.length}
+          emptyNode={<EmptyState icon={<Boxes className="w-6 h-6" />} title={t("Add products first", "أضف منتجاتك أولًا")} body={t("Your catalog appears here for one-tap selling. Give each product its barcode as the SKU to sell by scanning.", "سيظهر كتالوجك هنا للبيع بلمسة. ضع باركود كل منتج في خانة الكود لتبيع بالمسح.")} />}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
+            {shown.map((p) => {
+              const out = p.track_stock && !p.allow_negative_stock && Number(p.stock_qty) <= 0;
+              return (
+                <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
+                  <p className="font-semibold rqx-strong text-sm line-clamp-2">{p.name}</p>
+                  <p className="rqx-sub text-xs mt-1">{money(p.unit_price)}</p>
+                  {p.sku && <p className="rqx-sub text-[11px] font-mono truncate">{p.sku}</p>}
+                  {p.track_stock && <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
+                </button>
+              );
+            })}
+          </div>
+          {!shown.length && <p className="rqx-sub text-sm">{t("Nothing matches this search.", "لا شيء يطابق البحث.")}</p>}
+        </Body>
+      </GlassCard>
+
+      <GlassCard className="space-y-3 lg:sticky! lg:top-4 self-start">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold rqx-strong flex items-center gap-2"><Receipt className="w-4 h-4" />
+            {counter ? t("Current sale", "البيع الحالي") : t("New order", "طلب جديد")}
+            {cart.length > 0 && <span className="rqx-sub text-xs font-normal">({cartCount(cart) === 1 ? t("1 item", "قطعة واحدة") : t(`${cartCount(cart)} items`, `${cartCount(cart)} قطعة`)})</span>}
+          </h2>
+          <div className="flex items-center gap-1">
+            {counter && held.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={() => setShowHeld(true)}>{t("Held", "المعلقة")} ({held.length})</GhostButton>}
+            {cart.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={reset}>{t("Clear", "إفراغ")}</GhostButton>}
+          </div>
+        </div>
+        {!cart.length && <p className="rqx-sub text-sm">{t("Scan or tap products to add them.", "امسح أو اضغط على المنتجات لإضافتها.")}</p>}
+        <ul className="space-y-2 max-h-[40vh] overflow-y-auto">
+          {cart.map((l, i) => (
+            <li key={`${l.productId ?? l.description}-${i}`} className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <p className="truncate rqx-strong text-sm">{l.description}</p>
+                <p className="rqx-sub text-[11px]">{money(l.unitPrice)}</p>
+              </div>
+              <GhostButton aria-label={t("One less", "أقل")} onClick={() => setCart(setQuantity(cart, i, l.quantity - 1, all))} className="!px-2"><Minus className="w-3 h-3" /></GhostButton>
+              <input className="w-12 text-center rounded-lg border px-1 py-1 text-sm rqx-strong bg-transparent" inputMode="numeric" value={l.quantity}
+                aria-label={t("Quantity", "الكمية")} onChange={(e) => setCart(setQuantity(cart, i, Number(e.target.value), all))} />
+              <GhostButton aria-label={t("One more", "أكثر")} onClick={() => setCart(setQuantity(cart, i, l.quantity + 1, all))} className="!px-2"><Plus className="w-3 h-3" /></GhostButton>
+              <span className="w-20 text-end rqx-strong text-sm">{money(l.quantity * l.unitPrice)}</span>
+              <button aria-label={t("Remove", "حذف")} onClick={() => setCart(cart.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4 rqx-sub hover:text-rose-400" /></button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex justify-between items-center pt-2 border-t border-white/10">
+          <span className="rqx-sub">{t("Total", "الإجمالي")}</span><span className="text-2xl font-extrabold rqx-strong">{money(total)}</span>
+        </div>
+        <Field label={t("Customer", "العميل")}>
+          <select className={inputCls} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+            <option value="">{counter ? t("Walk-in customer", "عميل بدون اسم") : t("Choose a customer", "اختر العميل")}</option>
+            {(people.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+        <div role="radiogroup" aria-label={t("Paid by", "طريقة الدفع")} className="grid grid-cols-4 gap-1.5">
+          {METHODS.map(([v, en, ar]) => (
+            <button key={v} role="radio" aria-checked={method === v} onClick={() => setMethod(v)}
+              className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${method === v ? "border-cyan-400/60 bg-cyan-400/10 text-cyan-300" : "border-white/10 rqx-sub"}`}>{isAr ? ar : en}</button>
+          ))}
+        </div>
+        {cash && (
+          <div className="grid grid-cols-2 gap-2 items-end">
+            <Field label={t("Cash received", "المبلغ المستلم")}>
+              <input className={inputCls} inputMode="decimal" value={tendered} onChange={(e) => setTendered(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(total || "")} />
+            </Field>
+            <div className="pb-2.5 text-end">
+              <p className="rqx-sub text-xs">{t("Change", "الباقي")}</p>
+              <p className={`font-bold ${short ? "text-rose-400" : "rqx-strong"}`}>{short ? t("Not enough", "غير كافٍ") : money(change ?? 0)}</p>
+            </div>
+          </div>
+        )}
+        {!counter && (
+          <Field label={t("Channel", "القناة")}>
+            <select className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
+              {["whatsapp", "social", "online", "manual"].map((c) => <option key={c} value={c}>{label(isAr, c)}</option>)}
+            </select>
+          </Field>
+        )}
+        <ActionError error={act.error} />
+        {counter ? (
+          <>
+            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy || short} onClick={() => checkout(true)}>{t("Charge & finish", "تحصيل وإنهاء")} · {money(total)} <kbd className="text-[10px] opacity-70 ms-1">F9</kbd></button>
+            <div className="grid grid-cols-2 gap-2">
+              <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={hold}><Pause className="w-3.5 h-3.5" />{t("Hold", "تعليق")}</GhostButton>
+              <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Pay later", "دفع لاحق")}</GhostButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Save order", "حفظ الطلب")} · {money(total)}</button>
+            <GhostButton className="w-full justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(true)}>{t("Already paid — save as paid", "مدفوع بالفعل — حفظ كمدفوع")}</GhostButton>
+          </>
+        )}
+      </GlassCard>
+
+      <Modal open={!!done} onClose={() => { setDone(null); scanRef.current?.focus(); }} title={counter ? t("Sale complete", "تم البيع") : t("Order saved", "تم حفظ الطلب")} footer={<>
+        <GhostButton onClick={() => { setDone(null); onDone(); }}>{t("View orders", "عرض الطلبات")}</GhostButton>
+        {done && <GhostButton onClick={() => paper.current?.print()}><Printer className="w-4 h-4" />{t("Print receipt", "طباعة الإيصال")}</GhostButton>}
+        <button className="rqx-btn" onClick={() => { setDone(null); setTimeout(() => scanRef.current?.focus(), 0); }}>{counter ? t("New sale", "بيع جديد") : t("Another order", "طلب آخر")}</button>
+      </>}>
+        {done && (
+          <div className="space-y-1">
+            <p className="rqx-strong text-3xl font-extrabold">{money(done.order.total, done.order.currency_code)}</p>
+            {done.change !== null && <p className="text-emerald-400 font-semibold">{t("Change to give", "الباقي للعميل")}: {money(done.change, done.order.currency_code)}</p>}
+            <p className="rqx-sub">{t("Order", "الطلب")} {done.order.order_number} · {t("invoice created and stock updated.", "تم إنشاء الفاتورة وتحديث المخزون.")}</p>
+            {receipt && <div className="pt-2"><ReceiptPaper ref={paper} doc={receipt} title={t("Receipt preview", "معاينة الإيصال")} /></div>}
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={showHeld} onClose={() => setShowHeld(false)} title={t("Held sales", "المبيعات المعلقة")}>
+        <ul className="space-y-2">
+          {held.map((h) => (
+            <li key={h.id} className="flex items-center gap-2 rqx-glass rounded-xl px-3 py-2">
+              <div className="flex-1 min-w-0">
+                <p className="rqx-strong text-sm truncate">{h.lines.map((l) => l.description).join("، ")}</p>
+                <p className="rqx-sub text-xs">{time(h.at)} · {cartCount(h.lines) === 1 ? t("1 item", "قطعة واحدة") : t(`${cartCount(h.lines)} items`, `${cartCount(h.lines)} قطعة`)} · {money(cartTotal(h.lines))}</p>
+              </div>
+              <button className="rqx-btn !py-1.5 text-xs" onClick={() => resume(h)}>{t("Resume", "استئناف")}</button>
+              <button aria-label={t("Discard", "حذف")} onClick={() => persistHeld(held.filter((x) => x.id !== h.id))}><X className="w-4 h-4 rqx-sub hover:text-rose-400" /></button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+
+      {camera && <CameraScanner onClose={() => setCamera(false)} onCode={(c) => { setCamera(false); void scan(c); }} />}
+    </div>
+  );
+};
+
+/** Camera scanning where the browser has BarcodeDetector (Chrome on Android, macOS, ChromeOS). */
+const CameraScanner: React.FC<{ onClose: () => void; onCode: (code: string) => void }> = ({ onClose, onCode }) => {
+  const { t } = useLang();
+  const video = useRef<HTMLVideoElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let timer = 0;
+    let live = true;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (!live || !video.current) return;
+        video.current.srcObject = stream;
+        await video.current.play();
+        const Detector = (window as any).BarcodeDetector;
+        const detector = new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code"] });
+        const tick = async () => {
+          if (!live || !video.current) return;
+          try {
+            const found = await detector.detect(video.current);
+            if (found?.[0]?.rawValue) { onCode(String(found[0].rawValue)); return; }
+          } catch { /* keep trying */ }
+          timer = window.setTimeout(tick, 250);
+        };
+        void tick();
+      } catch {
+        if (live) setError(t("The camera could not be opened. Allow camera access, or use a USB scanner.", "تعذر فتح الكاميرا. اسمح بالوصول للكاميرا أو استخدم قارئ باركود."));
+      }
+    })();
+    return () => { live = false; window.clearTimeout(timer); stream?.getTracks().forEach((tr) => tr.stop()); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Modal open onClose={onClose} title={t("Scan with camera", "المسح بالكاميرا")}>
+      {error ? <p className="text-rose-400 text-sm">{error}</p> : (
+        <video ref={video} className="w-full rounded-xl bg-black aspect-video object-cover" muted playsInline />
+      )}
+    </Modal>
+  );
+};

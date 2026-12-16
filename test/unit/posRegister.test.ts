@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  addToCart, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity, type PosProduct,
+} from "../../src/features/pos/register";
+import { renderReceipt } from "../../src/features/pos/printReceipt";
+
+const tee: PosProduct = { id: "p1", name: "Cotton T-shirt", unit_price: 450, sku: "6221234567890", track_stock: true, stock_qty: 2 };
+const polo: PosProduct = { id: "p2", name: "Polo shirt", unit_price: 620, sku: "ELB-M-PL02", track_stock: true, stock_qty: 0, allow_negative_stock: true };
+const svc: PosProduct = { id: "p3", name: "Gift wrapping", unit_price: 25 };
+const all = [tee, polo, svc];
+
+describe("POS register", () => {
+  it("finds a product by its exact barcode, or by the only partial match", () => {
+    expect(findByCode(all, " 6221234567890 ")?.id).toBe("p1");
+    expect(findByCode(all, "elb-m-pl02")?.id).toBe("p2");
+    expect(findByCode(all, "gift")?.id).toBe("p3");
+    expect(findByCode(all, "shirt")).toBeNull(); // two matches: ask the cashier to be precise
+    expect(findByCode(all, "")).toBeNull();
+  });
+
+  it("never sells more than the shelf holds, unless the product allows it", () => {
+    let cart = addToCart([], tee).cart;
+    cart = addToCart(cart, tee).cart;
+    expect(cart).toEqual([{ productId: "p1", description: "Cotton T-shirt", quantity: 2, unitPrice: 450, sku: "6221234567890" }]);
+    expect(addToCart(cart, tee).added).toBe(false);
+    expect(roomFor(tee, cart)).toBe(0);
+    expect(addToCart(cart, polo).added).toBe(true);
+    expect(roomFor(svc, cart)).toBe(Infinity);
+  });
+
+  it("clamps typed quantities between 1 and what is in stock", () => {
+    const cart = addToCart([], tee).cart;
+    expect(setQuantity(cart, 0, 9, all)[0].quantity).toBe(2);
+    expect(setQuantity(cart, 0, 0, all)[0].quantity).toBe(1);
+    expect(setQuantity(cart, 0, Number("abc"), all)[0].quantity).toBe(1);
+  });
+
+  it("works out the total and the change", () => {
+    const cart = [{ description: "A", quantity: 3, unitPrice: 19.99 }, { description: "B", quantity: 1, unitPrice: 0.04 }];
+    expect(cartTotal(cart)).toBe(60.01);
+    expect(changeDue(900, 1000)).toBe(100);
+    expect(changeDue(900, 900)).toBe(0);
+    expect(changeDue(900, 500)).toBeNull();
+    expect(changeDue(900, null)).toBeNull();
+  });
+
+  it("keeps held sales per business and ignores broken storage", () => {
+    const store = new Map<string, string>();
+    const s = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    saveHeld(s, "b1", [{ id: "h1", at: "2026-12-16T10:00:00Z", lines: [{ description: "A", quantity: 1, unitPrice: 5 }], customerId: "" }]);
+    expect(loadHeld(s, "b1")).toHaveLength(1);
+    expect(loadHeld(s, "b2")).toEqual([]);
+    store.set("raqimo.pos.held.b3", "{not json");
+    expect(loadHeld(s, "b3")).toEqual([]);
+  });
+});
+
+describe("receipt", () => {
+  it("writes every value as text, right-to-left in Arabic", () => {
+    const doc = document.implementation.createHTMLDocument("r");
+    renderReceipt(doc, {
+      rtl: true, title: "إيصال بيع", business: "<b>Shop</b>", meta: ["رقم ORD-1", ""],
+      lines: [{ name: "تيشيرت", qty: "×2", amount: "EGP 900" }],
+      rows: [{ label: "الإجمالي", value: "EGP 900", strong: true }], footer: ["شكرًا"],
+    });
+    expect(doc.documentElement.dir).toBe("rtl");
+    expect(doc.querySelector("h1")?.textContent).toBe("<b>Shop</b>");
+    expect(doc.querySelector("h1 b")).toBeNull();
+    expect(doc.querySelectorAll("tr")).toHaveLength(1);
+    expect(doc.querySelectorAll(".m")).toHaveLength(1);
+    expect(doc.querySelector(".row.s")?.textContent).toContain("EGP 900");
+  });
+});

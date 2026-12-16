@@ -68,9 +68,12 @@ type Versions = Record<string, number>;
 // Projects, tasks, milestones and comments live in the backend work tables
 // (`/work/*`, see features/work). The old shared copy of them is left on the
 // server untouched so `POST /work/import` can still copy it over once.
-const SKIP = new Set(["version", "invoices", "expenses", "projects", "tasks", "milestones", "comments"]);
+// The bell's notifications come from `/notifications` (per user, read state on
+// the server), so a shared copy would only go stale and collide between devices.
+const SKIP = new Set(["version", "invoices", "expenses", "projects", "tasks", "milestones", "comments", "notifications"]);
 const serverVersion = new Map<string, Versions>();
 const lastSent = new Map<string, Record<string, string>>();
+const inflight = new Map<string, Promise<unknown>>();
 
 function collectionsOf(snapshot: WorkspaceSnapshot): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -107,7 +110,16 @@ export const workspaceSync = {
    * (someone else saved that module first) the server copy wins and is
    * returned for the caller to apply.
    */
-  async push(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
+  push(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
+    // One save at a time per business: two overlapping saves would send the
+    // same expectedVersion, the second would get a 409 and the server copy
+    // would overwrite this device's newer change.
+    const run = (inflight.get(businessId) ?? Promise.resolve()).then(() => this.pushNow(businessId, snapshot));
+    inflight.set(businessId, run.catch(() => undefined));
+    return run;
+  },
+
+  async pushNow(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
     const versions = serverVersion.get(businessId) ?? {};
     const sent = lastSent.get(businessId) ?? {};
     let conflict = false;
