@@ -6,11 +6,11 @@ import {
   Lock,
   CreditCard,
   Save,
-  RotateCcw,
   CheckCircle2,
   ShieldCheck,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { useApp } from "../../../context/AppContext";
 import { PageHeader } from "../shared/PageHeader";
 import { CurrencyCode } from "../../types/shared";
 
@@ -22,21 +22,34 @@ export const SettingsPages: React.FC<{
     | "settings-security"
     | "settings-plan";
 }> = ({ section }) => {
-  const { data, language, updateBusinessProfile, resetDemoData, setActiveSection, setCurrency } =
-    useWorkspace();
+  const { data, language, updateBusinessProfile, setActiveSection, pushToast } = useWorkspace();
   const isAr = language === "ar";
   const bp = data.businessProfile;
 
   const [name, setName] = useState(bp.name);
   const [city, setCity] = useState(bp.city);
-  const [taxRate, setTaxRate] = useState(String(bp.taxRatePercent));
+  // Currency and VAT are business settings on the server (PATCH /businesses/:id).
+  const app = useApp();
+  const currency = app.business.defaultCurrency || "EGP";
+  const vatRate = Number(app.business.defaultVatRate ?? 14);
+  const [taxRate, setTaxRate] = useState(String(vatRate));
+  const [saving, setSaving] = useState(false);
+  const save = async (patch: { defaultCurrency?: CurrencyCode; defaultVatRate?: number }) => {
+    setSaving(true);
+    const r = await app.updateBusinessProfile(patch);
+    setSaving(false);
+    pushToast(
+      r.success ? (isAr ? "تم الحفظ" : "Saved") : (isAr ? "تعذر الحفظ" : "Could not save"),
+      r.success ? undefined : String(r.error ?? ""),
+      r.success ? "success" : "error"
+    );
+  };
 
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     updateBusinessProfile({
       name: name.trim() || bp.name,
       city: city.trim() || bp.city,
-      taxRatePercent: Number(taxRate) || 0,
     });
   };
 
@@ -60,8 +73,8 @@ export const SettingsPages: React.FC<{
         title={
           section === "settings-workspace"
             ? isAr
-              ? "العملة والضرائب وقواعد المخزون"
-              : "Currency, Tax & Stock Rules"
+              ? "العملة والضريبة"
+              : "Currency & tax"
             : section === "settings-notifications"
             ? isAr
               ? "تفضيلات التنبيهات"
@@ -140,14 +153,20 @@ export const SettingsPages: React.FC<{
       {section === "settings-workspace" && (
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-5 text-xs">
           <div className="space-y-2">
-            <label className="font-bold text-white block">{isAr ? "العملة الافتراضية" : "Display Currency"}</label>
-            <div className="flex flex-wrap gap-2">
-              {(["USD", "EGP", "SAR", "AED"] as CurrencyCode[]).map((c) => (
+            <label className="font-bold text-white block">{isAr ? "العملة الافتراضية" : "Default currency"}</label>
+            <p className="text-white/50 text-[11px]">
+              {isAr ? "تُستخدم للفواتير والطلبات والتقارير الجديدة." : "Used for new invoices, orders and reports."}
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={isAr ? "العملة الافتراضية" : "Default currency"}>
+              {(["EGP", "USD", "SAR", "AED", "EUR"] as CurrencyCode[]).map((c) => (
                 <button
                   key={c}
-                  onClick={() => setCurrency(c)}
-                  className={`px-4 py-2 rounded-xl font-mono font-bold cursor-pointer border ${
-                    bp.defaultCurrency === c
+                  type="button"
+                  aria-pressed={currency === c}
+                  disabled={saving}
+                  onClick={() => currency !== c && save({ defaultCurrency: c })}
+                  className={`px-4 py-2 rounded-xl font-mono font-bold cursor-pointer border disabled:opacity-60 ${
+                    currency === c
                       ? "bg-brand-gradient text-white border-transparent"
                       : "bg-[#0A0A0A] border-white/10 text-white/70"
                   }`}
@@ -158,48 +177,42 @@ export const SettingsPages: React.FC<{
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0A0A0A] border border-white/5">
-            <div>
-              <p className="font-bold text-white">{isAr ? "منع المخزون السالب" : "Enforce Non-Negative Inventory"}</p>
-              <p className="text-white/50 text-[11px]">
-                {isAr ? "يمنع تأكيد أو خصم كميات غير متوفرة في المستودع." : "Blocks stock movements or order reservations below 0 available."}
-              </p>
-            </div>
-            <button
-              onClick={() => updateBusinessProfile({ allowNegativeStock: !bp.allowNegativeStock })}
-              className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
-                !bp.allowNegativeStock ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"
-              }`}
-            >
-              {!bp.allowNegativeStock ? "STRICT GUARD ON" : "ALLOW NEGATIVE"}
-            </button>
-          </div>
-
-          <form onSubmit={saveProfile} className="flex items-end gap-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = Number(taxRate);
+              if (taxRate.trim() === "" || !Number.isFinite(n) || n < 0 || n > 100) {
+                pushToast(isAr ? "أدخل نسبة بين 0 و100" : "Enter a rate between 0 and 100", undefined, "warning");
+                return;
+              }
+              void save({ defaultVatRate: n });
+            }}
+            className="flex flex-wrap items-end gap-3"
+          >
             <div className="space-y-1">
-              <label className="text-white/60">{isAr ? "نسبة الضريبة (%)" : "Default VAT / Tax (%)"}</label>
+              <label htmlFor="ws-vat" className="text-white/60">{isAr ? "نسبة ضريبة القيمة المضافة الافتراضية (%)" : "Default VAT (%)"}</label>
               <input
+                id="ws-vat"
                 type="number"
+                min={0}
+                max={100}
+                step="0.01"
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
                 className="w-32 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white font-mono"
               />
             </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-white/10 text-white font-bold cursor-pointer">
-              {isAr ? "تحديث الضريبة" : "Update Tax"}
-            </button>
-          </form>
-
-          <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-            <span className="text-white/60">{isAr ? "مسح سجلات CRM والمهام والعمليات والموارد البشرية المحفوظة على هذا الجهاز" : "Clear the CRM, tasks, operations and HR records saved on this device"}</span>
             <button
-              onClick={resetDemoData}
-              className="px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 font-bold flex items-center gap-1.5 cursor-pointer"
+              type="submit"
+              disabled={saving || Number(taxRate) === vatRate}
+              className="px-4 py-2 rounded-xl bg-white/10 text-white font-bold cursor-pointer disabled:opacity-50"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{isAr ? "إعادة تعيين الكل" : "Clear local records"}</span>
+              {isAr ? "حفظ الضريبة" : "Save VAT"}
             </button>
-          </div>
+            <p className="basis-full text-white/50 text-[11px]">
+              {isAr ? "تُطبّق على البنود الجديدة التي لا تحدد نسبة خاصة بها." : "Applied to new lines that don't set their own rate."}
+            </p>
+          </form>
         </div>
       )}
 

@@ -24,10 +24,11 @@ const INVOICE_FILTERS: Array<{ id: InvoiceFilter; en: string; ar: string }> = [
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode = "invoices" }) => {
   const {
     invoices, expenses, business, language, listTotals, isDataLoading, dataError, retryDataLoad,
-    setActiveTab, setDetailInvoiceId, setQuickActionOpen, setIsReceiptScanModalOpen, deleteExpense,
+    setActiveTab, setDetailInvoiceId, setIsReceiptScanModalOpen, deleteExpense,
   } = useApp();
   const isAr = language === "ar";
   const [filter, setFilter] = useState<InvoiceFilter>("all");
+  const [addingExpense, setAddingExpense] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [receiptFor, setReceiptFor] = useState<Expense | null>(null);
@@ -103,7 +104,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
             </button>
           )}
           <button
-            onClick={() => (mode === "invoices" ? setActiveTab("create") : setQuickActionOpen(true))}
+            onClick={() => (mode === "invoices" ? setActiveTab("create") : setAddingExpense(true))}
             className="rqx-btn"
           >
             <Plus className="w-4 h-4" aria-hidden="true" /> {mode === "invoices" ? (isAr ? "فاتورة جديدة" : "New invoice") : isAr ? "مصروف جديد" : "New expense"}
@@ -224,7 +225,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     .map(([c, v]) => formatCurrency(v, c as any, isAr)).join(" · ")}
                 </div>
               </div>
-              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : "expenses"}</div>
+              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : filteredExpenses.length === 1 ? "expense" : "expenses"}</div>
             </div>
           )}
 
@@ -285,6 +286,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
 
       <ReceiptViewerModal isOpen={Boolean(receiptFor)} expense={receiptFor} onClose={() => setReceiptFor(null)} />
       <ExpenseFormModal expense={editing} open={Boolean(editing)} onClose={() => setEditing(null)} />
+      <ExpenseFormModal open={addingExpense} onClose={() => setAddingExpense(false)} />
     </div>
   );
 };
