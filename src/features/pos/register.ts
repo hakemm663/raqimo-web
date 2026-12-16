@@ -131,3 +131,24 @@ export function exchangeSplit(total: number, credit: number) {
   const applied = Math.min(total, credit);
   return { applied: r2(applied), due: r2(total - applied), back: r2(credit - applied) };
 }
+
+// ── Discount on the whole sale ───────────────────────────────────────────────
+
+export type DiscountMode = "pct" | "amount";
+
+/** The discount in money: a percentage or an amount, never below 0 or above the subtotal. */
+export function discountAmount(subtotal: number, mode: DiscountMode, value: number): number {
+  const v = Math.max(0, Number(value) || 0);
+  const raw = mode === "pct" ? subtotal * Math.min(100, v) / 100 : v;
+  return Math.round((Math.min(subtotal, raw) + Number.EPSILON) * 100) / 100;
+}
+
+/** The bill as the invoice will be: VAT on (subtotal - discount), rounded like Postgres. */
+export function saleBill(subtotal: number, discount: number, vatRate: number) {
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const rate = Math.min(100, Math.max(0, Number(vatRate) || 0));
+  const d = r2(Math.min(Math.max(0, discount), subtotal));
+  const net = r2(subtotal - d);
+  const vat = r2(net * rate / 100);
+  return { subtotal: r2(subtotal), discount: d, net, vatRate: rate, vat, total: r2(net + vat) };
+}

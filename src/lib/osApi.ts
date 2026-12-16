@@ -147,7 +147,7 @@ export const osApi = {
     orders: (p: { status?: string; search?: string } = {}) => get<Order[]>(`/commerce/orders${qs({ ...p, limit: 100 })}`),
     createOrder: (b: { customerId?: string; channel?: string; status?: string; notes?: string; items: { productId?: string; description: string; quantity: number; unitPrice: number }[] }) => post<Order>("/commerce/orders", b),
     setStatus: (id: string, status: string) => post<Order>(`/commerce/orders/${id}/status`, { status }),
-    checkout: (id: string, b: { mode: "sent" | "paid_now" | "draft"; paymentMethod?: string }) => post<{ order: Order; receipt: { invoiceId: string; total: number; currency: string; paid: boolean } }>(`/commerce/orders/${id}/checkout`, b),
+    checkout: (id: string, b: { mode: "sent" | "paid_now" | "draft"; paymentMethod?: string; discount?: number }) => post<{ order: Order; receipt: { invoiceId: string; total: number; currency: string; paid: boolean } }>(`/commerce/orders/${id}/checkout`, b),
     lowStock: () => get<LowStock[]>("/commerce/stock/low"),
     movements: () => get<StockMovement[]>("/commerce/stock/movements?limit=100"),
     addStock: (b: { productId: string; qtyChange: number; reason: "purchase" | "adjustment" | "return"; note?: string }) => post("/commerce/stock/movements", b),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToCart, billOf, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
+  addToCart, billOf, cartTotal, changeDue, discountAmount, exchangeSplit, saleBill, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
   type PosProduct,
 } from "../../src/features/pos/register";
 import { renderReceipt } from "../../src/features/pos/printReceipt";
@@ -95,5 +95,18 @@ describe("returns and exchanges", () => {
     expect(exchangeSplit(600, 513)).toEqual({ applied: 513, due: 87, back: 0 });
     expect(exchangeSplit(400, 513)).toEqual({ applied: 400, due: 0, back: 113 });
     expect(exchangeSplit(513, 513)).toEqual({ applied: 513, due: 0, back: 0 });
+  });
+});
+
+describe("sale discount", () => {
+  it("takes a percentage or an amount, capped at the subtotal", () => {
+    expect(discountAmount(900, "pct", 10)).toBe(90);
+    expect(discountAmount(900, "pct", 150)).toBe(900);
+    expect(discountAmount(900, "amount", 1000)).toBe(900);
+    expect(discountAmount(900, "amount", -5)).toBe(0);
+  });
+  it("charges VAT after the discount, like the invoice", () => {
+    expect(saleBill(900, 90, 14)).toEqual({ subtotal: 900, discount: 90, net: 810, vatRate: 14, vat: 113.4, total: 923.4 });
+    expect(saleBill(962, 0, 14).total).toBe(1096.68);
   });
 });

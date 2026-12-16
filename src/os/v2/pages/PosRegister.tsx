@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Camera, Minus, Pause, Plus, Printer, Receipt, Repeat, RotateCcw, ScanLine, Trash2, X } from "lucide-react";
+import { Boxes, Camera, Minus, Pause, Percent, Plus, Printer, Receipt, Repeat, RotateCcw, ScanLine, Trash2, X } from "lucide-react";
 import { EmptyState, GlassCard } from "../../../components/v2/ui";
 import { apiRequest } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, HeldSale, PosProduct, addToCart, billOf, cartCount, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, DiscountMode, HeldSale, PosProduct, addToCart, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
@@ -44,6 +44,9 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const [done, setDone] = useState<Done | null>(null);
   const [showReturns, setShowReturns] = useState(false);
   const [exchange, setExchange] = useState<ExchangeDraft | null>(null);
+  const [discMode, setDiscMode] = useState<DiscountMode>("pct");
+  const [discValue, setDiscValue] = useState("");
+  const [showDisc, setShowDisc] = useState(false);
   const scanRef = useRef<HTMLInputElement>(null);
   const act = useAction();
 
@@ -55,7 +58,9 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
     return all.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.sku ?? "").toLowerCase().includes(s)).slice(0, 60);
   }, [all, q]);
   // VAT on top at the business rate (0 = not VAT-registered), as the invoice bills it.
-  const bill = billOf(cartTotal(cart), ctx?.business.vatRate ?? 0);
+  // A discount on the whole sale (not with an exchange); VAT is charged after it, like the invoice.
+  const discount = exchange ? 0 : discountAmount(cartTotal(cart), discMode, Number(discValue));
+  const bill = saleBill(cartTotal(cart), discount, ctx?.business.vatRate ?? 0);
   const total = bill.total;
   // Exchange: the returned goods' credit pays first; the rest is due or given back.
   const split = exchange ? exchangeSplit(total, exchange.credit) : null;
@@ -87,7 +92,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
     setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
   };
 
-  const reset = () => { setCart([]); setCustomer(null); setTendered(""); setNotice(null); setQ(""); setExchange(null); };
+  const reset = () => { setCart([]); setCustomer(null); setTendered(""); setNotice(null); setQ(""); setExchange(null); setDiscValue(""); setShowDisc(false); };
 
   const hold = () => {
     if (!cart.length) return;
@@ -120,7 +125,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       swap = { returnNumber: x.data.return.returnNumber, from: exchange.invoiceNumber, credit: x.data.creditApplied, back: x.data.refund, backMethod: x.data.refund > 0 ? method : null };
       due = x.data.due;
     } else {
-      const r = await act.run(() => osApi.commerce.checkout(orderId, { mode: paid ? "paid_now" : "sent", paymentMethod: method }));
+      const r = await act.run(() => osApi.commerce.checkout(orderId, { mode: paid ? "paid_now" : "sent", paymentMethod: method, discount: discount || undefined }));
       if (!r.success || !r.data) return;
       order = r.data.order;
     }
@@ -184,8 +189,11 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       ],
       lines,
       rows: [
-        ...(r && r.vatAmount > 0 ? [
+        ...(r && (r.vatAmount > 0 || r.discount > 0) ? [
           { label: t("Subtotal", "المجموع الفرعي"), value: money(r.subtotal, cur) },
+          ...(r.discount > 0 ? [{ label: t("Discount", "الخصم"), value: `−${money(r.discount, cur)}` }] : []),
+        ] : []),
+        ...(r && r.vatAmount > 0 ? [
           { label: t(`VAT (${r.vatRate}%)`, `ضريبة القيمة المضافة (${r.vatRate}%)`), value: money(r.vatAmount, cur) },
         ] : []),
         { label: t("Total", "الإجمالي"), value: money(r?.total ?? o.total, cur), strong: true },
@@ -279,12 +287,29 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         <div className="flex justify-between items-center pt-2 border-t border-white/10">
           <span className="rqx-sub">{t("Total", "الإجمالي")}</span><span className="text-2xl font-extrabold rqx-strong">{money(total)}</span>
         </div>
-        {bill.vat > 0 && (
-          <p className="rqx-sub text-xs flex justify-between -mt-2">
+        {(bill.vat > 0 || bill.discount > 0) && (
+          <p className="rqx-sub text-xs flex flex-wrap justify-between gap-x-3 -mt-2">
             <span>{t("Subtotal", "المجموع الفرعي")} {money(bill.subtotal)}</span>
-            <span>{t(`VAT ${bill.vatRate}%`, `الضريبة ${bill.vatRate}%`)} {money(bill.vat)}</span>
+            {bill.discount > 0 && <span className="text-amber-400">{t("Discount", "الخصم")} −{money(bill.discount)}</span>}
+            {bill.vat > 0 && <span>{t(`VAT ${bill.vatRate}%`, `الضريبة ${bill.vatRate}%`)} {money(bill.vat)}</span>}
           </p>
         )}
+        {cart.length > 0 && !exchange && (showDisc ? (
+          <div className="flex items-center gap-1.5">
+            <input className={`${inputCls} flex-1`} inputMode="decimal" autoFocus value={discValue} aria-label={t("Discount", "الخصم")}
+              onChange={(e) => setDiscValue(e.target.value.replace(/[^\d.]/g, ""))}
+              placeholder={discMode === "pct" ? t("Discount %", "نسبة الخصم %") : t("Discount amount", "قيمة الخصم")} />
+            <div role="radiogroup" aria-label={t("Discount type", "نوع الخصم")} className="flex rounded-xl border border-white/10 overflow-hidden text-xs font-semibold">
+              {(["pct", "amount"] as const).map((m) => (
+                <button key={m} role="radio" aria-checked={discMode === m} onClick={() => setDiscMode(m)}
+                  className={`px-2.5 py-2 ${discMode === m ? "bg-cyan-400/10 text-cyan-300" : "rqx-sub"}`}>{m === "pct" ? "%" : (ctx?.business.currency ?? "EGP")}</button>
+              ))}
+            </div>
+            <button aria-label={t("Remove discount", "إزالة الخصم")} onClick={() => { setDiscValue(""); setShowDisc(false); }}><X className="w-4 h-4 rqx-sub hover:text-rose-400" /></button>
+          </div>
+        ) : (
+          <button className="text-xs text-cyan-400 hover:underline flex items-center gap-1 -mt-1" onClick={() => setShowDisc(true)}><Percent className="w-3 h-3" />{t("Add a discount", "إضافة خصم")}</button>
+        ))}
         {split && cart.length > 0 && (
           <div className="text-sm space-y-0.5">
             <p className="flex justify-between"><span className="rqx-sub">{t("Exchange credit", "رصيد الاستبدال")}</span><span className="text-amber-400">−{money(split.applied)}</span></p>
