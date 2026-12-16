@@ -751,6 +751,23 @@ export const raqimoApi = {
   async deleteProduct(id: string) {
     return request<any>(`/products/${id}`, { method: 'DELETE' });
   },
+  /** Bring in sheet rows (owner/admin). Bad rows come back with their row number; the rest go in. */
+  async importProducts(rows: Record<string, string | number>[]) {
+    return request<{
+      created: { row: number; id: string; name: string; label: string | null; styleId: string | null }[];
+      failed: { row: number; name: string; code: string; detail?: string }[];
+      warnings: { row: number; name: string; code: string; detail?: string }[];
+    }>('/products/import', { method: 'POST', body: JSON.stringify({ rows }) });
+  },
+  async productImageUploadUrl(id: string, contentType: string, fileSizeBytes: number) {
+    return request<{ signedUrl: string; storagePath: string }>(`/products/${id}/image/upload-url`, { method: 'POST', body: JSON.stringify({ contentType, fileSizeBytes }) });
+  },
+  async productImageComplete(id: string, storagePath: string) {
+    return request<any>(`/products/${id}/image/complete`, { method: 'POST', body: JSON.stringify({ storagePath }) });
+  },
+  async removeProductImage(id: string) {
+    return request<any>(`/products/${id}/image`, { method: 'DELETE' });
+  },
   /** Sizes/colours of a style (owner/admin). Each becomes its own product with its own barcode and stock. */
   async createVariants(id: string, variants: { label: string; sku?: string; unitPrice?: number; openingStock?: number }[]) {
     return request<any>(`/products/${id}/variants`, { method: 'POST', body: JSON.stringify({ variants }) });

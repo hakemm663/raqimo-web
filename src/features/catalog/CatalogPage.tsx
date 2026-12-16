@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, ChevronDown, Edit3, Layers, Package, Plus, ScanLine, Search, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Edit3, FileSpreadsheet, ImagePlus, Layers, Package, Plus, ScanLine, Search, Trash2, X } from "lucide-react";
 import { PageHeader } from "../../os/components/shared/PageHeader";
 import { useWorkspace } from "../../os/context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, input, Loading, Modal, useLoad } from "../../os/hr/ui";
@@ -8,6 +8,9 @@ import { raqimoApi } from "../../lib/api";
 import { verticalFor, VERTICALS } from "../verticals/registry";
 import { ProductsTab } from "../../components/tabs/ProductsTab";
 import { variantLabels } from "../pos/register";
+import { ImportDialog, issueText } from "./ImportDialog";
+import { ProductThumb } from "./ProductThumb";
+import { PHOTO_MAX_BYTES, PHOTO_TYPES, uploadProductPhoto } from "./photos";
 
 /**
  * The business's catalog (`/products`): what it sells, named for the vertical
@@ -23,7 +26,7 @@ const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
 
 interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
   sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean;
-  parent_id?: string | null; variant_label?: string | null }
+  parent_id?: string | null; variant_label?: string | null; image_url?: string | null; collection?: string | null }
 
 const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?: string }>) => {
   const r = await p;
@@ -38,7 +41,23 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
     unitPrice: initial ? String(initial.unit_price) : "", costPrice: initial?.cost_price != null ? String(initial.cost_price) : "",
     vatRate: initial?.vat_rate != null ? String(initial.vat_rate) : "",
     sku: initial?.sku ?? "", reorderAt: initial?.low_stock_threshold != null ? String(initial.low_stock_threshold) : "",
+    collection: initial?.collection ?? "",
   });
+  // Photo: a newly picked file, or the current one marked for removal.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [dropPhoto, setDropPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!photo) { setPhotoUrl(null); return; }
+    const u = URL.createObjectURL(photo); setPhotoUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo]);
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) return pushToast(issueText(t, { row: 0, name: "", code: "photo_type", detail: file.name }), "error");
+    if (file.size > PHOTO_MAX_BYTES) return pushToast(issueText(t, { row: 0, name: "", code: "photo_big", detail: file.name }), "error");
+    setPhoto(file); setDropPhoto(false);
+  };
   const [trackStock, setTrackStock] = useState(initial?.track_stock ?? !isService);
   const [allowNegative, setAllowNegative] = useState(initial?.allow_negative_stock ?? false);
   const [busy, setBusy] = useState(false);
@@ -49,6 +68,7 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
     const body: Record<string, unknown> = { name: f.name.trim(), unit: f.unit, unitPrice: Number(f.unitPrice) };
     if (f.nameAr.trim()) body.nameAr = f.nameAr.trim();
     if (f.costPrice !== "") body.costPrice = Number(f.costPrice);
+    if (f.collection.trim() || initial?.collection) body.collection = f.collection.trim();
     if (f.vatRate !== "") body.vatRate = Math.min(100, Math.max(0, Number(f.vatRate)));
     if (!isService) {
       if (f.sku.trim() || initial?.sku) body.sku = f.sku.trim();
@@ -58,13 +78,30 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
     }
     setBusy(true);
     try {
-      await unwrap(initial ? raqimoApi.updateProduct(initial.id, body) : raqimoApi.createProduct(body));
+      const saved = await unwrap<Product>(initial ? raqimoApi.updateProduct(initial.id, body) : raqimoApi.createProduct(body));
+      const id = saved?.id ?? initial?.id;
+      if (id && photo) {
+        const up = await uploadProductPhoto(id, photo, photo.name);
+        if (!up.ok) pushToast(issueText(t, { row: 0, name: "", code: up.code, detail: up.detail }), "error");
+      } else if (id && dropPhoto && initial?.image_url) {
+        await raqimoApi.removeProductImage(id);
+      }
       pushToast(t("Saved.", "تم الحفظ."), "success");
       onSaved();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   return (
     <Modal title={initial ? t(`Edit ${noun.en.toLowerCase()}`, `تعديل ${noun.ar}`) : t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)} onClose={onClose} wide>
+      <div className="flex items-center gap-3">
+        <ProductThumb name={f.name || "?"} collection={f.collection} image={photoUrl ?? (dropPhoto ? null : initial?.image_url)} className="w-16 h-16" />
+        <div className="flex flex-wrap gap-2">
+          <label className={btnGhost + " cursor-pointer"}><ImagePlus className="w-3.5 h-3.5" />{(photoUrl || (!dropPhoto && initial?.image_url)) ? t("Change photo", "تغيير الصورة") : t("Add a photo", "إضافة صورة")}
+            <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,image/avif" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+          </label>
+          {(photoUrl || (!dropPhoto && initial?.image_url)) && <button className={btnGhost} onClick={() => { setPhoto(null); setDropPhoto(true); }}><X className="w-3.5 h-3.5" />{t("Remove photo", "إزالة الصورة")}</button>}
+          <span className="basis-full text-[11px] text-white/45">{t("JPG, PNG, WebP or AVIF, up to 5 MB. Without one, a picture is chosen from the name.", "JPG أو PNG أو WebP أو AVIF حتى 5 ميجابايت. بدونها تُختار صورة من الاسم.")}</span>
+        </div>
+      </div>
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label={t("Name *", "الاسم *")}><input className={input} value={f.name} onChange={set("name")} autoFocus maxLength={200} /></Field>
         <Field label={t("Name in Arabic", "الاسم بالعربية")}><input className={input} dir="rtl" value={f.nameAr} onChange={set("nameAr")} maxLength={200} /></Field>
@@ -84,6 +121,9 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
               <ScanLine className="w-3.5 h-3.5 text-white/40 absolute top-1/2 -translate-y-1/2 start-3" aria-hidden="true" />
               <input className={`${input} ps-8 font-mono`} value={f.sku} onChange={set("sku")} maxLength={64} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
             </span>
+          </Field>
+          <Field label={t("Collection", "المجموعة")} hint={t("Groups it at the till, e.g. Shirts, Summer 2027, Vitamins.", "يجمّعه في شاشة الكاشير، مثل: قمصان، صيف 2027، فيتامينات.")}>
+            <input className={input} value={f.collection} onChange={set("collection")} maxLength={80} list="rq-collections" />
           </Field>
           <Field label={t("Reorder at", "حد إعادة الطلب")} hint={t("Raqimo warns you when stock reaches this number (default 5).", "ينبهك رقيمو عندما يصل المخزون لهذا الرقم (الافتراضي 5).")}>
             <input className={input} type="number" min={0} step="1" value={f.reorderAt} onChange={set("reorderAt")} disabled={!trackStock} />
@@ -195,7 +235,7 @@ export const CatalogPage: React.FC = () => {
   const [query, setQuery] = useState("");
   useEffect(() => { const h = setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(h); }, [q]);
   const list = useLoad(async () => {
-    const r = await raqimoApi.listProducts({ search: query || undefined, limit: 100 });
+    const r = await raqimoApi.listProducts({ search: query || undefined, limit: 500 });
     if (!r.success) throw new Error(r.error || "Could not load.");
     const rows: Product[] = Array.isArray(r.data) ? r.data : r.data?.data ?? [];
     return { rows, total: r.pagination?.total ?? rows.length };
@@ -204,6 +244,7 @@ export const CatalogPage: React.FC = () => {
   const [removing, setRemoving] = useState<Product | null>(null);
   const [insightsKey, setInsightsKey] = useState(0);
   const [sizing, setSizing] = useState<Product | null>(null);
+  const [importing, setImporting] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const remove = async () => {
@@ -229,6 +270,8 @@ export const CatalogPage: React.FC = () => {
     const label = child ? p.variant_label ?? nm(p) : p.variant_label && p.parent_id ? `${nm(p)} · ${p.variant_label}` : nm(p);
     return (
       <li key={p.id} className={`flex items-center justify-between gap-3 py-2.5 ${child ? "ps-6" : ""}`}>
+        <span className="min-w-0 flex items-center gap-3">
+        <ProductThumb name={p.name} collection={p.collection} image={p.image_url ?? (child ? rows.find((x) => x.id === p.parent_id)?.image_url : null)} className={child ? "w-9 h-9" : "w-11 h-11"} />
         <span className="min-w-0">
           {kids.length > 0 ? (
             <button className="flex items-center gap-1.5 text-sm font-bold text-white cursor-pointer max-w-full" aria-expanded={!!open[p.id]} onClick={() => setOpen({ ...open, [p.id]: !open[p.id] })}>
@@ -236,11 +279,13 @@ export const CatalogPage: React.FC = () => {
             </button>
           ) : <b className={`text-sm block truncate ${child ? "text-white/85" : "text-white"}`}>{label}</b>}
           <span className="text-[11px] text-white/45">
+            {!child && p.collection && <>{p.collection} · </>}
             {kids.length > 0 ? <>{t(`${kids.length} sizes/colours`, `${kids.length} مقاس/لون`)} · {t(`${stock} in stock`, `${stock} متوفر`)}</> : <>
             {t("per", "لكل")} {UNIT_LABEL[p.unit as (typeof UNITS)[number]] ? t(...UNIT_LABEL[p.unit as (typeof UNITS)[number]]).toLowerCase() : p.unit}
             {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}
             {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
             {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}</>}</span>
+        </span>
         </span>
         <span className="flex items-center gap-2 shrink-0">
           <span className="text-sm font-black text-white tabular-nums">{money(p.unit_price)}</span>
@@ -258,7 +303,10 @@ export const CatalogPage: React.FC = () => {
         subtitle={isService
           ? t("The services you sell and their prices. Pick them on proposals and invoices instead of typing.", "الخدمات التي تبيعها وأسعارها. اخترها في العروض والفواتير بدل كتابتها.")
           : t("What you sell and its price. Pick items on invoices instead of typing them.", "ما تبيعه وسعره. اختر الأصناف في الفواتير بدل كتابتها.")}
-        actions={canWrite ? <button className={btnPrimary} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)}</button> : undefined} />
+        actions={canWrite ? <span className="flex flex-wrap gap-2">
+          {canSize && <button className={btnGhost} onClick={() => setImporting(true)}><FileSpreadsheet className="w-3.5 h-3.5" />{t("Import from Excel", "استيراد من Excel")}</button>}
+          <button className={btnPrimary} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)}</button>
+        </span> : undefined} />
 
       <section className={card + " space-y-3"}>
         <div className="flex items-center justify-between gap-3">
@@ -274,7 +322,10 @@ export const CatalogPage: React.FC = () => {
             hint={query ? undefined : isService
               ? t("Add what you charge for — a logo design, a monthly retainer, an hour of consulting — with its price.", "أضف ما تتقاضى عليه — تصميم شعار، باقة شهرية، ساعة استشارة — مع سعره.")
               : t("Add what you sell with its price. Items you put on invoices are also added here automatically.", "أضف ما تبيعه مع سعره. ما تضعه في الفواتير يُضاف هنا تلقائيًا أيضًا.")}
-            action={!query && canWrite ? <button className={btnPrimary + " mt-2"} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)}</button> : undefined} />
+            action={!query && canWrite ? <span className="flex flex-wrap justify-center gap-2 mt-2">
+              <button className={btnPrimary} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t(`Add ${noun.en.toLowerCase()}`, `إضافة ${noun.ar}`)}</button>
+              {canSize && <button className={btnGhost} onClick={() => setImporting(true)}><FileSpreadsheet className="w-3.5 h-3.5" />{t("Import from Excel", "استيراد من Excel")}</button>}
+            </span> : undefined} />
         ) : (
           <ul className="divide-y divide-white/5">
             {top.map((p) => (
@@ -291,6 +342,8 @@ export const CatalogPage: React.FC = () => {
 
       {editing && <ProductForm initial={editing === "new" ? null : editing} isService={isService} noun={noun} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); void list.reload(); setInsightsKey((k) => k + 1); }} />}
+      {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => { void list.reload(); setInsightsKey((k) => k + 1); }} />}
+      <datalist id="rq-collections">{[...new Set(rows.map((p) => p.collection).filter(Boolean))].map((c) => <option key={c!} value={c!} />)}</datalist>
       {sizing && <VariantsForm style={sizing} existing={kidsOf.get(sizing.id) ?? []} onClose={() => setSizing(null)}
         onSaved={() => { setOpen({ ...open, [sizing.id]: true }); setSizing(null); void list.reload(); }} />}
       {removing && (

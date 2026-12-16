@@ -1,18 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Boxes, Camera, Minus, Pause, Percent, Plus, Printer, Receipt, Repeat, RotateCcw, ScanLine, Trash2, X } from "lucide-react";
 import { EmptyState, GlassCard } from "../../../components/v2/ui";
-import { apiRequest } from "../../../lib/api";
+import { apiRequest, type ApiResponse } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, itemName, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, collectionsOf, itemName, matches, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
 import { ExchangeDraft, ReturnDialog, methodLabel } from "./PosReturns";
 import { CustomerPicker, type TillCustomer } from "./PosCustomer";
+import { ProductThumb } from "../../../features/catalog/ProductThumb";
 
-const products = () => apiRequest<PosProduct[]>("/products?limit=100");
+/** The whole catalogue, 500 at a time (up to 5,000), so tapping and searching work offline-fast. */
+const products = async (): Promise<ApiResponse<PosProduct[]>> => {
+  const all: PosProduct[] = [];
+  for (let offset = 0; offset < 5000; offset += 500) {
+    const page = await apiRequest<PosProduct[]>(`/products?limit=500&offset=${offset}`);
+    if (!page.success) return offset ? { success: true, data: all } : page;
+    all.push(...(page.data ?? []));
+    if ((page.data ?? []).length < 500) break;
+  }
+  return { success: true, data: all };
+};
 
 const METHODS: [string, string, string][] = [["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"]];
 
@@ -48,17 +59,16 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const [discValue, setDiscValue] = useState("");
   const [showDisc, setShowDisc] = useState(false);
   const [chooser, setChooser] = useState<Extract<Tile, { kind: "style" }> | null>(null);
+  const [coll, setColl] = useState<string | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
   const act = useAction();
 
   useEffect(() => { if (businessId) setHeld(loadHeld(localStorage, businessId)); }, [businessId]);
   const persistHeld = (next: HeldSale[]) => { setHeld(next); if (businessId) saveHeld(localStorage, businessId, next); };
 
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const hits = all.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.sku ?? "").toLowerCase().includes(s) || (p.variant_label ?? "").toLowerCase().includes(s));
-    return tilesOf(hits).slice(0, 60);
-  }, [all, q]);
+  const collections = useMemo(() => collectionsOf(all.filter((p) => !p.parent_id)), [all]);
+  const tiles = useMemo(() => tilesOf(all.filter((p) => matches(p, q, coll))), [all, q, coll]);
+  const shown = tiles.slice(0, 120);
   // VAT on top at the business rate (0 = not VAT-registered), as the invoice bills it.
   // A discount on the whole sale (not with an exchange); VAT is charged after it, like the invoice.
   const discount = exchange ? 0 : discountAmount(cartTotal(cart), discMode, Number(discValue));
@@ -232,6 +242,16 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         )}
         <Body loading={list.loading} error={list.error} onRetry={list.reload} empty={!list.loading && !all.length}
           emptyNode={<EmptyState icon={<Boxes className="w-6 h-6" />} title={t("Add products first", "أضف منتجاتك أولًا")} body={t("Your catalog appears here for one-tap selling. Give each product its barcode as the SKU to sell by scanning.", "سيظهر كتالوجك هنا للبيع بلمسة. ضع باركود كل منتج في خانة الكود لتبيع بالمسح.")} />}>
+          {collections.length > 0 && (
+            <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label={t("Collections", "المجموعات")}>
+              {[null, ...collections].map((c) => (
+                <button key={c ?? "*"} onClick={() => setColl(c)} aria-pressed={coll === c}
+                  className={`shrink-0 text-xs px-3 py-1.5 rounded-full border transition ${coll === c ? "border-cyan-400/60 bg-cyan-400/15 rqx-strong" : "border-white/10 rqx-sub hover:border-white/25"}`}>
+                  {c ?? t("All", "الكل")}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
             {shown.map((tile) => {
               if (tile.kind === "style") {
@@ -240,27 +260,30 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
                 const out = left <= 0;
                 const prices = [...new Set(variants.map((v) => Number(v.unit_price)))].sort((a, b) => a - b);
                 return (
-                  <button key={style.id} onClick={() => setChooser(tile)} disabled={out} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
-                    <p className="font-semibold rqx-strong text-sm line-clamp-2">{style.name}</p>
-                    <p className="rqx-sub text-xs mt-1">{prices.length > 1 ? `${money(prices[0])} – ${money(prices[prices.length - 1])}` : money(prices[0])}</p>
-                    <p className="rqx-sub text-[11px]">{t(`${variants.length} sizes/colours`, `${variants.length} مقاس/لون`)}</p>
-                    <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : Number.isFinite(left) ? `${left} ${t("in stock", "متوفر")}` : ""}</p>
+                  <button key={style.id} onClick={() => setChooser(tile)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                    <ProductThumb name={style.name} collection={style.collection} image={style.image_url ?? variants.find((v) => v.image_url)?.image_url} className="w-full h-24 mb-2" />
+                    <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{style.name}</p>
+                    <p className="rqx-sub text-xs mt-1 px-1">{prices.length > 1 ? `${money(prices[0])} – ${money(prices[prices.length - 1])}` : money(prices[0])}</p>
+                    <p className="rqx-sub text-[11px] px-1">{t(`${variants.length} sizes/colours`, `${variants.length} مقاس/لون`)}</p>
+                    <p className={`text-[11px] mt-1 px-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : Number.isFinite(left) ? `${left} ${t("in stock", "متوفر")}` : ""}</p>
                   </button>
                 );
               }
               const p = tile.product;
               const out = p.track_stock && !p.allow_negative_stock && Number(p.stock_qty) <= 0;
               return (
-                <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
-                  <p className="font-semibold rqx-strong text-sm line-clamp-2">{itemName(p)}</p>
-                  <p className="rqx-sub text-xs mt-1">{money(p.unit_price)}</p>
-                  {p.sku && <p className="rqx-sub text-[11px] font-mono truncate">{p.sku}</p>}
-                  {p.track_stock && <p className={`text-[11px] mt-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
+                <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                  <ProductThumb name={p.name} collection={p.collection} image={p.image_url} className="w-full h-24 mb-2" />
+                  <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}</p>
+                  <p className="rqx-sub text-xs mt-1 px-1">{money(p.unit_price)}</p>
+                  {p.sku && <p className="rqx-sub text-[11px] font-mono truncate px-1">{p.sku}</p>}
+                  {p.track_stock && <p className={`text-[11px] mt-1 px-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
                 </button>
               );
             })}
           </div>
           {!shown.length && <p className="rqx-sub text-sm">{t("Nothing matches this search.", "لا شيء يطابق البحث.")}</p>}
+          {tiles.length > shown.length && <p className="rqx-sub text-xs">{t(`Showing ${shown.length} of ${tiles.length} — search or pick a collection to find the rest.`, `يظهر ${shown.length} من ${tiles.length} — ابحث أو اختر مجموعة لإيجاد الباقي.`)}</p>}
         </Body>
       </GlassCard>
 
@@ -433,7 +456,8 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               const out = room <= 0;
               return (
                 <button key={v.id} disabled={out} onClick={() => { add(v); setChooser(null); setTimeout(() => scanRef.current?.focus(), 0); }}
-                  className="rqx-glass rqx-interactive text-start p-3 rounded-2xl disabled:opacity-50">
+                  className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50">
+                  <ProductThumb name={v.name} collection={v.collection} image={v.image_url ?? chooser.style.image_url} className="w-full h-20 mb-2" />
                   <p className="font-bold rqx-strong">{v.variant_label}</p>
                   <p className="rqx-sub text-xs">{money(v.unit_price)}</p>
                   {v.track_stock && <p className={`text-[11px] ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${Number.isFinite(room) ? room : v.stock_qty} ${t("left", "متبقي")}`}</p>}

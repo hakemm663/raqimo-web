@@ -16,6 +16,10 @@ export interface PosProduct {
   /** A size/colour points to its style and says what it is ("M · Blue"). */
   parent_id?: string | null;
   variant_label?: string | null;
+  /** Photo (stored or linked); without one the till draws a picture from the name. */
+  image_url?: string | null;
+  /** Till filter chip ("Shirts", "Vitamins"). */
+  collection?: string | null;
 }
 
 /** What the receipt and invoice call it: "Linen shirt · M · Blue". */
@@ -192,4 +196,26 @@ export function variantLabels(sizes: string, colours: string): string[] {
   if (!a.length) return b;
   if (!b.length) return a;
   return a.flatMap((x) => b.map((y) => `${x} · ${y}`));
+}
+
+/** The collections to offer as till chips, most-stocked first, then by name. */
+export function collectionsOf(products: readonly PosProduct[]): string[] {
+  const count = new Map<string, { label: string; n: number }>();
+  for (const p of products) {
+    const c = p.collection?.trim();
+    if (!c) continue;
+    const k = c.toLowerCase();
+    const cur = count.get(k) ?? { label: c, n: 0 };
+    cur.n++;
+    count.set(k, cur);
+  }
+  return [...count.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map((x) => x.label);
+}
+
+/** Search the till: name, barcode, size/colour or collection; and the collection chip, if one is picked. */
+export function matches(p: PosProduct, query: string, collection: string | null): boolean {
+  if (collection && (p.collection ?? "").trim().toLowerCase() !== collection.toLowerCase()) return false;
+  const s = query.trim().toLowerCase();
+  if (!s) return true;
+  return [p.name, p.sku, p.variant_label, p.collection].some((x) => (x ?? "").toLowerCase().includes(s));
 }
