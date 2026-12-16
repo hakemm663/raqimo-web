@@ -16,6 +16,7 @@ the matching file. All use the Raqimo logo from `https://app.raqmio.com/raqimo_l
 | Invite user | [`invite-user.html`](./invite-user.html) | `{{ .ConfirmationURL }}` |
 | Change Email Address | [`change-email.html`](./change-email.html) | `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .NewEmail }}` |
 | Reauthentication | [`reauthentication.html`](./reauthentication.html) | `{{ .Token }}` |
+| Security notification → Password changed | [`password-changed.html`](./password-changed.html) | `{{ .Email }}` — subject: `Your Raqimo password was changed` |
 
 **Why the code + link:** the docs warn that some inboxes *prefetch* links, which
 can expire a one-time token before the user clicks. Shipping the `{{ .Token }}`

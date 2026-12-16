@@ -19,3 +19,9 @@ server.js
 
 # Agent worktrees / local Claude state
 .claude/
+
+# UI audit output (screenshots of a signed-in test account)
+ui-audit/
+
+# AI Studio demo, kept locally as a design reference only
+reference/

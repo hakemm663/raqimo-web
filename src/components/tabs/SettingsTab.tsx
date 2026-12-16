@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { invalidateAccess } from "../../os/v2/shared";
 import {
   Building2,
   Save,
@@ -112,6 +113,7 @@ export const SettingsTab: React.FC = () => {
     commercialRegister: business.commercialRegister || "",
     phone: business.phone || "",
     address: business.address || "",
+    receiptFooter: business.receiptFooter || "",
     defaultCurrency: (business.defaultCurrency || currency || "EGP") as CurrencyCode,
     defaultVatRate: business.defaultVatRate ?? 14,
     bankName: business.bankDetails?.bankName || "",
@@ -141,6 +143,7 @@ export const SettingsTab: React.FC = () => {
         commercialRegister: form.commercialRegister,
         phone: form.phone,
         address: form.address,
+        receiptFooter: form.receiptFooter.trim(),
         defaultCurrency: form.defaultCurrency,
         defaultVatRate: Number(form.defaultVatRate),
         bankDetails: {
@@ -156,6 +159,7 @@ export const SettingsTab: React.FC = () => {
         const msg = typeof res.error === "string" ? res.error : res.error?.message;
         setErrorMessage(msg || (isAr ? "تعذّر حفظ الملف التعريفي." : "Failed to save profile."));
       } else {
+        invalidateAccess(); // the till reads the receipt footer from the workspace context
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);
       }
@@ -169,7 +173,7 @@ export const SettingsTab: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl pb-12">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-surface border border-white/5 shadow-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-2xl">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
@@ -210,7 +214,7 @@ export const SettingsTab: React.FC = () => {
       />
 
       {/* Business logo */}
-      <div className="p-6 rounded-3xl bg-surface border border-white/5">
+      <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5">
         <div className="flex items-center gap-2 mb-4">
           <ImageIcon className="w-4 h-4 text-emerald-400" />
           <h3 className="text-sm font-bold text-white font-mono">
@@ -218,7 +222,7 @@ export const SettingsTab: React.FC = () => {
           </h3>
         </div>
         <div className="flex items-center gap-5 flex-wrap">
-          <div className="w-20 h-20 rounded-2xl bg-surface-2 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-20 h-20 rounded-2xl bg-[#141414] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
             {business.logoUrl ? (
               <img src={business.logoUrl} alt={isAr ? "شعار المنشأة" : "Business logo"} className="w-full h-full object-contain" />
             ) : (
@@ -288,7 +292,7 @@ export const SettingsTab: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* SECTION 1: Business Identity */}
-        <div className="p-6 rounded-3xl bg-surface border border-white/5 shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <Building2 className="w-4 h-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white font-mono">
@@ -306,7 +310,7 @@ export const SettingsTab: React.FC = () => {
                 value={form.businessName}
                 onChange={(e) => setForm({ ...form, businessName: e.target.value })}
                 required
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. Acme Creative Agency"
               />
             </div>
@@ -319,7 +323,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.businessNameAr}
                 onChange={(e) => setForm({ ...form, businessNameAr: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="مثال: وكالة الإبداع الرقمي"
               />
             </div>
@@ -333,7 +337,7 @@ export const SettingsTab: React.FC = () => {
                 value={form.ownerName}
                 onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                 required
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. Karim Fouad"
               />
             </div>
@@ -346,7 +350,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.ownerNameAr}
                 onChange={(e) => setForm({ ...form, ownerNameAr: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="مثال: كريم فؤاد"
               />
             </div>
@@ -359,7 +363,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.taxNumber}
                 onChange={(e) => setForm({ ...form, taxNumber: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. EG-394827104"
               />
             </div>
@@ -372,15 +376,33 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.commercialRegister}
                 onChange={(e) => setForm({ ...form, commercialRegister: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. CR-849204"
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="receipt-footer" className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+                {isAr ? "سطر أسفل الإيصال (اختياري)" : "Receipt footer (optional)"}
+              </label>
+              <textarea
+                id="receipt-footer"
+                rows={2}
+                maxLength={300}
+                value={form.receiptFooter}
+                onChange={(e) => setForm({ ...form, receiptFooter: e.target.value })}
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors resize-y"
+                placeholder={isAr ? "مثال: الاستبدال أو الاسترجاع خلال 14 يومًا مع الإيصال." : "e.g. Exchanges and returns within 14 days with this receipt."}
+              />
+              <p className="text-[11px] text-white/50 mt-1.5">
+                {isAr ? "يُطبع أسفل إيصالات البيع والمرتجع في الكاشير." : "Printed at the bottom of till sales and return receipts."} · {form.receiptFooter.length}/300
+              </p>
             </div>
           </div>
         </div>
 
         {/* SECTION 2: Instant Payment & Settlement Information */}
-        <div className="p-6 rounded-3xl bg-surface border border-emerald-500/20 shadow-xl space-y-4 relative overflow-hidden">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-emerald-500/20 shadow-xl space-y-4 relative overflow-hidden">
           <div className="flex items-center justify-between pb-3 border-b border-white/5">
             <div className="flex items-center gap-2.5">
               <Zap className="w-4 h-4 text-emerald-400" />
@@ -402,7 +424,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.instaPayHandle}
                 onChange={(e) => setForm({ ...form, instaPayHandle: e.target.value })}
-                className="w-full bg-canvas border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="yourbusiness@instapay"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
@@ -418,7 +440,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.vodafoneCashNumber}
                 onChange={(e) => setForm({ ...form, vodafoneCashNumber: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="+20 100 293 8471"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
@@ -434,7 +456,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.bankName}
                 onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. Commercial International Bank (CIB)"
               />
             </div>
@@ -447,7 +469,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.accountNumber}
                 onChange={(e) => setForm({ ...form, accountNumber: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="1000 4829 3847"
               />
             </div>
@@ -460,7 +482,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.iban}
                 onChange={(e) => setForm({ ...form, iban: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="EG38 0010 0004 8293 8472 9104 29"
               />
             </div>
@@ -468,7 +490,7 @@ export const SettingsTab: React.FC = () => {
         </div>
 
         {/* SECTION 3: Financial Defaults & Currency */}
-        <div className="p-6 rounded-3xl bg-surface border border-white/5 shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <DollarSign className="w-4 h-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white font-mono">
@@ -484,7 +506,7 @@ export const SettingsTab: React.FC = () => {
               <select
                 value={form.defaultCurrency}
                 onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value as CurrencyCode })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
               >
                 <option value="EGP">EGP (ج.م - الجنيه المصري)</option>
                 <option value="SAR">SAR (ر.س - الريال السعودي)</option>
@@ -504,7 +526,7 @@ export const SettingsTab: React.FC = () => {
                 max="100"
                 value={form.defaultVatRate}
                 onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
                 {isAr ? "14% هي النسبة المعتمدة لمصلحة الضرائب المصرية" : "Standard Egyptian VAT rate is 14%"}
@@ -514,7 +536,7 @@ export const SettingsTab: React.FC = () => {
         </div>
 
         {/* SECTION 4: Contact & Account Info (Read-only Auth) */}
-        <div className="p-6 rounded-3xl bg-surface border border-white/5 shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <User className="w-4 h-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white font-mono">
@@ -531,7 +553,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={user?.email || ""}
                 disabled
-                className="w-full bg-canvas/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/60 font-mono cursor-not-allowed"
+                className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/60 font-mono cursor-not-allowed"
               />
             </div>
 
@@ -543,7 +565,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="+20 100 000 0000"
               />
             </div>
@@ -556,7 +578,7 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="w-full bg-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. 15 El-Tahrir St, Dokki, Giza, Egypt"
               />
             </div>
@@ -588,7 +610,7 @@ export const SettingsTab: React.FC = () => {
       {/* SECTION 5: Sign-in methods — link/unlink Google (only when the
           Google provider is actually enabled on the project) */}
       {googleAuthEnabled && (
-        <div className="p-6 rounded-3xl bg-surface border border-white/5 shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <ShieldCheck className="w-4 h-4 text-brand-teal" />
             <h3 className="text-sm font-bold text-white font-mono">
@@ -603,7 +625,7 @@ export const SettingsTab: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-canvas border border-white/10">
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#050505] border border-white/10">
             <div className="flex items-center gap-3 min-w-0">
               <img src="/google_icon.png" alt="" className="w-6 h-6 shrink-0" draggable={false} />
               <div className="min-w-0">
@@ -655,7 +677,7 @@ export const SettingsTab: React.FC = () => {
 
       {/* SECTION 6: Danger Zone — permanent account deletion */}
       {(
-        <div className="p-6 rounded-3xl bg-surface border border-rose-500/20 shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-rose-500/20 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <AlertTriangle className="w-4 h-4 text-rose-400" />
             <h3 className="text-sm font-bold text-white font-mono">
@@ -687,7 +709,7 @@ export const SettingsTab: React.FC = () => {
       {/* Confirmation dialog — the second "are you sure?" ask */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-md bg-surface rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
+          <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
             <button
               onClick={() => !isDeleting && setShowDeleteConfirm(false)}
               className="absolute top-4 right-4 rtl:right-auto rtl:left-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5 transition-colors"

@@ -38,6 +38,9 @@ async function startServer() {
       },
       appType: "spa",
     });
+
+    // The marketing site (/en, /ar, docs…) is served in dev by the
+    // raqimo-site-dev Vite plugin (scripts/site-dev-plugin.ts).
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");

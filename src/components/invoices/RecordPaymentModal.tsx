@@ -77,8 +77,8 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
-      <form onSubmit={submit} className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-surface rounded-3xl p-6 shadow-2xl border border-white/10 text-white relative">
+    <div className="rq-overlay rq-modal fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
+      <form onSubmit={submit} className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 shadow-2xl border border-white/10 text-white relative">
         <button type="button" onClick={onClose} disabled={busy} aria-label={isAr ? "إغلاق" : "Close"}
           className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <h3 id="pay-title" className="text-lg font-black">{isAr ? "تسجيل دفعة" : "Record a payment"}</h3>
@@ -103,7 +103,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
 
         <label className="block mt-5 text-[11px] font-bold text-white/60" htmlFor="pay-amount">{isAr ? "المبلغ المستلم" : "Amount received"} ({cur})</label>
         <input id="pay-amount" inputMode="decimal" value={amountText} onChange={(e) => setAmountText(e.target.value.replace(/[^0-9.]/g, ""))}
-          className={`mt-1.5 w-full bg-surface-2 border rounded-xl px-4 py-3 text-lg font-mono font-bold focus:outline-none focus:border-emerald-500 ${tooMuch ? "border-rose-500" : "border-white/10"}`}
+          className={`mt-1.5 w-full bg-[#141414] border rounded-xl px-4 py-3 text-lg font-mono font-bold focus:outline-none focus:border-emerald-500 ${tooMuch ? "border-rose-500" : "border-white/10"}`}
           aria-invalid={tooMuch} autoFocus />
         <div className="flex gap-2 mt-2">
           <button type="button" onClick={() => setAmountText(invoice.balanceDue.toFixed(2))} className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/5 border border-white/10 hover:bg-white/10">
@@ -133,12 +133,12 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
           <div>
             <label className="block text-[11px] font-bold text-white/60" htmlFor="pay-date">{isAr ? "تاريخ الدفع" : "Date paid"}</label>
             <input id="pay-date" type="date" max={businessToday()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)}
-              className="mt-1.5 w-full bg-surface-2 border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label className="block text-[11px] font-bold text-white/60" htmlFor="pay-ref">{isAr ? "مرجع (اختياري)" : "Reference (optional)"}</label>
             <input id="pay-ref" value={reference} maxLength={120} onChange={(e) => setReference(e.target.value)} placeholder={isAr ? "رقم العملية" : "Transaction no."}
-              className="mt-1.5 w-full bg-surface-2 border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
 
@@ -150,7 +150,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
             </div>
             <input type="date" min={businessToday()} value={remainderDate} onChange={(e) => setRemainderDate(e.target.value)}
               aria-label={isAr ? "تاريخ دفع الباقي" : "Date for the remaining balance"}
-              className="mt-2 w-full bg-surface-2 border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="mt-2 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
             <p className="text-[10.5px] text-white/60 mt-1.5">{isAr ? "اختياري — سنذكّرك قبل الموعد." : "Optional — we'll remind you before that date."}</p>
           </div>
         )}

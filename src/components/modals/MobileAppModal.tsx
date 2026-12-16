@@ -46,7 +46,7 @@ export const MobileAppModal: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby="mobile-app-title"
-        className="relative z-10 w-full max-w-2xl bg-surface border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans"
+        className="relative z-10 w-full max-w-2xl bg-[#0C0C0C] border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-white max-h-[90vh] overflow-y-auto no-scrollbar font-sans"
       >
         {/* Close Button */}
         <button
@@ -78,7 +78,7 @@ export const MobileAppModal: React.FC<{
 
         {/* 4 Feature Highlights Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-6">
-          <div className="p-4 rounded-2xl bg-canvas border border-white/5 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-[#060606] border border-white/5 space-y-1.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <Send className="w-4 h-4" />
             </div>
@@ -92,7 +92,7 @@ export const MobileAppModal: React.FC<{
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-canvas border border-white/5 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-[#060606] border border-white/5 space-y-1.5">
             <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
               <Camera className="w-4 h-4" />
             </div>
@@ -106,7 +106,7 @@ export const MobileAppModal: React.FC<{
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-canvas border border-white/5 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-[#060606] border border-white/5 space-y-1.5">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
@@ -120,7 +120,7 @@ export const MobileAppModal: React.FC<{
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-canvas border border-white/5 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-[#060606] border border-white/5 space-y-1.5">
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
               <Zap className="w-4 h-4" />
             </div>

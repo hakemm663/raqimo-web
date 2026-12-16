@@ -220,6 +220,8 @@ export interface BusinessProfile {
   phone: string;
   email: string;
   address: string;
+  /** A short line at the bottom of till and return receipts. */
+  receiptFooter?: string;
   defaultCurrency: CurrencyCode;
   defaultVatRate: number;
   subscriptionTier?: "free" | "pro" | "business";
@@ -273,3 +275,14 @@ export interface AiChatSession {
 }
 
 
+
+/** Report period selector (shared by reports utilities). */
+export type PeriodKey = "month" | "quarter" | "ytd" | "all";
+
+/** One bucket of the home-report trend series. */
+export interface TrendPoint {
+  date: string;
+  income: number;
+  expenses: number;
+  label?: string;
+}

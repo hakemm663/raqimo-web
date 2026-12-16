@@ -46,13 +46,13 @@ export const Header: React.FC<{
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   return (
-    <header className="h-20 border-b border-line flex items-center justify-between px-4 sm:px-6 lg:px-8 bg-canvas/80 backdrop-blur-xl sticky top-0 z-30 transition-colors">
+    <header className="h-20 border-b border-white/5 flex items-center justify-between px-4 sm:px-6 lg:px-8 rq-glass-bar sticky top-0 z-30 transition-colors">
       {/* Left: Mobile Menu Button + User Welcome */}
       <div className="flex items-center gap-3">
         {onToggleMobileMenu && (
           <button
             onClick={onToggleMobileMenu}
-            className="lg:hidden w-10 h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border border-line flex items-center justify-center transition-colors"
+            className="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 transition-colors"
             title={isAr ? "القائمة" : "Open menu"}
             aria-label={isAr ? "فتح القائمة" : "Open menu"}
           >
@@ -63,22 +63,22 @@ export const Header: React.FC<{
         <div className="relative shrink-0 hidden sm:block">
           <button
             onClick={() => setActiveTab("settings")}
-            className="w-10 h-10 rounded-full bg-brand-gradient ring-1 ring-white/10 hover:ring-white/30 flex items-center justify-center text-white text-sm font-bold transition-shadow"
+            className="w-10 h-10 rounded-full bg-white/10 border border-white/10 hover:border-emerald-500/50 flex items-center justify-center text-white font-bold shadow-sm font-mono transition-all"
             title={isAr ? "الملف التعريفي والإعدادات" : "Profile & Settings"}
           >
             {avatarInitial}
           </button>
-          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-canvas rounded-full" />
+          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-[#050505] rounded-full" />
         </div>
 
         <div>
-          <h2 className="text-base lg:text-lg font-normal text-white/75">
+          <h2 className="text-sm lg:text-base font-light text-white/90">
             {isAr ? "أهلاً، " : "Hello, "}
             <span className="font-semibold text-white">
               {ownerDisplay}
             </span>
           </h2>
-          <p className="text-xs text-white/55 flex items-center gap-1.5 mt-0.5">
+          <p className="text-[11px] text-white/60 flex items-center gap-1.5 mt-0.5 font-mono">
             <span className="truncate max-w-[120px] sm:max-w-[200px]">
               {businessDisplay}
             </span>
@@ -103,10 +103,10 @@ export const Header: React.FC<{
             Hidden entirely when the backend has no figure — never "+undefined". */}
         {home && homeNetCash(home) !== null && (
           <div className="text-right rtl:text-left hidden md:block">
-            <p className="text-xs text-white/55">
+            <p className="text-[10px] text-white/60 uppercase tracking-widest font-mono">
               {isAr ? "صافي النقد هذا الشهر" : "Net cash this month"}
             </p>
-            <p className={`text-base lg:text-lg font-bold tabular-nums ${homeNetCash(home)! >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+            <p className={`text-base lg:text-lg font-mono font-bold ${homeNetCash(home)! >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
               {homeNetCash(home)! > 0 ? "+" : ""}{formatCurrency(homeNetCash(home)!, home.currency_code, isAr)}
             </p>
           </div>
@@ -115,7 +115,7 @@ export const Header: React.FC<{
         {/* Theme Toggle (light / dark) */}
         <button
           onClick={() => setIsDark(!isDark)}
-          className="w-10 h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-line text-white/80 flex items-center justify-center transition-colors"
+          className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 flex items-center justify-center transition-colors"
           title={isDark ? (isAr ? "الوضع الفاتح" : "Switch to light") : (isAr ? "الوضع الداكن" : "Switch to dark")}
           aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
         >
@@ -125,7 +125,7 @@ export const Header: React.FC<{
         {/* Language Switcher */}
         <button
           onClick={() => setLanguage(language === "en" ? "ar" : "en")}
-          className="h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-line text-white/80 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 text-[11px] font-bold flex items-center gap-1.5 transition-colors font-mono"
           title={language === "en" ? "التبديل إلى العربية" : "Switch to English"}
           aria-label={language === "en" ? "التبديل إلى العربية" : "Switch to English"}
         >
@@ -136,7 +136,7 @@ export const Header: React.FC<{
         {/* Paymob Upgrade Button */}
         <button
           onClick={() => setIsSubscriptionModalOpen(true)}
-          className="h-10 px-3.5 rounded-xl bg-brand-blue/10 hover:bg-brand-blue/20 border border-brand-blue/30 text-brand-blue text-xs font-semibold transition-colors hidden sm:flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-xl bg-brand/10 hover:bg-brand/20 border border-brand/30 text-brand-teal text-[11px] font-bold font-mono transition-all hidden sm:flex items-center gap-1.5"
           title={isAr ? "إدارة الاشتراك" : "Manage subscription"}
         >
           <CreditCard className="w-3.5 h-3.5" />
@@ -147,7 +147,7 @@ export const Header: React.FC<{
         {onOpenFlutterArch && (
           <button
             onClick={onOpenFlutterArch}
-            className="w-10 h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-line flex items-center justify-center text-white/80 transition-colors"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-cyan-400 transition-colors"
             title={isAr ? "تطبيق iOS و Android" : "iOS & Android Mobile Apps"}
           >
             <Smartphone className="w-4 h-4" />

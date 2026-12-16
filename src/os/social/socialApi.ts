@@ -1,0 +1,91 @@
+import { apiRequest, ApiResponse } from "../../lib/api";
+
+export type Platform = "whatsapp" | "messenger" | "instagram";
+export type AiMode = "off" | "suggest" | "auto";
+
+export interface Channel {
+  id: string; platform: Platform; external_id: string; name: string; handle: string | null; picture_url: string | null;
+  status: "active" | "disconnected" | "error"; last_error: string | null; ai_mode: AiMode; ai_instructions: string | null; created_at: string;
+}
+export interface SocialStatus {
+  configured: boolean; missing: string[]; aiAgent: boolean; graphVersion: string; webhookUrl: string | null; callbackUrl: string | null;
+  permissions: string[]; webhookFields: Record<string, string[]>;
+  account: { meta_user_name: string | null; scopes: string[]; token_expires_at: string | null; ad_accounts: { id: string; name: string; currency: string }[]; connected_at: string } | null;
+  channels: Channel[];
+}
+export interface Conversation {
+  id: string; channel_id: string; platform: Platform; external_user_id: string; display_name: string | null; status: "open" | "closed";
+  assigned_user_id: string | null; ai_paused: boolean; unread_count: number; last_message_at: string | null; last_inbound_at: string | null;
+  last_message_preview: string | null; customer_id: string | null; window_open: boolean; window_closes_at: string | null; human_agent_until: string | null;
+  ai_summary: { intent?: string; interest?: string | null; budget?: number | null; name?: string | null; handoff?: boolean; reason?: string | null; at?: string } | null;
+  channel: { id: string; platform: Platform; name: string; handle: string | null; picture_url: string | null; ai_mode: AiMode } | null;
+  customer: { id: string; name: string; phone: string | null; email: string | null; lifecycle_stage: string; lead_status: string | null } | null;
+}
+export interface Message {
+  id: string; direction: "in" | "out"; author: "customer" | "agent" | "ai"; author_user_id: string | null; kind: string; body: string | null;
+  template_name: string | null; status: "received" | "pending_approval" | "queued" | "sent" | "delivered" | "read" | "failed" | "discarded";
+  error: string | null; created_at: string;
+}
+export interface QuickReply { id: string; shortcut: string; body: string; updated_at: string }
+export interface Template { name: string; language: string; category: string; body: string; params: number }
+export interface Post {
+  id: string; caption: string | null; media_url: string | null; link_url: string | null; channel_ids: string[]; status: "draft" | "scheduled" | "publishing" | "published" | "partly_failed" | "failed";
+  scheduled_at: string | null; published_at: string | null; created_at: string;
+  results: { channelId: string; platform?: Platform; status: "published" | "failed"; url?: string | null; error?: string }[];
+}
+export interface AdsInsights {
+  connected: boolean; adsPermission?: boolean; asOf: string;
+  campaigns: { account: string; currency: string; id: string; name: string; spend: number; impressions: number; reach: number; clicks: number; ctr: number; leads: number; conversations: number; costPerLead: number | null }[];
+  attribution: { source: string; leads: number; qualified: number; wonValue: number }[];
+}
+export interface Usage {
+  month: string;
+  summary: { from: string; to: string; totalUsd: number; rows: { source: string; kind: string; category: string; count: number; billable: number | null; inputTokens: number; outputTokens: number; costUsd: number }[] };
+  rateCard: { effective: string; currency: string; source: string; freeServicePerNumberPerMonth: number; markets: Record<string, { label: string; marketing: number; utility: number; authentication: number; authentication_international: number; service: number }>; notes: string[] };
+  ai: { provider: string; model: string; usdPerMInput: number; usdPerMOutput: number; source: string };
+  freeFor: string[];
+}
+
+async function ok<T>(p: Promise<ApiResponse<T>>): Promise<T> {
+  const r = await p;
+  if (!r.success) throw new Error(r.error || "Something went wrong. Please try again.");
+  return r.data as T;
+}
+const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+const qs = (o: Record<string, string | number | boolean | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== "" && v !== false) p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+export const socialApi = {
+  quickReplies: () => ok(apiRequest<QuickReply[]>("/social/quick-replies")),
+  addQuickReply: (b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>("/social/quick-replies", json("POST", b))),
+  updateQuickReply: (id: string, b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>(`/social/quick-replies/${id}`, json("PATCH", b))),
+  removeQuickReply: (id: string) => ok(apiRequest<{ ok: true }>(`/social/quick-replies/${id}`, json("DELETE"))),
+  status: () => ok(apiRequest<SocialStatus>("/social/status")),
+  connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
+  updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
+  disconnect: (id: string) => ok(apiRequest<{ ok: true }>(`/social/channels/${id}`, json("DELETE"))),
+
+  conversations: (q: { status?: "open" | "closed"; platform?: Platform; unread?: boolean; assigned?: "me" | "none"; search?: string } = {}) =>
+    ok(apiRequest<{ data: Conversation[]; total: number }>(`/social/conversations${qs(q)}`)),
+  conversation: (id: string) => ok(apiRequest<Conversation & { messages: Message[] }>(`/social/conversations/${id}`)),
+  updateConversation: (id: string, body: { status?: "open" | "closed"; assignedUserId?: string | null; aiPaused?: boolean; customerId?: string | null }) =>
+    ok(apiRequest<Conversation>(`/social/conversations/${id}`, json("PATCH", body))),
+  read: (id: string) => ok(apiRequest<{ ok: true }>(`/social/conversations/${id}/read`, json("POST"))),
+  send: (id: string, text: string) => ok(apiRequest<Message>(`/social/conversations/${id}/messages`, json("POST", { text }))),
+  templates: (id: string) => ok(apiRequest<Template[]>(`/social/conversations/${id}/templates`)),
+  sendTemplate: (id: string, body: { name: string; language: string; params?: string[] }) => ok(apiRequest<Message>(`/social/conversations/${id}/template`, json("POST", body))),
+  aiDraft: (id: string) => ok(apiRequest<{ ok: true; handoff: boolean }>(`/social/conversations/${id}/ai-draft`, json("POST"))),
+  approve: (messageId: string, text?: string) => ok(apiRequest<Message>(`/social/messages/${messageId}/approve`, json("POST", { text }))),
+  discard: (messageId: string) => ok(apiRequest<{ ok: true }>(`/social/messages/${messageId}/discard`, json("POST"))),
+
+  posts: () => ok(apiRequest<Post[]>("/social/posts")),
+  createPost: (body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds: string[]; scheduledAt?: string | null }) => ok(apiRequest<Post>("/social/posts", json("POST", body))),
+  removePost: (id: string) => ok(apiRequest<{ ok: true }>(`/social/posts/${id}`, json("DELETE"))),
+  publish: (id: string) => ok(apiRequest<Post>(`/social/posts/${id}/publish`, json("POST"))),
+  ads: (days = 30) => ok(apiRequest<AdsInsights>(`/social/ads/insights?days=${days}`)),
+  usage: (month?: string) => ok(apiRequest<Usage>(`/social/usage${qs({ month })}`)),
+};

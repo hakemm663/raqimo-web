@@ -20,7 +20,7 @@ interface Insights {
  * language, owner-only. margin_pct / unit_margin are internal and shown ONLY
  * here to the owner, never on any customer-facing surface.
  */
-export const ProductsTab: React.FC = () => {
+export const ProductsTab: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { language, currency } = useApp();
   const isAr = language === "ar";
   const [data, setData] = useState<Insights | null>(null);
@@ -42,7 +42,12 @@ export const ProductsTab: React.FC = () => {
   const money = (n?: number) => formatCurrency(n ?? 0, currency, isAr);
   const nm = (p: ProductRow) => (isAr ? p.name_ar || p.name : p.name) || (isAr ? "منتج" : "Product");
 
-  const Header = (
+  const Header = embedded ? (
+    <div>
+      <h2 className="text-sm font-black text-white">{isAr ? "كيف تُباع" : "How they sell"}</h2>
+      <p className="text-xs text-white/55">{isAr ? "من فواتيرك الصادرة — تتحدث تلقائيًا." : "From your issued invoices — updates on its own."}</p>
+    </div>
+  ) : (
     <div className="flex items-center gap-2.5">
       <span className="w-10 h-10 rounded-2xl bg-brand-subtle text-brand-teal border border-brand/20 flex items-center justify-center">
         <Package className="w-5 h-5" />
@@ -57,7 +62,7 @@ export const ProductsTab: React.FC = () => {
   );
 
   if (loading) {
-    return <div className="space-y-6">{Header}<div className="h-40 rounded-3xl bg-surface border border-white/5 animate-pulse" /></div>;
+    return <div className="space-y-6">{Header}<div className="h-40 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 animate-pulse" /></div>;
   }
   if (error || !data) {
     return (
@@ -70,6 +75,8 @@ export const ProductsTab: React.FC = () => {
   }
 
   const empty = data.totals.products === 0;
+  // In the catalog page, sales insights only appear once something has sold.
+  if (embedded && !(data.totals.sold > 0)) return null;
 
   return (
     <div className="space-y-6">
@@ -83,7 +90,7 @@ export const ProductsTab: React.FC = () => {
       </div>
 
       {empty ? (
-        <div className="p-8 rounded-3xl bg-surface border border-white/5 text-center">
+        <div className="p-8 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 text-center">
           <Sparkles className="w-8 h-8 text-brand-teal mx-auto mb-3" />
           <p className="text-sm font-bold text-white">{isAr ? "لا توجد منتجات بعد" : "No products yet"}</p>
           <p className="text-xs text-white/65 mt-1 max-w-sm mx-auto">
@@ -95,7 +102,7 @@ export const ProductsTab: React.FC = () => {
       ) : (
         <>
         {data.bestSellers.length > 0 && (
-          <div className="p-5 rounded-3xl bg-surface border border-white/5 shadow-xl">
+          <div className="p-5 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 shadow-xl">
             <div className="flex items-center gap-2 text-sm font-bold text-white font-mono pb-4 border-b border-white/5">
               <BarChart3 className="w-4 h-4 text-brand-teal" />
               {isAr ? "أعلى المنتجات إيرادًا" : "Top products by revenue"}
@@ -133,7 +140,7 @@ export const ProductsTab: React.FC = () => {
           <List title={isAr ? "لا تُباع مؤخرًا" : "Not selling lately"} icon={<Clock className="w-4 h-4 text-amber-400" />}
             rows={data.slowMovers} nm={nm} render={(p) => (p.last_sold_at ? `${isAr ? "آخر بيع" : "last sold"} ${p.last_sold_at.split("T")[0]}` : isAr ? "لم تُبع بعد" : "never sold")} />
           {data.missingCost.length > 0 && (
-            <div className="p-5 rounded-3xl bg-surface border border-amber-500/20 shadow-xl">
+            <div className="p-5 rounded-3xl rq-card bg-[#0F0F0F] border border-amber-500/20 shadow-xl">
               <div className="flex items-center gap-2 text-[11px] font-bold text-amber-400 uppercase tracking-widest font-mono">
                 <AlertCircle className="w-4 h-4" /> {isAr ? "أضف تكلفتها لرؤية الربح الحقيقي" : "Add cost to see real profit"}
               </div>
@@ -152,14 +159,14 @@ export const ProductsTab: React.FC = () => {
 };
 
 const Stat: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
-  <div className="p-5 rounded-3xl bg-surface border border-white/5 shadow-xl">
+  <div className="p-5 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 shadow-xl">
     <p className="text-[10px] font-bold text-white/60 uppercase tracking-widest font-mono">{label}</p>
     <p className={`text-2xl font-black mt-1 font-mono ${accent ? "text-emerald-400" : "text-white"}`}>{value}</p>
   </div>
 );
 
 const List: React.FC<{ title: string; icon: React.ReactNode; rows: ProductRow[]; nm: (p: ProductRow) => string; render: (p: ProductRow) => string }> = ({ title, icon, rows, nm, render }) => (
-  <div className="p-5 rounded-3xl bg-surface border border-white/5 shadow-xl">
+  <div className="p-5 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 shadow-xl">
     <div className="flex items-center gap-2 text-sm font-bold text-white font-mono pb-3 border-b border-white/5">
       {icon}{title}
     </div>

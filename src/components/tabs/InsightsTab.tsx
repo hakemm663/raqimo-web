@@ -11,6 +11,7 @@ import {
   homeInvoiced, homeInvoicedChange, homeCollectedChange, homeExpensesChange,
   homeNetCash, homeNetCashChange, homeCollectionRateLabel,
 } from "../lib/homeMetrics";
+import { buildTrend, hasMovement } from "../lib/reportTrend.ts";
 
 /**
  * Reports — every number on this screen is computed by the backend
@@ -110,14 +111,11 @@ export const InsightsTab: React.FC = () => {
   const cur = home?.currency_code ?? currency;
   const money = (n: number) => formatCurrency(Number(n || 0), cur, isAr);
 
-  const trend = useMemo(() => (home?.trend ?? []).map((t) => ({
-    name: home?.period.granularity === "month"
-      ? new Date(`${t.date}T12:00:00Z`).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { month: "short", year: period === "all" ? "2-digit" : undefined, timeZone: "UTC" })
-      : String(Number(t.date.slice(8, 10))),
-    income: Number(t.income || 0),
-    expenses: Number(t.expenses || 0),
-  })), [home, isAr, period]);
-  const hasTrend = trend.some((t) => t.income || t.expenses);
+  const trend = useMemo(
+    () => buildTrend(home?.trend, home?.period.granularity === "month" ? "month" : "day", isAr ? "ar-EG" : "en-GB"),
+    [home, isAr],
+  );
+  const hasTrend = hasMovement(trend);
 
   const agingRows = (data?.aging ?? [])
     .map((a) => ({ bucket: a.bucket as string, amount: Number(a.amount || 0), count: Number(a.invoice_count || 0) }))
@@ -153,7 +151,7 @@ export const InsightsTab: React.FC = () => {
       </div>
 
       {/* Executive summary */}
-      <section className="p-4 rounded-3xl bg-surface border border-emerald-500/20 space-y-3" aria-live="polite">
+      <section className="p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-emerald-500/20 space-y-3" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center"><Sparkles className="w-4 h-4" aria-hidden="true" /></div>
@@ -217,16 +215,18 @@ export const InsightsTab: React.FC = () => {
       )}
 
       {/* Trend */}
-      <section className="p-4 rounded-3xl bg-surface border border-white/5 space-y-3">
+      <section className="p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 space-y-3">
         <h3 className="text-xs font-bold text-white/60">{isAr ? "الداخل والخارج" : "Money in vs. money out"} · <span className="text-white/60">{isAr ? periodLabel.ar : periodLabel.en}</span></h3>
         {loading && !data ? <div className="h-48 bg-white/5 rounded-2xl animate-pulse" /> : hasTrend ? (
           <div className="h-52" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis tick={{ fontSize: 9, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false}
                   tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
                 <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                  labelFormatter={(label, items) => (items?.[0]?.payload as { fullLabel?: string } | undefined)?.fullLabel ?? String(label)}
+                  itemSorter={(item) => (item.dataKey === "income" ? 0 : 1)}
                   contentStyle={{ backgroundColor: "#0A0A0A", borderColor: "rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 11, color: "#fff" }}
                   formatter={(v: any, k: any) => [money(Number(v)), k === "income" ? (isAr ? "محصّل" : "Received") : isAr ? "مصروفات" : "Expenses"]} />
                 <Legend formatter={(k) => (k === "income" ? (isAr ? "محصّل" : "Received") : isAr ? "مصروفات" : "Expenses")} wrapperStyle={{ fontSize: 11 }} />
@@ -317,7 +317,7 @@ export const InsightsTab: React.FC = () => {
       </div>
 
       {/* Expenses */}
-      <section className="p-4 rounded-3xl bg-surface border border-white/5 space-y-4">
+      <section className="p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center"><Wallet className="w-4 h-4" aria-hidden="true" /></div>
@@ -373,7 +373,7 @@ const Kpi: React.FC<{ label: string; hint: string; value: string | null; change?
   ({ label, hint, value, change, invert, negative, isAr }) => {
     const good = change == null ? null : invert ? change <= 0 : change >= 0;
     return (
-      <div className="p-4 rounded-3xl bg-surface border border-white/5">
+      <div className="p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5">
         <div className="text-[11px] font-bold text-white/60">{label}</div>
         <div className="text-[10px] text-white/60">{hint}</div>
         {value == null ? <div className="h-6 mt-2 bg-white/5 rounded animate-pulse" /> : (
@@ -392,7 +392,7 @@ const Kpi: React.FC<{ label: string; hint: string; value: string | null; change?
 
 const Card: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; right?: React.ReactNode; tone?: "amber"; children: React.ReactNode }> =
   ({ icon, title, subtitle, right, tone, children }) => (
-    <section className="p-4 rounded-3xl bg-surface border border-white/5">
+    <section className="p-4 rounded-3xl rq-card bg-[#0F0F0F] border border-white/5">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${tone === "amber" ? "bg-amber-500/10 text-amber-400" : "bg-emerald-500/10 text-emerald-400"}`} aria-hidden="true">{icon}</div>
@@ -408,7 +408,7 @@ const Card: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; 
   );
 
 const Metric: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="p-3 rounded-2xl bg-surface-sunken border border-white/5">
+  <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
     <div className="text-lg font-black text-white">{value}</div>
     <div className="text-[10px] text-white/60 mt-0.5">{label}</div>
   </div>
@@ -419,7 +419,7 @@ const Ranked: React.FC<{ rows: { key: string; name: string; sub: string; value: 
   return (
     <ol className="space-y-2.5">
       {rows.map((r, i) => (
-        <li key={r.key || i} className="p-3 rounded-2xl bg-surface-sunken border border-white/5">
+        <li key={r.key || i} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
           <div className="flex items-center gap-3">
             <span className="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
             <div className="min-w-0 flex-1">
@@ -449,10 +449,10 @@ const BudgetBar: React.FC<{ spent: number; budget: number | null; money: (n: num
     };
     if (editing) {
       return (
-        <div className="flex items-center gap-2 p-3 rounded-2xl bg-surface-sunken border border-white/10">
+        <div className="flex items-center gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-white/10">
           <label htmlFor="budget" className="text-xs text-white/60 shrink-0">{isAr ? "ميزانية المصروفات الشهرية" : "Monthly spending budget"}</label>
           <input id="budget" type="number" min={0} step="0.01" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} dir="ltr"
-            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-surface border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50" placeholder={isAr ? "اتركه فارغًا للإلغاء" : "Leave empty to remove"} />
+            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50" placeholder={isAr ? "اتركه فارغًا للإلغاء" : "Leave empty to remove"} />
           <button onClick={save} aria-label={isAr ? "حفظ" : "Save"} className="p-2 rounded-xl bg-emerald-500 text-black"><Check className="w-3.5 h-3.5" /></button>
           <button onClick={() => { setEditing(false); setErr(null); }} aria-label={isAr ? "إلغاء" : "Cancel"} className="p-2 rounded-xl bg-white/5 text-white/60"><X className="w-3.5 h-3.5" /></button>
           {err && <span role="alert" className="text-[11px] text-rose-300">{err}</span>}
@@ -469,7 +469,7 @@ const BudgetBar: React.FC<{ spent: number; budget: number | null; money: (n: num
     const pct = budget > 0 ? Math.round((spent / budget) * 100) : 100;
     const over = spent > budget;
     return (
-      <div className="p-3 rounded-2xl bg-surface-sunken border border-white/5 space-y-2">
+      <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="text-white/60">{isAr ? "من ميزانية الشهر" : "of this month's budget"} <span className="font-bold text-white">{money(budget)}</span></span>
           <span className="flex items-center gap-2">
