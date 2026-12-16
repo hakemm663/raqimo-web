@@ -13,11 +13,11 @@ export type Glyph =
 
 const RULES: [Glyph, RegExp][] = [
   ["syringe", /syringe|injection|vaccine|insulin|حقن|حقنة|سرنجة|انسولين|أنسولين/i],
-  ["pill", /tablet|capsule|pill|\bmg\b|antibiotic|panadol|paracetamol|vitamin|supplement|medicine|drug|pharma|اقراص|أقراص|كبسول|برشام|دواء|ادوية|أدوية|فيتامين|مسكن|مضاد/i],
-  ["drop", /syrup|drops|spray|lotion|solution|serum|شراب|نقط|قطرة|بخاخ|محلول|سيروم/i],
-  ["bandage", /bandage|plaster|gauze|first aid|شاش|بلاستر|ضماد|لصقة/i],
+  ["pill", /medicine|medication|tablet|capsule|pill|\bmg\b|antibiotic|panadol|paracetamol|vitamin|supplement|medicine|drug|pharma|اقراص|أقراص|كبسول|برشام|دواء|ادوية|أدوية|فيتامين|مسكن|مضاد/i],
+  ["drop", /syrup|drops|spray|solution|serum|شراب|نقط|قطرة|بخاخ|محلول|سيروم/i],
+  ["bandage", /bandage|plaster|gauze|first aid|medical suppl|مستلزمات طبية|اسعافات|إسعافات|شاش|بلاستر|ضماد|لصقة/i],
   ["icecream", /ice ?cream|gelato|sundae|ايس كريم|آيس كريم|جيلاتو/i],
-  ["beauty", /cream|perfume|makeup|lipstick|shampoo|soap|skin ?care|cosmetic|كريم|عطر|برفان|مكياج|روج|شامبو|صابون|تجميل/i],
+  ["beauty", /cream|perfume|makeup|lipstick|shampoo|conditioner|soap|skin ?care|body ?care|body ?wash|lotion|hair|deodorant|sunscreen|sunblock|toothpaste|tooth|dental|oral|mouthwash|cosmetic|كريم|عطر|برفان|مكياج|روج|شامبو|بلسم|صابون|بشرة|جسم|شعر|مزيل|واقي شمس|معجون|أسنان|اسنان|غسول|تجميل/i],
   ["baby", /baby|diaper|infant|kids?\b|اطفال|أطفال|بيبي|حفاض|حفاضات|رضيع/i],
   ["shoe", /shoe|sneaker|boot|sandal|slipper|heel|loafer|trainer|حذاء|احذية|أحذية|كوتشي|صندل|شبشب|بوت/i],
   ["bag", /bag|backpack|wallet|purse|tote|clutch|شنطة|شنط|حقيبة|محفظة/i],

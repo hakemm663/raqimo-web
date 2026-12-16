@@ -4,10 +4,12 @@ import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState, StatCard } from 
 import { apiRequest } from "../../../lib/api";
 import { osApi, Order } from "../../../lib/osApi";
 import { PosRegister } from "./PosRegister";
+import { ExpiryPanel, ReceiveBatches } from "./StockBatches";
 import { Body, Field, Modal, ActionError, GhostButton, inputCls, label, STATUS_TONE, useAccess, useAction, useLang, useLoad } from "../shared";
 
-interface Product { id: string; name: string; unit_price: number; track_stock?: boolean; stock_qty?: number; sku?: string | null }
-const products = () => apiRequest<Product[]>("/products?limit=100");
+interface Product { id: string; name: string; unit_price: number; track_stock?: boolean; stock_qty?: number; sku?: string | null;
+  variant_label?: string | null; parent_id?: string | null; track_batches?: boolean }
+const products = () => apiRequest<Product[]>("/products?limit=500");
 
 const NEXT: Record<string, string[]> = {
   confirmed: ["fulfilling", "ready", "delivered", "cancelled"], fulfilling: ["ready", "delivered", "cancelled"],
@@ -115,8 +117,9 @@ const CheckoutModal: React.FC<{ order: Order | null; onClose: () => void; onDone
 
 const Stock: React.FC = () => {
   const { t, isAr, date } = useLang();
-  const { canWrite } = useAccess();
+  const { canWrite, ctx } = useAccess();
   const writable = canWrite("inventory");
+  const [batchKey, setBatchKey] = useState(0);
   const low = useLoad(() => osApi.commerce.lowStock());
   const moves = useLoad(() => osApi.commerce.movements());
   const prods = useLoad(products);
@@ -125,11 +128,17 @@ const Stock: React.FC = () => {
   const save = async () => {
     const n = Number(f.qty);
     const r = await act.run(() => osApi.commerce.addStock({ productId: f.productId, qtyChange: f.reason === "adjustment" ? n : Math.abs(n), reason: f.reason as "purchase", note: f.note || undefined }));
-    if (r.success) { setF({ productId: "", qty: "", reason: "purchase", note: "" }); void low.reload(); void moves.reload(); void prods.reload(); }
+    if (r.success) { setF({ productId: "", qty: "", reason: "purchase", note: "" }); refresh(); }
   };
   const tracked = (prods.data ?? []).filter((p) => p.track_stock);
+  // Pharmacies (and any shop with a product that tracks batches) see expiry first.
+  const batched = ctx?.business.type === "pharmacy" || (prods.data ?? []).some((p) => p.track_batches);
+  const picked = (prods.data ?? []).find((p) => p.id === f.productId);
+  const refresh = () => { void low.reload(); void moves.reload(); void prods.reload(); setBatchKey((k) => k + 1); };
   return (
     <div className="space-y-4">
+      {batched && <ExpiryPanel writable={writable} refreshKey={batchKey} onChanged={refresh} />}
+      {batched && writable && <ReceiveBatches products={prods.data ?? []} onDone={refresh} />}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <StatCard label={t("Tracked products", "منتجات متتبعة")} value={tracked.length} />
         <StatCard label={t("Running low", "على وشك النفاد")} tone={low.data?.length ? "warning" : "default"} value={low.data?.length ?? "—"} />
@@ -139,7 +148,7 @@ const Stock: React.FC = () => {
           <Field label={t("Product", "المنتج")}>
             <select className={inputCls} value={f.productId} onChange={(e) => setF({ ...f, productId: e.target.value })}>
               <option value="">—</option>
-              {(prods.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}{p.track_stock ? ` (${p.stock_qty})` : ""}</option>)}
+              {(prods.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}{p.variant_label ? ` · ${p.variant_label}` : ""}{p.track_stock ? ` (${p.stock_qty})` : ""}</option>)}
             </select>
           </Field>
           <Field label={t("Quantity", "الكمية")}><input className={inputCls} inputMode="decimal" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/[^\d.-]/g, "") })} /></Field>
@@ -153,6 +162,9 @@ const Stock: React.FC = () => {
           <Field label={t("Note", "ملاحظة")}><input className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
           <button className="rqx-btn" disabled={!f.productId || !Number(f.qty) || act.busy} onClick={save}><PackagePlus className="w-4 h-4" />{t("Record", "تسجيل")}</button>
         </GlassCard>
+      )}
+      {picked?.track_batches && f.reason === "purchase" && (
+        <p className="text-xs text-amber-400">{t("This product tracks expiry dates — receive it with “Receive a delivery” above so the batch and date are recorded.", "هذا المنتج يتتبع الصلاحية — استلمه من «استلام شحنة» بالأعلى ليُسجَّل رقم التشغيلة والتاريخ.")}</p>
       )}
       <ActionError error={act.error} />
       {!!low.data?.length && (
@@ -174,7 +186,7 @@ const Stock: React.FC = () => {
                   <td className="p-3 rqx-sub">{date(m.created_at)}</td>
                   <td className="p-3 rqx-strong">{m.product?.name ?? "—"}</td>
                   <td className={`p-3 font-semibold ${m.qty_change > 0 ? "text-emerald-400" : "text-rose-400"}`}>{m.qty_change > 0 ? "+" : ""}{m.qty_change}</td>
-                  <td className="p-3 rqx-sub">{({ purchase: t("Received", "استلام"), sale: t("Sale", "بيع"), return: t("Return", "مرتجع"), adjustment: t("Correction", "تصحيح") } as Record<string, string>)[m.reason] ?? m.reason}{m.note ? ` · ${m.note}` : ""}</td>
+                  <td className="p-3 rqx-sub">{({ purchase: t("Received", "استلام"), sale: t("Sale", "بيع"), order_reserve: t("Sale", "بيع"), order_release: t("Cancelled", "إلغاء"), return: t("Return", "مرتجع"), adjustment: t("Correction", "تصحيح") } as Record<string, string>)[m.reason] ?? m.reason}{m.note ? ` · ${m.note}` : ""}</td>
                 </tr>
               ))}
             </tbody>

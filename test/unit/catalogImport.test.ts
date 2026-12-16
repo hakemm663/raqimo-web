@@ -173,3 +173,36 @@ describe("till collections and search", () => {
     expect(matches(tee, "dress", null)).toBe(false);
   });
 });
+
+describe("pharmacy", () => {
+  it("counts days to expiry against the local calendar day", async () => {
+    const { daysLeft, expiryBuckets } = await import("../../src/features/catalog/expiry");
+    const now = new Date(2027, 2, 1, 22, 30); // 1 Mar 2027, late evening
+    expect(daysLeft("2027-03-01", now)).toBe(0);
+    expect(daysLeft("2027-02-28", now)).toBe(-1);
+    expect(daysLeft("2027-03-31", now)).toBe(30);
+    const b = (expiry_date: string) => ({ expiry_date });
+    const g = expiryBuckets([b("2027-02-01"), b("2027-03-10"), b("2027-03-31"), b("2027-04-01"), b("2027-06-01")], now);
+    expect([g.expired.length, g.soon.length, g.later.length]).toEqual([1, 2, 1]);
+  });
+  it("names prescription-only items in the cart once", async () => {
+    const { rxInCart } = await import("../../src/features/pos/register");
+    const products = [{ id: "a", name: "Augmentin", unit_price: 120, rx_only: true }, { id: "b", name: "Panadol", unit_price: 45 }];
+    const line = (productId: string, description: string) => ({ productId, description, unitPrice: 1, quantity: 1 });
+    expect(rxInCart([line("a", "Augmentin"), line("b", "Panadol"), line("a", "Augmentin")], products)).toEqual(["Augmentin"]);
+    expect(rxInCart([line("b", "Panadol")], products)).toEqual([]);
+  });
+  it("reads pharmacy columns and offers a pharmacy template", () => {
+    const rows = readCsv(templateCsv("pharmacy"));
+    const m = mapColumns(rows)!;
+    expect(m.columns).toMatchObject({ batch: 7, expiry: 8, rx: 9 });
+    expect(toImportRows(rows, m)[0]).toMatchObject({ name: "Augmentin 1g 14 tablets", batch: "B2391", expiry: "09/2027", rx: "yes" });
+    expect(mapColumns([["اسم الصنف", "السعر", "تاريخ الصلاحية", "رقم التشغيلة", "روشتة"]])!.columns).toEqual({ name: 0, price: 1, expiry: 2, batch: 3, rx: 4 });
+  });
+  it("draws medicine and care products", () => {
+    expect(productGlyph("Body lotion")).toBe("beauty");
+    expect(productGlyph("Item", "العناية بالشعر")).toBe("beauty");
+    expect(productGlyph("Item", "Medicines")).toBe("pill");
+    expect(productGlyph("Item", "مستلزمات طبية")).toBe("bandage");
+  });
+});

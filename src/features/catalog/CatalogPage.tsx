@@ -11,12 +11,22 @@ import { variantLabels } from "../pos/register";
 import { ImportDialog, issueText } from "./ImportDialog";
 import { ProductThumb } from "./ProductThumb";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES, uploadProductPhoto } from "./photos";
+import { collectionPresets, tracksExpiry } from "./presets";
+import { daysLeft } from "./expiry";
 
 /**
  * The business's catalog (`/products`): what it sells, named for the vertical
  * ("Services", "Menu", "Medicines & items"…). Sales figures underneath come from
  * `/products/insights`, which the invoice trigger keeps up to date.
  */
+
+/** "exp 2027-03-31", amber within 60 days, red once passed. */
+export const ExpiryText: React.FC<{ date: string }> = ({ date }) => {
+  const { t } = useCrm();
+  const days = daysLeft(date);
+  const tone = days < 0 ? "text-rose-400" : days <= 60 ? "text-amber-400" : "";
+  return <span className={tone}>{days < 0 ? t(`expired ${date}`, `منتهي ${date}`) : t(`exp ${date}`, `ينتهي ${date}`)}</span>;
+};
 
 const UNITS = ["unit", "piece", "service", "hour", "day", "kg", "litre"] as const;
 const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
@@ -26,7 +36,8 @@ const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
 
 interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
   sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean;
-  parent_id?: string | null; variant_label?: string | null; image_url?: string | null; collection?: string | null }
+  parent_id?: string | null; variant_label?: string | null; image_url?: string | null; collection?: string | null;
+  track_batches?: boolean; rx_only?: boolean; next_expiry?: string | null }
 
 const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?: string }>) => {
   const r = await p;
@@ -34,8 +45,11 @@ const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?: strin
   return r.data as T;
 };
 
-const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun: { en: string; ar: string }; onClose: () => void; onSaved: () => void }> = ({ initial, isService, noun, onClose, onSaved }) => {
-  const { t, currency, fail, pushToast } = useCrm();
+const ProductForm: React.FC<{ initial: Product | null; isService: boolean; businessType?: string | null; noun: { en: string; ar: string }; onClose: () => void; onSaved: () => void }> = ({ initial, isService, businessType, noun, onClose, onSaved }) => {
+  const { t, isAr, currency, fail, pushToast } = useCrm();
+  const presets = collectionPresets(businessType);
+  const [batches, setBatches] = useState(initial?.track_batches ?? (!initial && tracksExpiry(businessType)));
+  const [rx, setRx] = useState(initial?.rx_only ?? false);
   const [f, setF] = useState({
     name: initial?.name ?? "", nameAr: initial?.name_ar ?? "", unit: initial?.unit ?? (isService ? "service" : "piece"),
     unitPrice: initial ? String(initial.unit_price) : "", costPrice: initial?.cost_price != null ? String(initial.cost_price) : "",
@@ -74,6 +88,8 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
       if (f.sku.trim() || initial?.sku) body.sku = f.sku.trim();
       body.trackStock = trackStock;
       body.allowNegativeStock = allowNegative;
+      if (batches !== !!initial?.track_batches) body.trackBatches = batches;
+      if (rx !== !!initial?.rx_only) body.rxOnly = rx;
       if (f.reorderAt !== "") body.lowStockThreshold = Math.max(0, Math.floor(Number(f.reorderAt)));
     }
     setBusy(true);
@@ -124,6 +140,14 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
           </Field>
           <Field label={t("Collection", "المجموعة")} hint={t("Groups it at the till, e.g. Shirts, Summer 2027, Vitamins.", "يجمّعه في شاشة الكاشير، مثل: قمصان، صيف 2027، فيتامينات.")}>
             <input className={input} value={f.collection} onChange={set("collection")} maxLength={80} list="rq-collections" />
+            {presets.length > 0 && (
+              <span className="flex flex-wrap gap-1 mt-1.5">
+                {presets.map(([en, ar]) => { const v = isAr ? ar : en; return (
+                  <button key={en} type="button" onClick={() => setF({ ...f, collection: v })}
+                    className={`text-[11px] px-2 py-0.5 rounded-lg border ${f.collection === v ? "border-cyan-400/60 bg-cyan-400/15 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>{v}</button>
+                ); })}
+              </span>
+            )}
           </Field>
           <Field label={t("Reorder at", "حد إعادة الطلب")} hint={t("Raqimo warns you when stock reaches this number (default 5).", "ينبهك رقيمو عندما يصل المخزون لهذا الرقم (الافتراضي 5).")}>
             <input className={input} type="number" min={0} step="1" value={f.reorderAt} onChange={set("reorderAt")} disabled={!trackStock} />
@@ -136,6 +160,18 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; noun:
             <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
               <input type="checkbox" className="mt-1" checked={allowNegative} onChange={(e) => setAllowNegative(e.target.checked)} />
               <span>{t("Keep selling when the count reaches zero", "استمر في البيع عند وصول المخزون لصفر")}</span>
+            </label>
+          )}
+          {trackStock && !initial?.parent_id && (
+            <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
+              <input type="checkbox" className="mt-1" checked={batches} onChange={(e) => setBatches(e.target.checked)} />
+              <span>{t("Track batches & expiry dates", "تتبع التشغيلات وتواريخ الصلاحية")}<span className="block text-[11px] text-white/45">{t("Receive stock with its batch number and expiry from Stock. The till sells the earliest expiry first, never an expired one, and you're alerted 30 and 7 days before.", "استلم البضاعة برقم التشغيلة والصلاحية من المخزون. الكاشير يبيع الأقرب انتهاءً أولًا ولا يبيع منتهي الصلاحية، وتُنبَّه قبلها بـ30 و7 أيام.")}</span></span>
+            </label>
+          )}
+          {(tracksExpiry(businessType) || rx) && (
+            <label className="flex items-start gap-2 text-sm text-white/80 cursor-pointer sm:col-span-2">
+              <input type="checkbox" className="mt-1" checked={rx} onChange={(e) => setRx(e.target.checked)} />
+              <span>{t("Prescription only (Rx)", "يُصرف بروشتة فقط (Rx)")}<span className="block text-[11px] text-white/45">{t("The till asks the cashier to confirm the prescription before charging.", "يطلب الكاشير تأكيد الروشتة قبل التحصيل.")}</span></span>
             </label>
           )}
         </>}
@@ -284,7 +320,9 @@ export const CatalogPage: React.FC = () => {
             {t("per", "لكل")} {UNIT_LABEL[p.unit as (typeof UNITS)[number]] ? t(...UNIT_LABEL[p.unit as (typeof UNITS)[number]]).toLowerCase() : p.unit}
             {p.cost_price != null && <> · {t("cost", "التكلفة")} {money(p.cost_price)}</>}
             {p.sku && <> · <span className="font-mono">{p.sku}</span></>}
-            {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}</>}</span>
+            {p.track_stock && <> · <span className={Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) ? "text-amber-400" : ""}>{t(`${p.stock_qty} in stock`, `${p.stock_qty} متوفر`)}</span></>}
+            {p.next_expiry && <> · <ExpiryText date={p.next_expiry} /></>}
+            {p.rx_only && <> · <b className="text-rose-300">Rx</b></>}</>}</span>
         </span>
         </span>
         <span className="flex items-center gap-2 shrink-0">
@@ -340,9 +378,9 @@ export const CatalogPage: React.FC = () => {
 
       <ProductsTab key={insightsKey} embedded />
 
-      {editing && <ProductForm initial={editing === "new" ? null : editing} isService={isService} noun={noun} onClose={() => setEditing(null)}
+      {editing && <ProductForm initial={editing === "new" ? null : editing} isService={isService} businessType={businessType} noun={noun} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); void list.reload(); setInsightsKey((k) => k + 1); }} />}
-      {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => { void list.reload(); setInsightsKey((k) => k + 1); }} />}
+      {importing && <ImportDialog pharmacy={tracksExpiry(businessType)} onClose={() => setImporting(false)} onDone={() => { void list.reload(); setInsightsKey((k) => k + 1); }} />}
       <datalist id="rq-collections">{[...new Set(rows.map((p) => p.collection).filter(Boolean))].map((c) => <option key={c!} value={c!} />)}</datalist>
       {sizing && <VariantsForm style={sizing} existing={kidsOf.get(sizing.id) ?? []} onClose={() => setSizing(null)}
         onSaved={() => { setOpen({ ...open, [sizing.id]: true }); setSizing(null); void list.reload(); }} />}

@@ -5,13 +5,14 @@ import { apiRequest, type ApiResponse } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, collectionsOf, itemName, matches, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, DiscountMode, HeldSale, PosProduct, Tile, addToCart, collectionsOf, itemName, matches, rxInCart, styleStock, tilesOf, cartCount, discountAmount, saleBill, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
 import { ExchangeDraft, ReturnDialog, methodLabel } from "./PosReturns";
 import { CustomerPicker, type TillCustomer } from "./PosCustomer";
 import { ProductThumb } from "../../../features/catalog/ProductThumb";
+import { daysLeft } from "../../../features/catalog/expiry";
 
 /** The whole catalogue, 500 at a time (up to 5,000), so tapping and searching work offline-fast. */
 const products = async (): Promise<ApiResponse<PosProduct[]>> => {
@@ -29,6 +30,14 @@ const METHODS: [string, string, string][] = [["cash", "Cash", "نقدي"], ["car
 
 type Swap = { returnNumber: string; from: string | null; credit: number; back: number; backMethod: string | null };
 type Done = { order: Order; receipt: PosReceipt | null; method: string | null; tendered: number | null; change: number | null; customer: string | null; swap: Swap | null };
+
+/** Earliest expiry on a till tile: amber within 60 days, red once a batch on the shelf has passed it. */
+const ExpiryHint: React.FC<{ date: string }> = ({ date: d }) => {
+  const { t } = useLang();
+  const days = daysLeft(d);
+  if (days > 60) return null;
+  return <p className={`text-[11px] px-1 ${days < 0 ? "text-rose-400" : "text-amber-400"}`}>{days < 0 ? t("Has expired stock", "به مخزون منتهي") : t(`Expires in ${days} days`, `ينتهي خلال ${days} يوم`)}</p>;
+};
 
 /**
  * The till: scan or tap to ring up, park a sale for the next customer, take
@@ -60,12 +69,14 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const [showDisc, setShowDisc] = useState(false);
   const [chooser, setChooser] = useState<Extract<Tile, { kind: "style" }> | null>(null);
   const [coll, setColl] = useState<string | null>(null);
+  const [rxOk, setRxOk] = useState(false);
   const scanRef = useRef<HTMLInputElement>(null);
   const act = useAction();
 
   useEffect(() => { if (businessId) setHeld(loadHeld(localStorage, businessId)); }, [businessId]);
   const persistHeld = (next: HeldSale[]) => { setHeld(next); if (businessId) saveHeld(localStorage, businessId, next); };
 
+  const rxNames = rxInCart(cart, all);
   const collections = useMemo(() => collectionsOf(all.filter((p) => !p.parent_id)), [all]);
   const tiles = useMemo(() => tilesOf(all.filter((p) => matches(p, q, coll))), [all, q, coll]);
   const shown = tiles.slice(0, 120);
@@ -108,7 +119,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
     setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
   };
 
-  const reset = () => { setCart([]); setCustomer(null); setTendered(""); setNotice(null); setQ(""); setExchange(null); setDiscValue(""); setShowDisc(false); };
+  const reset = () => { setRxOk(false); setCart([]); setCustomer(null); setTendered(""); setNotice(null); setQ(""); setExchange(null); setDiscValue(""); setShowDisc(false); };
 
   const hold = () => {
     if (!cart.length) return;
@@ -124,6 +135,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
 
   const checkout = async (paid: boolean) => {
     if (!cart.length || act.busy || (paid && short)) return;
+    if (rxNames.length && !rxOk) { setNotice({ tone: "bad", text: t("Confirm the prescription first.", "أكّد الروشتة أولًا.") }); return; }
     if (exchange && !paid) return;
     const created = await act.run(() => osApi.commerce.createOrder({
       channel, status: "confirmed", customerId: customerId || undefined,
@@ -274,10 +286,11 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
               return (
                 <button key={p.id} onClick={() => add(p)} disabled={out} className="rqx-glass rqx-interactive text-start p-2 rounded-2xl disabled:opacity-50 flex flex-col justify-start">
                   <ProductThumb name={p.name} collection={p.collection} image={p.image_url} className="w-full h-24 mb-2" />
-                  <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}</p>
+                  <p className="font-semibold rqx-strong text-sm line-clamp-2 px-1">{itemName(p)}{p.rx_only && <span className="ms-1.5 text-[10px] font-bold text-rose-400 align-middle">Rx</span>}</p>
                   <p className="rqx-sub text-xs mt-1 px-1">{money(p.unit_price)}</p>
                   {p.sku && <p className="rqx-sub text-[11px] font-mono truncate px-1">{p.sku}</p>}
                   {p.track_stock && <p className={`text-[11px] mt-1 px-1 ${out ? "text-rose-400" : "rqx-sub"}`}>{out ? t("Out of stock", "نفد") : `${p.stock_qty} ${t("in stock", "متوفر")}`}</p>}
+                  {p.next_expiry && !out && <ExpiryHint date={p.next_expiry} />}
                 </button>
               );
             })}
@@ -316,7 +329,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           {cart.map((l, i) => (
             <li key={`${l.productId ?? l.description}-${i}`} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <p className="line-clamp-2 break-words rqx-strong text-sm leading-snug" title={l.description}>{l.description}</p>
+                <p className="line-clamp-2 break-words rqx-strong text-sm leading-snug" title={l.description}>{l.description}{rxNames.includes(l.description) && <span className="ms-1.5 text-[10px] font-bold text-rose-400">Rx</span>}</p>
                 <p className="rqx-sub text-[11px]">{money(l.unitPrice)}</p>
               </div>
               <GhostButton aria-label={t("One less", "أقل")} onClick={() => setCart(setQuantity(cart, i, l.quantity - 1, all))} className="!px-2"><Minus className="w-3 h-3" /></GhostButton>
@@ -390,10 +403,17 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
             </select>
           </Field>
         )}
+        {rxNames.length > 0 && (
+          <label className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-400/5 px-3 py-2 text-sm cursor-pointer">
+            <input type="checkbox" className="mt-1" checked={rxOk} onChange={(e) => setRxOk(e.target.checked)} />
+            <span className="rqx-strong">{t("Prescription checked", "تم التحقق من الروشتة")}
+              <span className="block rqx-sub text-xs">{t("Prescription only:", "بروشتة فقط:")} {rxNames.join("، ")}</span></span>
+          </label>
+        )}
         <ActionError error={act.error} />
         {counter ? (
           <>
-            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy || short} onClick={() => checkout(true)}>
+            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy || short || (rxNames.length > 0 && !rxOk)} onClick={() => checkout(true)}>
               {split ? (split.back > 0 ? `${t("Exchange & give back", "استبدال ورد")} · ${money(split.back)}` : `${t("Exchange & charge", "استبدال وتحصيل")} · ${money(split.due)}`) : `${t("Charge & finish", "تحصيل وإنهاء")} · ${money(total)}`}
               <kbd className="text-[10px] opacity-70 ms-1">F9</kbd>
             </button>

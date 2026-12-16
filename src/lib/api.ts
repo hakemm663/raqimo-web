@@ -15,6 +15,13 @@ export const API_BASE_URL =
   // A production build must never silently talk to a developer's laptop.
   (import.meta.env.PROD ? 'https://api.raqmio.com/api/v1' : 'http://localhost:3001/api/v1');
 
+/** One delivery of a product with its expiry date (pharmacy). */
+export interface ProductBatch {
+  id: string; product_id: string; batch_no: string | null; expiry_date: string; qty_received: number; qty_left: number;
+  cost_price: number | null; created_at: string;
+  product: { id: string; name: string; name_ar: string | null; sku: string | null; variant_label: string | null; collection: string | null; image_url: string | null; rx_only: boolean } | null;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
@@ -758,6 +765,19 @@ export const raqimoApi = {
       failed: { row: number; name: string; code: string; detail?: string }[];
       warnings: { row: number; name: string; code: string; detail?: string }[];
     }>('/products/import', { method: 'POST', body: JSON.stringify({ rows }) });
+  },
+  /** Pharmacy batches with stock, earliest expiry first. */
+  async listBatches(params: { productId?: string; within?: number } = {}) {
+    const q = new URLSearchParams();
+    if (params.productId) q.set('productId', params.productId);
+    if (params.within !== undefined) q.set('within', String(params.within));
+    return request<ProductBatch[]>(`/products/batches?${q.toString()}`);
+  },
+  async receiveBatches(items: { productId: string; qty: number; expiry: string; batchNo?: string; cost?: number; note?: string }[]) {
+    return request<{ product_id: string; batch_id: string; qty: number; expiry: string }[]>('/products/batches/receive', { method: 'POST', body: JSON.stringify({ items }) });
+  },
+  async writeOffBatch(batchId: string, body: { qty?: number; note?: string } = {}) {
+    return request<{ batch_id: string; written_off: number; left: number }>(`/products/batches/${batchId}/write-off`, { method: 'POST', body: JSON.stringify(body) });
   },
   async productImageUploadUrl(id: string, contentType: string, fileSizeBytes: number) {
     return request<{ signedUrl: string; storagePath: string }>(`/products/${id}/image/upload-url`, { method: 'POST', body: JSON.stringify({ contentType, fileSizeBytes }) });

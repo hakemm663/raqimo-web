@@ -20,6 +20,10 @@ export interface PosProduct {
   image_url?: string | null;
   /** Till filter chip ("Shirts", "Vitamins"). */
   collection?: string | null;
+  /** Prescription-only medicine. */
+  rx_only?: boolean;
+  /** Earliest expiry that still has stock (pharmacy batches). */
+  next_expiry?: string | null;
 }
 
 /** What the receipt and invoice call it: "Linen shirt · M · Blue". */
@@ -218,4 +222,10 @@ export function matches(p: PosProduct, query: string, collection: string | null)
   const s = query.trim().toLowerCase();
   if (!s) return true;
   return [p.name, p.sku, p.variant_label, p.collection].some((x) => (x ?? "").toLowerCase().includes(s));
+}
+
+/** Prescription-only items in the cart, by name — the cashier confirms the prescription before charging. */
+export function rxInCart(cart: readonly CartLine[], products: readonly PosProduct[]): string[] {
+  const rx = new Map(products.filter((p) => p.rx_only).map((p) => [p.id, itemName(p)]));
+  return [...new Set(cart.map((l) => (l.productId ? rx.get(l.productId) : undefined)).filter((n): n is string => !!n))];
 }
