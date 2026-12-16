@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { invalidateAccess } from "../../os/v2/shared";
 import {
   Building2,
   Save,
@@ -112,6 +113,7 @@ export const SettingsTab: React.FC = () => {
     commercialRegister: business.commercialRegister || "",
     phone: business.phone || "",
     address: business.address || "",
+    receiptFooter: business.receiptFooter || "",
     defaultCurrency: (business.defaultCurrency || currency || "EGP") as CurrencyCode,
     defaultVatRate: business.defaultVatRate ?? 14,
     bankName: business.bankDetails?.bankName || "",
@@ -141,6 +143,7 @@ export const SettingsTab: React.FC = () => {
         commercialRegister: form.commercialRegister,
         phone: form.phone,
         address: form.address,
+        receiptFooter: form.receiptFooter.trim(),
         defaultCurrency: form.defaultCurrency,
         defaultVatRate: Number(form.defaultVatRate),
         bankDetails: {
@@ -156,6 +159,7 @@ export const SettingsTab: React.FC = () => {
         const msg = typeof res.error === "string" ? res.error : res.error?.message;
         setErrorMessage(msg || (isAr ? "تعذّر حفظ الملف التعريفي." : "Failed to save profile."));
       } else {
+        invalidateAccess(); // the till reads the receipt footer from the workspace context
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);
       }
@@ -375,6 +379,24 @@ export const SettingsTab: React.FC = () => {
                 className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. CR-849204"
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="receipt-footer" className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+                {isAr ? "سطر أسفل الإيصال (اختياري)" : "Receipt footer (optional)"}
+              </label>
+              <textarea
+                id="receipt-footer"
+                rows={2}
+                maxLength={300}
+                value={form.receiptFooter}
+                onChange={(e) => setForm({ ...form, receiptFooter: e.target.value })}
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors resize-y"
+                placeholder={isAr ? "مثال: الاستبدال أو الاسترجاع خلال 14 يومًا مع الإيصال." : "e.g. Exchanges and returns within 14 days with this receipt."}
+              />
+              <p className="text-[11px] text-white/50 mt-1.5">
+                {isAr ? "يُطبع أسفل إيصالات البيع والمرتجع في الكاشير." : "Printed at the bottom of till sales and return receipts."} · {form.receiptFooter.length}/300
+              </p>
             </div>
           </div>
         </div>

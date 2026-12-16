@@ -46,9 +46,11 @@ export interface SiteConfig {
 
   // Pricing (authoritative: raqimo-backend billing.service.ts). EGP / month.
   pricing: {
-    published: boolean; // Gate-1: true — owner confirmed 299/699
+    published: boolean;
     currency: string;
-    freeInvoiceLimit: number; // per calendar-cycle from join date
+    trialDays: number; // every new business starts on a full-feature trial
+    starterMonthly: number;
+    starterInvoiceLimit: number;
     proMonthly: number;
     businessMonthly: number;
     billingLive: boolean; // is online checkout live to users yet?
@@ -92,10 +94,13 @@ export const site: SiteConfig = {
   pricing: {
     published: true,
     currency: "EGP",
-    freeInvoiceLimit: 10,
-    proMonthly: 299,
-    businessMonthly: 699,
-    billingLive: false, // Paymob verification in progress; not live to users yet
+    // Mirrors PLANS in raqimo-backend billing.service.ts — change both together.
+    trialDays: 7,
+    starterMonthly: 799,
+    starterInvoiceLimit: 50,
+    proMonthly: 1199,
+    businessMonthly: 2999,
+    billingLive: true, // card checkout (Paymob) from Settings → Plan
   },
 
   policyEffectiveDate: "", // set in Phase 5 when the pages go live

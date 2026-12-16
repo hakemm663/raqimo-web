@@ -15,6 +15,13 @@ export const API_BASE_URL =
   // A production build must never silently talk to a developer's laptop.
   (import.meta.env.PROD ? 'https://api.raqmio.com/api/v1' : 'http://localhost:3001/api/v1');
 
+/** One delivery of a product with its expiry date (pharmacy). */
+export interface ProductBatch {
+  id: string; product_id: string; batch_no: string | null; expiry_date: string; qty_received: number; qty_left: number;
+  cost_price: number | null; created_at: string;
+  product: { id: string; name: string; name_ar: string | null; sku: string | null; variant_label: string | null; collection: string | null; image_url: string | null; rx_only: boolean } | null;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
@@ -183,6 +190,8 @@ export async function ensureBusinessId(
   return { id: null, created: false, error: 'Business created but no id was returned.' };
 }
 
+export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> { return request<T>(endpoint, options); }
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const token = await currentToken();
   const businessId = await resolveBusinessId();
@@ -193,8 +202,18 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string>),
   };
-  return send<T>(endpoint, { ...options, headers });
+  // Several screens ask for the same list at the same moment (shell + page);
+  // share one in-flight GET instead of hitting the API several times.
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (method !== 'GET') return send<T>(endpoint, { ...options, headers });
+  const key = `${businessId ?? '-'}|${endpoint}`;
+  const pending = inflightGets.get(key) as Promise<ApiResponse<T>> | undefined;
+  if (pending) return pending;
+  const p = send<T>(endpoint, { ...options, headers }).finally(() => inflightGets.delete(key));
+  inflightGets.set(key, p);
+  return p;
 }
+const inflightGets = new Map<string, Promise<ApiResponse<unknown>>>();
 
 /** Per-request timeout. Keep generous so slow mobile networks still complete,
  *  short enough that nothing spins forever. */
@@ -250,8 +269,10 @@ async function send<T>(endpoint: string, options: RequestInit): Promise<ApiRespo
     if (!response.ok) {
       const raw = json && (json.message || json.error);
       const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
-      // 5xx bodies are generic by design; keep the friendly text.
-      const error = response.status >= 500 ? fallbackMessage(response.status) : message;
+      // 5xx bodies are generic by design; keep the friendly text. A 503 is the
+      // exception: the backend writes it for the user (e.g. "card payments are
+      // temporarily unavailable"), so show it.
+      const error = response.status >= 500 && !(response.status === 503 && raw) ? fallbackMessage(response.status) : message;
       if (import.meta.env.DEV) console.warn(`[raqimoApi] ${options.method || 'GET'} ${endpoint} → ${response.status} (${requestId}): ${message}`);
       last = { success: false, error, status: response.status, code: json?.code, requestId };
       // 5xx and 429 are transient; every other 4xx is final.
@@ -313,6 +334,21 @@ export function setActiveBusinessId(id: string) {
 }
 
 /** Build a `?from=&to=&limit=` query string for report endpoints (omits blanks). */
+export type ProposalStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
+export interface ProposalItem { productId?: string; description: string; quantity: number; unitPrice: number }
+export interface Proposal {
+  id: string; proposal_number: string; title: string; status: ProposalStatus; currency: string;
+  line_items: ProposalItem[]; subtotal: number; discount: number; total: number;
+  valid_until: string | null; notes: string | null; sent_at: string | null; responded_at: string | null;
+  converted_invoice_id: string | null; created_at: string; updated_at: string;
+  customer: { id: string; code: string | null; name: string; name_ar: string | null; phone: string | null; email: string | null } | null;
+  deal: { id: string; title: string; stage: string } | null;
+}
+export interface ProposalInput {
+  title: string; customerId?: string; dealId?: string; currency?: string; discount?: number;
+  validUntil?: string; notes?: string; items: ProposalItem[];
+}
+
 type ReportParams = { from?: string; to?: string; limit?: number; period?: 'month' | '30d' | 'quarter' | 'ytd' | 'all' };
 function reportQuery(params: ReportParams): string {
   const q = new URLSearchParams();
@@ -636,15 +672,27 @@ export const raqimoApi = {
 
   // --- Billing ---
   async getBillingPlans() {
-    return request<Array<{ id: 'free' | 'pro' | 'business'; nameEn: string; nameAr: string; priceEgp: number; invoiceLimit: number | null; cardPaymentsAvailable: boolean }>>(
-      '/billing/plans');
+    return request<BillingPlan[]>('/billing/plans');
   },
   async getSubscription() {
-    return request<{ plan: 'free' | 'pro' | 'business'; status: string; current_period_end: string | null; cancel_at_period_end: boolean; card_last4?: string | null; card_brand?: string | null }>(
+    return request<{ plan: string; status: string; current_period_end: string | null; cancel_at_period_end: boolean; card_last4?: string | null; card_brand?: string | null }>(
       '/billing/subscription');
   },
+  /** Current plan, trial and renewal state (owner/admin). */
+  async getBillingAccess() {
+    return request<BillingAccess>('/billing/access');
+  },
+  /** Where a checkout stands after Paymob sends the buyer back. */
+  async getCheckoutStatus(merchantOrderId: string) {
+    return request<{ merchantOrderId: string; plan: PaidPlanId; amountEgp: number; status: 'pending' | 'paid' | 'failed' }>(
+      `/billing/checkout/${encodeURIComponent(merchantOrderId)}`);
+  },
+  /** Recent subscription payments, paid and failed. */
+  async getBillingPayments() {
+    return request<BillingPayment[]>('/billing/payments');
+  },
   /** Starts a Paymob checkout; the browser is then sent to `checkoutUrl`. */
-  async startCheckout(plan: 'pro' | 'business') {
+  async startCheckout(plan: PaidPlanId) {
     return request<{ checkoutUrl: string; merchantOrderId: string; plan: string; amountEgp: number }>(
       '/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
   },
@@ -722,6 +770,40 @@ export const raqimoApi = {
   async deleteProduct(id: string) {
     return request<any>(`/products/${id}`, { method: 'DELETE' });
   },
+  /** Bring in sheet rows (owner/admin). Bad rows come back with their row number; the rest go in. */
+  async importProducts(rows: Record<string, string | number>[]) {
+    return request<{
+      created: { row: number; id: string; name: string; label: string | null; styleId: string | null }[];
+      failed: { row: number; name: string; code: string; detail?: string }[];
+      warnings: { row: number; name: string; code: string; detail?: string }[];
+    }>('/products/import', { method: 'POST', body: JSON.stringify({ rows }) });
+  },
+  /** Pharmacy batches with stock, earliest expiry first. */
+  async listBatches(params: { productId?: string; within?: number } = {}) {
+    const q = new URLSearchParams();
+    if (params.productId) q.set('productId', params.productId);
+    if (params.within !== undefined) q.set('within', String(params.within));
+    return request<ProductBatch[]>(`/products/batches?${q.toString()}`);
+  },
+  async receiveBatches(items: { productId: string; qty: number; expiry: string; batchNo?: string; cost?: number; note?: string }[]) {
+    return request<{ product_id: string; batch_id: string; qty: number; expiry: string }[]>('/products/batches/receive', { method: 'POST', body: JSON.stringify({ items }) });
+  },
+  async writeOffBatch(batchId: string, body: { qty?: number; note?: string } = {}) {
+    return request<{ batch_id: string; written_off: number; left: number }>(`/products/batches/${batchId}/write-off`, { method: 'POST', body: JSON.stringify(body) });
+  },
+  async productImageUploadUrl(id: string, contentType: string, fileSizeBytes: number) {
+    return request<{ signedUrl: string; storagePath: string }>(`/products/${id}/image/upload-url`, { method: 'POST', body: JSON.stringify({ contentType, fileSizeBytes }) });
+  },
+  async productImageComplete(id: string, storagePath: string) {
+    return request<any>(`/products/${id}/image/complete`, { method: 'POST', body: JSON.stringify({ storagePath }) });
+  },
+  async removeProductImage(id: string) {
+    return request<any>(`/products/${id}/image`, { method: 'DELETE' });
+  },
+  /** Sizes/colours of a style (owner/admin). Each becomes its own product with its own barcode and stock. */
+  async createVariants(id: string, variants: { label: string; sku?: string; unitPrice?: number; openingStock?: number }[]) {
+    return request<any>(`/products/${id}/variants`, { method: 'POST', body: JSON.stringify({ variants }) });
+  },
 
   // --- CFO reports ---
   async getCashFlowForecast(days = 90) {
@@ -741,6 +823,95 @@ export const raqimoApi = {
   },
   async updateFiscalSettings(data: { fiscalYearStartMonth?: number; monthlyBudget?: number | null; currency?: string }) {
     return request<any>('/reports/fiscal-settings', { method: 'PUT', body: JSON.stringify(data) });
+  },
+
+  // --- Workspace context + attendance ---
+  async workspaceContext() {
+    return request<{
+      business: {
+        id: string; name: string | null; type: string | null; currency: string; onboarded: boolean;
+        /** False once the type is chosen (one kind of business per account). */
+        canSwitchType?: boolean;
+        geofence: { lat: number; lng: number; radiusM: number } | null;
+      };
+      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+      /** Modules switched on for the business (before role limits). */
+      enabledModules: string[];
+      /** Enabled modules this role may open. */
+      modules: Array<{ key: string; canWrite: boolean }>;
+    }>('/workspace/context');
+  },
+  /** Today's counts for the caller; a key is present only when the role may open that module. */
+  async workspaceToday() {
+    return request<{
+      myOpenTasks: number; myOverdueTasks: number;
+      activeDeliveries?: number; openDeals?: number; followUpsDue?: number;
+      ordersToFulfil?: number; lowStock?: number; pendingLeave?: number;
+    }>('/workspace/today');
+  },
+  // --- Proposals (quotations). Subtotal/total are computed by Postgres. ---
+  async listProposals(params: { status?: string; customerId?: string; q?: string; page?: number; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v));
+    const qs = q.toString();
+    // This endpoint answers { items, total, page, limit } instead of { data, pagination }.
+    const r = await request<{ items: Proposal[]; total: number; page: number; limit: number }>(`/proposals${qs ? `?${qs}` : ''}`);
+    if (!r.success) return { ...r, data: undefined } as ApiResponse<Proposal[]>;
+    const body = r.data;
+    const limit = body?.limit ?? params.limit ?? 20;
+    return {
+      ...r,
+      data: body?.items ?? [],
+      pagination: { total: body?.total ?? 0, limit, offset: ((body?.page ?? 1) - 1) * limit },
+    } as ApiResponse<Proposal[]>;
+  },
+  async getProposal(id: string) {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}`);
+  },
+  async createProposal(body: ProposalInput) {
+    return request<Proposal>('/proposals', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async updateProposal(id: string, body: Partial<ProposalInput>) {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+  },
+  /** draft → sent; sent → accepted | rejected; accepted → converted (creates the invoice). */
+  async proposalAction(id: string, action: 'send' | 'accept' | 'reject') {
+    return request<Proposal>(`/proposals/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+  },
+  async convertProposal(id: string) {
+    return request<{ proposal: Proposal; invoice: { id: string; invoice_number?: string } }>(
+      `/proposals/${encodeURIComponent(id)}/convert`, { method: 'POST' });
+  },
+  async deleteProposal(id: string) {
+    return request<unknown>(`/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  /** Stock-tracked products at or below their reorder point, lowest first. */
+  async lowStock() {
+    return request<Array<{ id: string; name: string; sku: string | null; stock_qty: number; low_stock_threshold: number | null; unit_price: number }>>(
+      '/commerce/stock/low');
+  },
+  async updateWorkspaceProfile(patch: { geofenceLat?: number; geofenceLng?: number; geofenceRadiusM?: number }) {
+    return request<any>('/workspace/profile', { method: 'PATCH', body: JSON.stringify(patch) });
+  },
+  async attendanceToday() {
+    return request<any>('/hr/attendance/today');
+  },
+  async clockIn(lat?: number, lng?: number) {
+    return request<any>('/hr/attendance/clock-in', { method: 'POST', body: JSON.stringify({ lat, lng }) });
+  },
+  async clockOut() {
+    return request<any>('/hr/attendance/clock-out', { method: 'POST' });
+  },
+  async teamLocations() {
+    return request<Array<{ userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null }>>('/hr/team-locations');
+  },
+
+  async createTeamEmployee(body: { email: string; displayName: string; jobTitle?: string; role: string }) {
+    return request<{ userId: string; role: string; accountCreated: boolean; credentialsSent: boolean; alreadyMember: boolean; message?: string }>(
+      '/team/employees', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async updateTeamMemberProfile(userId: string, body: { displayName?: string; jobTitle?: string }) {
+    return request<any>(`/team/${userId}/profile`, { method: 'PATCH', body: JSON.stringify(body) });
   },
 
   // --- Notifications inbox ---
@@ -776,3 +947,20 @@ export const raqimoApi = {
 };
 
 export const api = raqimoApi;
+
+// ── Billing (subscription) ──────────────────────────────────────────────────
+export type PaidPlanId = 'starter' | 'pro' | 'business';
+export interface BillingPlan {
+  id: PaidPlanId; nameEn: string; nameAr: string; priceEgp: number; amountCents: number;
+  invoiceLimit: number | null; teamMembersLimit: number | null;
+  featuresEn: string[]; featuresAr: string[]; cardPaymentsAvailable: boolean;
+}
+export interface BillingAccess {
+  plan: string; displayPlan: string; status: string; isTrial: boolean; isActive: boolean;
+  trialEndsAt: string | null; trialDaysLeft: number | null; periodEnd: string | null;
+  cancelAtPeriodEnd: boolean; card: { last4: string; brand: string | null } | null;
+}
+export interface BillingPayment {
+  id: string; reference: string | null; plan: PaidPlanId | null; planNameEn: string | null; planNameAr: string | null;
+  amountEgp: number; currency: string; status: 'success' | 'failed' | 'refunded'; createdAt: string;
+}

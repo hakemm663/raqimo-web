@@ -29,7 +29,9 @@ const write = (rel: string, content: string) => {
 const css =
   readFileSync(join(root, "src/site/tokens.css"), "utf8") +
   "\n" +
-  readFileSync(join(root, "src/site/components.css"), "utf8");
+  readFileSync(join(root, "src/site/components.css"), "utf8") +
+  "\n" +
+  readFileSync(join(root, "src/site/v2.css"), "utf8");
 write("site.css", css);
 
 // 2) Every page × language → clean-URL file.

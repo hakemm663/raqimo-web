@@ -10,6 +10,10 @@ server (`server.ts` → `dist/server.cjs`).
   Supabase URL + publishable/anon key (RLS-scoped, used for login only). Never
   import `@google/genai`, a Supabase **service/secret** key, or any Paymob/ETA
   secret into client code — those belong on the server.
+- **UI work is done only when `docs/QUALITY_GATES.md` passes**: `npm run ui:audit`
+  reports 0 problems for every touched page AND its screenshots (dark/light,
+  EN/AR, mobile) were reviewed. Before adding a CSS class, grep for it — a name
+  clash (`.rq-page`) once painted every page black in light mode.
 - **Run `npm run build` before you finish.** It runs `vite build` +
   `tsc --noEmit` (`npm run lint`). Must be clean.
 

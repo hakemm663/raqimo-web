@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { raqimoSiteDev } from './scripts/site-dev-plugin';
 
 /**
  * Content-Security-Policy for the app shell, injected only into the production
@@ -41,7 +42,7 @@ function contentSecurityPolicy(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
-    plugins: [react(), tailwindcss(), contentSecurityPolicy(env)],
+    plugins: [raqimoSiteDev(env.VITE_API_URL), react(), tailwindcss(), contentSecurityPolicy(env)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

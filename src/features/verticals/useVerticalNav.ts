@@ -1,0 +1,24 @@
+import { useMemo } from "react";
+import { useWorkspace } from "../../os/context/WorkspaceContext";
+import type { NavSectionId } from "../../os/types/shared";
+import { buildNav } from "./nav";
+import { verticalFor } from "./registry";
+
+/**
+ * The caller's navigation, shaped by the business's real type, the modules
+ * it switched on and the caller's role (all from `/workspace/context`).
+ */
+export function useVerticalNav(badges?: Partial<Record<NavSectionId, number>>) {
+  const { businessType, serverRole, serverModules, workspaceStatus } = useWorkspace();
+  const badgeKey = JSON.stringify(badges ?? {});
+  const groups = useMemo(
+    () => buildNav({ businessType, role: serverRole, modules: serverModules, badges }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [businessType, serverRole, serverModules, badgeKey],
+  );
+  return {
+    groups,
+    vertical: verticalFor(businessType),
+    loading: workspaceStatus === "loading",
+  };
+}

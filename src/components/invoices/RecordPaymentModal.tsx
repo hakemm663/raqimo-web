@@ -77,7 +77,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
+    <div className="rq-overlay rq-modal fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title" onClick={(e) => e.stopPropagation()}>
       <form onSubmit={submit} className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 shadow-2xl border border-white/10 text-white relative">
         <button type="button" onClick={onClose} disabled={busy} aria-label={isAr ? "إغلاق" : "Close"}
           className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>

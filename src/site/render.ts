@@ -20,6 +20,7 @@ import {
   help,
 } from "./content";
 import { legalPages, LegalPage } from "./legal";
+import { headerV2, homeV2, docsV2, docsMeta, searchDialog, SITE_SCRIPT, v2, introV2 } from "./v2";
 
 const t = (b: Bi, lang: Lang) => b[lang];
 const esc = (s: string) =>
@@ -50,7 +51,7 @@ const icon = (name: string, cls = "icon") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ""}</svg>`;
 
 const logo = () =>
-  `<img src="/raqimo_logo.png" alt="${esc(site.brandName)}" width="36" height="36" class="logo" decoding="async">`;
+  `<img src="/raqimo-mark.webp" alt="${esc(site.brandName)}" width="36" height="36" class="logo" decoding="async">`;
 
 // ── Head ────────────────────────────────────────────────────────────────────
 function head(page: PageKey, lang: Lang, title: string, desc: string): string {
@@ -78,14 +79,19 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
     ...(site.pricing.published
       ? {
           offers: [
-            { "@type": "Offer", price: "0", priceCurrency: site.pricing.currency },
+            { "@type": "Offer", price: String(site.pricing.starterMonthly), priceCurrency: site.pricing.currency },
             { "@type": "Offer", price: String(site.pricing.proMonthly), priceCurrency: site.pricing.currency },
             { "@type": "Offer", price: String(site.pricing.businessMonthly), priceCurrency: site.pricing.currency },
           ],
         }
       : {}),
   };
-  const ld = page === "home" ? [org, app] : [org];
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((q) => ({ "@type": "Question", name: t(q.q, lang), acceptedAnswer: { "@type": "Answer", text: t(q.a, lang) } })),
+  };
+  const ld = page === "home" ? [org, app, faqLd] : page === "help" ? [org, faqLd] : [org];
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
@@ -94,7 +100,9 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#2680EB">
+<meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${altEn}">
 <link rel="alternate" hreflang="ar" href="${altAr}">
@@ -111,12 +119,15 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${site.domain}/raqimo-og.png">
-<link rel="icon" type="image/png" href="/raqimo_logo.png">
-<link rel="apple-touch-icon" href="/raqimo_logo.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="/site.css">
+${page === "home" ? '<link rel="preload" as="image" href="/raqimo-hero.webp" imagesrcset="/raqimo-hero-768.webp 768w, /raqimo-hero.webp 1536w" imagesizes="(max-width: 1080px) 92vw, 1020px" fetchpriority="high">' : ""}
 <script>(function(){try{var t=localStorage.getItem("raqimo_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-reveal");}catch(e){}})();</script>
 ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n")}
 </head>`;
@@ -124,27 +135,7 @@ ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script
 
 // ── Header & footer ──────────────────────────────────────────────────────────
 function header(page: PageKey, lang: Lang): string {
-  const o = other(lang);
-  return `<a class="skip" href="#main">${esc(t(nav.skipToContent, lang))}</a>
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="${pagePath("home", lang)}" aria-label="${esc(site.brandName)}">
-      ${logo()}
-      <span class="brand-text"><b>${esc(site.brandName)}</b><span class="brand-ar">${esc(site.brandNameAr)}</span></span>
-    </a>
-    <nav class="site-nav" aria-label="Primary">
-      <a href="${pagePath("home", lang)}#features">${esc(t(nav.features, lang))}</a>
-      ${site.pricing.published ? `<a href="${pagePath("home", lang)}#pricing">${esc(t(nav.pricing, lang))}</a>` : ""}
-      <a href="${pagePath("help", lang)}">${esc(t(nav.help, lang))}</a>
-    </nav>
-    <div class="header-actions">
-      <a class="lang" href="${pagePath(page, o)}" hreflang="${o}">${esc(t(nav.switchLang, lang))}</a>
-      <button class="theme-toggle" type="button" aria-label="Toggle theme" data-theme-toggle>◐</button>
-      <a class="btn btn-ghost" href="/auth">${esc(t(nav.signIn, lang))}</a>
-      <a class="btn btn-primary" href="/auth?mode=signup">${esc(t(nav.startFree, lang))}</a>
-    </div>
-  </div>
-</header>`;
+  return headerV2(page, lang, logo(), site.brandName, site.brandNameAr);
 }
 
 function footer(page: PageKey, lang: Lang): string {
@@ -190,18 +181,18 @@ function footer(page: PageKey, lang: Lang): string {
     <span>© ${new Date().getFullYear()} ${esc(site.legalEntityName)}. ${esc(t(f.rights, lang))}</span>
   </div>
 </footer>
-<script>(function(){try{var b=document.querySelector("[data-theme-toggle]");if(b)b.addEventListener("click",function(){var d=document.documentElement;var cur=d.getAttribute("data-theme")|| (matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var n=cur==="light"?"dark":"light";d.setAttribute("data-theme",n);try{localStorage.setItem("raqimo_theme",n);}catch(e){}});}catch(e){}
-try{var els=document.querySelectorAll(".reveal");if(document.documentElement.classList.contains("js-reveal")){if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.05});els.forEach(function(el){io.observe(el);});}else{els.forEach(function(el){el.classList.add("in");});}}}catch(e){}
-try{var plans=document.querySelectorAll(".plan");plans.forEach(function(p){p.addEventListener("click",function(e){if(e.target.closest("a"))return;plans.forEach(function(x){x.classList.remove("selected");});p.classList.add("selected");});});}catch(e){}})();</script>`;
+${SITE_SCRIPT}`;
 }
 
 function shell(page: PageKey, lang: Lang, title: string, desc: string, body: string): string {
   return `${head(page, lang, title, desc)}
 <body class="site" data-page="${page}">
+${page === "home" ? introV2(lang) : ""}
 ${header(page, lang)}
 <main id="main">
 ${body}
 </main>
+${searchDialog(lang)}
 ${footer(page, lang)}
 </body>
 </html>`;
@@ -249,69 +240,15 @@ function homeBody(lang: Lang): string {
   </section>`
     : "";
 
-  return `<section class="hero">
-  <div class="wrap hero-inner">
-    <p class="eyebrow"><span class="pulse"></span>${esc(t(c.eyebrow, lang))}</p>
-    <h1 class="hero-title">${esc(t(c.h1a, lang))} <span class="grad">${esc(t(c.h1b, lang))}</span></h1>
-    <p class="lead">${esc(t(c.sub, lang))}</p>
-    <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href="/auth?mode=signup">${esc(t(c.ctaPrimary, lang))}</a>
-      <a class="btn btn-ghost btn-lg" href="#features">${esc(t(c.ctaSecondary, lang))}</a>
-    </div>
-    <div class="hero-media">
-      <img src="/raqimo-hero.webp" alt="${esc(t(c.heroAlt, lang))}" width="1536" height="1024" fetchpriority="high" decoding="async">
-    </div>
-    <p class="pillars">${pillars}</p>
-  </div>
-</section>
-
-<section id="features" class="section">
-  <div class="wrap">
-    <h2 class="sec-title">${esc(t(c.capabilitiesTitle, lang))}</h2>
-    <p class="sec-sub">${esc(t(c.capabilitiesSub, lang))}</p>
-    <div class="cards">${cap}</div>
-  </div>
-</section>
-
-<section class="section band">
-  <div class="wrap">
-    <h2 class="sec-title">${esc(t(c.howTitle, lang))}</h2>
-    <ol class="steps">${steps}</ol>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap ai-block">
-    <h2 class="sec-title">${esc(t(c.aiTitle, lang))}</h2>
-    <p class="sec-sub">${esc(t(c.aiSub, lang))}</p>
-    <div class="chips">${chips}</div>
-    <p class="fine">${esc(t(c.aiDisclaimer, lang))}</p>
-  </div>
-</section>
-
-${pricing}
-
-<section class="section">
+  const faqHtml = `<section id="faq" class="section v2-sec" aria-labelledby="faq-title">
   <div class="wrap faq">
-    <h2 class="sec-title">${esc(t(help.title, lang))}</h2>
-    ${faq
-      .map(
-        (item) => `<details class="qa"><summary>${esc(t(item.q, lang))}</summary><p>${esc(t(item.a, lang))}</p></details>`
-      )
-      .join("\n")}
-  </div>
-</section>
-
-<section class="section cta-final">
-  <div class="wrap">
-    <h2 class="sec-title">${esc(t(c.finalTitle, lang))}</h2>
-    <p class="sec-sub">${esc(t(c.finalSub, lang))}</p>
-    <div class="hero-cta center">
-      <a class="btn btn-primary btn-lg" href="/auth?mode=signup">${esc(t(c.createAccount, lang))}</a>
-      <a class="btn btn-ghost btn-lg" href="/auth">${esc(t(nav.signIn, lang))}</a>
-    </div>
+    <h2 id="faq-title" class="v2-h2">${esc(t(help.title, lang))}</h2>
+    <span class="v2-rule" aria-hidden="true"></span>
+    ${faq.map((item) => `<details class="qa glass"><summary>${esc(t(item.q, lang))}</summary><p>${esc(t(item.a, lang))}</p></details>`).join("\n")}
   </div>
 </section>`;
+  void cap; void steps; void chips; void pillars;
+  return homeV2(lang, pricing, faqHtml);
 }
 
 function proseBody(title: string, blocks: string): string {
@@ -353,7 +290,7 @@ fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},
 
 function helpBody(lang: Lang): string {
   const qa = faq
-    .map((i) => `<details class="qa"><summary>${esc(t(i.q, lang))}</summary><p>${esc(t(i.a, lang))}</p></details>`)
+    .map((i, n) => `<details class="qa glass" id="q${n}"><summary>${esc(t(i.q, lang))}</summary><p>${esc(t(i.a, lang))}</p></details>`)
     .join("\n");
   return `<section class="section"><div class="wrap prose faq">
   <h1>${esc(t(help.title, lang))}</h1>
@@ -384,7 +321,8 @@ function legalBody(p: LegalPage, lang: Lang): string {
 export function renderPage(page: PageKey, lang: Lang): string {
   let title = "", desc = "", body = "";
   switch (page) {
-    case "home": title = t(home.metaTitle, lang); desc = t(home.metaDescription, lang); body = homeBody(lang); break;
+    case "home": title = t(v2.metaTitle, lang); desc = t(v2.metaDescription, lang); body = homeBody(lang); break;
+    case "docs": title = t(docsMeta.title, lang); desc = t(docsMeta.desc, lang); body = docsV2(lang); break;
     case "about": title = t(about.metaTitle, lang); desc = t(about.metaDescription, lang); body = aboutBody(lang); break;
     case "contact": title = t(contact.metaTitle, lang); desc = t(contact.metaDescription, lang); body = contactBody(lang); break;
     case "help": title = t(help.metaTitle, lang); desc = t(help.metaDescription, lang); body = helpBody(lang); break;

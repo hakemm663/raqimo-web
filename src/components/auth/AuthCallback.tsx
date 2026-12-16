@@ -78,7 +78,8 @@ export const AuthCallback: React.FC = () => {
       if (cancelled) return;
       // Recovery link (implicit flow) exposes type=recovery in the URL hash.
       const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      if (h.get("type") === "recovery") {
+      if (h.get("type") === "recovery" || h.get("type") === "invite") {
+        // An employee invite link: the new member sets their own password first.
         navigate("/auth?recovery=1", true);
         return;
       }

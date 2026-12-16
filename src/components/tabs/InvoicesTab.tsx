@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { PageHeader, LoadError } from "../v2/ui";
 import {
-  FileText, Search, Plus, Scan, FileSpreadsheet, Trash2, Paperclip, Receipt, ChevronRight, Loader2, Pencil,
+  FileText, Wallet, Search, Plus, Scan, FileSpreadsheet, Trash2, Paperclip, Receipt, ChevronRight, Loader2, Pencil,
 } from "lucide-react";
 import { formatCurrency, formatDate, getStatusBadge, exportInvoicesToCsv, exportExpensesToCsv } from "../../utils/formatters";
 import { Expense, InvoiceStatus } from "../../types";
@@ -22,11 +23,12 @@ const INVOICE_FILTERS: Array<{ id: InvoiceFilter; en: string; ar: string }> = [
 
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode = "invoices" }) => {
   const {
-    invoices, expenses, business, language, listTotals, isDataLoading,
-    setActiveTab, setDetailInvoiceId, setQuickActionOpen, setIsReceiptScanModalOpen, deleteExpense,
+    invoices, expenses, business, language, listTotals, isDataLoading, dataError, retryDataLoad,
+    setActiveTab, setDetailInvoiceId, setIsReceiptScanModalOpen, deleteExpense,
   } = useApp();
   const isAr = language === "ar";
   const [filter, setFilter] = useState<InvoiceFilter>("all");
+  const [addingExpense, setAddingExpense] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [receiptFor, setReceiptFor] = useState<Expense | null>(null);
@@ -79,37 +81,37 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-black text-white">{mode === "invoices" ? (isAr ? "الفواتير" : "Invoices") : isAr ? "المصروفات" : "Expenses"}</h1>
-          <p className="text-xs text-white/45 mt-0.5">
-            {mode === "invoices"
-              ? (isAr ? "كل فاتورة، ما دُفع منها وما بقي." : "Every invoice — what's been paid and what's still due.")
-              : isAr ? "كل ما صرفته على العمل، مع الإيصالات." : "Everything you've spent on the business, with receipts."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        icon={mode === "invoices" ? <FileText /> : <Wallet />}
+        breadcrumb={isAr ? "المالية" : "Finance"}
+        title={mode === "invoices" ? (isAr ? "الفواتير" : "Invoices") : isAr ? "المصروفات" : "Expenses"}
+        subtitle={mode === "invoices"
+          ? (isAr ? "كل فاتورة، ما دُفع منها وما بقي." : "Every invoice — what's been paid and what's still due.")
+          : isAr ? "كل ما صرفته على العمل، مع الإيصالات." : "Everything you've spent on the business, with receipts."}
+        actions={
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => (mode === "invoices" ? exportInvoicesToCsv(filteredInvoices, business.businessName) : exportExpensesToCsv(filteredExpenses, business.businessName))}
             disabled={mode === "invoices" ? !filteredInvoices.length : !filteredExpenses.length}
-            className="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 flex items-center gap-1.5 disabled:opacity-40"
+            className="rqx-chip h-11 disabled:opacity-40"
           >
             <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> CSV
           </button>
           {mode === "expenses" && (
             <button onClick={() => setIsReceiptScanModalOpen(true)}
-              className="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 flex items-center gap-1.5">
+              className="rqx-chip h-11">
               <Scan className="w-4 h-4" aria-hidden="true" /> {isAr ? "مسح إيصال" : "Scan receipt"}
             </button>
           )}
           <button
-            onClick={() => (mode === "invoices" ? setActiveTab("create") : setQuickActionOpen(true))}
-            className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black flex items-center gap-1.5"
+            onClick={() => (mode === "invoices" ? setActiveTab("create") : setAddingExpense(true))}
+            className="rqx-btn"
           >
             <Plus className="w-4 h-4" aria-hidden="true" /> {mode === "invoices" ? (isAr ? "فاتورة جديدة" : "New invoice") : isAr ? "مصروف جديد" : "New expense"}
           </button>
         </div>
-      </div>
+        }
+      />
 
       <div className="relative">
         <Search className="w-4 h-4 text-white/60 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -119,7 +121,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           placeholder={mode === "invoices" ? (isAr ? "ابحث برقم الفاتورة أو العميل أو البند…" : "Search by number, customer or item…") : isAr ? "ابحث في المصروفات…" : "Search expenses…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/5 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
+          className="w-full ps-10 pe-4 h-12 rqx-glass text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
         />
       </div>
 
@@ -135,16 +137,18 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={isAr ? "تصفية الفواتير" : "Filter invoices"}>
             {INVOICE_FILTERS.map((f) => (
               <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${filter === f.id ? "bg-white text-black border-white" : "bg-white/5 text-white/60 border-white/10 hover:text-white"}`}>
-                {isAr ? f.ar : f.en}{counts[f.id] ? <span className="ms-1 opacity-60">{counts[f.id]}</span> : null}
+                className={`rqx-chip ${filter === f.id ? "is-on" : ""}`}>
+                {isAr ? f.ar : f.en}{counts[f.id] ? <span className="rqx-count">{counts[f.id]}</span> : null}
               </button>
             ))}
           </div>
 
           {isDataLoading && !invoices.length ? (
             <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : dataError && !invoices.length ? (
+            <LoadError isAr={isAr} onRetry={retryDataLoad} />
           ) : filteredInvoices.length === 0 ? (
-            <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
+            <div className="p-10 rqx-glass text-center">
               <FileText className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
               <p className="text-sm text-white/60 mt-3">
                 {invoices.length === 0
@@ -152,7 +156,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                   : isAr ? "لا توجد فواتير تطابق هذا البحث." : "No invoices match this view."}
               </p>
               {invoices.length === 0 && (
-                <button onClick={() => setActiveTab("create")} className="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-black">
+                <button onClick={() => setActiveTab("create")} className="rqx-btn mt-5">
                   {isAr ? "أنشئ أول فاتورة" : "Create your first invoice"}
                 </button>
               )}
@@ -164,7 +168,9 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                 return (
                   <li key={inv.id}>
                     <button onClick={() => setDetailInvoiceId(inv.id)}
-                      className="w-full text-start p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/15 transition-all flex items-center justify-between gap-3">
+                      className="w-full text-start p-4 rqx-glass rqx-interactive flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                      <span className="rqx-icon-tile w-11 h-11 shrink-0 text-sm font-black" aria-hidden="true">{(inv.customerName || "#").trim().charAt(0).toUpperCase()}</span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
@@ -178,6 +184,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                             {inv.dueDate ? `${isAr ? "الاستحقاق" : "Due"} ${formatDate(inv.dueDate, isAr)}` : `${isAr ? "أُصدرت" : "Issued"} ${formatDate(inv.issueDate, isAr)}`}
                           </span>
                         </div>
+                      </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-end">
@@ -201,7 +208,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={isAr ? "التصنيف" : "Category"}>
               {["all", ...categories].map((c) => (
                 <button key={c} role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${category === c ? "bg-white text-black border-white" : "bg-white/5 text-white/60 border-white/10 hover:text-white"}`}>
+                  className={`rqx-chip ${category === c ? "is-on" : ""}`}>
                   {c === "all" ? (isAr ? "الكل" : "All") : c}
                 </button>
               ))}
@@ -209,7 +216,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           )}
 
           {filteredExpenses.length > 0 && (
-            <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between">
+            <div className="p-5 rqx-glass flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-semibold text-white/45">{isAr ? "إجمالي المعروض" : "Total shown"}</div>
                 <div className="text-2xl font-bold font-mono text-rose-400 mt-1">
@@ -218,14 +225,16 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     .map(([c, v]) => formatCurrency(v, c as any, isAr)).join(" · ")}
                 </div>
               </div>
-              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : "expenses"}</div>
+              <div className="text-[11px] text-white/60">{filteredExpenses.length} {isAr ? "مصروف" : filteredExpenses.length === 1 ? "expense" : "expenses"}</div>
             </div>
           )}
 
           {isDataLoading && !expenses.length ? (
             <div className="p-10 flex items-center justify-center text-sm text-white/65 gap-2"><Loader2 className="w-4 h-4 animate-spin" />{isAr ? "جارٍ التحميل…" : "Loading…"}</div>
+          ) : dataError && !expenses.length ? (
+            <LoadError isAr={isAr} onRetry={retryDataLoad} />
           ) : filteredExpenses.length === 0 ? (
-            <div className="p-10 rounded-3xl border border-dashed border-white/10 text-center">
+            <div className="p-10 rqx-glass text-center">
               <Receipt className="w-8 h-8 text-white/60 mx-auto" aria-hidden="true" />
               <p className="text-sm text-white/60 mt-3">
                 {expenses.length === 0 ? (isAr ? "لم تسجّل أي مصروفات بعد." : "You haven't recorded any expenses yet.") : isAr ? "لا توجد مصروفات تطابق هذا البحث." : "No expenses match this view."}
@@ -234,7 +243,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           ) : (
             <ul className="space-y-2.5">
               {filteredExpenses.map((exp) => (
-                <li key={exp.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
+                <li key={exp.id} className="p-4 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0"><Receipt className="w-5 h-5" aria-hidden="true" /></div>
                     <div className="min-w-0">
@@ -277,6 +286,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
 
       <ReceiptViewerModal isOpen={Boolean(receiptFor)} expense={receiptFor} onClose={() => setReceiptFor(null)} />
       <ExpenseFormModal expense={editing} open={Boolean(editing)} onClose={() => setEditing(null)} />
+      <ExpenseFormModal open={addingExpense} onClose={() => setAddingExpense(false)} />
     </div>
   );
 };
