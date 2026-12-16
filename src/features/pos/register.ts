@@ -109,3 +109,25 @@ export function loadHeld(storage: Pick<Storage, "getItem">, businessId: string):
 export function saveHeld(storage: Pick<Storage, "setItem">, businessId: string, held: readonly HeldSale[]) {
   storage.setItem(key(businessId), JSON.stringify(held.slice(-20)));
 }
+
+// ── Returns and exchanges ────────────────────────────────────────────────────
+
+/** A line of the original sale and how many the customer brings back. */
+export interface ReturnPick { orderItemId: string; description: string; unitPrice: number; quantity: number; returned: number; take: number }
+
+/** How many of a sold line can still come back. */
+export const returnable = (l: Pick<ReturnPick, "quantity" | "returned">) => Math.max(0, Number(l.quantity) - Number(l.returned));
+
+/** Clamp what the cashier picked to what can still come back. */
+export const pickQty = (l: ReturnPick, take: number) => Math.min(returnable(l), Math.max(0, Math.floor(Number(take) || 0)));
+
+/** Value of the picked lines with the sale's VAT — the server's figure is final. */
+export const returnValue = (picks: readonly ReturnPick[], vatRate: number) =>
+  billOf(picks.reduce((a, l) => a + l.take * l.unitPrice, 0), vatRate);
+
+/** Exchange: the credit pays the new sale first; the rest is due, or given back. */
+export function exchangeSplit(total: number, credit: number) {
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const applied = Math.min(total, credit);
+  return { applied: r2(applied), due: r2(total - applied), back: r2(credit - applied) };
+}

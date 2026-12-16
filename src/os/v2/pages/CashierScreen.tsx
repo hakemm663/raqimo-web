@@ -3,8 +3,10 @@ import { Clock, Globe, LogOut, Moon, Sun, Wallet, X } from "lucide-react";
 import { GlassCard } from "../../../components/v2/ui";
 import { useApp } from "../../../context/AppContext";
 import { osApi, PosShift } from "../../../lib/osApi";
-import { ActionError, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang } from "../shared";
+import { ActionError, Field, GhostButton, Modal, inputCls, useAccess, useAction, useLang } from "../shared";
 import { PosRegister } from "./PosRegister";
+import { PAYMENT_METHOD_LABELS } from "../../../utils/formatters";
+import type { PaymentMethod } from "../../../types";
 
 /**
  * The store computer's till, full screen: no sidebar, no AI button. A cashier
@@ -102,6 +104,11 @@ const OpenShift: React.FC<{ onOpened: (s: PosShift) => void }> = ({ onOpened }) 
   );
 };
 
+const methodName = (isAr: boolean, m: string) => {
+  const l = PAYMENT_METHOD_LABELS[m as PaymentMethod];
+  return l ? (isAr ? l.ar : l.en) : m;
+};
+
 const Row: React.FC<{ k: string; v: string; tone?: string }> = ({ k, v, tone }) => (
   <div className="flex justify-between gap-3 py-1"><span className="rqx-sub text-sm">{k}</span><span className={`font-semibold ${tone ?? "rqx-strong"}`}>{v}</span></div>
 );
@@ -127,8 +134,12 @@ const CloseShift: React.FC<{ shift: PosShift; onCancel: () => void; onClosed: (s
         <Row k={t("Sales", "عدد العمليات")} v={String(shift.salesCount)} />
         <Row k={t("Opening cash", "الرصيد الافتتاحي")} v={money(shift.openingCash)} />
         <Row k={t("Cash sales", "مبيعات الكاش")} v={money(shift.cashSales)} tone="text-emerald-400" />
-        {Object.entries(shift.byMethod).filter(([m]) => m !== "cash").map(([m, v]) => <Row key={m} k={label(isAr, m)} v={money(v)} />)}
-        <Row k={t("Expected cash in drawer", "النقدية المتوقعة بالدرج")} v={money(shift.expectedCash)} tone="text-amber-400" />
+        {Object.entries(shift.byMethod).filter(([m]) => m !== "cash").map(([m, v]) => <Row key={m} k={methodName(isAr, m)} v={money(v)} />)}
+        {(shift.cashRefunds ?? 0) > 0 && <Row k={t("Cash refunds", "مردودات نقدية")} v={`−${money(shift.cashRefunds)}`} tone="text-amber-400" />}
+        {(shift.otherRefunds ?? 0) > 0 && <Row k={t("Card & wallet refunds", "مردودات بطاقات ومحافظ")} v={`−${money(shift.otherRefunds)}`} />}
+        <div className="sm:col-span-2 mt-1 pt-2 border-t border-white/10">
+          <Row k={t("Expected cash in drawer", "النقدية المتوقعة بالدرج")} v={money(shift.expectedCash)} tone="text-amber-400" />
+        </div>
       </div>
       <Field label={t("Cash you counted", "النقدية المعدودة فعليًا")}>
         <input className={inputCls} inputMode="decimal" autoFocus value={counted} onChange={(e) => setCounted(e.target.value.replace(/[^\d.]/g, ""))} />
@@ -156,11 +167,13 @@ const ShiftSummary: React.FC<{ shift: PosShift; canExit: boolean; onNew: () => v
         <Row k={t("Sales", "عدد العمليات")} v={String(shift.salesCount)} />
         <Row k={t("Cash sales", "مبيعات الكاش")} v={money(shift.cashSales)} />
         <Row k={t("Card & wallets", "البطاقات والمحافظ")} v={money(shift.otherSales)} />
+        {(shift.returnsCount ?? 0) > 0 && <Row k={t("Returns", "المرتجعات")} v={String(shift.returnsCount)} />}
+        {(shift.cashRefunds ?? 0) > 0 && <Row k={t("Cash refunds", "مردودات نقدية")} v={`−${money(shift.cashRefunds)}`} tone="text-amber-400" />}
         <Row k={t("Expected cash", "النقدية المتوقعة")} v={money(shift.expectedCash)} />
         <Row k={t("Counted", "المعدود")} v={money(shift.countedCash ?? 0)} />
         <Row k={t("Difference", "الفرق")} v={money(diff)} tone={diff === 0 ? "text-emerald-400" : "text-rose-400"} />
       </div>
-      {diff !== 0 && <p className="rqx-sub text-xs">{t("Your manager has been notified of the difference.", "تم إبلاغ المدير بالفرق.")}</p>}
+      {Math.abs(diff) >= 1 && <p className="rqx-sub text-xs">{t("Your manager has been notified of the difference.", "تم إبلاغ المدير بالفرق.")}</p>}
       <div className="flex gap-2 pt-1">
         <button className="rqx-btn flex-1 justify-center" onClick={onNew}>{t("Open a new shift", "فتح وردية جديدة")}</button>
         <GhostButton className="flex-1 justify-center" onClick={onSignOut}>{canExit ? t("Exit", "خروج") : t("Sign out", "تسجيل الخروج")}</GhostButton>

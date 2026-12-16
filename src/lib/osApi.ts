@@ -61,7 +61,25 @@ export interface PosShift {
   id: string; openedAt: string; openingCash: number; closedAt: string | null; cashier: string | null;
   cashSales: number; otherSales: number; salesCount: number; byMethod: Record<string, number>; expectedCash: number;
   countedCash: number | null; difference: number | null; notes: string | null;
+  /** Money given back during the shift (cash comes out of the drawer). */
+  cashRefunds?: number; otherRefunds?: number; returnsCount?: number;
 }
+/** A sale found for a return (GET /commerce/pos/returns/lookup). */
+export interface ReturnLookup {
+  orderId: string; orderNumber: string | null; invoiceNumber: string | null; invoiceStatus: string | null; issuedAt: string;
+  customer: string | null; currency: string; vatRate: number; total: number; returnedTotal: number;
+  lines: { orderItemId: string; productId: string | null; description: string; quantity: number; unitPrice: number; returned: number }[];
+}
+export type ReturnLine = { orderItemId: string; quantity: number };
+/** A return (credit note) as the database recorded it. */
+export interface PosReturn {
+  id: string; returnNumber: string; kind: "refund" | "exchange"; createdAt: string;
+  orderNumber: string | null; invoiceNumber: string | null; business: PosReceipt["business"];
+  currency: string; vatRate: number; subtotal: number; vatAmount: number; total: number;
+  refunded: number; refundMethod: string | null; creditApplied: number; reason: string | null; cashier: string | null;
+  items: { description: string; quantity: number; unitPrice: number; lineTotal: number }[];
+}
+export interface PosExchangeResult { return: PosReturn; invoiceId: string; total: number; creditApplied: number; due: number; refund: number }
 /** What a printed receipt shows (GET /commerce/orders/:id/receipt). */
 export interface PosReceipt {
   business: { name: string | null; nameAr: string | null; address: string | null; phone: string | null; taxNumber: string | null; commercialRegister: string | null };
@@ -137,6 +155,9 @@ export const osApi = {
     shift: () => get<PosShift | null>("/commerce/pos/shift"),
     openShift: (openingCash: number) => post<PosShift>("/commerce/pos/shift/open", { openingCash }),
     closeShift: (countedCash: number, notes?: string) => post<PosShift>("/commerce/pos/shift/close", { countedCash, notes }),
+    returnLookup: (code: string) => get<ReturnLookup | null>(`/commerce/pos/returns/lookup${qs({ code })}`),
+    refund: (b: { orderId: string; lines: ReturnLine[]; method: string; reason?: string }) => post<PosReturn>("/commerce/pos/returns", b),
+    exchange: (b: { returnOrderId: string; lines: ReturnLine[]; newOrderId: string; method: string; reason?: string }) => post<PosExchangeResult>("/commerce/pos/exchange", b),
   },
   deliveries: {
     list: (p: { state?: string; courier?: "me" } = {}) => get<Delivery[]>(`/deliveries${qs({ ...p, limit: 100 })}`),

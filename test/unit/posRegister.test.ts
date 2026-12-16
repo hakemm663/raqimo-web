@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addToCart, billOf, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity, type PosProduct,
+  addToCart, billOf, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, pickQty, returnable, returnValue, roomFor, saveHeld, setQuantity,
+  type PosProduct,
 } from "../../src/features/pos/register";
 import { renderReceipt } from "../../src/features/pos/printReceipt";
 
@@ -76,5 +77,23 @@ describe("receipt", () => {
     expect(doc.querySelectorAll("tr")).toHaveLength(1);
     expect(doc.querySelectorAll(".m")).toHaveLength(1);
     expect(doc.querySelector(".row.s")?.textContent).toContain("EGP 900");
+  });
+});
+
+describe("returns and exchanges", () => {
+  const line = { orderItemId: "i1", description: "Cotton T-shirt", unitPrice: 450, quantity: 3, returned: 1, take: 0 };
+  it("only lets back what was sold and not returned yet", () => {
+    expect(returnable(line)).toBe(2);
+    expect(pickQty(line, 5)).toBe(2);
+    expect(pickQty(line, -1)).toBe(0);
+    expect(pickQty(line, 1.7)).toBe(1);
+  });
+  it("values the return with the sale's VAT", () => {
+    expect(returnValue([{ ...line, take: 2 }], 14)).toEqual({ subtotal: 900, vatRate: 14, vat: 126, total: 1026 });
+  });
+  it("spends the credit first, then asks for the rest or gives the difference back", () => {
+    expect(exchangeSplit(600, 513)).toEqual({ applied: 513, due: 87, back: 0 });
+    expect(exchangeSplit(400, 513)).toEqual({ applied: 400, due: 0, back: 113 });
+    expect(exchangeSplit(513, 513)).toEqual({ applied: 513, due: 0, back: 0 });
   });
 });

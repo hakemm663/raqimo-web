@@ -1,21 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Camera, Minus, Pause, Plus, Printer, Receipt, ScanLine, Trash2, X } from "lucide-react";
+import { Boxes, Camera, Minus, Pause, Plus, Printer, Receipt, Repeat, RotateCcw, ScanLine, Trash2, X } from "lucide-react";
 import { EmptyState, GlassCard } from "../../../components/v2/ui";
 import { apiRequest } from "../../../lib/api";
 import { osApi, Order, PosReceipt } from "../../../lib/osApi";
 import { ActionError, Body, Field, GhostButton, Modal, inputCls, label, useAccess, useAction, useLang, useLoad } from "../shared";
 import {
-  CartLine, HeldSale, PosProduct, addToCart, billOf, cartCount, cartTotal, changeDue, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
+  CartLine, HeldSale, PosProduct, addToCart, billOf, cartCount, cartTotal, changeDue, exchangeSplit, findByCode, loadHeld, roomFor, saveHeld, setQuantity,
 } from "../../../features/pos/register";
 import type { ReceiptDoc } from "../../../features/pos/printReceipt";
 import { ReceiptPaper, type ReceiptPaperHandle } from "../../../features/pos/ReceiptPaper";
+import { ExchangeDraft, ReturnDialog, methodLabel } from "./PosReturns";
 
 const products = () => apiRequest<PosProduct[]>("/products?limit=100");
 const customers = () => apiRequest<{ id: string; name: string }[]>("/customers?limit=100&sort=recent");
 
 const METHODS: [string, string, string][] = [["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"]];
 
-type Done = { order: Order; receipt: PosReceipt | null; method: string | null; tendered: number | null; change: number | null; customer: string | null };
+type Swap = { returnNumber: string; from: string | null; credit: number; back: number; backMethod: string | null };
+type Done = { order: Order; receipt: PosReceipt | null; method: string | null; tendered: number | null; change: number | null; customer: string | null; swap: Swap | null };
 
 /**
  * The till: scan or tap to ring up, park a sale for the next customer, take
@@ -40,6 +42,8 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   const [showHeld, setShowHeld] = useState(false);
   const [camera, setCamera] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
+  const [showReturns, setShowReturns] = useState(false);
+  const [exchange, setExchange] = useState<ExchangeDraft | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
   const act = useAction();
 
@@ -53,9 +57,12 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   // VAT on top at the business rate (0 = not VAT-registered), as the invoice bills it.
   const bill = billOf(cartTotal(cart), ctx?.business.vatRate ?? 0);
   const total = bill.total;
-  const cash = method === "cash" && counter;
+  // Exchange: the returned goods' credit pays first; the rest is due or given back.
+  const split = exchange ? exchangeSplit(total, exchange.credit) : null;
+  const toPay = split ? split.due : total;
+  const cash = method === "cash" && counter && toPay > 0;
   const tenderedNum = tendered.trim() === "" ? null : Number(tendered);
-  const change = changeDue(total, tenderedNum);
+  const change = changeDue(toPay, tenderedNum);
   const short = cash && tenderedNum !== null && change === null;
 
   const add = (p: PosProduct) => {
@@ -80,7 +87,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
     setNotice({ tone: "bad", text: t(`No single product matches “${code.trim()}”.`, `لا يوجد منتج واحد مطابق لـ «${code.trim()}».`) });
   };
 
-  const reset = () => { setCart([]); setCustomerId(""); setTendered(""); setNotice(null); setQ(""); };
+  const reset = () => { setCart([]); setCustomerId(""); setTendered(""); setNotice(null); setQ(""); setExchange(null); };
 
   const hold = () => {
     if (!cart.length) return;
@@ -96,21 +103,36 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
 
   const checkout = async (paid: boolean) => {
     if (!cart.length || act.busy || (paid && short)) return;
+    if (exchange && !paid) return;
     const created = await act.run(() => osApi.commerce.createOrder({
       channel, status: "confirmed", customerId: customerId || undefined,
       items: cart.map(({ productId, description, quantity, unitPrice }) => ({ productId, description, quantity, unitPrice })),
     }));
     if (!created.success || !created.data) return;
-    const r = await act.run(() => osApi.commerce.checkout(created.data!.id, { mode: paid ? "paid_now" : "sent", paymentMethod: method }));
-    if (!r.success || !r.data) return;
+    const orderId = created.data.id;
+    let swap: Swap | null = null;
+    let due: number | null = null;
+    let order: Order = created.data;
+    if (exchange) {
+      // One step on the server: the return, the new invoice, and its payments.
+      const x = await act.run(() => osApi.commerce.exchange({ returnOrderId: exchange.orderId, lines: exchange.lines, newOrderId: orderId, method, reason: exchange.reason }));
+      if (!x.success || !x.data) { setNotice({ tone: "bad", text: t(`Order ${created.data!.order_number ?? ""} was saved but the exchange did not go through — nothing was charged. Find it in Orders.`, `تم حفظ الطلب ${created.data!.order_number ?? ""} لكن لم يكتمل الاستبدال — لم يتم تحصيل أي مبلغ. ستجده في الطلبات.`) }); return; }
+      swap = { returnNumber: x.data.return.returnNumber, from: exchange.invoiceNumber, credit: x.data.creditApplied, back: x.data.refund, backMethod: x.data.refund > 0 ? method : null };
+      due = x.data.due;
+    } else {
+      const r = await act.run(() => osApi.commerce.checkout(orderId, { mode: paid ? "paid_now" : "sent", paymentMethod: method }));
+      if (!r.success || !r.data) return;
+      order = r.data.order;
+    }
     const name = (people.data ?? []).find((c) => c.id === customerId)?.name ?? null;
     // The receipt prints the invoice as billed in Postgres (number, VAT, payments).
-    const rec = await osApi.commerce.receipt(created.data.id);
+    const rec = await osApi.commerce.receipt(orderId);
     const billed = rec.success && rec.data ? rec.data : null;
-    const paidTotal = billed?.total ?? total;
+    const paidTotal = due ?? billed?.total ?? total;
+    const tookCash = paid && cash && paidTotal > 0;
     setDone({
-      order: r.data.order, receipt: billed, method: paid ? method : null, customer: name,
-      tendered: paid && cash ? tenderedNum : null, change: paid && cash ? changeDue(paidTotal, tenderedNum) : null,
+      order, receipt: billed, method: paid ? method : null, customer: name, swap,
+      tendered: tookCash ? tenderedNum : null, change: tookCash ? changeDue(paidTotal, tenderedNum) : null,
     });
     reset();
     void list.reload();
@@ -120,7 +142,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   // F2 = scan field, F9 = charge. Only while no dialog is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (done || camera || showHeld) return;
+      if (done || camera || showHeld || showReturns) return;
       if (e.key === "F2") { e.preventDefault(); scanRef.current?.focus(); scanRef.current?.select(); }
       if (e.key === "F9" && counter) { e.preventDefault(); void checkout(true); }
     };
@@ -129,7 +151,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
   });
 
   const paper = useRef<ReceiptPaperHandle>(null);
-  const methodName = (m: string) => METHODS.find((x) => x[0] === m)?.[isAr ? 2 : 1] ?? label(isAr, m);
+  const methodName = (m: string) => METHODS.find((x) => x[0] === m)?.[isAr ? 2 : 1] ?? methodLabel(isAr, m);
   const receiptOf = (d: Done): ReceiptDoc => {
     const o = d.order;
     const r = d.receipt;
@@ -139,8 +161,14 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
       ? r.items.map((l) => ({ name: l.description, qty: `×${l.quantity}`, amount: money(l.lineTotal, cur) }))
       : (o.items ?? []).map((l) => ({ name: l.description, qty: `×${l.quantity}`, amount: money(l.line_total ?? l.quantity * l.unit_price, cur) }));
     const paidRows = d.method
-      ? (r?.payments.length ? r.payments : [{ method: d.method, amount: r?.total ?? o.total }]).map((p) => ({ label: `${t("Paid", "المدفوع")} · ${methodName(p.method)}`, value: money(p.amount, cur) }))
+      ? (r?.payments.length ? r.payments : [{ method: d.method, amount: r?.total ?? o.total }]).map((p) => ({
+          label: d.swap && p.method === "other" ? `${t("Exchange credit", "رصيد الاستبدال")} · ${d.swap.returnNumber}` : `${t("Paid", "المدفوع")} · ${methodName(p.method)}`,
+          value: money(p.amount, cur),
+        }))
       : [{ label: t("Payment", "الدفع"), value: t("Pay later", "دفع لاحق") }];
+    const backRows = d.swap && d.swap.back > 0
+      ? [{ label: `${t("Given back", "تم رده")} · ${methodName(d.swap.backMethod ?? "cash")}`, value: money(d.swap.back, cur) }]
+      : [];
     return {
       rtl: isAr,
       title: counter ? t("Sales receipt", "إيصال بيع") : t("Order", "طلب"),
@@ -152,6 +180,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         `${date(r?.issuedAt ?? o.created_at)} · ${time(r?.issuedAt ?? o.created_at)}`,
         ctx?.me.displayName ? `${t("Cashier", "الكاشير")}: ${ctx.me.displayName}` : "",
         d.customer ? `${t("Customer", "العميل")}: ${d.customer}` : "",
+        d.swap ? `${t("Exchange for", "استبدال من")} ${d.swap.from ?? ""} (${d.swap.returnNumber})` : "",
       ],
       lines,
       rows: [
@@ -161,6 +190,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         ] : []),
         { label: t("Total", "الإجمالي"), value: money(r?.total ?? o.total, cur), strong: true },
         ...paidRows,
+        ...backRows,
         ...(d.tendered !== null ? [{ label: t("Cash received", "المبلغ المستلم"), value: money(d.tendered, o.currency_code) }] : []),
         ...(d.change !== null ? [{ label: t("Change", "الباقي"), value: money(d.change, o.currency_code) }] : []),
       ],
@@ -212,10 +242,21 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
             {cart.length > 0 && <span className="rqx-sub text-xs font-normal">({cartCount(cart) === 1 ? t("1 item", "قطعة واحدة") : t(`${cartCount(cart)} items`, `${cartCount(cart)} قطعة`)})</span>}
           </h2>
           <div className="flex items-center gap-1">
+            {counter && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={() => setShowReturns(true)}><RotateCcw className="w-3.5 h-3.5" />{t("Returns", "مرتجع")}</GhostButton>}
             {counter && held.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={() => setShowHeld(true)}>{t("Held", "المعلقة")} ({held.length})</GhostButton>}
             {cart.length > 0 && <GhostButton className="!px-2.5 !py-1 text-xs" onClick={reset}>{t("Clear", "إفراغ")}</GhostButton>}
           </div>
         </div>
+        {exchange && (
+          <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-amber-400 flex items-center gap-1.5"><Repeat className="w-3.5 h-3.5" />{t("Exchange", "استبدال")} · {exchange.invoiceNumber}</p>
+              <button aria-label={t("Cancel the exchange", "إلغاء الاستبدال")} onClick={() => setExchange(null)}><X className="w-4 h-4 rqx-sub hover:text-rose-400" /></button>
+            </div>
+            <p className="rqx-sub text-xs truncate">{t("Coming back", "المرتجع")}: {exchange.items.join("، ")}</p>
+            <p className="rqx-sub text-xs">{t("Credit", "الرصيد")} {money(exchange.credit, exchange.currency)} · {t("now scan the new items.", "امسح الأصناف الجديدة الآن.")}</p>
+          </div>
+        )}
         {!cart.length && <p className="rqx-sub text-sm">{t("Scan or tap products to add them.", "امسح أو اضغط على المنتجات لإضافتها.")}</p>}
         <ul className="space-y-2 max-h-[40vh] overflow-y-auto">
           {cart.map((l, i) => (
@@ -242,6 +283,14 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
             <span>{t(`VAT ${bill.vatRate}%`, `الضريبة ${bill.vatRate}%`)} {money(bill.vat)}</span>
           </p>
         )}
+        {split && cart.length > 0 && (
+          <div className="text-sm space-y-0.5">
+            <p className="flex justify-between"><span className="rqx-sub">{t("Exchange credit", "رصيد الاستبدال")}</span><span className="text-amber-400">−{money(split.applied)}</span></p>
+            {split.back > 0
+              ? <p className="flex justify-between font-bold"><span className="rqx-strong">{t("Give back", "رُد للعميل")}</span><span className="text-amber-400">{money(split.back)}</span></p>
+              : <p className="flex justify-between font-bold"><span className="rqx-strong">{t("To pay", "المطلوب")}</span><span className="rqx-strong">{money(split.due)}</span></p>}
+          </div>
+        )}
         <Field label={t("Customer", "العميل")}>
           <select className={inputCls} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
             <option value="">{counter ? t("Walk-in customer", "عميل بدون اسم") : t("Choose a customer", "اختر العميل")}</option>
@@ -257,7 +306,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         {cash && (
           <div className="grid grid-cols-2 gap-2 items-end">
             <Field label={t("Cash received", "المبلغ المستلم")}>
-              <input className={inputCls} inputMode="decimal" value={tendered} onChange={(e) => setTendered(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(total || "")} />
+              <input className={inputCls} inputMode="decimal" value={tendered} onChange={(e) => setTendered(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(toPay || "")} />
             </Field>
             <div className="pb-2.5 text-end">
               <p className="rqx-sub text-xs">{t("Change", "الباقي")}</p>
@@ -275,11 +324,16 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         <ActionError error={act.error} />
         {counter ? (
           <>
-            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy || short} onClick={() => checkout(true)}>{t("Charge & finish", "تحصيل وإنهاء")} · {money(total)} <kbd className="text-[10px] opacity-70 ms-1">F9</kbd></button>
-            <div className="grid grid-cols-2 gap-2">
-              <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={hold}><Pause className="w-3.5 h-3.5" />{t("Hold", "تعليق")}</GhostButton>
-              <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Pay later", "دفع لاحق")}</GhostButton>
-            </div>
+            <button className="rqx-btn w-full justify-center" disabled={!cart.length || act.busy || short} onClick={() => checkout(true)}>
+              {split ? (split.back > 0 ? `${t("Exchange & give back", "استبدال ورد")} · ${money(split.back)}` : `${t("Exchange & charge", "استبدال وتحصيل")} · ${money(split.due)}`) : `${t("Charge & finish", "تحصيل وإنهاء")} · ${money(total)}`}
+              <kbd className="text-[10px] opacity-70 ms-1">F9</kbd>
+            </button>
+            {!exchange && (
+              <div className="grid grid-cols-2 gap-2">
+                <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={hold}><Pause className="w-3.5 h-3.5" />{t("Hold", "تعليق")}</GhostButton>
+                <GhostButton className="justify-center" disabled={!cart.length || act.busy} onClick={() => checkout(false)}>{t("Pay later", "دفع لاحق")}</GhostButton>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -297,6 +351,7 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         {done && (
           <div className="space-y-1">
             <p className="rqx-strong text-3xl font-extrabold">{money(done.receipt?.total ?? done.order.total, done.receipt?.currency ?? done.order.currency_code)}</p>
+            {done.swap && done.swap.back > 0 && <p className="text-amber-400 font-semibold">{t("Give back", "رُد للعميل")}: {money(done.swap.back, done.order.currency_code)} · {methodName(done.swap.backMethod ?? "cash")}</p>}
             {done.change !== null && <p className="text-emerald-400 font-semibold">{t("Change to give", "الباقي للعميل")}: {money(done.change, done.order.currency_code)}</p>}
             <p className="rqx-sub">{done.receipt?.invoiceNumber ? `${t("Invoice", "فاتورة")} ${done.receipt.invoiceNumber}` : `${t("Order", "الطلب")} ${done.order.order_number}`} · {t("stock updated.", "تم تحديث المخزون.")}</p>
             {receipt && <div className="pt-2"><ReceiptPaper ref={paper} doc={receipt} title={t("Receipt preview", "معاينة الإيصال")} /></div>}
@@ -318,6 +373,14 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
           ))}
         </ul>
       </Modal>
+
+      <ReturnDialog open={showReturns} onClose={() => { setShowReturns(false); setTimeout(() => scanRef.current?.focus(), 0); }}
+        onRefunded={() => { void list.reload(); onSold?.(); }}
+        onExchange={(d) => {
+          setShowReturns(false); setExchange(d); setTendered("");
+          setNotice({ tone: "ok", text: t("Exchange started — scan the new items, then charge.", "بدأ الاستبدال — امسح الأصناف الجديدة ثم حصّل.") });
+          setTimeout(() => scanRef.current?.focus(), 0);
+        }} />
 
       {camera && <CameraScanner onClose={() => setCamera(false)} onCode={(c) => { setCamera(false); void scan(c); }} />}
     </div>
