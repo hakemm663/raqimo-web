@@ -21,7 +21,7 @@ function loadSdk(appId: string, version: string): Promise<any> {
   return sdk;
 }
 
-export async function runWhatsAppSignup(cfg: { appId: string; configId: string; graphVersion: string }): Promise<{ code: string; wabaId: string; phoneNumberId: string }> {
+export async function runWhatsAppSignup(cfg: { appId: string; configId: string; graphVersion: string }): Promise<{ code: string; wabaId?: string; phoneNumberId?: string }> {
   const FB = await loadSdk(cfg.appId, cfg.graphVersion);
   // Filled by the window message (a holder object, so TypeScript keeps the union type).
   const got: { session: { wabaId: string; phoneNumberId: string } | null; cancelled: string | null } = { session: null, cancelled: null };
@@ -30,7 +30,7 @@ export async function runWhatsAppSignup(cfg: { appId: string; configId: string; 
     try {
       const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
       if (d?.type !== "WA_EMBEDDED_SIGNUP") return;
-      if (String(d.event).startsWith("FINISH") && d.data?.waba_id) got.session = { wabaId: String(d.data.waba_id), phoneNumberId: String(d.data.phone_number_id ?? "") };
+      if (String(d.event).startsWith("FINISH")) got.session = { wabaId: d.data?.waba_id ? String(d.data.waba_id) : "", phoneNumberId: d.data?.phone_number_id ? String(d.data.phone_number_id) : "" };
       else if (d.event === "CANCEL") got.cancelled = d.data?.current_step ?? "cancelled";
     } catch { /* not ours */ }
   };
@@ -43,10 +43,10 @@ export async function runWhatsAppSignup(cfg: { appId: string; configId: string; 
       });
     });
     // The session message can land just after the login callback.
-    for (let i = 0; i < 20 && !got.session && !got.cancelled; i++) await new Promise((r) => setTimeout(r, 250));
+    for (let i = 0; i < 12 && !got.session && !got.cancelled; i++) await new Promise((r) => setTimeout(r, 250));
+    // Ids are a hint: without them the API finds the account and number from the code.
     const sess = got.session;
-    if (!sess?.wabaId || !sess.phoneNumberId) throw new Error("Pick a WhatsApp Business Account and a phone number in Meta's window, then finish the steps.");
-    return { code, wabaId: sess.wabaId, phoneNumberId: sess.phoneNumberId };
+    return { code, wabaId: sess?.wabaId || undefined, phoneNumberId: sess?.phoneNumberId || undefined };
   } finally {
     window.removeEventListener("message", onMsg);
   }
