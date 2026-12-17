@@ -15,16 +15,19 @@ function contentSecurityPolicy(env: Record<string, string>): Plugin {
   // Fall back to any Supabase project rather than shipping a policy that blocks sign-in.
   const supabase = origin(env.VITE_SUPABASE_URL) || 'https://*.supabase.co';
   const supabaseWs = supabase.replace(/^https:/, 'wss:');
+  // Meta: the JS SDK (WhatsApp Embedded Signup popup) and the CDNs that serve
+  // chat avatars and attachments from Messenger, Instagram and WhatsApp.
+  const metaMedia = 'https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.whatsapp.net';
   const policy = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://connect.facebook.net",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    `img-src 'self' data: blob: ${supabase} https://lh3.googleusercontent.com`,
-    `connect-src 'self' ${api} ${supabase} ${supabaseWs} https://*.googleapis.com https://www.gstatic.com`,
+    `img-src 'self' data: blob: ${supabase} https://lh3.googleusercontent.com ${metaMedia}`,
+    `connect-src 'self' ${api} ${supabase} ${supabaseWs} https://*.googleapis.com https://www.gstatic.com https://*.facebook.com https://connect.facebook.net`,
     "worker-src 'self'",
-    "frame-src 'self' blob:",
-    "media-src 'self' blob:",
+    "frame-src 'self' blob: https://*.facebook.com",
+    `media-src 'self' blob: ${supabase} ${metaMedia}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
