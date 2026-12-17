@@ -136,7 +136,7 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
             );
             return (
               <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] px-3 py-2 rounded-2xl ${mine ? (m.author === "ai" ? "bg-cyan-600/30 border border-cyan-500/20" : "bg-emerald-600/25 border border-emerald-500/20") : "bg-[#151515] border border-white/5"}`}>
+                <div className={`max-w-[80%] px-3 py-2 rounded-2xl ${mine ? (m.author === "ai" ? "bg-cyan-600/30 border border-cyan-500/20" : "bg-emerald-600/25 border border-emerald-500/20") : "bg-[#141414] border border-white/5"}`}>
                   {m.kind !== "text" && <p className="text-[10px] text-white/50 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
                   {m.body && <p className="text-sm text-white whitespace-pre-wrap break-words" dir="auto">{m.body}</p>}
                   <p className="mt-1 text-[10px] text-white/40 flex items-center gap-1 justify-end">
