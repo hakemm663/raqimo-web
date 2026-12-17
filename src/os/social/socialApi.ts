@@ -66,7 +66,7 @@ export const socialApi = {
   updateQuickReply: (id: string, b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>(`/social/quick-replies/${id}`, json("PATCH", b))),
   removeQuickReply: (id: string) => ok(apiRequest<{ ok: true }>(`/social/quick-replies/${id}`, json("DELETE"))),
   status: () => ok(apiRequest<SocialStatus>("/social/status")),
-  whatsappSignup: (body: { code: string; wabaId?: string; phoneNumberId?: string; pin?: string }) =>
+  whatsappSignup: (body: { code: string; wabaId?: string; phoneNumberId?: string; redirectUri?: string; pin?: string }) =>
     ok(apiRequest<{ channelId: string; name: string; handle: string | null }>("/social/whatsapp/embedded-signup", json("POST", body))),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),

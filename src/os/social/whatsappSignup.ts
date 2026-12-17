@@ -21,7 +21,7 @@ function loadSdk(appId: string, version: string): Promise<any> {
   return sdk;
 }
 
-export async function runWhatsAppSignup(cfg: { appId: string; configId: string; graphVersion: string }): Promise<{ code: string; wabaId?: string; phoneNumberId?: string }> {
+export async function runWhatsAppSignup(cfg: { appId: string; configId: string; graphVersion: string }): Promise<{ code: string; wabaId?: string; phoneNumberId?: string; redirectUri?: string }> {
   const FB = await loadSdk(cfg.appId, cfg.graphVersion);
   // Filled by the window message (a holder object, so TypeScript keeps the union type).
   const got: { session: { wabaId: string; phoneNumberId: string } | null; cancelled: string | null } = { session: null, cancelled: null };
@@ -46,7 +46,8 @@ export async function runWhatsAppSignup(cfg: { appId: string; configId: string; 
     for (let i = 0; i < 12 && !got.session && !got.cancelled; i++) await new Promise((r) => setTimeout(r, 250));
     // Ids are a hint: without them the API finds the account and number from the code.
     const sess = got.session;
-    return { code, wabaId: sess?.wabaId || undefined, phoneNumberId: sess?.phoneNumberId || undefined };
+    // The page that opened the popup: Meta may bind the code to it as redirect_uri.
+    return { code, wabaId: sess?.wabaId || undefined, phoneNumberId: sess?.phoneNumberId || undefined, redirectUri: window.location.protocol === "https:" ? window.location.origin + window.location.pathname : undefined };
   } finally {
     window.removeEventListener("message", onMsg);
   }
