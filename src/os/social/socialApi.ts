@@ -71,7 +71,8 @@ export const socialApi = {
   disconnect: (id: string) => ok(apiRequest<{ ok: true }>(`/social/channels/${id}`, json("DELETE"))),
 
   conversations: (q: { status?: "open" | "closed"; platform?: Platform; unread?: boolean; assigned?: "me" | "none"; search?: string } = {}) =>
-    ok(apiRequest<{ data: Conversation[]; total: number }>(`/social/conversations${qs(q)}`)),
+    // apiRequest already unwraps { data, pagination } into the array.
+    ok(apiRequest<Conversation[]>(`/social/conversations${qs(q)}`)).then((data) => ({ data: Array.isArray(data) ? data : [] })),
   conversation: (id: string) => ok(apiRequest<Conversation & { messages: Message[] }>(`/social/conversations/${id}`)),
   updateConversation: (id: string, body: { status?: "open" | "closed"; assignedUserId?: string | null; aiPaused?: boolean; customerId?: string | null }) =>
     ok(apiRequest<Conversation>(`/social/conversations/${id}`, json("PATCH", body))),
