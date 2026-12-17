@@ -276,3 +276,16 @@ a:hover { text-decoration: underline; }
 .hero-inner > *:nth-child(2) { animation-delay: 70ms; }
 .hero-inner > *:nth-child(3) { animation-delay: 140ms; }
 .hero-inner > *:nth-child(4) { animation-delay: 210ms; }
+
+/* Cookie & storage notice (shared choice with the app — see src/lib/consent.ts) */
+.rq-consent { position: fixed; z-index: 90; inset-block-end: 16px; inset-inline: 16px; max-width: 440px; margin-inline-start: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 20px 50px -12px rgba(0,0,0,.45); padding: 20px; font-size: var(--fs-small); }
+.rq-consent[hidden] { display: none; }
+.rq-consent h2 { font-size: 1rem; margin: 0 0 6px; }
+.rq-consent p { color: var(--text-muted); margin: 0 0 10px; line-height: 1.55; }
+.rq-consent details { margin-block-end: 12px; }
+.rq-consent summary { cursor: pointer; color: var(--link); font-weight: 700; }
+.rq-consent ul { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; color: var(--text-muted); }
+.rq-consent li b { color: var(--text); }
+.rq-consent-tag { font-size: .7rem; font-weight: 700; color: #10b981; }
+.rq-consent-tag.opt { color: #f59e0b; }
+.rq-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }

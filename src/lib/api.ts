@@ -977,3 +977,21 @@ export interface BillingPayment {
   id: string; reference: string | null; plan: PaidPlanId | null; planNameEn: string | null; planNameAr: string | null;
   amountEgp: number; currency: string; status: 'success' | 'failed' | 'refunded'; createdAt: string;
 }
+
+/**
+ * Settings → REST API tester: one GET against the Raqimo API with the signed-in
+ * user's session, returning the raw status, timing and body (no unwrapping).
+ * Read-only on purpose: the tester never sends writes.
+ */
+export async function rawApiGet(path: string): Promise<{ status: number; ms: number; body: unknown }> {
+  if (!/^\/[A-Za-z0-9\-_/.?=&%,:]*$/.test(path) || path.includes('//')) throw new Error('Enter an API path that starts with /, e.g. /customers?limit=5');
+  const [token, businessId] = await Promise.all([currentToken(), resolveBusinessId()]);
+  const t0 = performance.now();
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { ...(businessId ? { 'x-business-id': businessId } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  const text = await res.text();
+  let body: unknown = text;
+  try { body = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: res.status, ms: Math.round(performance.now() - t0), body };
+}
