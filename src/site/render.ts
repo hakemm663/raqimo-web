@@ -96,7 +96,8 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
-<script>(function(){try{var h=location.hash||"",q=location.search||"";if(/(?:access_token|refresh_token|error_description|error_code)=/.test(h)||/[?&](?:code|error_description|error_code)=/.test(q)){location.replace("/auth/callback"+q+h);}}catch(e){}})();</script>
+<meta name="facebook-domain-verification" content="9xanmgs5gswv1xsx5o8xju14rki5fz" />
+<script>(function(){try{var h=location.hash||"",q=location.search||"";if(/(?:access_token|refresh_token|error_description|error_code)=/.test(h)||/[?&](?:code|error_description|error_code)=/.test(q)){location.replace("/auth/callback"+q+h);}else if(/[?&]meta=/.test(q)){location.replace("/app/social-channels"+q);}}catch(e){}})();</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
