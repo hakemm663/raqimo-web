@@ -35,6 +35,17 @@ export async function runWhatsAppSignup(cfg: { appId: string; configId: string; 
     } catch { /* not ours */ }
   };
   window.addEventListener("message", onMsg);
+  // The SDK binds the code to the redirect_uri of the dialog it opens (its own
+  // xd_arbiter URL); the code exchange must repeat it exactly, so read it here.
+  let dialogRedirect: string | undefined;
+  const open = window.open;
+  window.open = function (this: Window, url?: string | URL, ...rest: any[]) {
+    try {
+      const u = new URL(String(url ?? ""), window.location.href);
+      if (/(^|\.)facebook\.com$/.test(u.hostname) && u.pathname.endsWith("/dialog/oauth")) dialogRedirect = u.searchParams.get("redirect_uri") ?? undefined;
+    } catch { /* not a URL */ }
+    return open.call(this, url, ...rest);
+  } as typeof window.open;
   try {
     const code = await new Promise<string>((resolve, reject) => {
       FB.login((r: any) => (r?.authResponse?.code ? resolve(r.authResponse.code) : reject(new Error("WhatsApp setup was closed before it finished."))), {
@@ -46,9 +57,9 @@ export async function runWhatsAppSignup(cfg: { appId: string; configId: string; 
     for (let i = 0; i < 12 && !got.session && !got.cancelled; i++) await new Promise((r) => setTimeout(r, 250));
     // Ids are a hint: without them the API finds the account and number from the code.
     const sess = got.session;
-    // The page that opened the popup: Meta may bind the code to it as redirect_uri.
-    return { code, wabaId: sess?.wabaId || undefined, phoneNumberId: sess?.phoneNumberId || undefined, redirectUri: window.location.protocol === "https:" ? window.location.origin + window.location.pathname : undefined };
+    return { code, wabaId: sess?.wabaId || undefined, phoneNumberId: sess?.phoneNumberId || undefined, redirectUri: dialogRedirect };
   } finally {
+    window.open = open;
     window.removeEventListener("message", onMsg);
   }
 }
