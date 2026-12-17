@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bot, Check, CheckCircle2, Clock, Info, Link2, PlugZap, Power, ShieldCheck } from "lucide-react";
+import { Bot, Check, CheckCircle2, Clock, Info, Link2, PlugZap, Power, RefreshCw, ShieldCheck } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
 import { useCrm } from "../crm/shared";
@@ -164,12 +164,31 @@ const PLATFORMS: { key: string; platform: Channel["platform"]; brand: Brand; en:
 ];
 
 export const SocialChannelsPage: React.FC = () => {
-  const { t, isAr, role, fail } = useCrm();
+  const { t, isAr, role, fail, pushToast } = useCrm();
   const manager = role === "owner" || role === "admin";
   const st = useLoad(() => socialApi.status(), []);
   const [editing, setEditing] = useState<Channel | null>(null);
   const [disc, setDisc] = useState<Channel | null>(null);
+  // Read before useMetaReturnToast strips the query: a fresh connection
+  // imports existing chats once (webhooks only carry messages sent from now on).
+  const [justConnected] = useState(() => new URLSearchParams(window.location.search).get("meta") === "connected");
   useMetaReturnToast();
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const syncChats = async (chs: Channel[], quiet = false) => {
+    let convs = 0;
+    for (const c of chs) {
+      setSyncing(c.id);
+      try { convs += (await socialApi.syncChannel(c.id)).conversations; } catch (e) { if (!quiet) fail(e); }
+    }
+    setSyncing(null);
+    if (!quiet || convs) pushToast(t(`Imported ${convs} chat(s) into the inbox.`, `تم استيراد ${convs} محادثة إلى الصندوق.`), "success");
+  };
+  const autoSynced = React.useRef(false);
+  useEffect(() => {
+    if (!justConnected || autoSynced.current || !st.data) return;
+    autoSynced.current = true;
+    void syncChats(st.data.channels.filter((c) => c.status === "active" && c.platform !== "whatsapp"), true);
+  }, [justConnected, st.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const connect = async () => { try { const { url } = await socialApi.connectUrl(); window.location.href = url; } catch (e) { fail(e); } };
   const s = st.data;
   const active = (s?.channels ?? []).filter((c) => c.status === "active");
@@ -213,6 +232,7 @@ export const SocialChannelsPage: React.FC = () => {
                         {!s.aiAgent && c.ai_mode !== "off" && <p className="text-[10px] text-amber-400">{t("Raqimo AI isn't connected on the server yet", "رقيمو الذكي غير متصل على الخادم بعد")}</p>}
                       </div>
                       {manager && <>
+                        {c.platform !== "whatsapp" && <button className={btnGhost} disabled={syncing !== null} aria-label={t("Import chats", "استيراد المحادثات")} title={t("Import recent chats from Meta", "استيراد آخر المحادثات من Meta")} onClick={() => void syncChats([c])}><RefreshCw className={`w-3.5 h-3.5 ${syncing === c.id ? "animate-spin" : ""}`} /></button>}
                         <button className={btnGhost} onClick={() => setEditing(c)}><Bot className="w-3.5 h-3.5" />{t("AI", "الذكاء")}</button>
                         <button className={btnDanger} aria-label={t("Disconnect", "فصل")} title={t("Disconnect", "فصل")} onClick={() => setDisc(c)}><Power className="w-3.5 h-3.5" /></button>
                       </>}

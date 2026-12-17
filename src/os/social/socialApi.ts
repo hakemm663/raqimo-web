@@ -67,6 +67,7 @@ export const socialApi = {
   status: () => ok(apiRequest<SocialStatus>("/social/status")),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
+  syncChannel: (id: string) => ok(apiRequest<{ conversations: number; messages: number }>(`/social/channels/${id}/sync`, json("POST"))),
   disconnect: (id: string) => ok(apiRequest<{ ok: true }>(`/social/channels/${id}`, json("DELETE"))),
 
   conversations: (q: { status?: "open" | "closed"; platform?: Platform; unread?: boolean; assigned?: "me" | "none"; search?: string } = {}) =>
