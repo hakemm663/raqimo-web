@@ -12,6 +12,7 @@ export interface SocialStatus {
   permissions: string[]; webhookFields: Record<string, string[]>;
   account: { meta_user_name: string | null; scopes: string[]; token_expires_at: string | null; ad_accounts: { id: string; name: string; currency: string }[]; connected_at: string } | null;
   channels: Channel[];
+  embeddedSignup?: { available: boolean; appId: string | null; configId: string | null; graphVersion: string };
 }
 export interface Conversation {
   id: string; channel_id: string; platform: Platform; external_user_id: string; display_name: string | null; status: "open" | "closed";
@@ -65,6 +66,8 @@ export const socialApi = {
   updateQuickReply: (id: string, b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>(`/social/quick-replies/${id}`, json("PATCH", b))),
   removeQuickReply: (id: string) => ok(apiRequest<{ ok: true }>(`/social/quick-replies/${id}`, json("DELETE"))),
   status: () => ok(apiRequest<SocialStatus>("/social/status")),
+  whatsappSignup: (body: { code: string; wabaId: string; phoneNumberId: string; pin?: string }) =>
+    ok(apiRequest<{ channelId: string; name: string; handle: string | null }>("/social/whatsapp/embedded-signup", json("POST", body))),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
   react: (messageId: string, emoji: string | null) => ok(apiRequest<{ id: string; reaction: string | null }>(`/social/messages/${messageId}/react`, json("POST", { emoji }))),

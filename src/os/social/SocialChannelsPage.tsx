@@ -6,6 +6,7 @@ import { useCrm } from "../crm/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { BrandIcon, Brand } from "./brands";
 import { AiMode, Channel, socialApi, SocialStatus } from "./socialApi";
+import { runWhatsAppSignup } from "./whatsappSignup";
 
 export const PLATFORM_LABEL: Record<string, string> = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram" };
 export const AI_MODE: Record<AiMode, { en: string; ar: string; hintEn: string; hintAr: string }> = {
@@ -190,6 +191,31 @@ export const SocialChannelsPage: React.FC = () => {
     void syncChats(st.data.channels.filter((c) => c.status === "active" && c.platform !== "whatsapp"), true);
   }, [justConnected, st.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const connect = async () => { try { const { url } = await socialApi.connectUrl(); window.location.href = url; } catch (e) { fail(e); } };
+  const [waBusy, setWaBusy] = useState(false);
+  const connectWhatsApp = async () => {
+    const es = st.data?.embeddedSignup;
+    if (!es?.available || !es.appId || !es.configId) return void connect();
+    setWaBusy(true);
+    try {
+      const r = await runWhatsAppSignup({ appId: es.appId, configId: es.configId, graphVersion: es.graphVersion });
+      let pin: string | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const ch = await socialApi.whatsappSignup({ ...r, pin });
+          pushToast(t(`WhatsApp ${ch.handle ?? ch.name} is connected.`, `تم ربط واتساب ${ch.handle ?? ch.name}.`), "success");
+          break;
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "";
+          if (attempt === 0 && /PIN/i.test(msg)) {
+            const p = window.prompt(t("This number already has a 6-digit two-step verification PIN. Enter it to finish:", "لهذا الرقم رمز تحقق بخطوتين من 6 أرقام. أدخله لإكمال الربط:"));
+            if (p && /^\d{6}$/.test(p.trim())) { pin = p.trim(); continue; }
+          }
+          throw e;
+        }
+      }
+      await st.reload();
+    } catch (e) { fail(e); } finally { setWaBusy(false); }
+  };
   const s = st.data;
   const active = (s?.channels ?? []).filter((c) => c.status === "active");
   return (
@@ -247,8 +273,10 @@ export const SocialChannelsPage: React.FC = () => {
                   {live.length === 0 && (
                     <div className="flex items-start gap-2 text-[11px] text-white/55"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-cyan-400" />{t(p.needEn, p.needAr)}</div>
                   )}
-                  {live.length === 0 && manager && s.configured && (
-                    <button className={btnGhost} onClick={connect}><BrandIcon brand="meta" size={14} mono />{t(`Connect ${p.short}`, `ربط ${p.shortAr}`)}</button>
+                  {manager && s.configured && (live.length === 0 || p.key === "whatsapp") && (
+                    <button className={btnGhost} disabled={p.key === "whatsapp" && waBusy} onClick={p.key === "whatsapp" ? connectWhatsApp : connect}>
+                      <BrandIcon brand="meta" size={14} mono />{p.key === "whatsapp" && live.length > 0 ? t("Add another number", "إضافة رقم آخر") : t(`Connect ${p.short}`, `ربط ${p.shortAr}`)}
+                    </button>
                   )}
                 </section>
               );
