@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Handshake, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle,
-  Search, Send, Sparkles, UserRound, X,
+  Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download,
 } from "lucide-react";
+import { useInboxLive } from "./live";
 import { PageHeader } from "../components/shared/PageHeader";
 import { btnGhost, btnPrimary, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
 import { DealForm, LeadStatusBadge, relDay, Select, useCrm, useMembers } from "../crm/shared";
@@ -21,14 +22,36 @@ const remaining = (iso: string | null) => {
   return h ? `${h}h ${m}m` : `${m}m`;
 };
 
-const Avatar: React.FC<{ c: Conversation; size?: number }> = ({ c, size = 40 }) => (
+const Avatar: React.FC<{ c: Conversation; size?: number; url?: string | null }> = ({ c, size = 40, url }) => {
+  const [broken, setBroken] = useState(false);
+  const src = url ?? c.avatar_url ?? null;
+  return (
   <span className="relative shrink-0" style={{ width: size, height: size }}>
+    {src && !broken ? (
+      <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="w-full h-full rounded-2xl object-cover bg-white/5" />
+    ) : (
     <span className="w-full h-full rounded-2xl bg-gradient-to-br from-cyan-500/25 to-emerald-500/20 text-white font-black text-sm flex items-center justify-center">
       {(c.display_name || c.customer?.name || "?").replace(/^[+@]/, "").slice(0, 1).toUpperCase()}
     </span>
+    )}
     <span className="absolute -bottom-1 -end-1 w-5 h-5 rounded-lg bg-white flex items-center justify-center ring-2 ring-[#0F0F0F]"><BrandIcon brand={c.platform} size={12} /></span>
   </span>
-);
+  );
+};
+
+/** Reactions each network accepts from a business (Instagram: ❤️ only). */
+const REACTIONS: Record<Platform, string[]> = {
+  whatsapp: ["👍", "❤️", "😂", "😮", "😢", "🙏"], messenger: ["❤️", "😆", "😮", "😢", "😠", "👍"], instagram: ["❤️"],
+};
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,audio/mpeg,audio/ogg";
+
+const Media: React.FC<{ m: Message }> = ({ m }) => {
+  if (!m.media_url) return null;
+  if (m.kind === "image" || m.kind === "sticker") return <a href={m.media_url} target="_blank" rel="noreferrer"><img src={m.media_url} alt="" referrerPolicy="no-referrer" className="max-h-64 rounded-xl mb-1 object-contain bg-black/20" /></a>;
+  if (m.kind === "video") return <video src={m.media_url} controls className="max-h-64 rounded-xl mb-1" />;
+  if (m.kind === "audio") return <audio src={m.media_url} controls className="mb-1 max-w-full" />;
+  return <a href={m.media_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-cyan-300 underline mb-1"><Download className="w-3.5 h-3.5" />{m.kind === "document" ? "PDF" : m.kind}</a>;
+};
 
 const Ticks: React.FC<{ s: Message["status"] }> = ({ s }) =>
   s === "read" ? <CheckCheck className="w-3.5 h-3.5 text-cyan-400" /> : s === "delivered" ? <CheckCheck className="w-3.5 h-3.5 text-white/50" />
@@ -81,12 +104,30 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
   const qr = useQuickReplies();
   const [qrOpen, setQrOpen] = useState(false);
   useEffect(() => { if (canWrite) socialApi.read(id).then(onChanged).catch(() => undefined); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const h = setInterval(() => void th.reload(), 8000); return () => clearInterval(h); }, [th.reload]);
+  // Live: realtime pushes changes; a slow poll stays as a safety net.
+  useInboxLive((e) => { if (e.table === "social_messages" && (!e.conversationId || e.conversationId === id)) void th.reload(); });
+  useEffect(() => { const h = setInterval(() => void th.reload(), 30000); return () => clearInterval(h); }, [th.reload]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [picker, setPicker] = useState<string | null>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [th.data?.messages.length]);
   if (th.error) return <div className="p-4"><ErrorBox message={th.error} onRetry={th.reload} /></div>;
   if (!th.data) return <Loading />;
   const c = th.data;
   const msgs = c.messages.filter((m) => m.status !== "discarded");
+  const sendFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { fail(new Error(t("Files up to 8 MB can be sent.", "يمكن إرسال ملفات حتى 8 ميجابايت."))); return; }
+    setBusy(true);
+    try { await socialApi.sendFile(c.id, file, text.trim() || undefined); setText(""); await th.reload(); onChanged(); } catch (e) { fail(e); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ""; }
+  };
+  const react = async (m: Message, emoji: string | null) => {
+    setPicker(null);
+    try { await socialApi.react(m.id, emoji); await th.reload(); } catch (e) { fail(e); }
+  };
+  const hide = async (m: Message) => {
+    if (!window.confirm(t("Delete this message for you? It stays on the customer's phone — Meta does not allow unsending.", "حذف هذه الرسالة لديك؟ ستبقى على هاتف العميل — لا تسمح Meta بإلغاء الإرسال."))) return;
+    try { await socialApi.hideMessage(m.id); await th.reload(); } catch (e) { fail(e); }
+  };
   const waClosed = c.platform === "whatsapp" && !c.window_open;
   const humanOnly = c.platform !== "whatsapp" && !c.window_open && c.human_agent_until && Date.parse(c.human_agent_until) > Date.now();
   const closedAll = c.platform !== "whatsapp" && !c.window_open && !humanOnly;
@@ -135,16 +176,33 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
               </div>
             );
             return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] px-3 py-2 rounded-2xl ${mine ? (m.author === "ai" ? "bg-cyan-600/30 border border-cyan-500/20" : "bg-emerald-600/25 border border-emerald-500/20") : "bg-[#141414] border border-white/5"}`}>
-                  {m.kind !== "text" && <p className="text-[10px] text-white/50 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
+              <div key={m.id} className={`group flex items-center gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                {mine && canWrite && <button className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg text-white/40 hover:text-rose-400 cursor-pointer" aria-label={t("Delete for me", "حذف لدي")} onClick={() => hide(m)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                <div className={`relative max-w-[80%] px-3 py-2 rounded-2xl ${(m.reaction || m.customer_reaction) ? "mb-3" : ""} ${mine ? (m.author === "ai" ? "bg-cyan-600/30 border border-cyan-500/20" : "bg-emerald-600/25 border border-emerald-500/20") : "bg-[#141414] border border-white/5"}`}>
+                  <Media m={m} />
+                  {m.kind !== "text" && !m.media_url && <p className="text-[10px] text-white/50 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
                   {m.body && <p className="text-sm text-white whitespace-pre-wrap break-words" dir="auto">{m.body}</p>}
                   <p className="mt-1 text-[10px] text-white/40 flex items-center gap-1 justify-end">
                     {m.author === "ai" && <><Bot className="w-3 h-3" />AI ·</>}{m.author === "agent" && m.author_user_id && <>{nameOf(m.author_user_id)} ·</>}
                     {time(m.created_at, isAr)}{mine && <Ticks s={m.status} />}
                   </p>
                   {m.status === "failed" && m.error && <p className="text-[10px] text-rose-300">{m.error}</p>}
+                  {(m.reaction || m.customer_reaction) && (
+                    <span className={`absolute -bottom-3 ${mine ? "start-2" : "end-2"} px-1.5 py-0.5 rounded-full bg-[#1A1A1A] border border-white/10 text-xs leading-none`} title={t("Reactions", "التفاعلات")}>
+                      {m.customer_reaction}{m.reaction}
+                    </span>
+                  )}
                 </div>
+                {!mine && canWrite && m.status === "received" && (
+                  <div className="relative">
+                    <button className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg text-white/40 hover:text-white cursor-pointer" aria-label={t("React", "تفاعل")} aria-expanded={picker === m.id} onClick={() => setPicker(picker === m.id ? null : m.id)}><SmilePlus className="w-3.5 h-3.5" /></button>
+                    {picker === m.id && (
+                      <div className="absolute z-10 bottom-full mb-1 start-0 flex gap-0.5 p-1 rounded-full bg-[#1A1A1A] border border-white/10 shadow-xl">
+                        {REACTIONS[c.platform].map((em) => <button key={em} className={`w-7 h-7 rounded-full hover:bg-white/10 cursor-pointer ${m.reaction === em ? "bg-white/10" : ""}`} onClick={() => react(m, m.reaction === em ? null : em)}>{em}</button>)}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -165,6 +223,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
               <div className="flex items-end gap-2">
                 {aiAgent && <button className={btnGhost} disabled={busy} title={t("Suggest a reply with AI", "اقتراح رد بالذكاء الاصطناعي")} onClick={draft}><Sparkles className="w-4 h-4" /></button>}
                 <QuickRepliesButton onClick={() => setQrOpen(true)} />
+                <button className={btnGhost} disabled={busy} title={t("Send a photo or file (the text becomes its caption)", "إرسال صورة أو ملف (يصبح النص تعليقًا عليه)")} aria-label={t("Attach a file", "إرفاق ملف")} onClick={() => fileRef.current?.click()}><Paperclip className="w-4 h-4" /></button>
+                <input ref={fileRef} type="file" accept={ACCEPT} className="hidden" onChange={(e) => void sendFile(e.target.files?.[0])} />
                 <div className="relative flex-1 flex">
                 <QuickReplyMenu text={text} items={qr.data ?? []} onPick={setText} />
                 <textarea className={`${input} flex-1 resize-none`} rows={2} value={text} onChange={(e) => setText(e.target.value)} dir="auto"
@@ -235,8 +295,16 @@ export const SocialInboxPage: React.FC = () => {
     status: filter === "closed" ? "closed" : "open", unread: filter === "unread" || undefined,
     assigned: filter === "mine" ? "me" : filter === "none" ? "none" : undefined, platform: platform || undefined, search: q.trim() || undefined,
   }), [filter, platform, q], hasChannels);
-  useEffect(() => { if (!hasChannels) return; const h = setInterval(() => void list.reload(), 15000); return () => clearInterval(h); }, [hasChannels, list.reload]);
+  useInboxLive(() => { if (hasChannels) void list.reload(); });
+  useEffect(() => { if (!hasChannels) return; const h = setInterval(() => void list.reload(), 60000); return () => clearInterval(h); }, [hasChannels, list.reload]);
   const rows = list.data?.data ?? [];
+  // Contact photos from Meta (refreshed server-side at most daily).
+  const [photos, setPhotos] = useState<Record<string, string | null>>({});
+  const idsKey = rows.map((c) => c.id).join(",");
+  useEffect(() => {
+    if (!idsKey) return;
+    socialApi.avatars(idsKey.split(",")).then((m) => setPhotos((p) => ({ ...p, ...m }))).catch(() => undefined);
+  }, [idsKey]);
   const counts = useMemo(() => ({ unread: rows.reduce((a, c) => a + (c.unread_count > 0 ? 1 : 0), 0) }), [rows]);
 
   if (st.error) return <div className="max-w-6xl mx-auto"><ErrorBox message={st.error} onRetry={st.reload} /></div>;
@@ -274,7 +342,7 @@ export const SocialInboxPage: React.FC = () => {
               <div className="p-6 text-center text-xs text-white/40"><Inbox className="w-6 h-6 mx-auto mb-2" />{t("No chats here.", "لا توجد محادثات.")}</div>
             ) : rows.map((c) => (
               <button key={c.id} onClick={() => setSel(c.id)} className={`w-full text-start flex gap-3 px-3 py-3 border-b border-white/[0.03] cursor-pointer ${sel === c.id ? "bg-white/[0.05]" : "hover:bg-white/[0.02]"}`}>
-                <Avatar c={c} />
+                <Avatar c={c} url={photos[c.id]} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className={`text-xs truncate ${c.unread_count ? "font-black text-white" : "font-bold text-white/80"}`}>{c.display_name || c.customer?.name || t("Customer", "عميل")}</span>

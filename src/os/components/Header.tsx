@@ -18,7 +18,19 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { Volume2, VolumeX, BellRing, MessageCircle, Wallet, Users, Briefcase, Package, Sparkles } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { setSound, soundOn, chime } from "../notifications/alerts";
+import type { WorkspaceNotification } from "../types/shared";
+
+const CAT_ICON: Record<WorkspaceNotification["category"], { icon: React.ElementType; tone: string }> = {
+  social: { icon: MessageCircle, tone: "text-pink-400 bg-pink-500/10" },
+  finance: { icon: Wallet, tone: "text-emerald-400 bg-emerald-500/10" },
+  crm: { icon: Users, tone: "text-cyan-400 bg-cyan-500/10" },
+  hr: { icon: Briefcase, tone: "text-amber-400 bg-amber-500/10" },
+  ops: { icon: Package, tone: "text-sky-400 bg-sky-500/10" },
+  ai: { icon: Sparkles, tone: "text-violet-400 bg-violet-500/10" },
+};
 import { ROLE_LABEL } from "../hr/ui";
 import { verticalFor } from "../../features/verticals/registry";
 import { openOnboarding } from "../../features/onboarding/openOnboarding";
@@ -91,6 +103,8 @@ export const Header: React.FC<HeaderProps> = ({
   } = useWorkspace();
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [sound, setSoundState] = useState(soundOn);
+  const [desktopPerm, setDesktopPerm] = useState<string>(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
@@ -413,6 +427,15 @@ export const Header: React.FC<HeaderProps> = ({
                     {unreadCount > 0 && <span className="font-mono text-white/60">({unreadCount})</span>}
                   </span>
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { const on = !sound; setSound(on); setSoundState(on); if (on) chime(); }}
+                      className="p-1 text-white/60 hover:text-white cursor-pointer"
+                      aria-label={sound ? (isAr ? "كتم صوت الإشعارات" : "Mute notification sound") : (isAr ? "تشغيل صوت الإشعارات" : "Turn notification sound on")}
+                      title={sound ? (isAr ? "الصوت مفعّل" : "Sound on") : (isAr ? "الصوت مكتوم" : "Sound off")}
+                    >
+                      {sound ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                    </button>
                     {unreadCount > 0 && (
                       <button
                         type="button"
@@ -433,6 +456,16 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                   </div>
                 </div>
+                {desktopPerm === "default" && (
+                  <button
+                    type="button"
+                    onClick={() => { void Notification.requestPermission().then(setDesktopPerm); }}
+                    className="mt-2 w-full p-2 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    {isAr ? "فعّل تنبيهات سطح المكتب لتصلك الرسائل والطلبات حتى والنافذة في الخلفية" : "Turn on desktop alerts for new messages and orders, even when this tab is in the background"}
+                  </button>
+                )}
                 {data.notifications.length === 0 ? (
                   <div className="py-8 text-center">
                     <Bell className="w-6 h-6 text-white/20 mx-auto mb-2" />
@@ -461,7 +494,10 @@ export const Header: React.FC<HeaderProps> = ({
                             : "bg-white/5 border-white/5 text-white/70 hover:bg-white/10"
                         }`}
                       >
-                        <div className="min-w-0">
+                        {(() => { const c = CAT_ICON[ntf.category] ?? CAT_ICON.finance; const Ic = c.icon; return (
+                          <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${c.tone}`}><Ic className="w-3.5 h-3.5" /></span>
+                        ); })()}
+                        <div className="min-w-0 flex-1">
                           <div className="font-bold flex items-center gap-1.5">
                             {ntf.unread && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />}
                             <span className="truncate">{isAr ? ntf.titleAr : ntf.titleEn}</span>
