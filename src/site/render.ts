@@ -20,6 +20,7 @@ import {
   help,
 } from "./content";
 import { legalPages, LegalPage } from "./legal";
+import { CONSENT_COPY, CONSENT_JS } from "../lib/consent";
 import { headerV2, homeV2, docsV2, docsMeta, searchDialog, SITE_SCRIPT, v2, introV2 } from "./v2";
 
 const t = (b: Bi, lang: Lang) => b[lang];
@@ -186,6 +187,21 @@ function footer(page: PageKey, lang: Lang): string {
 ${SITE_SCRIPT}`;
 }
 
+/** First-visit cookie notice. Hidden until the inline script finds no saved choice (shared with the app). */
+function consentBanner(lang: Lang): string {
+  const C = CONSENT_COPY;
+  const x = (b: { en: string; ar: string }) => esc(lang === "ar" ? b.ar : b.en);
+  const groups = C.groups.map((g) =>
+    `<li><b>${x(g.name)}</b> <span class="rq-consent-tag${g.id === "analytics" ? " opt" : ""}">${g.id === "analytics" ? x(C.optional) : x(C.always)}</span><br>${x(g.what)}</li>`).join("");
+  return `<div class="rq-consent" data-consent role="dialog" aria-labelledby="rq-consent-title" hidden>
+  <h2 id="rq-consent-title">${x(C.title)}</h2>
+  <p>${x(C.body)}</p>
+  <details><summary>${x(C.details)}</summary><ul>${groups}</ul><p>${x(C.thirdParty)} <a href="${pagePath("privacy", lang)}">${x(C.privacy)}</a></p></details>
+  <div class="rq-consent-actions"><button type="button" class="btn btn-primary" data-consent-choice="all">${x(C.accept)}</button><button type="button" class="btn btn-ghost" data-consent-choice="essential">${x(C.reject)}</button></div>
+</div>
+<script>${CONSENT_JS}</script>`;
+}
+
 function shell(page: PageKey, lang: Lang, title: string, desc: string, body: string): string {
   return `${head(page, lang, title, desc)}
 <body class="site" data-page="${page}">
@@ -196,6 +212,7 @@ ${body}
 </main>
 ${searchDialog(lang)}
 ${footer(page, lang)}
+${consentBanner(lang)}
 </body>
 </html>`;
 }

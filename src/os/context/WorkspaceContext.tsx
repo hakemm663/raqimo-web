@@ -14,6 +14,8 @@ import { apiRequest } from "../../lib/api";
 import { commentIn, isServerId, milestoneIn, projectIn, projectOut, taskIn, taskOut } from "../../features/work/workMapping";
 import { raqimoApi } from "../../lib/api";
 import type { WorkspaceNotification } from "../types/shared";
+import { chime, desktopAlert, toWorkspaceNotification } from "../notifications/alerts";
+import { supabase } from "../../lib/supabase";
 import { CRMActivity, Company, Contact, Deal, DealStage, Lead, LeadStatus } from "../types/crm";
 import { BoardTemplateId, Milestone, Project, Task, TaskComment, TaskPriority, TaskStatus } from "../types/tasks";
 import {
@@ -402,27 +404,11 @@ export const WorkspaceProvider: React.FC<{
   // invoices…), refreshed every 60 s, merged ahead of local workspace alerts.
   useEffect(() => {
     let live = true;
-    const SECTION: Record<string, NavSectionId> = {
-      orders: "ops-orders", deliveries: "ops-deliveries", tasks: "tasks-my", leave: "hr-leave", crm: "crm-deals",
-      followups: "crm-followups", inventory: "ops-inventory", proposals: "proposals", expenses: "expenses",
-      budgets: "expenses", billing: "settings-plan", home: "home", social: "social-inbox",
-    };
-    const CAT: Record<string, WorkspaceNotification["category"]> = {
-      orders: "ops", deliveries: "ops", inventory: "ops", tasks: "ops", leave: "hr", crm: "crm", followups: "crm",
-      proposals: "crm", social: "social",
-    };
     const load = async () => {
       const res = await raqimoApi.listNotifications();
       if (!live || !res.success || !res.data) return;
       const rows = (res.data as any).data ?? res.data;
-      const mapped: WorkspaceNotification[] = (Array.isArray(rows) ? rows : []).map((n: any) => ({
-        id: `srv_${n.id}`,
-        titleEn: n.title_en, titleAr: n.title_ar, descriptionEn: n.body_en, descriptionAr: n.body_ar,
-        category: CAT[n.data?.route] ?? "finance",
-        unread: !n.read_at,
-        createdAt: n.created_at,
-        targetSection: SECTION[n.data?.route] ?? (String(n.type).includes("invoice") || String(n.type).includes("payment") || String(n.type).includes("overdue") ? "invoices" : "home"),
-      }));
+      const mapped: WorkspaceNotification[] = (Array.isArray(rows) ? rows : []).map(toWorkspaceNotification);
       // Only real notifications from the backend — no sample items.
       setData((prev) => ({ ...prev, notifications: mapped }));
     };
@@ -1233,6 +1219,26 @@ export const WorkspaceProvider: React.FC<{
   // The task screens keep their shapes (features/work/workMapping); reads come
   // from the API and every change is written through to it. New records get a
   // temporary id until the server answers, then switch to the real one.
+  // Bell, live: new notifications arrive through Supabase Realtime (RLS: only
+  // this user's rows) — no refresh, with a chime, a toast and, when the tab is
+  // in the background, a system notification.
+  useEffect(() => {
+    if (!serverUserId) return;
+    const channel = supabase
+      .channel(`os-notif-${serverUserId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${serverUserId}` }, (payload) => {
+        const n = toWorkspaceNotification(payload.new);
+        setData((prev) => ({ ...prev, notifications: [n, ...prev.notifications.filter((x) => x.id !== n.id)] }));
+        const title = isAr ? n.titleAr : n.titleEn;
+        const body = isAr ? n.descriptionAr : n.descriptionEn;
+        chime();
+        pushToast(title, body, "info");
+        desktopAlert(title, body, () => setActiveSection(n.targetSection));
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [serverUserId, isAr, pushToast, setActiveSection]);
+
   const meRef = useRef<string | null>(null);
   meRef.current = serverUserId;
   const pendingTask = useRef(new Map<string, Partial<Task>>());

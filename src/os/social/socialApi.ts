@@ -16,14 +16,14 @@ export interface SocialStatus {
 export interface Conversation {
   id: string; channel_id: string; platform: Platform; external_user_id: string; display_name: string | null; status: "open" | "closed";
   assigned_user_id: string | null; ai_paused: boolean; unread_count: number; last_message_at: string | null; last_inbound_at: string | null;
-  last_message_preview: string | null; customer_id: string | null; window_open: boolean; window_closes_at: string | null; human_agent_until: string | null;
+  last_message_preview: string | null; customer_id: string | null; avatar_url?: string | null; window_open: boolean; window_closes_at: string | null; human_agent_until: string | null;
   ai_summary: { intent?: string; interest?: string | null; budget?: number | null; name?: string | null; handoff?: boolean; reason?: string | null; at?: string } | null;
   channel: { id: string; platform: Platform; name: string; handle: string | null; picture_url: string | null; ai_mode: AiMode } | null;
   customer: { id: string; name: string; phone: string | null; email: string | null; lifecycle_stage: string; lead_status: string | null } | null;
 }
 export interface Message {
   id: string; direction: "in" | "out"; author: "customer" | "agent" | "ai"; author_user_id: string | null; kind: string; body: string | null;
-  template_name: string | null; status: "received" | "pending_approval" | "queued" | "sent" | "delivered" | "read" | "failed" | "discarded";
+  template_name: string | null; media_url?: string | null; reaction?: string | null; customer_reaction?: string | null; status: "received" | "pending_approval" | "queued" | "sent" | "delivered" | "read" | "failed" | "discarded";
   error: string | null; created_at: string;
 }
 export interface QuickReply { id: string; shortcut: string; body: string; updated_at: string }
@@ -67,6 +67,16 @@ export const socialApi = {
   status: () => ok(apiRequest<SocialStatus>("/social/status")),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
+  react: (messageId: string, emoji: string | null) => ok(apiRequest<{ id: string; reaction: string | null }>(`/social/messages/${messageId}/react`, json("POST", { emoji }))),
+  hideMessage: (messageId: string) => ok(apiRequest<{ id: string }>(`/social/messages/${messageId}`, json("DELETE"))),
+  avatars: (ids: string[]) => ok(apiRequest<Record<string, string | null>>("/social/conversations/avatars", json("POST", { ids }))),
+  /** Upload a file to the chat's storage, then send it (with the typed text as its caption). */
+  sendFile: async (conversationId: string, file: File, caption?: string) => {
+    const start = await ok(apiRequest<{ signedUrl: string; storagePath: string }>(`/social/conversations/${conversationId}/attachments/upload-url`, json("POST", { contentType: file.type })));
+    const put = await fetch(start.signedUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+    if (!put.ok) throw new Error("The upload failed. Check your connection and try again.");
+    return ok(apiRequest<Message>(`/social/conversations/${conversationId}/attachments`, json("POST", { storagePath: start.storagePath, caption: caption || undefined, fileName: file.name.slice(0, 120) })));
+  },
   syncChannel: (id: string) => ok(apiRequest<{ conversations: number; messages: number }>(`/social/channels/${id}/sync`, json("POST"))),
   disconnect: (id: string) => ok(apiRequest<{ ok: true }>(`/social/channels/${id}`, json("DELETE"))),
 

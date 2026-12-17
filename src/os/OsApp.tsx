@@ -261,6 +261,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "ai-history": return <AutomationsHistoryPage historyOnly />;
       case "conn-integrations": return <IntegrationsPage subView="catalog" />;
       case "conn-webhooks": return <IntegrationsPage subView="webhooks" />;
+      case "conn-rest": return <IntegrationsPage subView="rest" />;
+      case "conn-sync": return <IntegrationsPage subView="sync" />;
       case "settings-notifications": return <NotificationsTab />;
       case "settings-profile":
       case "settings-security": return <SettingsTab />;

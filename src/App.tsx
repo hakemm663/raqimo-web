@@ -11,6 +11,7 @@ import { PageTransition } from "./components/ui/PageTransition";
 import { X } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { CookieConsent, useConsent } from "./components/CookieConsent";
 
 // Screens load on demand so the first paint only downloads what it needs.
 const PublicTrackingPage = lazy(() => import("./os/v2/pages/PublicTrackingPage").then((m) => ({ default: m.PublicTrackingPage })));
@@ -267,14 +268,21 @@ useEffect(() => {
   );
 };
 
+/** Anonymous analytics load only after the visitor chose "Accept all". */
+function ConsentedAnalytics() {
+  const consent = useConsent();
+  if (!consent?.analytics) return null;
+  return (<><Analytics /><SpeedInsights /></>);
+}
+
 export default function App() {
   return (
     <AppProvider>
       <Suspense fallback={<div className="min-h-screen bg-[#050505]"><ScreenFallback /></div>}>
         <MainApp />
       </Suspense>
-      <Analytics />
-      <SpeedInsights />
+      <CookieConsent />
+      <ConsentedAnalytics />
     </AppProvider>
   );
 }
