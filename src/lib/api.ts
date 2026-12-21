@@ -643,6 +643,9 @@ export const raqimoApi = {
       headline: { en: string; ar: string };
       summary: { en: string; ar: string };
       actions: Array<{ en: string; ar: string }>;
+      /** Computed from the numbers by the backend; the text only phrases it. Absent for a welcome. */
+      verdict?: import('./ai/verdict').Verdict;
+      reasons?: import('./ai/verdict').VerdictReason[];
     }>('/ai/audit');
   },
 
