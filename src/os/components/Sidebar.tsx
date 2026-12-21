@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, CreditCard, Lock, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Shapes, X } from "lucide-react";
+import { AlertTriangle, Bell, ChevronDown, ChevronRight, ChevronsUpDown, CreditCard, Languages, Lock, LogOut, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Settings, Shapes, ShieldCheck, Sliders, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import { NavSectionId } from "../types/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -8,6 +8,17 @@ import { ChooseTypeCard } from "../../features/onboarding/ChooseTypeCard";
 import { openOnboarding } from "../../features/onboarding/openOnboarding";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/src/components/ui/collapsible";
 import { Skeleton } from "@/src/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
+import { useApp } from "@/src/context/AppContext";
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -51,7 +62,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   // Icon-only rail (desktop). The mobile drawer is always full width.
   const compact = state === "collapsed" && !isMobile;
 
+  const { business, isDark, setIsDark, setLanguage } = useApp();
   const me = data.team[0];
+  const bizName = (isAr ? data.businessProfile.nameAr : data.businessProfile.name) || data.businessProfile.name;
+  const bizInitials = (bizName || "R").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  // Account menus open towards the page; on the icon rail, beside it.
+  const menuSide = isMobile ? ("top" as const) : compact ? ("inline-end" as const) : ("top" as const);
   const firstName = (me?.name || "").split(" ")[0];
 
   const activeOrdersCount = data.orders.filter((o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)).length;
@@ -129,26 +145,48 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
             )}
           </div>
 
-          {/* Greeting (hidden on the icon rail) */}
-          <div className="mt-3 min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm font-bold leading-tight text-sidebar-foreground">
-              {firstName ? t(`Welcome back, ${firstName}`, `مرحباً بعودتك، ${firstName}`) : t("Welcome back", "مرحباً بعودتك")}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-sidebar-foreground/65">
-              <span className="size-2 shrink-0 rounded-full bg-brand-emerald" aria-hidden />
-              <span className="truncate">{data.businessProfile.name}</span>
-            </p>
-            {loading ? (
-              <Skeleton className="mt-2 h-5 w-28 rounded-lg" />
-            ) : (
-              vertical && (
-                <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-800 dark:text-cyan-300">
-                  <vertical.icon className="size-3 shrink-0" aria-hidden />
-                  <span className="truncate">{isAr ? vertical.name.ar : vertical.name.en}</span>
-                </p>
-              )
-            )}
-          </div>
+          {/* Business card: who you are working in, with its settings (shadcn team-switcher pattern) */}
+          <SidebarMenu className="mt-3 group-data-[collapsible=icon]:items-center">
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuButton
+                      size="lg"
+                      data-testid="sidebar-business"
+                      tooltip={tip(bizName)}
+                      className="h-14 cursor-pointer gap-3 rounded-2xl border border-sidebar-border bg-sidebar-accent/50 px-2.5 data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:p-0!"
+                    />
+                  }
+                >
+                  <Avatar className="size-9 shrink-0 rounded-xl after:rounded-xl group-data-[collapsible=icon]:size-8">
+                    {business.logoUrl ? <AvatarImage src={business.logoUrl} alt="" className="rounded-xl object-cover" /> : null}
+                    <AvatarFallback className="rounded-xl bg-brand-gradient text-xs font-black text-white">{bizInitials}</AvatarFallback>
+                  </Avatar>
+                  <span className="grid min-w-0 flex-1 text-start leading-tight">
+                    <span className="truncate text-[13px] font-bold text-sidebar-foreground">{bizName}</span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-sidebar-foreground/60">
+                      <span className="size-1.5 shrink-0 rounded-full bg-brand-emerald" aria-hidden />
+                      {loading ? (
+                        <Skeleton className="h-3 w-16 rounded" />
+                      ) : (
+                        <span className="truncate">{vertical ? (isAr ? vertical.name.ar : vertical.name.en) : t("Workspace", "مساحة العمل")}</span>
+                      )}
+                    </span>
+                  </span>
+                  <ChevronsUpDown className="ms-auto size-4 shrink-0 text-sidebar-foreground/50" aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side={menuSide === "top" ? "bottom" : menuSide} align="start" className="w-(--anchor-width) min-w-60">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="text-[11px] text-muted-foreground">{t("Business", "المنشأة")}</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => select("settings-profile")}><Settings />{t("Business profile", "ملف المنشأة")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => select("settings-workspace")}><Sliders />{t("Workspace & currency", "مساحة العمل والعملة")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => select("settings-security")}><ShieldCheck />{t("Security & access", "الأمان والصلاحيات")}</DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarHeader>
 
         {needsType && (
@@ -238,7 +276,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                     )}
                     <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
                       <SidebarGroupContent>
-                        <SidebarMenu className="mt-1 group-data-[collapsible=icon]:items-center">
+                        <SidebarMenu className="mt-1 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:ps-0 w-auto ms-4 gap-0.5 border-s border-sidebar-border ps-2">
                           {group.items.map((item) => {
                             const Icon = item.icon;
                             const active = activeSection === item.id;
@@ -288,44 +326,66 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
           )}
         </SidebarContent>
 
-        {/* Plan + account */}
+        {/* Account: avatar menu (shadcn nav-user pattern) */}
         <SidebarFooter className="gap-2 border-t border-sidebar-border p-3 group-data-[collapsible=icon]:px-2">
-          <button
-            type="button"
-            onClick={() => select("settings-plan")}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-sidebar-border bg-sidebar-accent p-2.5 text-start outline-none transition-colors hover:border-brand-teal/40 focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden in-data-[mobile=true]:min-h-11"
-          >
-            <span className="truncate text-[11px] font-bold text-sidebar-foreground">{t("Subscription & plan", "الاشتراك والخطة")}</span>
-            <span className="flex shrink-0 items-center gap-1 rounded-xl bg-brand-gradient px-2.5 py-1 text-[10px] font-bold text-white shadow-[0_6px_16px_-8px_rgba(31,166,201,.9)]">
-              <CreditCard className="size-3" aria-hidden />
-              <span>{t("Plans", "الخطط")}</span>
-            </span>
-          </button>
-
-          <SidebarMenu className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col">
-            <SidebarMenuItem className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
-              <SidebarMenuButton
-                size="lg"
-                onClick={() => select("settings-profile")}
-                tooltip={tip(me?.email || t("Profile", "الملف الشخصي"))}
-                aria-label={t(`Profile — ${me?.email ?? ""}`, `الملف الشخصي — ${me?.email ?? ""}`)}
-                className="h-11 cursor-pointer gap-2.5 px-2"
-              >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/15 text-xs font-bold text-cyan-800 dark:text-cyan-300">
-                  {me?.initials}
-                </span>
-                <span dir="ltr" className="truncate text-start font-mono text-xs text-sidebar-foreground/80">{me?.email}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+          <SidebarMenu className="group-data-[collapsible=icon]:items-center">
             <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={signOutDemo}
-                tooltip={tip(t("Sign out", "تسجيل الخروج"))}
-                aria-label={t("Sign out", "تسجيل الخروج")}
-                className="size-9 cursor-pointer justify-center p-0 text-sidebar-foreground/60 hover:text-rose-500 in-data-[mobile=true]:size-11"
-              >
-                <LogOut aria-hidden className="rtl:rotate-180" />
-              </SidebarMenuButton>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuButton
+                      size="lg"
+                      data-testid="sidebar-account"
+                      tooltip={tip(me?.name || me?.email || t("Account", "الحساب"))}
+                      aria-label={t("Account menu", "قائمة الحساب")}
+                      className="h-13 cursor-pointer gap-3 rounded-2xl px-2 data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0! in-data-[mobile=true]:h-14"
+                    />
+                  }
+                >
+                  <AccountAvatar initials={me?.initials} />
+                  <span className="grid min-w-0 flex-1 text-start leading-tight">
+                    <span className="truncate text-[13px] font-bold text-sidebar-foreground">{me?.name || t("Account", "الحساب")}</span>
+                    <span dir="ltr" className="truncate text-start text-[11px] text-sidebar-foreground/60 rtl:text-end">{me?.email}</span>
+                  </span>
+                  <ChevronsUpDown className="ms-auto size-4 shrink-0 text-sidebar-foreground/50" aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side={menuSide} align="end" sideOffset={8} className="w-(--anchor-width) min-w-64">
+                  <DropdownMenuGroup>
+                  <DropdownMenuLabel className="p-0 font-normal">
+                    <div className="flex items-center gap-3 px-2 py-2">
+                      <AccountAvatar initials={me?.initials} />
+                      <span className="grid min-w-0 flex-1 text-start leading-tight">
+                        <span className="truncate text-sm font-bold text-foreground">{me?.name || t("Account", "الحساب")}</span>
+                        <span dir="ltr" className="truncate text-start text-xs text-muted-foreground rtl:text-end">{me?.email}</span>
+                      </span>
+                    </div>
+                  </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => select("settings-plan")} className="font-semibold">
+                    <Sparkles className="text-brand-teal" />{t("Plans & upgrade", "الخطط والترقية")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem onClick={() => select("settings-profile")}><UserRound />{t("Account", "الحساب")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => select("settings-plan")}><CreditCard />{t("Billing", "الفوترة")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => select("settings-notifications")}><Bell />{t("Notifications", "التنبيهات")}</DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem closeOnClick={false} onClick={() => setIsDark(!isDark)}>
+                      {isDark ? <Sun /> : <Moon />}{isDark ? t("Light mode", "الوضع الفاتح") : t("Dark mode", "الوضع الداكن")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setLanguage(isAr ? "en" : "ar")}>
+                      <Languages />{isAr ? "English" : "العربية"}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOutDemo} className="text-rose-600 dark:text-rose-400 [&_svg]:text-current!">
+                    <LogOut className="rtl:rotate-180" />{t("Log out", "تسجيل الخروج")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
@@ -333,3 +393,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
     </SidebarRoot>
   );
 };
+
+/** The signed-in person's avatar: initials on the brand tint. */
+function AccountAvatar({ initials }: { initials?: string }) {
+  return (
+    <Avatar className="size-9 shrink-0 group-data-[collapsible=icon]:size-8">
+      <AvatarFallback className="border border-cyan-500/30 bg-cyan-500/15 text-xs font-bold text-cyan-800 dark:text-cyan-300">
+        {initials || "·"}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
