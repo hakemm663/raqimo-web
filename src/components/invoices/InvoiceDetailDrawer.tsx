@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { confirmDialog } from "../ConfirmHost";
 import { vatPercent } from "../../lib/vat";
 import {
   X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle,
@@ -283,8 +284,8 @@ export const InvoiceDetailDrawer: React.FC = () => {
                       </div>
                       {invoice.status !== "void" && (
                         <button disabled={!!busy}
-                          onClick={() => {
-                            if (!window.confirm(isAr ? "إزالة هذه الدفعة؟ سيعود المبلغ مستحقًا على الفاتورة." : "Remove this payment? The amount will be owed on the invoice again.")) return;
+                          onClick={async () => {
+                            if (!(await confirmDialog({ tone: "danger", title: isAr ? "إزالة هذه الدفعة؟" : "Remove this payment?", description: isAr ? "سيعود المبلغ مستحقًا على الفاتورة." : "The amount will be owed on the invoice again.", confirmLabel: isAr ? "إزالة الدفعة" : "Remove payment" }))) return;
                             run(`del-${p.id}`, async () => { const r = await deletePayment(p.id, invoice.id); if (r.ok) await load(invoice.id); return r; });
                           }}
                           aria-label={isAr ? "إزالة الدفعة" : "Remove payment"}

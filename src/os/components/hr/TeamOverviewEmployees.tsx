@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { confirmDialog } from "@/src/components/ConfirmHost";
 import {
   Archive, ArchiveRestore, Award, CalendarRange, Clock, FileText, Mail, MapPin, Pencil, Phone, Plus, Search, Send,
   Trash2, Upload, UserCheck, UserPlus, UsersRound, X,
@@ -337,7 +338,7 @@ const EmployeeDetail: React.FC<{ emp: Employee; canManage: boolean; onClose?: ()
               <p className="text-[10px] text-white/50">{({ contract: t("Contract", "عقد"), id: t("ID", "هوية"), certificate: t("Certificate", "شهادة"), other: t("Other", "أخرى") } as Record<string, string>)[d.category]} · {fmtDate(d.createdAt, isAr)}</p>
             </button>
             <button onClick={() => openDoc(d)} disabled={busy === `open-${d.id}`} className={btnGhost}>{t("Open", "فتح")}</button>
-            {canManage && <button aria-label={t("Delete", "حذف")} onClick={() => { if (window.confirm(t(`Delete "${d.title}"? This can't be undone.`, `حذف "${d.title}"؟ لا يمكن التراجع.`))) void act(`del-${d.id}`, async () => { await hrApi.removeDocument(d.id); docs.setData((p) => (p ?? []).filter((x) => x.id !== d.id)); }); }} className="p-2 rounded-xl text-rose-400 hover:bg-rose-500/10 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>}
+            {canManage && <button aria-label={t("Delete", "حذف")} onClick={async () => { if (await confirmDialog({ tone: "danger", title: t(`Delete "${d.title}"?`, `حذف "${d.title}"؟`), description: t("This can't be undone.", "لا يمكن التراجع."), confirmLabel: t("Delete", "حذف") })) void act(`del-${d.id}`, async () => { await hrApi.removeDocument(d.id); docs.setData((p) => (p ?? []).filter((x) => x.id !== d.id)); }); }} className="p-2 rounded-xl text-rose-400 hover:bg-rose-500/10 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>}
           </div>
         ))}
       </div>
@@ -359,8 +360,8 @@ const EmployeeDetail: React.FC<{ emp: Employee; canManage: boolean; onClose?: ()
             })}><Send className="w-3.5 h-3.5" />{busy === "invite" ? t("Sending…", "جارٍ الإرسال…") : t("Create login & e-mail invite", "إنشاء دخول وإرسال دعوة")}</button>
           )}
           {emp.status === "active" ? (
-            <button disabled={busy === "archive"} className={btnDanger} onClick={() => {
-              if (window.confirm(t(`Archive ${emp.fullName}? They lose access to this business; their records are kept and you can restore them.`, `أرشفة ${emp.fullName}؟ سيفقد الوصول للنشاط مع الاحتفاظ بسجلاته ويمكنك استعادته.`)))
+            <button disabled={busy === "archive"} className={btnDanger} onClick={async () => {
+              if (await confirmDialog({ tone: "warning", title: t(`Archive ${emp.fullName}?`, `أرشفة ${emp.fullName}؟`), description: t("They lose access to this business; their records are kept and you can restore them.", "سيفقد الوصول للنشاط مع الاحتفاظ بسجلاته ويمكنك استعادته."), confirmLabel: t("Archive", "أرشفة") }))
                 void act("archive", async () => onChanged(await hrApi.archive(emp.id)));
             }}><Archive className="w-3.5 h-3.5" />{t("Archive employee", "أرشفة الموظف")}</button>
           ) : (

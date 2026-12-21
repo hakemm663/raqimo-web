@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
+import { ConfirmHost } from "./components/ConfirmHost";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
@@ -283,6 +284,7 @@ export default function App() {
       </Suspense>
       <CookieConsent />
       <ConsentedAnalytics />
+      <ConfirmHost />
     </AppProvider>
   );
 }

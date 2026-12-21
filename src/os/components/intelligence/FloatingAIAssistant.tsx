@@ -104,7 +104,7 @@ export const FloatingAIAssistant: React.FC = () => {
     return (
       <button type="button" data-testid="ai-floating-launcher"
         onClick={() => { setAssistantOpen(true); setAssistantMinimized(false); }}
-        className="fixed bottom-5 end-5 z-[70] w-14 h-14 rounded-full bg-brand-gradient text-white shadow-2xl hover:opacity-95 transition-transform hover:scale-105 flex items-center justify-center cursor-pointer"
+        className={`fixed ${activeSection === "social-inbox" ? "bottom-28 lg:bottom-5" : "bottom-5"} end-5 z-[70] w-14 h-14 rounded-full bg-brand-gradient text-white shadow-2xl hover:opacity-95 transition-transform hover:scale-105 flex items-center justify-center cursor-pointer`}
         aria-label={t("Open Raqimo AI", "فتح رقيمو الذكي")} title={t("Raqimo AI", "رقيمو الذكي")}>
         <Sparkles className="w-6 h-6" />
         {pending > 0 && (
