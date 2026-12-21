@@ -198,8 +198,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
               )}
             </SidebarGroup>
           ) : loading ? (
-            <SidebarGroup>
-              <SidebarMenu role="status" aria-label={t("Loading menu", "جارٍ تحميل القائمة")} className="group-data-[collapsible=icon]:items-center">
+            <SidebarGroup role="status" aria-label={t("Loading menu", "جارٍ تحميل القائمة")}>
+              <SidebarMenu className="group-data-[collapsible=icon]:items-center">
                 {Array.from({ length: 7 }).map((_, i) => (
                   <SidebarMenuItem key={i}>
                     <SidebarMenuSkeleton showIcon className="group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:[&>[data-sidebar=menu-skeleton-text]]:hidden" />

@@ -17,7 +17,6 @@ test.beforeEach(() => requireAuth());
 type Known = { rule: string; target: RegExp; why: string };
 const KNOWN: Known[] = [
   { rule: 'select-name', target: /^select$/, why: 'Social inbox "Assigned to" <select> has no label (SocialInboxPage.tsx ~L330, pre-existing)' },
-  { rule: 'listitem', target: /data-slot="sidebar-menu-item"/, why: 'Sidebar loading skeleton: <SidebarMenu role="status"> makes its <li> children invalid (src/os/components/Sidebar.tsx:154); shows while /workspace/context loads' },
 ];
 
 async function assertNoNewSerious(page: Page, info: TestInfo, label: string, include?: string) {
