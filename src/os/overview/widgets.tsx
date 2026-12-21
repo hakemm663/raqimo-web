@@ -5,6 +5,7 @@ import type { Terminology } from "../../features/verticals/registry";
 import { raqimoApi } from "../../lib/api";
 import { btnGhost, card, ErrorBox, Loading, useLoad } from "../hr/ui";
 import { Stat } from "../crm/shared";
+import { VerdictBadge } from "../../components/ai/VerdictBadge";
 
 export type Period = "month" | "30d" | "quarter" | "ytd";
 type Load<T> = { data: T | null; loading: boolean; error: string | null; reload: () => void };
@@ -122,6 +123,7 @@ export const AiPanel: React.FC<{ ctx: WidgetCtx; audit: Load<any>; className?: s
       footer={{ label: t("Ask Raqimo", "اسأل رقيمو"), onClick: () => go("ai") }}>
       <Body load={audit}>{(d) => (
         <div className="space-y-2">
+          <VerdictBadge verdict={d.verdict} reasons={d.reasons} isAr={isAr} />
           <p className="text-sm font-black text-white">{isAr ? d.headline.ar : d.headline.en}</p>
           <p className="text-xs text-white/60 leading-relaxed">{isAr ? d.summary.ar : d.summary.en}</p>
           {(d.actions ?? []).slice(0, 3).length > 0 && (
