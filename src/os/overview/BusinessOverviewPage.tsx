@@ -10,6 +10,7 @@ import { crmApi } from "../crm/crmApi";
 import { Stat, useCrm } from "../crm/shared";
 import { useVerticalNav } from "../../features/verticals/useVerticalNav";
 import { SetupCard } from "./SetupCard";
+import { ChooseTypeCard } from "../../features/onboarding/ChooseTypeCard";
 import { useApp } from "../../context/AppContext";
 import { VERTICALS, type WidgetId } from "../../features/verticals/registry";
 import { dashboardWidgets, hasModule, homeLabel, isFinanceRole, isManagerRole, widgetSpan } from "../../features/verticals/dashboard";
@@ -47,7 +48,7 @@ async function loadAudit(): Promise<any> {
 
 export const BusinessOverviewPage: React.FC = () => {
   const { t, isAr, money, role, currency } = useCrm();
-  const { setActiveSection, openQuickCreate, businessType, serverModules } = useWorkspace();
+  const { setActiveSection, openQuickCreate, businessType, serverModules, workspaceStatus } = useWorkspace();
   const { vertical } = useVerticalNav();
   const app = useApp();
   const [period, setPeriod] = useState<Period>("month");
@@ -117,6 +118,7 @@ export const BusinessOverviewPage: React.FC = () => {
           {!finance && has("crm") && openQuickCreate && <button className={btnPrimary} onClick={() => openQuickCreate({ mode: "lead" })}><Plus className="w-3.5 h-3.5" />{t("Add lead", "إضافة عميل محتمل")}</button>}
         </div>} />
 
+      {manager && workspaceStatus === "ready" && !businessType && <ChooseTypeCard t={t} />}
       {manager && <SetupCard t={t} isAr={isAr} go={go} businessKey={app.business?.id ?? "-"} />}
 
       {loadingAll ? <Loading /> : (

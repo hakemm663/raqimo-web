@@ -13,6 +13,7 @@ import { DirectionProvider } from "@/src/components/ui/direction";
 import { WorkspaceProvider, useWorkspace, type FinanceBridge } from "./context/WorkspaceContext";
 import { PlanLockBanner } from "../features/billing/PlanLockBanner";
 import type { WorkspaceSeed } from "./services/workspaceSeed";
+import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
 import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
@@ -60,6 +61,7 @@ const PerformancePage = lazy(() => import("./components/hr/LeaveRolesPerformance
 const IntelligenceHubPage = lazy(() => import("./ai/AgentsHubPage").then((m) => ({ default: m.AgentsHubPage })));
 const AutomationsHistoryPage = lazy(() => import("./components/intelligence/AutomationsPages").then((m) => ({ default: m.AutomationsHistoryPage })));
 const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const SecurityPage = lazy(() => import("./components/settings/SecurityPage").then((m) => ({ default: m.SecurityPage })));
 const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));
 const OnboardingWizard = lazy(() => import("../features/onboarding/OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })));
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
@@ -200,7 +202,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   }, []);
 
   // Business setup: opens by itself for an owner/admin whose business has no
-  // type yet (unless they chose "Set up later"), and on demand from the menu.
+  // type yet, and on demand. "Set up later" lasts for this browser session
+  // only (F-07): the type is required before the full menu, so it comes back.
   const isManager = serverRole === "owner" || serverRole === "admin";
   const laterKey = `raqimo_setup_later:${app.business.id || "default"}`;
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -208,7 +211,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
     if (workspaceStatus !== "ready" || !isManager || businessType) return;
     let later = false;
     try {
-      later = localStorage.getItem(laterKey) === "1";
+      later = sessionStorage.getItem(laterKey) === "1";
     } catch {
       // ignore
     }
@@ -222,7 +225,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
     try {
-      localStorage.setItem(laterKey, "1");
+      sessionStorage.setItem(laterKey, "1");
     } catch {
       // ignore
     }
@@ -290,8 +293,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "conn-rest": return <IntegrationsPage subView="rest" />;
       case "conn-sync": return <IntegrationsPage subView="sync" />;
       case "settings-notifications": return <NotificationsTab />;
-      case "settings-profile":
-      case "settings-security": return <SettingsTab />;
+      case "settings-profile": return <SettingsTab />;
+      case "settings-security": return <SecurityPage />;
       case "settings-plan": return <SubscriptionPage />;
       case "settings-workspace": return <SettingsPages section={section} />;
       case "docs": return <RaqimoDocsPage />;
@@ -505,6 +508,16 @@ export const OsApp: React.FC = () => {
   }, [app.isDark, app.language]);
 
   const businessId = app.business.id || app.user?.id || "default";
+  // Remount the workspace only on a REAL change of account or business. The
+  // business id arrives a moment after sign-in (GET /me, then /businesses/:id);
+  // keying on it remounted the whole shell then and wiped a half-filled
+  // invoice, the AI chat and the dock. That first resolution keeps the key;
+  // the provider swaps its local store to the business in place.
+  const userId = app.user?.id ?? null;
+  const resolvedBiz = app.business.id || null;
+  const wsKey = useRef<WorkspaceIdentity | null>(null);
+  wsKey.current = nextWorkspaceIdentity(wsKey.current, userId, resolvedBiz);
+  const workspaceKey = wsKey.current.key;
   const seed = useMemo<WorkspaceSeed>(
     () => ({
       ownerName: app.business.ownerName || (app.user?.email ?? "").split("@")[0] || "Owner",
@@ -555,7 +568,7 @@ export const OsApp: React.FC = () => {
   return (
     <MotionConfig reducedMotion="user">
       <WorkspaceProvider
-        key={businessId}
+        key={workspaceKey}
         activeSection={section}
         setActiveSection={go}
         language={app.language}

@@ -1,4 +1,6 @@
 import React from "react";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
+import { SECTION_BY_ID } from "../../features/verticals/sections";
 
 /**
  * Raqimo v2 UI kit (web). One visual language with the landing page, the
@@ -15,12 +17,21 @@ export const GlassCard: React.FC<React.HTMLAttributes<HTMLDivElement> & { as?: "
   as = "div", interactive, pad = true, className, children, ...rest
 }) => React.createElement(as, { className: cx("rqx-glass", interactive && "rqx-interactive", pad && "p-5", className), ...rest }, children);
 
+/** The page's own sidebar icon: every header gets the same icon tile, even when a page passes none. */
+function useSectionIcon(): React.ComponentType<{ className?: string }> | undefined {
+  const section = useOptionalWorkspace()?.activeSection;
+  return section ? SECTION_BY_ID.get(section)?.icon : undefined;
+}
+
 export const PageHeader: React.FC<{ title: string; subtitle?: string; actions?: React.ReactNode; breadcrumb?: string; icon?: React.ReactNode }> = ({
   title, subtitle, actions, breadcrumb, icon,
-}) => (
+}) => {
+  const SectionIcon = useSectionIcon();
+  const tile = icon ?? (SectionIcon ? <SectionIcon className="w-5 h-5" /> : null);
+  return (
   <div className="rqx-header flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2" data-tour="page-header">
     <div className="flex items-start gap-3.5 min-w-0">
-      {icon && <div className="rqx-icon-tile w-11 h-11 shrink-0 mt-0.5" aria-hidden="true">{icon}</div>}
+      {tile && <div className="rqx-icon-tile w-11 h-11 shrink-0 mt-0.5" aria-hidden="true">{tile}</div>}
       <div className="min-w-0">
         {breadcrumb && <p className="rqx-eyebrow mb-1.5 truncate">{breadcrumb}</p>}
         <h1 className="rqx-title truncate">{title}</h1>
@@ -29,7 +40,8 @@ export const PageHeader: React.FC<{ title: string; subtitle?: string; actions?: 
     </div>
     {actions && <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div>}
   </div>
-);
+  );
+};
 
 export const StatCard: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "default" | "positive" | "negative" | "warning"; icon?: React.ReactNode }> = ({
   label, value, hint, tone = "default", icon,

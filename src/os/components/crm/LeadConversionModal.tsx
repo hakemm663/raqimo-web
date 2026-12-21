@@ -68,7 +68,7 @@ export const LeadConversionModal: React.FC<LeadConversionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="rq-scrim fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? "تحويل العميل المحتمل" : "Convert Lead"}

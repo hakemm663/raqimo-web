@@ -51,19 +51,30 @@ export function setAskSection(section: string | null | undefined) {
   currentSection = section && SECTION_RE.test(section) ? section : undefined;
 }
 
-/** The request as sent: an explicit valid `section` wins, else the active section, else none. */
+/** Composer choices sent with every ask (set by the Prompt Input; persisted there). */
+let currentPrefs: Pick<AskRequest, "model" | "effort" | "mode"> = {};
+export function setAskPrefs(prefs: Pick<AskRequest, "model" | "effort" | "mode">) {
+  currentPrefs = { ...prefs };
+}
+
+/** The request as sent: an explicit valid `section` wins, else the active section, else none; plus composer prefs. */
 export function withSection(request: AskRequest): AskRequest {
   const { section: own, ...rest } = request;
   const section = own && SECTION_RE.test(own) ? own : currentSection;
-  return section ? { ...rest, section } : rest;
+  const out: AskRequest = { ...currentPrefs, ...rest };
+  return section ? { ...out, section } : out;
 }
+
+/** Fields an older API may not know yet: dropped together on its "should not exist" 400. */
+const OPTIONAL = ["section", "model", "effort", "mode"] as const;
 
 /** An API deployed before `section` existed rejects unknown fields with 400 ("property section should not exist"). */
 async function rejectsSection(res: Response): Promise<boolean> {
   if (res.status !== 400) return false;
   const body = await res.clone().json().catch(() => null);
   const raw = body && (body.message ?? body.error);
-  return (Array.isArray(raw) ? raw.join(" ") : String(raw ?? "")).includes("section");
+  const text = Array.isArray(raw) ? raw.join(" ") : String(raw ?? "");
+  return OPTIONAL.some((f) => text.includes(`property ${f} should not exist`)) || text.includes("section");
 }
 
 /** Statuses that mean "this host has no stream endpoint" → use `/ai/ask`. */
@@ -138,8 +149,9 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
   /** One retry, only when the request never reached the server (connection failure); and once without `section` for an older API. */
   const postWithRetry = async (path: string, accept: string): Promise<Response> => {
     const res = await postOnce(path, accept);
-    if (!sent.section || !(await rejectsSection(res))) return res;
-    const { section: _drop, ...rest } = sent;
+    if (!OPTIONAL.some((f) => sent[f] !== undefined) || !(await rejectsSection(res))) return res;
+    const rest: AskRequest = { ...sent };
+    for (const f of OPTIONAL) delete rest[f];
     sent = rest;
     body = JSON.stringify(sent);
     return postOnce(path, accept);

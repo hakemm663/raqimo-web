@@ -643,6 +643,9 @@ export const raqimoApi = {
       headline: { en: string; ar: string };
       summary: { en: string; ar: string };
       actions: Array<{ en: string; ar: string }>;
+      /** Computed from the numbers by the backend; the text only phrases it. Absent for a welcome. */
+      verdict?: import('./ai/verdict').Verdict;
+      reasons?: import('./ai/verdict').VerdictReason[];
     }>('/ai/audit');
   },
 
@@ -718,6 +721,22 @@ export const raqimoApi = {
   },
   async cancelSubscription() {
     return request<any>('/billing/cancel', { method: 'POST' });
+  },
+
+  /** The chat history list: the caller's conversations, newest activity first. */
+  async listAiConversations(q?: string) {
+    const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim().slice(0, 80))}` : '';
+    return request<{ conversations: AiConversationSummary[] }>(`/ai/conversations${qs}`);
+  },
+  async getAiConversation(id: string) {
+    return request<{ conversationId: string; title: string | null; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; createdAt: string }> }>(
+      `/ai/conversations/${encodeURIComponent(id)}`);
+  },
+  async renameAiConversation(id: string, title: string) {
+    return request<{ id: string; title: string }>(`/ai/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+  },
+  async deleteAiConversation(id: string) {
+    return request<{ id: string; deleted: boolean }>(`/ai/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
   /** Restore the most recent conversation (last 24h) after a reload / on another device. */
@@ -1013,3 +1032,5 @@ export async function rawApiGet(path: string): Promise<{ status: number; ms: num
   try { body = JSON.parse(text); } catch { /* not JSON */ }
   return { status: res.status, ms: Math.round(performance.now() - t0), body };
 }
+
+export interface AiConversationSummary { id: string; title: string; createdAt: string; updatedAt: string }

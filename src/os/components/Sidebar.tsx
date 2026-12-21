@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, CreditCard, Lock, LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, CreditCard, Lock, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Shapes, X } from "lucide-react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import { NavSectionId } from "../types/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useVerticalNav } from "../../features/verticals/useVerticalNav";
+import { ChooseTypeCard } from "../../features/onboarding/ChooseTypeCard";
+import { openOnboarding } from "../../features/onboarding/openOnboarding";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/src/components/ui/collapsible";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import {
@@ -42,7 +44,9 @@ const CHROME_BTN =
 export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "home", onSelectSection, invoiceCount }) => {
   const isAr = language === "ar";
   const t = (en: string, ar: string) => (isAr ? ar : en);
-  const { data, signOutDemo } = useWorkspace();
+  const { data, signOutDemo, businessType, serverRole, workspaceStatus } = useWorkspace();
+  // Owner/admin of a business with no type yet: keep offering the choice (F-07).
+  const needsType = workspaceStatus === "ready" && !businessType && (serverRole === "owner" || serverRole === "admin");
   const { state, isMobile, openMobile, toggleSidebar, setOpenMobile } = useSidebar();
   // Icon-only rail (desktop). The mobile drawer is always full width.
   const compact = state === "collapsed" && !isMobile;
@@ -53,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   const activeOrdersCount = data.orders.filter((o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)).length;
 
   // Navigation for this business type, its switched-on modules and this role.
-  const { groups, vertical, loading } = useVerticalNav({
+  const { groups, vertical, loading, error, retry } = useVerticalNav({
     invoices: invoiceCount || undefined,
     "ops-orders": activeOrdersCount || undefined,
   });
@@ -147,11 +151,55 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
           </div>
         </SidebarHeader>
 
+        {needsType && (
+          <div className="px-3 pt-3 group-data-[collapsible=icon]:px-2">
+            {compact ? (
+              <SidebarMenu className="items-center">
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={openOnboarding} tooltip={tip(t("Choose your business type", "اختر نوع نشاطك"))}
+                    aria-label={t("Choose your business type", "اختر نوع نشاطك")} className="cursor-pointer text-brand-teal">
+                    <Shapes aria-hidden />
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            ) : (
+              <ChooseTypeCard t={t} variant="sidebar" />
+            )}
+          </div>
+        )}
+
         {/* Navigation groups */}
         <SidebarContent ref={navRef} className="rq-sidebar-nav gap-0 py-2 group-data-[collapsible=icon]:overflow-y-auto" aria-busy={loading || undefined}>
-          {loading ? (
+          {error ? (
             <SidebarGroup>
-              <SidebarMenu role="status" aria-label={t("Loading menu", "جارٍ تحميل القائمة")} className="group-data-[collapsible=icon]:items-center">
+              {compact ? (
+                <SidebarMenu className="items-center">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={retry} tooltip={tip(t("Menu didn't load — try again", "لم تُحمَّل القائمة — حاول مجددًا"))}
+                      aria-label={t("The menu didn't load. Try again", "لم تُحمَّل القائمة. حاول مرة أخرى")} className="cursor-pointer text-amber-500">
+                      <RefreshCw aria-hidden />
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              ) : (
+                <div role="alert" className="mx-1 space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
+                  <p className="flex items-center gap-2 text-xs font-bold text-sidebar-foreground">
+                    <AlertTriangle className="size-4 shrink-0 text-amber-500" aria-hidden />
+                    {t("We couldn't load your menu", "تعذّر تحميل القائمة")}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-sidebar-foreground/70">
+                    {t("Raqimo is taking longer than usual to answer. Check your connection, then try again.", "يستغرق رقيمو وقتًا أطول من المعتاد للرد. تحقّق من اتصالك ثم حاول مرة أخرى.")}
+                  </p>
+                  <button type="button" onClick={retry}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-sidebar-accent px-3 text-xs font-bold text-sidebar-foreground outline-none hover:bg-sidebar-accent/80 focus-visible:ring-2 focus-visible:ring-sidebar-ring in-data-[mobile=true]:h-11">
+                    <RefreshCw className="size-3.5" aria-hidden />{t("Try again", "حاول مرة أخرى")}
+                  </button>
+                </div>
+              )}
+            </SidebarGroup>
+          ) : loading ? (
+            <SidebarGroup role="status" aria-label={t("Loading menu", "جارٍ تحميل القائمة")}>
+              <SidebarMenu className="group-data-[collapsible=icon]:items-center">
                 {Array.from({ length: 7 }).map((_, i) => (
                   <SidebarMenuItem key={i}>
                     <SidebarMenuSkeleton showIcon className="group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:[&>[data-sidebar=menu-skeleton-text]]:hidden" />

@@ -176,6 +176,7 @@ export function errorText(e: AskError, t: T): string {
     case "timeout": case "ai_timeout": case "db_timeout":
       return e.message || t("Raqimo AI took too long to answer. Please try again.", "رقيمو AI تأخّر في الرد. حاول مرة أخرى.");
     case "network": return t("We couldn't reach Raqimo AI. Check your connection and try again.", "تعذّر الوصول إلى رقيمو AI. تأكّد من الاتصال وحاول مرة أخرى.");
+    case "no_reply": return t("No reply was saved for this question.", "لم يُحفظ رد على هذا السؤال.");
     case "stream_incomplete": return t("The answer was cut off. Please try again.", "انقطع الرد قبل اكتماله. حاول مرة أخرى.");
     case "ai_busy":
       return e.message || t("Raqimo AI is busy right now. Please try again in a moment.", "رقيمو AI مشغول الآن. حاول بعد قليل.");

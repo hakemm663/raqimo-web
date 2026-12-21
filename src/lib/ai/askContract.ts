@@ -19,7 +19,15 @@ export interface AskRequest {
   history?: { role: "user" | "assistant"; content: string }[];
   /** The workspace section the question was asked from (`/app/<section>`), so the agent picks the right tools. */
   section?: string;
+  /** Composer choices (backend allowlists): Auto / Raqimo Pro / Raqimo Fast, reasoning effort, Ask (read-only) or Act. */
+  model?: AskModel;
+  effort?: AskEffort;
+  mode?: AskMode;
 }
+
+export type AskModel = "auto" | "pro" | "fast";
+export type AskEffort = "low" | "medium" | "high";
+export type AskMode = "ask" | "act";
 
 export type AgentStepStatus = "running" | "done" | "error" | "prepared";
 

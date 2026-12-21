@@ -168,7 +168,7 @@ export const ReceiptViewerModal: React.FC<{
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" onClick={onClose}>
+      <div className="rq-scrim fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" onClick={onClose}>
         <motion.div
           role="dialog"
           aria-modal="true"

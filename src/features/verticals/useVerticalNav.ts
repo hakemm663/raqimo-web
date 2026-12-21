@@ -9,7 +9,7 @@ import { verticalFor } from "./registry";
  * it switched on and the caller's role (all from `/workspace/context`).
  */
 export function useVerticalNav(badges?: Partial<Record<NavSectionId, number>>) {
-  const { businessType, serverRole, serverModules, planModules, workspaceStatus } = useWorkspace();
+  const { businessType, serverRole, serverModules, planModules, workspaceStatus, retryWorkspaceContext } = useWorkspace();
   const badgeKey = JSON.stringify(badges ?? {});
   const groups = useMemo(
     () => buildNav({ businessType, role: serverRole, modules: serverModules, planModules, badges }),
@@ -20,5 +20,8 @@ export function useVerticalNav(badges?: Partial<Record<NavSectionId, number>>) {
     groups,
     vertical: verticalFor(businessType),
     loading: workspaceStatus === "loading",
+    /** `/workspace/context` failed or took longer than 10 s: offer `retry`. */
+    error: workspaceStatus === "error",
+    retry: retryWorkspaceContext,
   };
 }

@@ -58,6 +58,8 @@ async function run(assistantId: string, question: string) {
   }
 }
 
+const draftListeners = new Set<(text: string) => void>();
+
 export const agentChat = {
   getState: () => state,
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
@@ -124,6 +126,22 @@ export const agentChat = {
     if (runningTurn(state)) return;
     dispatch({ type: "restore", turnId });
   },
+
+  /** Open a saved conversation from the history list (replaces the current chat). */
+  async open(conversationId: string): Promise<boolean> {
+    if (state.conversationId === conversationId && state.turns.length) return true;
+    active?.controller.abort();
+    active = null;
+    const forScope = scope;
+    const res = await raqimoApi.getAiConversation(conversationId).catch(() => null);
+    if (forScope !== scope || !res?.success || !res.data) return false;
+    dispatch({ type: "conversation/open", conversationId: res.data.conversationId, messages: res.data.messages });
+    return true;
+  },
+
+  /** Put text into the composer (Edit on a sent message). */
+  editDraft(text: string) { draftListeners.forEach((l) => l(text)); },
+  onDraft(l: (text: string) => void) { draftListeners.add(l); return () => { draftListeners.delete(l); }; },
 
   reset() {
     active?.controller.abort();

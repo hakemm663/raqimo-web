@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -31,8 +31,16 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
 export const ConfirmHost: React.FC = () => {
   const [p, setP] = useState<Pending | null>(null);
   const [open, setOpen] = useState(false);
+  // Focus: Cancel first (the safe choice, never the destructive action), and back to
+  // whatever opened the dialog when it closes (WCAG 2.4.3) — there is no Trigger here.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    listener = (next) => { setP(next); setOpen(true); };
+    listener = (next) => {
+      opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      setP(next);
+      setOpen(true);
+    };
     return () => { listener = null; };
   }, []);
   const ar = typeof document !== "undefined" && document.documentElement.lang === "ar";
@@ -40,7 +48,12 @@ export const ConfirmHost: React.FC = () => {
   const tone = p?.tone ?? "default";
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o) done(false); }}>
-      <AlertDialogContent dir={ar ? "rtl" : "ltr"} className="border border-border">
+      <AlertDialogContent
+        dir={ar ? "rtl" : "ltr"}
+        className="border border-border"
+        initialFocus={cancelRef}
+        finalFocus={() => (opener.current?.isConnected ? opener.current : true)}
+      >
         <AlertDialogHeader>
           {tone !== "default" && (
             <AlertDialogMedia className={tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-amber-500/10 text-amber-500"}>
@@ -51,8 +64,8 @@ export const ConfirmHost: React.FC = () => {
           {p?.description && <AlertDialogDescription>{p.description}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => done(false)}>{p?.cancelLabel ?? (ar ? "إلغاء" : "Cancel")}</AlertDialogCancel>
-          <AlertDialogAction variant={tone === "danger" ? "destructive" : "default"} onClick={() => done(true)} autoFocus>
+          <AlertDialogCancel ref={cancelRef} onClick={() => done(false)}>{p?.cancelLabel ?? (ar ? "إلغاء" : "Cancel")}</AlertDialogCancel>
+          <AlertDialogAction variant={tone === "danger" ? "destructive" : "default"} onClick={() => done(true)}>
             {p?.confirmLabel ?? (ar ? "تأكيد" : "Confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
