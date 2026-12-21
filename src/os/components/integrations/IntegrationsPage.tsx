@@ -24,6 +24,19 @@ const NAMES: Record<string, { en: string; ar: string; dEn: string; dAr: string }
   push: { en: "Mobile push", ar: "إشعارات الجوال", dEn: "Push notifications to the Raqimo mobile app.", dAr: "إشعارات تطبيق رقيمو على الجوال." },
 };
 
+/**
+ * Cards with nothing for the business to set up on a Raqimo page, so no
+ * "Set up" button that would land somewhere unrelated (F-09):
+ * - ETA: the backend can build the ITIDA document but has no signing
+ *   certificate or tenant set-up endpoint yet, so it is "Coming soon".
+ * - Email and push are run by Raqimo itself, not by each business.
+ */
+const NO_SETUP: Record<string, { soon?: boolean; en: string; ar: string }> = {
+  eta: { soon: true, en: "Submitting invoices to the Egyptian Tax Authority is coming to Raqimo. Nothing to set up yet.", ar: "إرسال الفواتير إلى مصلحة الضرائب قادم إلى رقيمو قريبًا. لا يوجد ما تُعدّه الآن." },
+  email: { en: "Run by Raqimo for every business — nothing to set up.", ar: "يديره رقيمو لكل الأنشطة — لا يوجد ما تُعدّه." },
+  push: { en: "Run by Raqimo for every business — nothing to set up.", ar: "يديره رقيمو لكل الأنشطة — لا يوجد ما تُعدّه." },
+};
+
 const stateBadge = (s: IntegrationState, t: T) =>
   s === "connected" ? <Badge tone="green">{t("Connected", "متصل")}</Badge>
   : s === "test_mode" ? <Badge tone="cyan">{t("Test mode", "وضع الاختبار")}</Badge>
@@ -111,20 +124,26 @@ const Catalog: React.FC = () => {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {items.map((it: IntegrationItem) => {
         const n = NAMES[it.id] ?? { en: it.id, ar: it.id, dEn: "", dAr: "" };
+        const noSetup = NO_SETUP[it.id];
+        const soon = !!noSetup?.soon && it.state !== "connected";
         return (
           <div key={it.id} className={`${card} flex flex-col justify-between gap-3`}>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono text-cyan-400 uppercase">{it.category}</span>
-                {stateBadge(it.state, t)}
+                {soon ? <Badge tone="grey">{t("Coming soon", "قريبًا")}</Badge> : stateBadge(it.state, t)}
               </div>
               <h3 className="text-sm font-bold text-white">{isAr ? n.ar : n.en}</h3>
               <p className="text-xs text-white/60">{isAr ? n.dAr : n.dEn}</p>
               {it.detail && <p className="text-[11px] text-white/50 truncate" dir="auto">{it.detail}</p>}
             </div>
-            <button onClick={() => setActiveSection(it.section as NavSectionId)} className={btnGhost}>
-              {it.state === "not_connected" ? t("Set up", "إعداد") : t("Manage", "إدارة")}
-            </button>
+            {noSetup ? (
+              <p className="text-[11px] text-white/55">{isAr ? noSetup.ar : noSetup.en}</p>
+            ) : (
+              <button onClick={() => setActiveSection(it.section as NavSectionId)} className={btnGhost}>
+                {it.state === "not_connected" ? t("Set up", "إعداد") : t("Manage", "إدارة")}
+              </button>
+            )}
           </div>
         );
       })}
