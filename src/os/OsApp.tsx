@@ -59,6 +59,7 @@ const PerformancePage = lazy(() => import("./components/hr/LeaveRolesPerformance
 const IntelligenceHubPage = lazy(() => import("./ai/AgentsHubPage").then((m) => ({ default: m.AgentsHubPage })));
 const AutomationsHistoryPage = lazy(() => import("./components/intelligence/AutomationsPages").then((m) => ({ default: m.AutomationsHistoryPage })));
 const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const SecurityPage = lazy(() => import("./components/settings/SecurityPage").then((m) => ({ default: m.SecurityPage })));
 const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));
 const OnboardingWizard = lazy(() => import("../features/onboarding/OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })));
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
@@ -289,8 +290,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "conn-rest": return <IntegrationsPage subView="rest" />;
       case "conn-sync": return <IntegrationsPage subView="sync" />;
       case "settings-notifications": return <NotificationsTab />;
-      case "settings-profile":
-      case "settings-security": return <SettingsTab />;
+      case "settings-profile": return <SettingsTab />;
+      case "settings-security": return <SecurityPage />;
       case "settings-plan": return <SubscriptionPage />;
       case "settings-workspace": return <SettingsPages section={section} />;
       case "docs": return <RaqimoDocsPage />;
