@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./future.css";
-import { AiDock } from "../components/ai/AiDock";
+import { FloatingAIAssistant } from "./components/intelligence/FloatingAIAssistant";
 import { MotionConfig } from "motion/react";
 import { useApp, type NavTab } from "../context/AppContext";
 import type { Invoice, Expense, Customer } from "../types";
@@ -256,7 +256,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "hr-approvals": return <LeaveApprovalsPage approvalsOnly />;
       case "hr-roles": return <RolesPermissionsPage />;
       case "hr-performance": return <PerformancePage />;
-      case "ai": return <div className="max-w-4xl mx-auto h-[82vh]"><AiAccountantTab /></div>;
+      case "ai": return <div className="max-w-5xl mx-auto h-[calc(100dvh-11rem)] min-h-[30rem]"><AiAccountantTab /></div>;
       case "ai-automations": return <AutomationsHistoryPage />;
       case "ai-history": return <AutomationsHistoryPage historyOnly />;
       case "conn-integrations": return <IntegrationsPage subView="catalog" />;
@@ -351,7 +351,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
-      <AiDock isAr={app.language === "ar"} hidden={section === "ai"} onExpand={() => go("ai")} />
+      <FloatingAIAssistant />
       <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
         {isManager && wizardOpen && (
