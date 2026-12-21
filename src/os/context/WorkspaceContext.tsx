@@ -118,6 +118,8 @@ interface WorkspaceContextValue {
   workspaceStatus: "loading" | "ready" | "error";
   /** Re-read /workspace/context, e.g. after the business type or modules change. */
   refreshWorkspaceContext: () => Promise<void>;
+  /** Show the loading state again and re-ask `/workspace/context` (sidebar "Try again"). */
+  retryWorkspaceContext: () => void;
   setCurrency: (currency: CurrencyCode) => void;
   signedOut: boolean;
   signOutDemo: () => void;
@@ -316,6 +318,9 @@ export interface FinanceBridge {
   createCustomer: (input: { name: string; email?: string; phone?: string; company?: string }) => Promise<{ ok: boolean; id?: string; error?: string }>;
 }
 
+/** How long the shell waits for `/workspace/context` before offering a retry. */
+const WORKSPACE_CONTEXT_TIMEOUT_MS = 10_000;
+
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export const WorkspaceProvider: React.FC<{
@@ -427,7 +432,12 @@ export const WorkspaceProvider: React.FC<{
   const contextRequest = useRef(0);
   const refreshWorkspaceContext = useCallback(async () => {
     const req = ++contextRequest.current;
-    const res = await raqimoApi.workspaceContext();
+    // The transport may wait 30 s x 2 attempts; the navigation must not. After
+    // 10 s show a retryable error (F-12). A late answer still lands below.
+    const slow = window.setTimeout(() => {
+      if (req === contextRequest.current) setWorkspaceStatus((s) => (s === "ready" ? s : "error"));
+    }, WORKSPACE_CONTEXT_TIMEOUT_MS);
+    const res = await raqimoApi.workspaceContext().finally(() => window.clearTimeout(slow));
     if (req !== contextRequest.current) return; // a newer request (or business switch) won
     if (!res.success || !res.data) {
       setWorkspaceStatus((s) => (s === "ready" ? s : "error"));
@@ -447,6 +457,20 @@ export const WorkspaceProvider: React.FC<{
     void refreshWorkspaceContext();
     return () => { contextRequest.current++; };
   }, [businessId, refreshWorkspaceContext]);
+  const retryWorkspaceContext = useCallback(() => {
+    setWorkspaceStatus((s) => (s === "ready" ? s : "loading"));
+    void refreshWorkspaceContext();
+  }, [refreshWorkspaceContext]);
+  // Coming back online or to the tab retries a failed load by itself.
+  useEffect(() => {
+    if (workspaceStatus !== "error") return;
+    window.addEventListener("online", retryWorkspaceContext);
+    window.addEventListener("focus", retryWorkspaceContext);
+    return () => {
+      window.removeEventListener("online", retryWorkspaceContext);
+      window.removeEventListener("focus", retryWorkspaceContext);
+    };
+  }, [workspaceStatus, retryWorkspaceContext]);
 
   // Server sync: load the team's shared modules, then save changes (debounced).
   const [synced, setSynced] = useState(false);
@@ -3353,6 +3377,7 @@ export const WorkspaceProvider: React.FC<{
         canSwitchType,
         workspaceStatus,
         refreshWorkspaceContext,
+        retryWorkspaceContext,
         setCurrency,
         signedOut,
         signOutDemo,
