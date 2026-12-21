@@ -8,7 +8,8 @@
  *
  * Usage (dev server running on :4000, use a TEST account, never a real one):
  *   RAQIMO_AUDIT_EMAIL=you@test.com RAQIMO_AUDIT_PASSWORD=... npm run ui:audit
- * Options: AUDIT_URL (default http://localhost:4000), AUDIT_ONLY=invoices,reports
+ * Options: AUDIT_URL (default http://localhost:4000), AUDIT_ONLY=invoices,reports,
+ *          AUDIT_AI_DOCK=1 (also open the floating Raqimo AI panel on each page and audit it)
  * Output:  ui-audit/report.md + ui-audit/<combo>/<page>.png  (git-ignored)
  *
  * Credentials are read from env only and are never printed or written.
@@ -43,7 +44,7 @@ function sections(): string[] {
 type Finding = { combo: string; page: string; errors: string[]; lowContrast: string[]; darkBlocks: string[]; overflow: boolean };
 
 /** Runs inside the page. Returns readable descriptions of problems. */
-const inspect = (theme: string) => {
+const inspect = ({ theme, root }: { theme: string; root: string }) => {
   const lum = (r: number, g: number, b: number) => {
     const f = (c: number) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
@@ -76,7 +77,7 @@ const inspect = (theme: string) => {
     return r.width > 2 && r.height > 2 && s.visibility !== "hidden" && Number(s.opacity) > 0.15 && s.display !== "none";
   };
   const lowContrast: string[] = [];
-  const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(document.querySelector(root) ?? document.body, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = (n.textContent || "").trim();
@@ -97,7 +98,7 @@ const inspect = (theme: string) => {
   }
   const darkBlocks: string[] = [];
   if (theme === "light") {
-    document.querySelectorAll("main *").forEach((el) => {
+    document.querySelectorAll(`${root} *`).forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width < 280 || r.height < 120 || !visible(el)) return;
       const c = parse(getComputedStyle(el).backgroundColor);
@@ -140,6 +141,12 @@ async function main() {
         Storage.prototype.getItem = function (k: string) { return k.startsWith("raqimo_tour_v2_done") || k.startsWith("raqimo_setup_later:") ? "1" : get.call(this, k); };
       } catch { /* ignore */ }
     }, { theme: combo.theme, lang: combo.lang });
+    // The cookie banner sits over the floating AI launcher; when auditing the panel, answer it up front.
+    if (process.env.AUDIT_AI_DOCK === "1") {
+      await ctx.addInitScript(() => {
+        try { localStorage.setItem("raqimo_cookie_consent", JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })); } catch { /* ignore */ }
+      });
+    }
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
@@ -152,13 +159,29 @@ async function main() {
       await page.goto(`${BASE}${s === "home" ? "/app" : `/app/${s}`}`);
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       await page.waitForTimeout(800);
-      const r = await page.evaluate(inspect, combo.theme);
+      const r = await page.evaluate(inspect, { theme: combo.theme, root: "main" });
       await page.screenshot({ path: join(OUT, combo.id, `${s}.png`), fullPage: true });
       findings.push({
         combo: combo.id, page: s, errors: [...new Set(errors)].slice(0, 6),
         lowContrast: r.lowContrastCount ? [`${r.lowContrastCount} items`, ...r.lowContrast] : [],
         darkBlocks: r.darkBlocks, overflow: r.overflow,
       });
+      // The floating Raqimo AI panel lives outside <main>; audit it open on top of the page.
+      const launcher = page.getByTestId("ai-floating-launcher");
+      if (process.env.AUDIT_AI_DOCK === "1" && (await launcher.count())) {
+        errors.length = 0;
+        await page.keyboard.press("Control+j");
+        await page.getByTestId("ai-floating-panel").waitFor({ timeout: 5_000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const d = await page.evaluate(inspect, { theme: combo.theme, root: '[data-testid="ai-floating-panel"]' });
+        await page.screenshot({ path: join(OUT, combo.id, `${s}+ai-dock.png`) });
+        findings.push({
+          combo: combo.id, page: `${s}+ai-dock`, errors: [...new Set(errors)].slice(0, 6),
+          lowContrast: d.lowContrastCount ? [`${d.lowContrastCount} items`, ...d.lowContrast] : [],
+          darkBlocks: [], overflow: d.overflow,
+        });
+        await page.keyboard.press("Escape");
+      }
       process.stdout.write(".");
     }
     await ctx.close();

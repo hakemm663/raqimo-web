@@ -516,25 +516,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => { clearTimeout(retry); supabase.removeChannel(channel); off(); };
   }, [user?.id, reloadNotifications]);
 
-  // Restore the latest conversation once the business is known, so the chat
-  // survives reloads and continues what was started on mobile.
-  const aiRestoredFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!business.id || aiRestoredFor.current === business.id) return;
-    aiRestoredFor.current = business.id;
-    raqimoApi.getLatestAiConversation().then((res) => {
-      if (!res.success || !res.data?.conversationId || !res.data.messages.length) return;
-      setAiConversationId(res.data.conversationId);
-      setAiMessages([
-        welcome(language),
-        ...res.data.messages.map<AiChatMessage>((m) => ({
-          id: `h-${m.id}`, role: m.role, content: m.content,
-          timestamp: new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          action: "none",
-        })),
-      ]);
-    });
-  }, [business.id]);
+  // The AI chat (page + floating assistant) restores the latest conversation
+  // itself — see src/lib/ai/agentChatStore.ts.
 
   const clearAiChat = () => {
     setAiConversationId(undefined);

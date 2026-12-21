@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./future.css";
-import { AiDock } from "../components/ai/AiDock";
+import { FloatingAIAssistant } from "./components/intelligence/FloatingAIAssistant";
 import { MotionConfig } from "motion/react";
 import { useApp, type NavTab } from "../context/AppContext";
 import type { Invoice, Expense, Customer } from "../types";
@@ -8,6 +8,8 @@ import type { Contact } from "./types/crm";
 import { CURRENT_USER_ID } from "./services/workspaceSeed";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
+import { SidebarProvider, useSidebar } from "@/src/components/ui/sidebar";
+import { DirectionProvider } from "@/src/components/ui/direction";
 import { WorkspaceProvider, useWorkspace, type FinanceBridge } from "./context/WorkspaceContext";
 import type { WorkspaceSeed } from "./services/workspaceSeed";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
@@ -163,6 +165,14 @@ function toContact(c: Customer): Contact {
   };
 }
 
+const SIDEBAR_COLLAPSED_KEY = "raqimo_sidebar_collapsed";
+
+/** The header's menu button opens the sidebar drawer (below `lg`). */
+const ShellHeader: React.FC<Omit<React.ComponentProps<typeof Header>, "onToggleMobileMenu">> = (props) => {
+  const { setOpenMobile } = useSidebar();
+  return <Header {...props} onToggleMobileMenu={() => setOpenMobile(true)} />;
+};
+
 const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
   section,
   go,
@@ -171,7 +181,22 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
 }) => {
   const app = useApp();
   const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, businessType, workspaceStatus } = useWorkspace();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Desktop: expanded or icon rail, remembered per browser.
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) !== "true";
+    } catch {
+      return true;
+    }
+  });
+  const onSidebarOpenChange = useCallback((open: boolean) => {
+    setSidebarOpen(open);
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!open));
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Business setup: opens by itself for an owner/admin whose business has no
   // type yet (unless they chose "Set up later"), and on demand from the menu.
@@ -256,7 +281,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "hr-approvals": return <LeaveApprovalsPage approvalsOnly />;
       case "hr-roles": return <RolesPermissionsPage />;
       case "hr-performance": return <PerformancePage />;
-      case "ai": return <div className="max-w-4xl mx-auto h-[82vh]"><AiAccountantTab /></div>;
+      case "ai": return <div className="max-w-5xl mx-auto h-[calc(100dvh-11rem)] min-h-[30rem]"><AiAccountantTab /></div>;
       case "ai-automations": return <AutomationsHistoryPage />;
       case "ai-history": return <AutomationsHistoryPage historyOnly />;
       case "conn-integrations": return <IntegrationsPage subView="catalog" />;
@@ -319,25 +344,24 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   }
 
   return (
-    <div className="rq-app min-h-screen flex transition-colors duration-200">
+    <DirectionProvider direction={app.language === "ar" ? "rtl" : "ltr"}>
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={onSidebarOpenChange}
+      className="rq-app min-h-screen transition-colors duration-200"
+    >
       <Sidebar
         language={app.language}
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
         activeSection={section}
         invoiceCount={app.listTotals?.invoices ?? data.invoices.length}
-        onSelectSection={(s) => {
-          go(s);
-          setMobileMenuOpen(false);
-        }}
+        onSelectSection={go}
       />
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <Header
+        <ShellHeader
           isDark={isDark}
           onToggleTheme={() => app.setIsDark(!isDark)}
           language={app.language}
           onToggleLanguage={() => app.setLanguage(app.language === "en" ? "ar" : "en")}
-          onToggleMobileMenu={() => setMobileMenuOpen(true)}
           netCashAmount={netCash}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
@@ -351,7 +375,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
-      <AiDock isAr={app.language === "ar"} hidden={section === "ai"} onExpand={() => go("ai")} />
+      <FloatingAIAssistant />
       <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
         {isManager && wizardOpen && (
@@ -369,7 +393,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         <InvoiceDetailDrawer />
         <ReceiptScanModal isOpen={app.isReceiptScanModalOpen} onClose={() => app.setIsReceiptScanModalOpen(false)} />
       </Suspense>
-    </div>
+    </SidebarProvider>
+    </DirectionProvider>
   );
 };
 

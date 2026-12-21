@@ -17,11 +17,17 @@ server.js
 .DS_Store
 *.log
 
-# Agent worktrees / local Claude state
-.claude/
+# Agent worktrees / local Claude state (the shared feature notes in .claude/rules/ are tracked)
+.claude/*
+!.claude/rules/
 
 # UI audit output (screenshots of a signed-in test account)
 ui-audit/
 
 # AI Studio demo, kept locally as a design reference only
 reference/
+
+# Playwright: saved QA session (tokens), traces, screenshots, report
+e2e/.auth/
+e2e/.artifacts/
+e2e/.report/
