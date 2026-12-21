@@ -55,7 +55,7 @@ export const ConfirmDialog: React.FC<{
           transition={{ duration: reduceMotion ? 0 : 0.15 }}
         >
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} aria-hidden="true" />
+          <div className="rq-scrim absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} aria-hidden="true" />
 
           <motion.div
             role="alertdialog"

@@ -157,7 +157,7 @@ const MODULE_LABEL: Record<string, { en: string; ar: string }> = {
   dashboard: { en: "Business overview", ar: "نظرة عامة" }, invoices: { en: "Invoices", ar: "الفواتير" }, expenses: { en: "Expenses", ar: "المصروفات" },
   customers: { en: "Customers", ar: "العملاء" }, products: { en: "Products", ar: "المنتجات" }, crm: { en: "CRM", ar: "إدارة العملاء" },
   orders: { en: "Orders", ar: "الطلبات" }, pos: { en: "Point of sale", ar: "نقطة البيع" }, inventory: { en: "Inventory", ar: "المخزون" },
-  deliveries: { en: "Deliveries", ar: "التوصيل" }, projects: { en: "Projects", ar: "المشاريع" }, tasks: { en: "Tasks", ar: "المهام" },
+  deliveries: { en: "Deliveries", ar: "التوصيل" }, proposals: { en: "Proposals", ar: "عروض الأسعار" }, team: { en: "Team", ar: "الفريق" }, projects: { en: "Projects", ar: "المشاريع" }, tasks: { en: "Tasks", ar: "المهام" },
   attendance: { en: "Attendance & leave", ar: "الحضور والإجازات" }, hr: { en: "Team & HR", ar: "الفريق والموارد البشرية" },
   reports: { en: "Reports", ar: "التقارير" }, ai: { en: "Raqimo AI", ar: "ذكاء رقيمو" }, social: { en: "Social", ar: "التواصل" }, settings: { en: "Settings", ar: "الإعدادات" },
 };

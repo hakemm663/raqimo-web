@@ -71,12 +71,12 @@
   transition: border-color .25s, box-shadow .25s; }
 .rq-app main :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\])[class*="rounded-"][class*="border"]:is(:hover, :active) {
   border-color: rgba(31,166,201,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(31,166,201,.10), 0 18px 40px -24px rgba(31,166,201,.55); }
-.rq-drawer > aside, .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"] { background-color: rgba(6,10,16,.86) !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-color: rgba(125,211,252,.12) !important; }
+.rq-drawer > aside:not(.rq-sheet), .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"]:not(.rq-sheet) { background-color: rgba(6,10,16,.96) !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-color: rgba(125,211,252,.12) !important; }
 :root[data-theme="light"] .rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {
   background-color: rgba(255,255,255,.72) !important; border-color: rgba(11,18,32,.07);
   background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(38,128,235,.08), transparent 42%) !important;
   box-shadow: inset 0 1px 0 #fff, 0 10px 30px -22px rgba(11,18,32,.3); }
-:root[data-theme="light"] .rq-drawer > aside, :root[data-theme="light"] .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"] { background-color: rgba(248,250,252,.94) !important; }
+:root[data-theme="light"] .rq-drawer > aside:not(.rq-sheet), :root[data-theme="light"] .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"]:not(.rq-sheet) { background-color: #f8fafc !important; }
 
 /* ── Brand gradient on primary actions ───────────────────────────────────── */
 .rq-app :is(button, a).bg-emerald-500, .rq-app :is(button, a).bg-cyan-500, .rq-app :is(button, a)[class*="bg-gradient-to-r"][class*="from-cyan"] {
@@ -173,3 +173,6 @@
 /* A modal or drawer is open: the floating AI launcher steps back so it never covers its buttons. */
 body:has(.rq-scrim, [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]) .rq-ai-fab { opacity: 0; pointer-events: none; transform: scale(.9); }
 .rq-ai-fab { transition: opacity .2s, transform .2s; }
+
+/* Room at the end of every page so the floating AI button never sits on the last row or field. */
+.rq-app main::after { content: ""; display: block; height: 88px; pointer-events: none; }

@@ -448,3 +448,7 @@ html {
 :root[data-theme="light"] .rq-gantt-done { background: rgba(16,185,129,.14); color: #047857; }
 .rq-gantt-bar { box-shadow: 0 6px 16px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.18); }
 :root[data-theme="light"] .rq-gantt-bar { box-shadow: 0 6px 16px -10px rgba(11,18,32,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* Arabic has no monospace face: Latin mono fonts with wide tracking break the letters apart.
+   In RTL, monospace text uses the UI font, joined letters and tabular figures. */
+[dir="rtl"] .font-mono, [dir="rtl"] .font-mono * { font-family: inherit !important; letter-spacing: normal !important; font-variant-numeric: tabular-nums; }

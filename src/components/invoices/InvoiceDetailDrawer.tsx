@@ -156,14 +156,14 @@ export const InvoiceDetailDrawer: React.FC = () => {
       <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto rq-sheet border-s border-white/10 text-white shadow-2xl">
         <div className="sticky top-0 z-10 rq-sheet-bar px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="inv-title" className="text-base font-black font-mono truncate">{invoice?.invoiceNumber ?? (isAr ? "فاتورة" : "Invoice")}</h2>
+            <h2 id="inv-title" className="text-base font-black tabular-nums truncate">{invoice?.invoiceNumber ?? (isAr ? "فاتورة" : "Invoice")}</h2>
             {invoice && (
               <div className="flex items-center gap-2 mt-1">
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(invoice.status, isAr).bg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${getStatusBadge(invoice.status, isAr).dot}`} />
                   {getStatusBadge(invoice.status, isAr).label}
                 </span>
-                {live && <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />{isAr ? "مباشر" : "live"}</span>}
+                {live && <span className="flex items-center gap-1 text-[10px] tabular-nums text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />{isAr ? "مباشر" : "live"}</span>}
               </div>
             )}
           </div>
@@ -187,7 +187,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <div>
               <div className="text-[11px] text-white/45">{isAr ? "العميل" : "Customer"}</div>
               <div className="text-lg font-bold">{invoice.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
-              <div className="text-xs text-white/65 mt-0.5 font-mono">
+              <div className="text-xs text-white/65 mt-0.5 tabular-nums">
                 {isAr ? "أُصدرت" : "Issued"} {formatDate(invoice.issueDate, isAr)}
                 {invoice.dueDate ? ` · ${isAr ? "تستحق" : "Due"} ${formatDate(invoice.dueDate, isAr)}` : ` · ${isAr ? "بدون تاريخ استحقاق" : "No due date"}`}
               </div>
@@ -196,15 +196,15 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
                 <div className="text-[10px] text-white/45">{isAr ? "الإجمالي" : "Total"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5">{money(invoice.total)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">{money(invoice.total)}</div>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
                 <div className="text-[10px] text-white/45">{isAr ? "المدفوع" : "Paid"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5 text-emerald-400">{money(invoice.amountPaid)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5 text-emerald-400">{money(invoice.amountPaid)}</div>
               </div>
               <div className={`p-3 rounded-2xl border ${invoice.balanceDue > 0 && invoice.status !== "void" ? "bg-amber-500/[0.06] border-amber-500/20" : "bg-white/[0.03] border-white/5"}`}>
                 <div className="text-[10px] text-white/45">{isAr ? "المتبقي" : "Still due"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5 text-amber-300">{invoice.status === "void" ? "—" : money(invoice.balanceDue)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5 text-amber-300">{invoice.status === "void" ? "—" : money(invoice.balanceDue)}</div>
               </div>
             </div>
 
@@ -246,18 +246,18 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
             {/* Items */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-2">{isAr ? "البنود" : "Items"}</h3>
+              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "البنود" : "Items"}</h3>
               <div className="rounded-2xl border border-white/5 divide-y divide-white/5">
                 {invoice.items.map((it) => (
                   <div key={it.id} className="p-3 flex items-start justify-between gap-3 text-sm">
                     <div className="min-w-0">
                       <div className="font-semibold break-words">{it.name}</div>
-                      <div className="text-[11px] text-white/45 font-mono">{it.quantity} × {money(it.price)}</div>
+                      <div className="text-[11px] text-white/45 tabular-nums">{it.quantity} × {money(it.price)}</div>
                     </div>
                     <div className="font-mono font-bold shrink-0">{money(it.quantity * it.price)}</div>
                   </div>
                 ))}
-                <div className="p-3 text-xs space-y-1 font-mono">
+                <div className="p-3 text-xs space-y-1 tabular-nums">
                   <div className="flex justify-between text-white/60"><span>{isAr ? "المجموع" : "Subtotal"}</span><span>{money(invoice.subtotal)}</span></div>
                   {invoice.discount > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? "الخصم" : "Discount"}</span><span>−{money(invoice.discount)}</span></div>}
                   {(invoice.vatRate > 0 || invoice.vatAmount > 0) && <div className="flex justify-between text-white/60"><span>{vatPercent(invoice.subtotal, invoice.discount, invoice.vatRate, invoice.vatAmount) == null ? (isAr ? "ضريبة القيمة المضافة" : "VAT") : (isAr ? `ضريبة ${invoice.vatRate}%` : `VAT ${invoice.vatRate}%`)}</span><span>{money(invoice.vatAmount)}</span></div>}
@@ -269,7 +269,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
             {/* Payments */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
+              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
               {payments.length === 0 ? (
                 <p className="text-xs text-white/60">{isAr ? "لم تُسجل أي مدفوعات بعد." : "No payments recorded yet."}</p>
               ) : (
@@ -302,7 +302,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             {/* Activity */}
             {invoice.status !== "draft" && invoice.status !== "void" && (
               <section>
-                <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-3">{isAr ? "نشاط الفاتورة" : "What happened"}</h3>
+                <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-3">{isAr ? "نشاط الفاتورة" : "What happened"}</h3>
                 <ol>
                   {STEPS.map((s, i) => {
                     const done = has(s.match);
@@ -332,7 +332,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                         </div>
                         <div className={`pb-3 ${done ? "" : "opacity-45"}`}>
                           <p className="text-sm font-bold">{isAr ? s.ar : s.en}</p>
-                          <p className="text-[11px] text-white/45 font-mono">{detail}</p>
+                          <p className="text-[11px] text-white/45 tabular-nums">{detail}</p>
                         </div>
                       </li>
                     );

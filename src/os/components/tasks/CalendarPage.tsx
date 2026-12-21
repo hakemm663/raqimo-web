@@ -238,8 +238,9 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize cursor-pointer ${
                   view === v ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
                 }`}
+                aria-pressed={view === v}
               >
-                {v}
+                {isAr ? { month: "شهر", week: "أسبوع", day: "يوم", agenda: "جدول" }[v] : v}
               </button>
             ))}
           </div>
@@ -266,7 +267,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       {view === "month" && (
         <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden">
           <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-bold text-white/50 py-2">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+            {(isAr ? ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((d) => (
               <div key={d}>{d}</div>
             ))}
           </div>
