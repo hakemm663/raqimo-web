@@ -11,7 +11,7 @@ export const sse = (events: [string, unknown][]) => events.map(([e, d]) => `even
 export const COPY = {
   en: {
     q: 'What were my biggest expenses this month?',
-    labels: ['Reading this month\'s expenses', 'Grouping expenses by category', 'Preparing the rent expense'],
+    labels: ['Reading this month\'s expenses', 'Grouping expenses by category', 'Preparing the rent expense', 'Writing the answer'],
     summary: '12 expenses found',
     answer: ['Your biggest expense this month was **rent (5,000 EGP)**, ', 'followed by salaries (3,200 EGP).\n\n- Rent: 5,000 EGP\n- Salaries: 3,200 EGP'],
     reasoning: 'The person asked about this month. I should read expenses for the current month and rank them by amount.',
@@ -21,7 +21,7 @@ export const COPY = {
   },
   ar: {
     q: 'إيه أكبر مصاريفي الشهر ده؟',
-    labels: ['أقرأ مصروفات هذا الشهر', 'أجمع المصروفات حسب الفئة', 'أجهّز مصروف الإيجار'],
+    labels: ['أقرأ مصروفات هذا الشهر', 'أجمع المصروفات حسب الفئة', 'أجهّز مصروف الإيجار', 'أكتب الرد'],
     summary: 'وُجد 12 مصروفًا',
     answer: ['أكبر مصروف هذا الشهر هو **الإيجار (5,000 ج.م)**، ', 'ثم الرواتب (3,200 ج.م).\n\n- الإيجار: 5,000 ج.م\n- الرواتب: 3,200 ج.م'],
     reasoning: 'السؤال عن هذا الشهر. أقرأ المصروفات وأرتبها حسب المبلغ.',
@@ -38,6 +38,7 @@ export function fullRun(lang: Lang) {
     { id: 's1', kind: 'read', tool: 'get_expenses', label: c.labels[0], startedAt: at, durationMs: 412, input: { from: '2026-12-01', to: '2026-12-31' }, summary: c.summary },
     { id: 's2', kind: 'read', tool: 'group_expenses', label: c.labels[1], startedAt: at, durationMs: 128, summary: '4 categories' },
     { id: 's3', kind: 'action', tool: 'record_expense', label: c.labels[2], startedAt: at, durationMs: 90, input: { amount: 5000, category: 'rent' } },
+    { id: 's4', kind: 'answer', label: c.labels[3], startedAt: at, durationMs: 640 },
   ];
   const proposal = { id: 'prop-1', tool: 'record_expense', arguments: { amount: 5000, category: 'Rent', description: 'Office rent', spent_at: '2026-12-21', currency: 'EGP' }, summary: c.proposal, problems: [] };
   const done = {
@@ -45,19 +46,23 @@ export function fullRun(lang: Lang) {
     runId: 'run-1', language: lang, steps: steps.map((s) => ({ ...s, status: s.kind === 'action' ? 'prepared' : 'done' })),
     citations: [{ id: 'c1', tool: 'get_expenses', title: c.citation, href: '/app/expenses' }],
     reasoning: { text: c.reasoning, durationMs: 1800 }, suggestions: c.suggestions,
-    usage: { inputTokens: 8420, outputTokens: 1260, totalTokens: 9680, contextWindow: 128000, model: 'llama-3.3-70b' },
+    usage: { inputTokens: 8420, outputTokens: 1260, totalTokens: 9680, contextWindow: 131072, model: 'openai/gpt-oss-120b' },
     proposals: [proposal], requiresConfirmation: true, sources: ['get_expenses'],
   };
+  // Event order from raqimo-backend docs/ai-agent-contract.md §2:
+  // run → reasoning → step(running) → step(done) → … → step(answer) → answer → proposal* → done.
+  // Reads arrive twice (running, then final); actions and the answer step arrive once, already final.
   return sse([
     ['run', { runId: 'run-1', language: lang }],
-    ['step', { ...steps[0], status: 'running' }],
     ['reasoning', { text: c.reasoning }],
+    ['step', { ...steps[0], status: 'running' }],
     ['step', { ...steps[0], status: 'done' }],
     ['step', { ...steps[1], status: 'running' }],
     ['step', { ...steps[1], status: 'done' }],
-    ['answer', { delta: c.answer[0] }],
-    ['answer', { delta: c.answer[1] }],
     ['step', { ...steps[2], status: 'prepared' }],
+    ['step', { ...steps[3], status: 'done' }],
+    // The backend sends the answer as one chunk today; the client still appends deltas.
+    ['answer', { delta: c.answer.join('') }],
     ['proposal', proposal],
     ['done', done],
   ]);

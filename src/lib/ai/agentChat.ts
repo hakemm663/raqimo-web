@@ -114,7 +114,7 @@ function applyEvent(t: AssistantTurn, e: AskStreamEvent, at?: number): Assistant
     case "step":
       return { ...t, status: "streaming", steps: upsertStep(t.steps, e.step) };
     case "reasoning":
-      return { ...t, status: "streaming", reasoning: { text: (t.reasoning?.text ?? "") + e.text, durationMs: t.reasoning?.durationMs } };
+      return { ...t, status: "streaming", reasoning: { text: t.reasoning?.text ? `${t.reasoning.text}\n\n${e.text}` : e.text, durationMs: t.reasoning?.durationMs } };
     case "answer":
       return { ...t, status: "streaming", answer: t.answer + e.delta };
     case "proposal":

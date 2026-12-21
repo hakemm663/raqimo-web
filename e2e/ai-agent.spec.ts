@@ -97,12 +97,12 @@ test.describe('Raqimo AI agent chat (mocked stream)', () => {
       await expect(turn.getByText(c.labels[0])).toBeVisible();
       await turn.getByText(c.labels[0]).click();
       await expect(turn.getByText(c.summary)).toBeVisible();
-      await expect(turn.getByText(lang === 'ar' ? 'فكّر' : 'Thought', { exact: true })).toBeVisible();
+      await expect(turn.getByText(lang === 'ar' ? 'تفكير النموذج' : 'Model reasoning', { exact: true })).toBeVisible();
       await expect(turn.getByText(lang === 'ar' ? /اعتمد على صفحة واحدة/ : /Based on 1 page/)).toBeVisible();
 
       // Suggestions + Context from the real usage numbers.
       await expect(chat(page).getByRole('button', { name: c.suggestions[0] })).toBeVisible();
-      if (testInfo.project.name.endsWith('desktop')) await expect(chat(page).getByText(/8% (context|من السياق)/)).toBeVisible();
+      if (testInfo.project.name.endsWith('desktop')) await expect(chat(page).getByText(/7% (context|من السياق)/)).toBeVisible();
 
       // Confirmation → existing confirm endpoint.
       const card = page.getByTestId('ai-proposal');

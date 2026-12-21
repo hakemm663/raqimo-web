@@ -7,8 +7,11 @@
  * the same typed events, so the UI has one way to render a run.
  *
  * Nothing here can hang forever: the stream is aborted after `idleTimeoutMs`
- * without a byte and after `totalTimeoutMs` overall, and every failure ends
- * in exactly one `error` event with a user-safe code (never a stack trace).
+ * without a byte (the server sends `: ping` every 15 s) and after
+ * `totalTimeoutMs` overall (server stream budget is 55 s); the plain
+ * `/ai/ask` fallback gets its own `askTimeoutMs` (server budget 24 s). Every
+ * failure ends in exactly one `error` event with a user-safe code (never a
+ * stack trace). Contract: raqimo-backend `docs/ai-agent-contract.md`.
  */
 import { API_BASE_URL, apiAuthHeaders } from "../api";
 import { createSseParser } from "./sse";
@@ -22,7 +25,10 @@ export interface RunAskOptions {
   /** The person pressed Stop (or left). Ends quietly with "aborted". */
   signal?: AbortSignal;
   idleTimeoutMs?: number;
+  /** Whole-stream bound. */
   totalTimeoutMs?: number;
+  /** Bound for the non-streaming `/ai/ask` fallback, from when it starts. */
+  askTimeoutMs?: number;
   /** Test seams. */
   fetchImpl?: typeof fetch;
   headers?: () => Promise<Record<string, string>>;
@@ -31,7 +37,10 @@ export interface RunAskOptions {
 }
 
 export const ASK_IDLE_TIMEOUT_MS = 45_000;
-export const ASK_TOTAL_TIMEOUT_MS = 120_000;
+/** Server stream budget is 55 s (`AI_STREAM_DEADLINE_S`). */
+export const ASK_TOTAL_TIMEOUT_MS = 60_000;
+/** Server `/ai/ask` budget is 24 s (`AI_ASK_DEADLINE_S`). */
+export const ASK_JSON_TIMEOUT_MS = 30_000;
 
 /** Statuses that mean "this host has no stream endpoint" → use `/ai/ask`. */
 const NO_STREAM = new Set([404, 405, 501]);
@@ -54,6 +63,7 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
     request, onEvent, signal,
     idleTimeoutMs = ASK_IDLE_TIMEOUT_MS,
     totalTimeoutMs = ASK_TOTAL_TIMEOUT_MS,
+    askTimeoutMs = ASK_JSON_TIMEOUT_MS,
     fetchImpl = (...a: Parameters<typeof fetch>) => fetch(...a),
     headers = apiAuthHeaders,
     baseUrl = API_BASE_URL,
@@ -66,9 +76,11 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
   const timeout = () => { timedOut = true; controller.abort(new Timeout()); };
   const onUserAbort = () => controller.abort();
   signal?.addEventListener("abort", onUserAbort, { once: true });
-  const total = setTimeout(timeout, totalTimeoutMs);
+  let total = setTimeout(timeout, totalTimeoutMs);
   let idle: ReturnType<typeof setTimeout> | undefined;
   const touch = () => { clearTimeout(idle); idle = setTimeout(timeout, idleTimeoutMs); };
+  /** The JSON path has no bytes to watch: one bound from when it starts. */
+  const jsonBound = () => { clearTimeout(idle); clearTimeout(total); total = setTimeout(timeout, askTimeoutMs); };
 
   let finished: RunOutcome | null = null;
   const emit = (e: AskStreamEvent) => {
@@ -114,11 +126,13 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
     let res = await postWithRetry("/ai/ask/stream", "text/event-stream");
     touch();
     if (NO_STREAM.has(res.status)) {
+      jsonBound();
       res = await postWithRetry("/ai/ask", "application/json");
       return await readJson(res);
     }
     const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !type.includes("text/event-stream") || !res.body) return await readJson(res);
+    // 400/403/429/503 before the stream starts are normal JSON error bodies.
+    if (!res.ok || !type.includes("text/event-stream") || !res.body) { clearTimeout(idle); return await readJson(res); }
 
     const requestId = res.headers.get("x-request-id") ?? undefined;
     const parser = createSseParser((m) => {

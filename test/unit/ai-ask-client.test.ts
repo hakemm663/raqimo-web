@@ -132,4 +132,41 @@ describe('runAsk', () => {
     expect(outcome).toBe('aborted');
     expect(events.map((e) => e.type)).toEqual(['run']);
   });
+  it('keeps the stream alive across `: ping` comments (contract v2: every 15 s)', async () => {
+    const fetchImpl = vi.fn(async () => sseResponse([
+      'event: run\ndata: {"runId":"r1","language":"ar"}\n\n',
+      ': ping\n\n', ': ping\n\n', ': ping\n\n',
+      'event: done\ndata: {"type":"answer","answer":"تم"}\n\n',
+    ], { delayMs: 15 })) as unknown as typeof fetch;
+    const { outcome, events } = await collect(fetchImpl, { idleTimeoutMs: 40 });
+    expect(outcome).toBe('done');
+    expect(events.map((e) => e.type)).toEqual(['run', 'done']);
+  });
+
+  it('reads a pre-stream 429 JSON error with its code, message and request id', async () => {
+    const fetchImpl = vi.fn(async () => json({ statusCode: 429, code: 'ai_daily_limit', message: 'Daily limit reached', requestId: 'rq-429' }, 429)) as unknown as typeof fetch;
+    const { outcome, events } = await collect(fetchImpl);
+    expect(outcome).toBe('error');
+    expect(events).toEqual([{ type: 'error', error: { code: 'ai_daily_limit', message: 'Daily limit reached', requestId: 'rq-429' } }]);
+  });
+
+  it('passes a stream error event through with the server message (already in the answer language)', async () => {
+    const fetchImpl = vi.fn(async () => sseResponse([
+      'event: run\ndata: {"runId":"r1","language":"ar"}\n\n',
+      'event: error\ndata: {"code":"ai_busy","message":"رقيمو مشغول","requestId":"rq-1"}\n\n',
+    ])) as unknown as typeof fetch;
+    const { outcome, events } = await collect(fetchImpl);
+    expect(outcome).toBe('error');
+    expect(events.at(-1)).toEqual({ type: 'error', error: { code: 'ai_busy', message: 'رقيمو مشغول', requestId: 'rq-1' } });
+  });
+
+  it('bounds the /ai/ask fallback with its own timeout', async () => {
+    const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/stream')) return json({ message: 'Not Found' }, 404);
+      return new Promise<Response>((_r, reject) => init.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+    }) as unknown as typeof fetch;
+    const { outcome, events } = await collect(fetchImpl, { askTimeoutMs: 30, totalTimeoutMs: 10_000, idleTimeoutMs: 10_000 });
+    expect(outcome).toBe('error');
+    expect(events.at(-1)).toEqual({ type: 'error', error: { code: 'timeout', message: '' } });
+  });
 });

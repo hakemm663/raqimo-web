@@ -70,7 +70,9 @@ const AssistantMessage: React.FC<{
   onDecide: (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => void;
 }> = ({ turn, isLast, busy, isAr, t, onNavigate, onDecide }) => {
   const live = turn.status === "pending" || turn.status === "streaming";
-  const hasActivity = !!turn.reasoning?.text || turn.steps.length > 0;
+  // The "answer" step is the reply itself; it is listed only when it failed (e.g. the run hit its time budget).
+  const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
+  const hasActivity = !!turn.reasoning?.text || steps.length > 0;
   return (
     <Message data-testid="ai-assistant-turn" data-status={turn.status}>
       <MessageContent className="gap-3">
@@ -79,7 +81,7 @@ const AssistantMessage: React.FC<{
             {turn.reasoning?.text && (
               <ReasoningRow text={turn.reasoning.text} durationMs={turn.reasoning.durationMs} running={live && !turn.answer} t={t} />
             )}
-            {turn.steps.length > 0 && <StepsRow steps={turn.steps} turnStatus={turn.status} t={t} />}
+            {steps.length > 0 && <StepsRow steps={steps} turnStatus={turn.status} t={t} />}
           </Trace>
         )}
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
