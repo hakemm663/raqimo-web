@@ -16,7 +16,6 @@ test.beforeEach(() => requireAuth());
 
 type Known = { rule: string; target: RegExp; why: string };
 const KNOWN: Known[] = [
-  { rule: 'select-name', target: /^select$/, why: 'Social inbox "Assigned to" <select> has no label (SocialInboxPage.tsx ~L330, pre-existing)' },
 ];
 
 async function assertNoNewSerious(page: Page, info: TestInfo, label: string, include?: string) {

@@ -326,8 +326,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
         )}
         {canWrite && (
           <section className="space-y-2">
-            <h3 className="text-[11px] font-black text-white/50 uppercase">{t("Assigned to", "المسؤول")}</h3>
-            <Select value={c.assigned_user_id ?? ""} onChange={(e) => update({ assignedUserId: e.target.value || null })}>
+            <h3 id="rq-inbox-assignee" className="text-[11px] font-black text-white/50 uppercase">{t("Assigned to", "المسؤول")}</h3>
+            <Select aria-labelledby="rq-inbox-assignee" value={c.assigned_user_id ?? ""} onChange={(e) => update({ assignedUserId: e.target.value || null })}>
               <option value="">{t("Unassigned", "غير محدد")}</option>
               {members.filter((m) => ["owner", "admin", "sales"].includes(m.role)).map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
             </Select>
