@@ -41,6 +41,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 /* stylelint-enable at-rule-no-unknown */
 
@@ -64,6 +72,16 @@
   --border: #ffffff1a;
   --input: #ffffff1f;
   --ring: #1fa6c9;
+  /* Workspace sidebar (src/os/components/Sidebar.tsx): deep space glass, brand-blue primary,
+     teal focus ring. The active item's blue→green gradient lives in src/os/future.css. */
+  --sidebar: #070c14eb;
+  --sidebar-foreground: #eef3f8;
+  --sidebar-primary: #1c6fd0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff0f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #7dd3fc14;
+  --sidebar-ring: #1fa6c9;
 }
 
 :root[data-theme="light"] {
@@ -85,6 +103,14 @@
   --border: #0b12201f;
   --input: #0b122024;
   --ring: #1c6fd0;
+  --sidebar: #ffffffd9;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #1c6fd0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0b12200d;
+  --sidebar-accent-foreground: #0b1220;
+  --sidebar-border: #0b12200f;
+  --sidebar-ring: #1c6fd0;
 }
 
 @layer utilities {
