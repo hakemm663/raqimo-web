@@ -11,6 +11,7 @@ import { Sidebar } from "./components/Sidebar";
 import { SidebarProvider, useSidebar } from "@/src/components/ui/sidebar";
 import { DirectionProvider } from "@/src/components/ui/direction";
 import { WorkspaceProvider, useWorkspace, type FinanceBridge } from "./context/WorkspaceContext";
+import { PlanLockBanner } from "../features/billing/PlanLockBanner";
 import type { WorkspaceSeed } from "./services/workspaceSeed";
 import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
@@ -182,7 +183,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   onCloseTour,
 }) => {
   const app = useApp();
-  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, businessType, workspaceStatus } = useWorkspace();
+  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, planModules, businessType, workspaceStatus } = useWorkspace();
   // Desktop: expanded or icon rail, remembered per browser.
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
@@ -371,6 +372,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-28 lg:pb-28 overflow-y-auto" data-tour="main">
           <div key={section} className="rq-view max-w-[1600px] mx-auto">
+            <PlanLockBanner section={section} planModules={planModules} isAr={app.language === "ar"} onUpgrade={() => go("settings-plan")} />
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>
         </main>

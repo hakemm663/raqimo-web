@@ -64,7 +64,9 @@ export const SubscriptionPage: React.FC = () => {
   const a = access.data;
   // Free is not a purchase: no renewal date, nothing to stop (F-02).
   const isFree = !!a && !a.isTrial && (a.plan === "free" || a.displayPlan === "free");
-  const currentPaid = a && a.isActive && !a.isTrial && !isFree ? (a.plan as PaidPlanId) : null;
+  // Only a bought plan renews; Free and an ended trial (Free allowance, F-05) have nothing to stop.
+  const PAID: readonly string[] = ["starter", "pro", "business"];
+  const currentPaid = a && a.isActive && !a.isTrial && !isFree && PAID.includes(a.plan) ? (a.plan as PaidPlanId) : null;
   const plansRef = useRef<HTMLDivElement>(null);
   const showPlans = () => {
     if (step !== "plan") go("plan");
@@ -162,7 +164,8 @@ export const SubscriptionPage: React.FC = () => {
     if (!a) return null;
     if (isFree) return { tone: "ok", text: t("Free plan · nothing to renew, no card needed", "الخطة المجانية · لا يوجد تجديد ولا حاجة لبطاقة") };
     if (a.isTrial) return { tone: "info", text: t(`Free trial · ${a.trialDaysLeft ?? 0} days left`, `تجربة مجانية · متبقٍ ${a.trialDaysLeft ?? 0} أيام`) };
-    if (!a.isActive) return { tone: "warn", text: t("Paused — choose a plan to continue", "متوقف — اختر خطة للمتابعة") };
+    // Not paying: the Free allowance applies (F-05) — nothing is paused or hidden.
+    if (!a.isActive) return { tone: "warn", text: t("Your trial ended — the Free allowance applies. Choose a plan for more.", "انتهت التجربة — تُطبَّق الباقة المجانية. اختر باقة للمزيد.") };
     if (a.cancelAtPeriodEnd) return { tone: "warn", text: t(`Ends ${date(a.periodEnd)} · won't renew`, `ينتهي ${date(a.periodEnd)} · لن يتجدد`) };
     if (!a.periodEnd) return { tone: "ok", text: t("Active", "مفعّل") };
     return { tone: "ok", text: t(`Active · renews ${date(a.periodEnd)}`, `مفعّل · يتجدد ${date(a.periodEnd)}`) };
@@ -190,20 +193,29 @@ export const SubscriptionPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="rqx-label">{t("Your plan", "خطتك")}</p>
                 <p className="rqx-strong text-lg font-extrabold">
-                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات") : isFree ? t("Free", "مجانية") : planName(list.find((p) => p.id === a.displayPlan)) ) : "…"}
+                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات")
+                    : isFree ? t("Free", "مجانية")
+                    : list.find((p) => p.id === a.displayPlan) ? planName(list.find((p) => p.id === a.displayPlan))
+                    : t("Trial ended — Free allowance", "انتهت التجربة — الباقة المجانية")) : "…"}
                 </p>
+                {a?.limitations && (
+                  <p className="rqx-sub text-xs" data-testid="plan-limits">
+                    {[
+                      a.limitations.invoiceLimit === null ? t("Unlimited invoices", "فواتير غير محدودة") : t(`${a.limitations.invoiceLimit} invoices a month`, `${a.limitations.invoiceLimit} فاتورة شهريًا`),
+                      a.limitations.teamMembersLimit === null ? t("unlimited team logins", "دخول فريق بلا حدود")
+                        : t(`${a.limitations.teamMembersLimit} team login${a.limitations.teamMembersLimit === 1 ? "" : "s"}`, `${a.limitations.teamMembersLimit} دخول للفريق`),
+                      // Usage this window, from /invoices/quota (same source, F-05).
+                      ...(q && q.limit !== null ? [t(`${q.used} used, resets ${date(q.resets_at)}`, `استخدمت ${q.used.toLocaleString("ar-EG")}، تتجدد ${date(q.resets_at)}`)] : []),
+                    ].join(" · ")}
+                  </p>
+                )}
                 {statusLine && (
                   <p className={`text-sm font-semibold ${statusLine.tone === "ok" ? "text-emerald-500" : statusLine.tone === "warn" ? "text-amber-500" : "text-sky-500"}`}>{statusLine.text}</p>
-                )}
-                {isFree && q && q.limit !== null && (
-                  <p className="rqx-sub text-xs mt-0.5">
-                    {t(`${q.limit} invoices a month · ${q.used} used, resets ${date(q.resets_at)}`, `${q.limit.toLocaleString("ar-EG")} فواتير شهريًا · استخدمت ${q.used.toLocaleString("ar-EG")}، تتجدد ${date(q.resets_at)}`)}
-                  </p>
                 )}
               </div>
             </div>
             <div className="flex flex-col items-start sm:items-end gap-1.5 text-sm">
-              {isFree && (
+              {(isFree || (a && !a.isActive)) && (
                 <button type="button" onClick={showPlans}
                   className="h-10 px-4 rounded-xl bg-brand-gradient text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg shadow-sky-500/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
                   <Sparkles className="w-4 h-4" aria-hidden="true" />{t("Upgrade", "ترقية الخطة")}

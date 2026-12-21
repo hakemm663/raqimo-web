@@ -9,12 +9,12 @@ import { verticalFor } from "./registry";
  * it switched on and the caller's role (all from `/workspace/context`).
  */
 export function useVerticalNav(badges?: Partial<Record<NavSectionId, number>>) {
-  const { businessType, serverRole, serverModules, workspaceStatus, retryWorkspaceContext } = useWorkspace();
+  const { businessType, serverRole, serverModules, planModules, workspaceStatus, retryWorkspaceContext } = useWorkspace();
   const badgeKey = JSON.stringify(badges ?? {});
   const groups = useMemo(
-    () => buildNav({ businessType, role: serverRole, modules: serverModules, badges }),
+    () => buildNav({ businessType, role: serverRole, modules: serverModules, planModules, badges }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [businessType, serverRole, serverModules, badgeKey],
+    [businessType, serverRole, serverModules, planModules, badgeKey],
   );
   return {
     groups,

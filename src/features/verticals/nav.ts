@@ -8,6 +8,8 @@ export interface NavItem {
   ar: string;
   icon: SectionDef["icon"];
   badge?: number;
+  /** Outside the business's plan: still opens (records stay visible) and shows an upgrade prompt. */
+  locked?: boolean;
 }
 
 export interface NavGroup {
@@ -28,7 +30,18 @@ export interface NavInput {
    * business that this role may open. Null when unknown (no filtering).
    */
   modules: readonly string[] | null;
+  /** `/workspace/context` → `planModules`: what the plan includes. Null = unknown (nothing locked). */
+  planModules?: readonly string[] | null;
   badges?: Partial<Record<NavSectionId, number>>;
+}
+
+/** Sections that never show as locked, whatever the plan. */
+const NEVER_LOCKED = new Set(["dashboard", "settings"]);
+
+/** A section's module is outside the plan (F-05: one source — raqimo-backend plan-entitlements.ts). */
+export function isPlanLocked(def: Pick<SectionDef, "module"> | undefined, planModules: readonly string[] | null | undefined): boolean {
+  if (!def?.module || !planModules || NEVER_LOCKED.has(def.module)) return false;
+  return !planModules.includes(def.module);
 }
 
 const isManager = (role: string | null) => role === null || role === "owner" || role === "admin";
@@ -76,6 +89,7 @@ export function buildNav(input: NavInput): NavGroup[] {
       ar: self?.ar ?? ar ?? def.ar,
       icon: def.icon,
       ...(badge ? { badge } : {}),
+      ...(isPlanLocked(def, input.planModules) ? { locked: true } : {}),
     };
   };
 

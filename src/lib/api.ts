@@ -883,6 +883,9 @@ export const raqimoApi = {
       enabledModules: string[];
       /** Enabled modules this role may open. */
       modules: Array<{ key: string; canWrite: boolean }>;
+      /** Effective plan and the modules it includes (one source: backend plan-entitlements.ts). */
+      plan?: string | null;
+      planModules?: string[] | null;
     }>('/workspace/context');
   },
   /** Today's counts for the caller; a key is present only when the role may open that module. */
@@ -1003,6 +1006,9 @@ export interface BillingAccess {
   plan: string; displayPlan: string; status: string; isTrial: boolean; isActive: boolean;
   trialEndsAt: string | null; trialDaysLeft: number | null; periodEnd: string | null;
   cancelAtPeriodEnd: boolean; card: { last4: string; brand: string | null } | null;
+  /** What the plan includes — the same source as /invoices/quota and /workspace/context. */
+  availableModules?: string[];
+  limitations?: { invoiceLimit: number | null; teamMembersLimit: number | null };
 }
 export interface BillingPayment {
   id: string; reference: string | null; plan: PaidPlanId | null; planNameEn: string | null; planNameAr: string | null;

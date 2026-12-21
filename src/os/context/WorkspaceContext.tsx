@@ -110,6 +110,8 @@ interface WorkspaceContextValue {
   serverUserId: string | null;
   /** Modules the caller's role may open (from the backend); null until loaded. */
   serverModules: string[] | null;
+  /** Modules the business's plan includes; null when unknown (nothing is shown as locked). */
+  planModules: string[] | null;
   /** Backend business type (freelancer, retail, …); null when not chosen yet or not loaded. */
   businessType: string | null;
   /** False once the type is chosen: an account runs one kind of business (Raqimo's own accounts excepted). */
@@ -434,6 +436,7 @@ export const WorkspaceProvider: React.FC<{
   const [serverRole, setServerRole] = useState<string | null>(null);
   const [serverUserId, setServerUserId] = useState<string | null>(null);
   const [serverModules, setServerModules] = useState<string[] | null>(null);
+  const [planModules, setPlanModules] = useState<string[] | null>(null);
   const [businessType, setBusinessType] = useState<string | null>(null);
   const [canSwitchType, setCanSwitchType] = useState(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -454,6 +457,7 @@ export const WorkspaceProvider: React.FC<{
     setServerRole(res.data.me.role);
     setServerUserId(res.data.me.userId);
     setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
+    setPlanModules(Array.isArray(res.data.planModules) ? res.data.planModules : null);
     setBusinessType(res.data.business.type ?? null);
     setCanSwitchType(res.data.business.canSwitchType ?? !res.data.business.type);
     setWorkspaceStatus("ready");
@@ -3381,6 +3385,7 @@ export const WorkspaceProvider: React.FC<{
         serverRole,
         serverUserId,
         serverModules,
+        planModules,
         businessType,
         canSwitchType,
         workspaceStatus,
