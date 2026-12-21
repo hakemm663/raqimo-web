@@ -42,6 +42,30 @@ export const ASK_TOTAL_TIMEOUT_MS = 60_000;
 /** Server `/ai/ask` budget is 24 s (`AI_ASK_DEADLINE_S`). */
 export const ASK_JSON_TIMEOUT_MS = 30_000;
 
+/** Same rule the backend validates (`AskDto.section`); anything else is left out rather than sent. */
+const SECTION_RE = /^[a-z0-9-]{1,40}$/;
+let currentSection: string | undefined;
+
+/** The workspace's active section; sent as `section` with every ask so the agent picks tools for that page. */
+export function setAskSection(section: string | null | undefined) {
+  currentSection = section && SECTION_RE.test(section) ? section : undefined;
+}
+
+/** The request as sent: an explicit valid `section` wins, else the active section, else none. */
+export function withSection(request: AskRequest): AskRequest {
+  const { section: own, ...rest } = request;
+  const section = own && SECTION_RE.test(own) ? own : currentSection;
+  return section ? { ...rest, section } : rest;
+}
+
+/** An API deployed before `section` existed rejects unknown fields with 400 ("property section should not exist"). */
+async function rejectsSection(res: Response): Promise<boolean> {
+  if (res.status !== 400) return false;
+  const body = await res.clone().json().catch(() => null);
+  const raw = body && (body.message ?? body.error);
+  return (Array.isArray(raw) ? raw.join(" ") : String(raw ?? "")).includes("section");
+}
+
 /** Statuses that mean "this host has no stream endpoint" → use `/ai/ask`. */
 const NO_STREAM = new Set([404, 405, 501]);
 
@@ -91,7 +115,8 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
   };
   const fail = (error: AskError): RunOutcome => { emit({ type: "error", error }); return "error"; };
 
-  const body = JSON.stringify(request);
+  let sent = withSection(request);
+  let body = JSON.stringify(sent);
   const post = async (path: string, accept: string) =>
     fetchImpl(`${baseUrl}${path}`, {
       method: "POST",
@@ -100,8 +125,7 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
       signal: controller.signal,
     });
 
-  /** One retry, only when the request never reached the server (connection failure). */
-  const postWithRetry = async (path: string, accept: string): Promise<Response> => {
+  const postOnce = async (path: string, accept: string): Promise<Response> => {
     try {
       return await post(path, accept);
     } catch (e) {
@@ -110,6 +134,15 @@ export async function runAsk(opts: RunAskOptions): Promise<RunOutcome> {
       if (controller.signal.aborted) throw e;
       return post(path, accept);
     }
+  };
+  /** One retry, only when the request never reached the server (connection failure); and once without `section` for an older API. */
+  const postWithRetry = async (path: string, accept: string): Promise<Response> => {
+    const res = await postOnce(path, accept);
+    if (!sent.section || !(await rejectsSection(res))) return res;
+    const { section: _drop, ...rest } = sent;
+    sent = rest;
+    body = JSON.stringify(sent);
+    return postOnce(path, accept);
   };
 
   const readJson = async (res: Response): Promise<RunOutcome> => {
