@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  BUSINESS_TYPES, GENERIC_NAV, SHARED_TAIL, VERTICALS, VERTICAL_LIST, verticalFor, type NavEntry,
+  BUSINESS_TYPES, GENERIC_NAV, SHARED_TAIL, STARTER_NAV, VERTICALS, VERTICAL_LIST, verticalFor, type NavEntry,
 } from '../../src/features/verticals/registry';
 import { ALL_SECTIONS, OFF_SIDEBAR_SECTIONS } from '../../src/features/verticals/sections';
 import { buildNav, visibleSections } from '../../src/features/verticals/nav';
@@ -36,7 +36,7 @@ describe('vertical registry', () => {
       for (const id of ids) expect(ALL_SECTIONS, `${v.id} → ${id}`).toContain(id);
       expect(new Set(ids).size, `${v.id} has a duplicate nav entry`).toBe(ids.length);
     }
-    for (const id of GENERIC_NAV.flatMap((g) => g.items.map(idOf))) expect(ALL_SECTIONS).toContain(id);
+    for (const id of [...GENERIC_NAV, ...STARTER_NAV].flatMap((g) => g.items.map(idOf))) expect(ALL_SECTIONS).toContain(id);
   });
 
   it('has English and Arabic copy for every vertical', () => {
@@ -60,8 +60,17 @@ describe('vertical registry', () => {
 });
 
 describe('buildNav', () => {
-  it('keeps the full generic workspace for a manager with no business type', () => {
-    const ids = visibleSections({ businessType: null, role: 'owner', modules: PRESET.freelancer }).map((i) => i.id);
+  it('gives a business with no type a short starter menu, not the 52-item workspace (F-07)', () => {
+    const groups = buildNav({ businessType: null, role: 'owner', modules: ALL_MODULES });
+    const ids = groups.flatMap((g) => g.items).map((i) => i.id);
+    expect(ids.length).toBeLessThanOrEqual(12);
+    expect(groups.find((g) => g.id === 'more')).toBeUndefined();
+    expect(ids).toEqual(expect.arrayContaining(['home', 'invoices', 'new-invoice', 'settings-plan']));
+    expect(ids).not.toContain('crm-leads');
+  });
+
+  it('keeps the full generic workspace for a business that chose "other"', () => {
+    const ids = visibleSections({ businessType: 'other', role: 'owner', modules: ALL_MODULES }).map((i) => i.id);
     expect(ids.sort()).toEqual([...sidebarSections].sort());
   });
 

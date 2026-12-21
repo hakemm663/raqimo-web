@@ -156,6 +156,25 @@ export const GENERIC_NAV: NavGroupDef[] = [
   },
 ];
 
+/**
+ * Navigation for a business that has not picked its type yet (F-07): the
+ * everyday money tools only (12 items), so a new owner is not handed ~50
+ * pages. Choosing the type in the setup wizard unlocks that type's menu.
+ * Every other page still opens from a link; it is just not listed.
+ */
+export const STARTER_NAV: NavGroupDef[] = [
+  { id: "command", en: "Start here", ar: "ابدأ هنا", defaultOpen: true, items: ["home"] },
+  {
+    id: "finance", en: "Money", ar: "المال", defaultOpen: true,
+    items: ["invoices", "new-invoice", "expenses", "customers", "products", "reports"],
+  },
+  { id: "intelligence", en: "Raqimo AI", ar: "ذكاء رقيمو", defaultOpen: true, items: ["ai"] },
+  {
+    id: "settings", en: "Settings", ar: "الإعدادات", defaultOpen: true,
+    items: ["settings-profile", "settings-plan", "settings-security", "conn-integrations"],
+  },
+];
+
 /** Panels for an untyped business and for "other": universal, real-data panels. */
 export const GENERIC_DASHBOARD: WidgetId[] = ["sales", "team", "aging", "topCustomers", "topProducts", "ai"];
 

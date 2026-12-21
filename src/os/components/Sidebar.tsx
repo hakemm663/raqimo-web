@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, CreditCard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, CreditCard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Shapes, X } from "lucide-react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import { NavSectionId } from "../types/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useVerticalNav } from "../../features/verticals/useVerticalNav";
+import { ChooseTypeCard } from "../../features/onboarding/ChooseTypeCard";
+import { openOnboarding } from "../../features/onboarding/openOnboarding";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/src/components/ui/collapsible";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import {
@@ -42,7 +44,9 @@ const CHROME_BTN =
 export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "home", onSelectSection, invoiceCount }) => {
   const isAr = language === "ar";
   const t = (en: string, ar: string) => (isAr ? ar : en);
-  const { data, signOutDemo } = useWorkspace();
+  const { data, signOutDemo, businessType, serverRole, workspaceStatus } = useWorkspace();
+  // Owner/admin of a business with no type yet: keep offering the choice (F-07).
+  const needsType = workspaceStatus === "ready" && !businessType && (serverRole === "owner" || serverRole === "admin");
   const { state, isMobile, openMobile, toggleSidebar, setOpenMobile } = useSidebar();
   // Icon-only rail (desktop). The mobile drawer is always full width.
   const compact = state === "collapsed" && !isMobile;
@@ -146,6 +150,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
             )}
           </div>
         </SidebarHeader>
+
+        {needsType && (
+          <div className="px-3 pt-3 group-data-[collapsible=icon]:px-2">
+            {compact ? (
+              <SidebarMenu className="items-center">
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={openOnboarding} tooltip={tip(t("Choose your business type", "اختر نوع نشاطك"))}
+                    aria-label={t("Choose your business type", "اختر نوع نشاطك")} className="cursor-pointer text-brand-teal">
+                    <Shapes aria-hidden />
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            ) : (
+              <ChooseTypeCard t={t} variant="sidebar" />
+            )}
+          </div>
+        )}
 
         {/* Navigation groups */}
         <SidebarContent ref={navRef} className="rq-sidebar-nav gap-0 py-2 group-data-[collapsible=icon]:overflow-y-auto" aria-busy={loading || undefined}>

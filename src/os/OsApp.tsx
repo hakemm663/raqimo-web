@@ -200,7 +200,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   }, []);
 
   // Business setup: opens by itself for an owner/admin whose business has no
-  // type yet (unless they chose "Set up later"), and on demand from the menu.
+  // type yet, and on demand. "Set up later" lasts for this browser session
+  // only (F-07): the type is required before the full menu, so it comes back.
   const isManager = serverRole === "owner" || serverRole === "admin";
   const laterKey = `raqimo_setup_later:${app.business.id || "default"}`;
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -208,7 +209,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
     if (workspaceStatus !== "ready" || !isManager || businessType) return;
     let later = false;
     try {
-      later = localStorage.getItem(laterKey) === "1";
+      later = sessionStorage.getItem(laterKey) === "1";
     } catch {
       // ignore
     }
@@ -222,7 +223,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
     try {
-      localStorage.setItem(laterKey, "1");
+      sessionStorage.setItem(laterKey, "1");
     } catch {
       // ignore
     }
