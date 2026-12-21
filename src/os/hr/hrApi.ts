@@ -51,8 +51,9 @@ export const hrApi = {
   overview: () => ok(apiRequest<Overview>("/hr/overview")),
   employees: async (status: "active" | "archived" | "all" = "active") => list<Employee>(await apiRequest(`/hr/employees?status=${status}`)),
   me: () => ok(apiRequest<Employee | null>("/hr/employees/me")),
-  createEmployee: (body: EmployeeInput & { email: string; fullName: string; accessRole: string }) =>
-    ok(apiRequest<{ employee: Employee; account: { credentialsSent: boolean; accountCreated: boolean; message: string } }>("/hr/employees", json("POST", body))),
+  /** Records the employee. `inviteToLogin` (off by default) also creates their login and e-mails it. */
+  createEmployee: (body: EmployeeInput & { email: string; fullName: string; accessRole: string; inviteToLogin?: boolean }) =>
+    ok(apiRequest<{ employee: Employee; account: { invited?: boolean; credentialsSent: boolean; accountCreated: boolean; message: string | null } }>("/hr/employees", json("POST", body))),
   updateEmployee: (id: string, body: EmployeeInput) => ok(apiRequest<Employee>(`/hr/employees/${id}`, json("PATCH", body))),
   archive: (id: string) => ok(apiRequest<Employee>(`/hr/employees/${id}/archive`, json("POST"))),
   restore: (id: string) => ok(apiRequest<Employee>(`/hr/employees/${id}/restore`, json("POST"))),

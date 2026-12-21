@@ -206,7 +206,7 @@ export const EmployeesPage: React.FC = () => {
         <div className={card}>
           <Empty icon={<UsersRound className="w-5 h-5" />}
             title={status === "archived" ? t("No archived employees", "لا يوجد موظفون مؤرشفون") : search || dept !== "all" ? t("No matches", "لا نتائج") : t("No employees yet", "لا يوجد موظفون بعد")}
-            hint={status === "active" && !search ? t("Add an employee — they get a Raqimo login by e-mail.", "أضف موظفًا — سيصله حساب رقيمو بالبريد.") : undefined}
+            hint={status === "active" && !search ? t("Add an employee to track attendance, leave and payroll. A login is optional.", "أضف موظفًا لمتابعة الحضور والإجازات والرواتب. حساب الدخول اختياري.") : undefined}
             action={status === "active" && !search ? <button onClick={() => setForm({ mode: "create" })} className={btnPrimary}><UserPlus className="w-3.5 h-3.5" />{t("Add employee", "إضافة موظف")}</button> : undefined} />
         </div>
       ) : (
@@ -387,6 +387,8 @@ const EmployeeForm: React.FC<{
   }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // F-11: recording staff never creates a login unless the owner asks for one.
+  const [invite, setInvite] = useState(false);
   const set = (k: keyof typeof f, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim());
 
@@ -401,8 +403,10 @@ const EmployeeForm: React.FC<{
     };
     try {
       if (mode === "create") {
-        const r = await hrApi.createEmployee({ ...body, email: f.email.trim(), fullName: f.fullName.trim(), accessRole: f.accessRole });
-        onSaved(r.employee, r.account.credentialsSent ? t(`Login details e-mailed to ${f.email.trim()}`, `أُرسلت بيانات الدخول إلى ${f.email.trim()}`) : r.account.message);
+        const r = await hrApi.createEmployee({ ...body, email: f.email.trim(), fullName: f.fullName.trim(), accessRole: f.accessRole, inviteToLogin: invite });
+        onSaved(r.employee, !invite
+          ? t(`${f.fullName.trim()} added — no login was created. You can invite them later from their profile.`, `أُضيف ${f.fullName.trim()} بدون حساب دخول. تقدر تدعوه لاحقًا من ملفه.`)
+          : r.account.credentialsSent ? t(`Login details e-mailed to ${f.email.trim()}`, `أُرسلت بيانات الدخول إلى ${f.email.trim()}`) : r.account.message ?? undefined);
       } else if (emp) {
         onSaved(await hrApi.updateEmployee(emp.id, body));
       }
@@ -414,7 +418,7 @@ const EmployeeForm: React.FC<{
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label={t("Full name *", "الاسم الكامل *")}><input autoFocus className={input} value={f.fullName} onChange={(e) => set("fullName", e.target.value)} /></Field>
-          <Field label={t("E-mail (their login) *", "البريد (للدخول) *")} hint={mode === "edit" ? t("The login e-mail can't be changed.", "لا يمكن تغيير بريد الدخول.") : t("We e-mail their sign-in details here.", "سنرسل بيانات الدخول إلى هذا البريد.")}>
+          <Field label={t("E-mail *", "البريد الإلكتروني *")} hint={mode === "edit" ? t("The login e-mail can't be changed.", "لا يمكن تغيير بريد الدخول.") : invite ? t("We e-mail their sign-in details here.", "سنرسل بيانات الدخول إلى هذا البريد.") : t("Kept on their record. Nothing is sent.", "يُحفظ في ملفه. لن يُرسل أي شيء.")}>
             <input type="email" disabled={mode === "edit"} className={`${input} disabled:opacity-60`} value={f.email} onChange={(e) => set("email", e.target.value)} />
           </Field>
           <Field label={t("Phone", "الهاتف")}><input className={input} value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} placeholder="+20 1xx xxx xxxx" /></Field>
@@ -446,14 +450,23 @@ const EmployeeForm: React.FC<{
           </div>
         </div>
         {mode === "create" && (
-          <p className="text-[11px] text-white/50 p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/20">
-            {t("Raqimo creates their account and e-mails them a branded welcome with their login e-mail and a temporary password. They choose their own password on first sign-in.",
-              "رقيمو ينشئ الحساب ويرسل بريد ترحيب يحتوي على بريد الدخول وكلمة مرور مؤقتة، ويختار الموظف كلمة مروره عند أول دخول.")}
-          </p>
+          <label className="flex items-start gap-3 p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/20 cursor-pointer" data-testid="hr-invite-toggle">
+            <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className="mt-0.5 size-4 accent-cyan-500" />
+            <span className="text-[12px] leading-relaxed">
+              <span className="font-semibold">{t("Invite to log in", "دعوة لتسجيل الدخول")}</span>
+              <span className="block text-[11px] opacity-70">
+                {invite
+                  ? t("Raqimo creates their account and e-mails a welcome with a temporary password. Counts toward your plan's team logins.",
+                      "رقيمو ينشئ الحساب ويرسل بريد ترحيب بكلمة مرور مؤقتة. يُحسب ضمن عدد دخول الفريق في باقتك.")
+                  : t("Off: they're recorded for attendance, leave and payroll without an account. You can invite them later.",
+                      "مطفأ: يُسجَّل للحضور والإجازات والرواتب بدون حساب. تقدر تدعوه لاحقًا.")}
+              </span>
+            </span>
+          </label>
         )}
         {err && <ErrorBox message={err} />}
         <div className="flex gap-2">
-          <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>{busy ? t("Saving…", "جارٍ الحفظ…") : mode === "create" ? t("Add & send login", "إضافة وإرسال الدخول") : t("Save changes", "حفظ التغييرات")}</button>
+          <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>{busy ? t("Saving…", "جارٍ الحفظ…") : mode === "create" ? (invite ? t("Add & send login", "إضافة وإرسال الدخول") : t("Add employee", "إضافة موظف")) : t("Save changes", "حفظ التغييرات")}</button>
           <button type="button" onClick={onClose} className={btnGhost}>{t("Cancel", "إلغاء")}</button>
         </div>
       </form>
