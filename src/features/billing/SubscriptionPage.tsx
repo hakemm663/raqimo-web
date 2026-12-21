@@ -60,7 +60,8 @@ export const SubscriptionPage: React.FC = () => {
   const selected = list.find((p) => p.id === chosen) ?? null;
   const paymentsOn = list.some((p) => p.cardPaymentsAvailable);
   const a = access.data;
-  const currentPaid = a && a.isActive && !a.isTrial ? (a.plan as PaidPlanId) : null;
+  const PAID: readonly string[] = ["starter", "pro", "business"];
+  const currentPaid = a && a.isActive && !a.isTrial && PAID.includes(a.plan) ? (a.plan as PaidPlanId) : null;
 
   const go = (s: Step) => { setStep(s); setError(null); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
@@ -148,7 +149,9 @@ export const SubscriptionPage: React.FC = () => {
   const statusLine = useMemo(() => {
     if (!a) return null;
     if (a.isTrial) return { tone: "info", text: t(`Free trial · ${a.trialDaysLeft ?? 0} days left`, `تجربة مجانية · متبقٍ ${a.trialDaysLeft ?? 0} أيام`) };
-    if (!a.isActive) return { tone: "warn", text: t("Paused — choose a plan to continue", "متوقف — اختر خطة للمتابعة") };
+    // Not paying: the Free allowance applies (F-05) — nothing is paused or hidden.
+    if (!a.isActive) return { tone: "warn", text: t("Your trial ended — the Free allowance applies. Choose a plan for more.", "انتهت التجربة — تُطبَّق الباقة المجانية. اختر باقة للمزيد.") };
+    if (!PAID.includes(a.plan)) return { tone: "info", text: t("Upgrade any time for more", "رقِّ باقتك في أي وقت للمزيد") };
     if (a.cancelAtPeriodEnd) return { tone: "warn", text: t(`Ends ${date(a.periodEnd)} · won't renew`, `ينتهي ${date(a.periodEnd)} · لن يتجدد`) };
     return { tone: "ok", text: t(`Active · renews ${date(a.periodEnd)}`, `مفعّل · يتجدد ${date(a.periodEnd)}`) };
   }, [a, isAr]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -175,8 +178,20 @@ export const SubscriptionPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="rqx-label">{t("Your plan", "خطتك")}</p>
                 <p className="rqx-strong text-lg font-extrabold">
-                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات") : planName(list.find((p) => p.id === a.displayPlan)) ) : "…"}
+                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات")
+                    : list.find((p) => p.id === a.displayPlan) ? planName(list.find((p) => p.id === a.displayPlan))
+                    : a.plan === "expired" && a.displayPlan !== "free" ? t("Trial ended — Free allowance", "انتهت التجربة — الباقة المجانية")
+                    : t("Free", "مجانية")) : "…"}
                 </p>
+                {a?.limitations && (
+                  <p className="rqx-sub text-xs" data-testid="plan-limits">
+                    {[
+                      a.limitations.invoiceLimit === null ? t("Unlimited invoices", "فواتير غير محدودة") : t(`${a.limitations.invoiceLimit} invoices a month`, `${a.limitations.invoiceLimit} فاتورة شهريًا`),
+                      a.limitations.teamMembersLimit === null ? t("unlimited team logins", "دخول فريق بلا حدود")
+                        : t(`${a.limitations.teamMembersLimit} team login${a.limitations.teamMembersLimit === 1 ? "" : "s"}`, `${a.limitations.teamMembersLimit} دخول للفريق`),
+                    ].join(" · ")}
+                  </p>
+                )}
                 {statusLine && (
                   <p className={`text-sm font-semibold ${statusLine.tone === "ok" ? "text-emerald-500" : statusLine.tone === "warn" ? "text-amber-500" : "text-sky-500"}`}>{statusLine.text}</p>
                 )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, CreditCard, LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronRight, CreditCard, Lock, LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import { NavSectionId } from "../types/shared";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -195,19 +195,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                             const Icon = item.icon;
                             const active = activeSection === item.id;
                             const label = isAr ? item.ar : item.en;
+                            const lockedHint = isAr ? "ضمن باقة أعلى" : "On a higher plan";
                             return (
                               <SidebarMenuItem key={item.id}>
                                 <SidebarMenuButton
                                   data-tour={`nav-${item.id}`}
                                   isActive={active}
                                   aria-current={active ? "page" : undefined}
-                                  aria-label={item.badge !== undefined ? `${label} (${item.badge})` : label}
+                                  aria-label={item.badge !== undefined ? `${label} (${item.badge})` : item.locked ? `${label} (${lockedHint})` : label}
                                   tooltip={tip(label)}
                                   onClick={() => select(item.id)}
                                   className="relative h-9 cursor-pointer text-[13px] text-sidebar-foreground/75 in-data-[mobile=true]:h-11 group-has-data-[sidebar=menu-badge]/menu-item:pe-10"
                                 >
                                   <Icon aria-hidden />
                                   <span>{label}</span>
+                                  {item.locked && item.badge === undefined && (
+                                    <Lock aria-hidden data-slot="plan-lock" className="ms-auto size-3.5! opacity-60 group-data-[collapsible=icon]:hidden" />
+                                  )}
                                   {item.badge !== undefined && (
                                     <span
                                       aria-hidden

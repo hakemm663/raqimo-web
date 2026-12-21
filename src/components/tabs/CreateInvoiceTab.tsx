@@ -167,7 +167,7 @@ export const CreateInvoiceTab: React.FC = () => {
       />
 
       {quota && quota.limit !== null && (
-        <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${quotaOut ? "bg-rose-500/10 border-rose-500/25 text-rose-100" : quotaLow ? "bg-amber-500/10 border-amber-500/25 text-amber-100" : "bg-white/[0.03] border-white/10 text-white/70"}`}>
+        <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${quotaOut ? "bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-100" : quotaLow ? "bg-amber-500/10 border-amber-500/25 text-amber-800 dark:text-amber-100" : "bg-muted/50 border-border text-muted-foreground"}`}>
           <span>
             {isAr
               ? `استخدمت ${quota.used} من ${quota.limit} فاتورة في خطتك هذا الشهر.`

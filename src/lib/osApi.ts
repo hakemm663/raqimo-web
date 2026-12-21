@@ -21,6 +21,10 @@ export interface WorkspaceContext {
   me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean };
   enabledModules: ModuleKey[];
   modules: { key: ModuleKey; canWrite: boolean }[];
+  /** Effective plan (free, trial, starter, pro, business, expired); absent on older backends. */
+  plan?: string | null;
+  /** Modules the plan includes (raqimo-backend plan-entitlements.ts); null/absent = unknown, nothing locked. */
+  planModules?: string[] | null;
 }
 export interface WorkspacePresets {
   businessTypes: string[];
