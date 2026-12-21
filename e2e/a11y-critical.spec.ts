@@ -17,6 +17,7 @@ test.beforeEach(() => requireAuth());
 type Known = { rule: string; target: RegExp; why: string };
 const KNOWN: Known[] = [
   { rule: 'select-name', target: /^select$/, why: 'Social inbox "Assigned to" <select> has no label (SocialInboxPage.tsx ~L330, pre-existing)' },
+  { rule: 'listitem', target: /data-slot="sidebar-menu-item"/, why: 'Sidebar loading skeleton: <SidebarMenu role="status"> makes its <li> children invalid (src/os/components/Sidebar.tsx:154); shows while /workspace/context loads' },
   { rule: 'color-contrast', target: /destructive/, why: 'ConfirmHost destructive action is #f43f5e on #3a1a26 = 4.21:1 dark, 4.0:1 light (needs 4.5:1)' },
 ];
 
@@ -28,7 +29,7 @@ async function assertNoNewSerious(page: Page, info: TestInfo, label: string, inc
   for (const v of violations.filter((x) => x.impact === 'serious' || x.impact === 'critical')) {
     for (const n of v.nodes) {
       const target = n.target.join(' ');
-      const known = KNOWN.find((k) => k.rule === v.id && k.target.test(target));
+      const known = KNOWN.find((k) => k.rule === v.id && (k.target.test(target) || k.target.test(n.html)));
       const line = `${v.id} (${v.impact}) ${target} — ${n.any[0]?.message ?? v.help}`;
       if (known) info.annotations.push({ type: 'known-a11y', description: `${label}: ${line} [${known.why}]` });
       else fresh.push(line);

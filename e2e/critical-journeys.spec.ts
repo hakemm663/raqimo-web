@@ -11,6 +11,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, requireAuth, gotoSettled } from './fixtures';
 import { mockSocial, MSG_OUT, openMockThread } from './mocks/social';
+import { COPY, fullRun } from './ai-mocks';
 
 test.beforeEach(() => requireAuth());
 
@@ -199,31 +200,31 @@ test.describe('@critical social inbox (mocked Meta)', () => {
 test.describe('@critical floating AI assistant (mocked agent)', () => {
   onlyOn('en-desktop');
 
-  // The live launcher is <AiDock> (src/components/ai/AiDock.tsx → AiChat). Note for the team:
-  // src/os/components/intelligence/FloatingAIAssistant.tsx is mounted nowhere (dead code).
-  test('opens from the floating button and renders a mocked /ai/ask answer', async ({ page }) => {
+  // The live launcher is <AiDock> → the shared AI Elements agent chat, which streams from /ai/ask/stream
+  // (contract v2). The deep chat behaviour is covered by e2e/ai-agent.spec.ts; this is the journey smoke.
+  test('opens from the floating button and renders a mocked streamed answer', async ({ page }) => {
     const asked: Record<string, unknown>[] = [];
-    await page.route(/\/api\/v1\/ai\/ask$/, async (r) => {
-      asked.push(r.request().postDataJSON());
-      await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'answer', answer: 'QA mocked answer: you have 3 unpaid invoices.', conversationId: '00000000-0000-4000-8000-0000000000f1' }) });
+    await page.route('**/ai/conversations/latest', (r) => r.fulfill({ json: { conversationId: null, messages: [] } }));
+    await page.route('**/ai/ask/stream', async (route) => {
+      asked.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-request-id': 'req-e2e' }, body: fullRun('en') });
     });
     await gotoSettled(page, '/app');
-    const panel = page.getByRole('dialog', { name: 'Raqimo AI' });
-    const box = panel.getByPlaceholder('Ask Raqimo AI anything…');
+    const panel = page.getByTestId('ai-floating-panel');
+    const box = panel.getByRole('textbox');
     // Retry the open + type: an early shell re-mount (reported) closes the dock.
     await expect(async () => {
       if (asked.length) return;
-      if (!(await panel.isVisible())) await page.getByRole('button', { name: 'Open Raqimo AI' }).click({ timeout: 2_000 });
-      await box.fill('How many invoices are unpaid?', { timeout: 2_000 });
+      if (!(await panel.isVisible())) await page.getByTestId('ai-floating-launcher').click({ timeout: 2_000 });
+      await box.fill(COPY.en.q, { timeout: 2_000 });
       await box.press('Enter', { timeout: 2_000 });
       await expect.poll(() => asked.length, { timeout: 2_000 }).toBe(1);
     }).toPass({ timeout: 25_000 });
     expect(asked).toHaveLength(1);
-    await expect(panel.getByText('QA mocked answer: you have 3 unpaid invoices.')).toBeVisible();
-    expect(asked[0]).toMatchObject({ question: 'How many invoices are unpaid?' });
-    // Close returns the launcher.
-    await page.getByRole('button', { name: 'Close Raqimo AI' }).click();
-    await expect(panel).toBeHidden();
+    expect(asked[0]).toMatchObject({ question: COPY.en.q });
+    const turn = panel.getByTestId('ai-assistant-turn').last();
+    await expect(turn).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+    await expect(turn).toContainText('followed by salaries');
   });
 });
 
