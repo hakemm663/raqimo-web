@@ -32,6 +32,16 @@ export const test = base.extend<{ lang: Lang }>({
         try {
           localStorage.setItem('raqimo_lang', l);
           localStorage.setItem('raqimo_theme', 'dark');
+          // Essential-only cookie choice, so the consent card never covers the page's buttons.
+          if (!localStorage.getItem('raqimo_cookie_consent')) {
+            localStorage.setItem('raqimo_cookie_consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() }));
+          }
+          // The product tour and the "finish setting up" wizard are overlays that intercept clicks;
+          // treat them as dismissed, exactly like scripts/ui-audit.ts does.
+          const get = Storage.prototype.getItem;
+          Storage.prototype.getItem = function (k: string) {
+            return k.startsWith('raqimo_tour_v2_done') || k.startsWith('raqimo_setup_later:') ? '1' : get.call(this, k);
+          };
         } catch {
           /* storage blocked */
         }
@@ -74,4 +84,20 @@ export async function gotoApp(page: Page) {
 /** Click a sidebar nav item by its bilingual label. */
 export async function openNav(page: Page, label: RegExp) {
   await page.getByRole('button', { name: label }).or(page.getByRole('link', { name: label })).first().click();
+}
+
+/**
+ * Navigate and wait until the workspace has loaded its business. OsApp keys the whole workspace on
+ * `app.business.id || app.user.id` (src/os/OsApp.tsx), so the shell re-mounts — wiping forms, open
+ * chats and the AI dock — the moment GET /businesses/:id resolves. Interacting only after that
+ * response keeps the specs deterministic (and the re-mount itself is reported as a product bug).
+ */
+export async function gotoSettled(page: Page, path: string) {
+  const business = page
+    .waitForResponse((r) => /\/api\/v1\/businesses\/[0-9a-f-]{36}$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET', { timeout: 30_000 })
+    .catch(() => null);
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await business;
+  // One frame for React to commit the re-keyed tree.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
 }
