@@ -41,17 +41,25 @@
 :root[data-theme="light"] .rq-topbar { background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.7)) !important; border-color: rgba(38,128,235,.14); box-shadow: inset 0 1px 0 #fff, 0 18px 40px -26px rgba(11,18,32,.35); }
 @media (max-width: 640px) { .rq-topbar { margin: 8px 8px 0; top: 8px; border-radius: 18px; } }
 
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
-.rq-side { background: linear-gradient(180deg, rgba(8,13,21,.82), rgba(4,7,12,.9)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-color: rgba(125,211,252,.08) !important; }
-:root[data-theme="light"] .rq-side { background: rgba(255,255,255,.78) !important; border-color: rgba(11,18,32,.06) !important; }
-.rq-side-nav { -webkit-mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
-.rq-side-nav button { border-radius: 12px; transition: background-color .2s, color .2s; }
-.rq-side-nav button[aria-current="page"] { position: relative; border-color: transparent !important; outline: none;
-  background: linear-gradient(90deg, rgba(38,128,235,.22), rgba(31,166,201,.12) 55%, rgba(16,185,129,.06)) !important; color: #fff !important;
+/* ── Sidebar (shadcn Sidebar, src/os/components/Sidebar.tsx) ─────────────────
+   Colours come from the --sidebar-* tokens in src/index.css; these rules add the
+   Raqimo glass and the blue→green active state on top. */
+.rq-sidebar { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  background-image: radial-gradient(120% 40% at 50% 0%, rgba(38,128,235,.10), transparent 70%); }
+:root[data-theme="light"] .rq-sidebar { background-image: radial-gradient(120% 40% at 50% 0%, rgba(38,128,235,.06), transparent 70%); }
+.rq-sidebar-nav { -webkit-mask: linear-gradient(180deg, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask: linear-gradient(180deg, transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+.rq-sidebar [data-sidebar="menu-button"] { transition: background-color .2s, color .2s, box-shadow .2s; }
+.rq-sidebar [data-sidebar="menu-button"][data-active] { position: relative; font-weight: 700; color: #fff;
+  background: linear-gradient(90deg, rgba(38,128,235,.24), rgba(31,166,201,.12) 55%, rgba(16,185,129,.06));
   box-shadow: inset 0 0 0 1px rgba(125,211,252,.18), 0 8px 24px -14px rgba(31,166,201,.7); }
-.rq-side-nav button[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: -2px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #2680eb, #10b981); box-shadow: 0 0 12px rgba(31,166,201,.9); }
-.rq-side-nav button[aria-current="page"] > div:last-child > span:last-child:not([class*="font-mono"]) { display: none; }
-:root[data-theme="light"] .rq-side-nav button[aria-current="page"] { color: #0b1220 !important; }
+[dir="rtl"] .rq-sidebar [data-sidebar="menu-button"][data-active] { background: linear-gradient(270deg, rgba(38,128,235,.24), rgba(31,166,201,.12) 55%, rgba(16,185,129,.06)); }
+.rq-sidebar [data-sidebar="menu-button"][data-active]::before { content: ""; position: absolute; inset-inline-start: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #2680eb, #10b981); box-shadow: 0 0 12px rgba(31,166,201,.9); }
+.rq-sidebar [data-sidebar="menu-button"][data-active] > svg { color: #22d3ee; }
+:root[data-theme="light"] .rq-sidebar [data-sidebar="menu-button"][data-active] { color: #0b1220;
+  background: linear-gradient(90deg, rgba(38,128,235,.14), rgba(31,166,201,.08) 55%, rgba(16,185,129,.05));
+  box-shadow: inset 0 0 0 1px rgba(38,128,235,.18), 0 8px 22px -16px rgba(38,128,235,.6); }
+:root[data-theme="light"][dir="rtl"] .rq-sidebar [data-sidebar="menu-button"][data-active] { background: linear-gradient(270deg, rgba(38,128,235,.14), rgba(31,166,201,.08) 55%, rgba(16,185,129,.05)); }
+:root[data-theme="light"] .rq-sidebar [data-sidebar="menu-button"][data-active] > svg { color: #1c6fd0; }
 
 /* ── Glass surfaces (every card/panel in pages, drawers and modals) ───────── */
 .rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {

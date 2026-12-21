@@ -1,0 +1,57 @@
+name: Feature request
+description: Suggest something new or better in the Raqimo web app
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first, then the idea. This repository is public: no customer data or secrets.
+        If the change needs a new or different API, it is built in `raqimo-backend` first (the web app
+        only calls the REST API; it never reads Supabase tables directly).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is affected (owner, accountant, sales, courier, staff…) and what can they not do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should happen? Screens, flows, rough sketches or Figma links welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable statements. Include Arabic (RTL) and mobile (390px) behaviour where it matters.
+      placeholder: |
+        - [ ] An owner can …
+        - [ ] Works in Arabic RTL and on a 390px screen
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Auth
+        - Money (invoices, payments, expenses, reports)
+        - Social inbox
+        - Raqimo AI
+        - HR
+        - CRM / work / commerce / POS
+        - Billing / subscription
+        - Public site
+        - UI system
+        - Other
+  - type: textarea
+    id: impact
+    attributes:
+      label: Data, permissions and API impact
+      description: New data stored? Which roles may see or change it? Does the backend need a new endpoint?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
