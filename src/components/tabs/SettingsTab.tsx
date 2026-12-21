@@ -15,9 +15,6 @@ import {
   Trash2,
   AlertTriangle,
   X,
-  ShieldCheck,
-  Link2,
-  Unlink,
   Image as ImageIcon,
   UploadCloud,
 } from "lucide-react";
@@ -29,10 +26,6 @@ export const SettingsTab: React.FC = () => {
     user,
     signOut,
     deleteAccount,
-    googleAuthEnabled,
-    isGoogleLinked,
-    linkGoogle,
-    unlinkGoogle,
     updateBusinessProfile,
     uploadBusinessLogo,
     removeBusinessLogo,
@@ -71,25 +64,6 @@ export const SettingsTab: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  // Google sign-in linking.
-  const [googleBusy, setGoogleBusy] = useState(false);
-  const [googleError, setGoogleError] = useState<string | null>(null);
-
-  const handleLinkGoogle = async () => {
-    setGoogleBusy(true);
-    setGoogleError(null);
-    const { error } = isGoogleLinked ? await unlinkGoogle() : await linkGoogle();
-    if (error) {
-      setGoogleError(
-        (typeof error === "string" ? error : error?.message) ||
-          (isAr ? "تعذّر تحديث ربط Google." : "Couldn't update Google linking.")
-      );
-      setGoogleBusy(false);
-    }
-    // On link, the browser redirects to Google; on unlink, the context refreshes
-    // the user and this card re-renders.
-  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -607,73 +581,7 @@ export const SettingsTab: React.FC = () => {
         </div>
       </form>
 
-      {/* SECTION 5: Sign-in methods — link/unlink Google (only when the
-          Google provider is actually enabled on the project) */}
-      {googleAuthEnabled && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
-            <ShieldCheck className="w-4 h-4 text-brand-teal" />
-            <h3 className="text-sm font-bold text-white font-mono">
-              {isAr ? "طرق تسجيل الدخول" : "Sign-in Methods"}
-            </h3>
-          </div>
-
-          {googleError && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{googleError}</span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#050505] border border-white/10">
-            <div className="flex items-center gap-3 min-w-0">
-              <img src="/google_icon.png" alt="" className="w-6 h-6 shrink-0" draggable={false} />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white">Google</p>
-                <p className="text-[11px] text-white/65 truncate">
-                  {isGoogleLinked
-                    ? isAr ? "مربوط — يمكنك الدخول عبر Google" : "Connected — you can sign in with Google"
-                    : isAr ? "غير مربوط" : "Not connected"}
-                </p>
-              </div>
-            </div>
-            {isGoogleLinked ? (
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden sm:flex items-center gap-1 text-[11px] text-emerald-400 font-mono">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {isAr ? "مربوط" : "Linked"}
-                </span>
-                <button
-                  onClick={handleLinkGoogle}
-                  disabled={googleBusy}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 border border-white/10 text-[11px] font-bold font-mono transition-all disabled:opacity-60"
-                >
-                  <Unlink className="w-3.5 h-3.5" />
-                  <span>{isAr ? "إلغاء الربط" : "Unlink"}</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={handleLinkGoogle}
-                disabled={googleBusy}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-[11px] font-bold font-mono transition-all disabled:opacity-60 shrink-0"
-              >
-                {googleBusy ? (
-                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <Link2 className="w-3.5 h-3.5" />
-                )}
-                <span>{isAr ? "ربط Google" : "Connect Google"}</span>
-              </button>
-            )}
-          </div>
-          <p className="text-[10px] text-white/60 leading-relaxed">
-            {isAr
-              ? "بعد الربط، يمكنك تسجيل الدخول بضغطة واحدة عبر Google بالإضافة إلى بريدك وكلمة المرور."
-              : "Once connected, you can sign in with one tap via Google in addition to your email & password."}
-          </p>
-        </div>
-      )}
+      {/* Sign-in methods (email, Google) live on Settings › Security & Access. */}
 
       {/* SECTION 6: Danger Zone — permanent account deletion */}
       {(

@@ -1,6 +1,6 @@
 import type { NavSectionId } from "../../os/types/shared";
-import { GENERIC_NAV, SHARED_TAIL, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
-import { HEADER_ONLY_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
+import { GENERIC_NAV, SHARED_TAIL, STARTER_NAV, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
+import { OFF_SIDEBAR_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
 
 export interface NavItem {
   id: NavSectionId;
@@ -57,7 +57,9 @@ function entryOf(e: NavEntry): { id: NavSectionId; en?: string; ar?: string } {
  */
 export function buildNav(input: NavInput): NavGroup[] {
   const vertical = verticalFor(input.businessType);
-  const defs: NavGroupDef[] = !vertical || vertical.id === "other" ? GENERIC_NAV : [...vertical.nav, ...SHARED_TAIL];
+  // No type chosen yet: a short starter menu, nothing under "More tools" (F-07).
+  const untyped = !input.businessType;
+  const defs: NavGroupDef[] = untyped ? STARTER_NAV : !vertical || vertical.id === "other" ? GENERIC_NAV : [...vertical.nav, ...SHARED_TAIL];
   const employee = !isManager(input.role);
   const placed = new Set<NavSectionId>();
 
@@ -85,8 +87,8 @@ export function buildNav(input: NavInput): NavGroup[] {
     items: g.items.map(toItem).filter((x): x is NavItem => !!x),
   }));
 
-  const more = SECTION_DEFS.filter((d) => !HEADER_ONLY_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
-  if (more.length) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
+  const more = SECTION_DEFS.filter((d) => !OFF_SIDEBAR_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
+  if (more.length && !untyped) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
 
   return groups.filter((g) => g.items.length > 0);
 }
