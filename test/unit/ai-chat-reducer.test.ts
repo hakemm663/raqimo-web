@@ -29,8 +29,8 @@ describe('agentChatReducer', () => {
     const s = run(initialAgentChat, start(1),
       ev('a1', { type: 'run', runId: 'r1', language: 'en' }),
       ev('a1', { type: 'step', step: { id: 's1', kind: 'read', tool: 'get_expenses', label: 'Reading expenses', status: 'running' } }),
-      ev('a1', { type: 'reasoning', text: 'Sum the ' }),
-      ev('a1', { type: 'reasoning', text: 'month.' }),
+      ev('a1', { type: 'reasoning', text: 'Read expenses.' }),
+      ev('a1', { type: 'reasoning', text: 'Sum the month.' }),
       ev('a1', { type: 'step', step: { id: 's1', kind: 'read', label: 'Read expenses', status: 'done', durationMs: 120, summary: '12 expenses found' } }),
       ev('a1', { type: 'answer', delta: 'You spent ' }),
       ev('a1', { type: 'answer', delta: '**5,000 EGP**.' }),
@@ -40,7 +40,8 @@ describe('agentChatReducer', () => {
     expect(t.runId).toBe('r1');
     expect(t.steps).toHaveLength(1);
     expect(t.steps[0]).toMatchObject({ status: 'done', tool: 'get_expenses', summary: '12 expenses found' });
-    expect(t.reasoning?.text).toBe('Sum the month.');
+    // One reasoning event per model call (contract v2): kept as separate paragraphs.
+    expect(t.reasoning?.text).toBe('Read expenses.\n\nSum the month.');
     expect(t.answer).toBe('You spent **5,000 EGP**.');
   });
 

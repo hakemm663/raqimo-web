@@ -24,15 +24,18 @@ export type T = (en: string, ar: string) => string;
 
 const seconds = (ms?: number) => (typeof ms === "number" && ms >= 0 ? `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s` : undefined);
 
-/** "Thinking" while the model reasons, "Thought" (+ duration) after. Hidden when there is no reasoning text. */
+/**
+ * The model's own reasoning, only when the backend sent it. Collapsed by default:
+ * it is usually short English even for an Arabic answer (contract v2 §1).
+ */
 export const ReasoningRow: React.FC<{ text: string; durationMs?: number; running: boolean; t: T }> = ({ text, durationMs, running, t }) => {
   const [open, setOpen] = React.useState<boolean>();
   return (
-    <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
+    <TraceCollapsible open={open ?? false} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>
         <TraceLine status={running ? "running" : undefined}>
           <TraceIcon>{running ? <LoaderCircle className="animate-spin" /> : <Sparkles />}</TraceIcon>
-          <TraceTitle>{running ? t("Thinking", "يفكّر") : t("Thought", "فكّر")}</TraceTitle>
+          <TraceTitle>{running ? t("Model reasoning…", "تفكير النموذج…") : t("Model reasoning", "تفكير النموذج")}</TraceTitle>
           {!running && seconds(durationMs) && <TraceDescription>{seconds(durationMs)}</TraceDescription>}
         </TraceLine>
       </TraceCollapsibleTrigger>
@@ -170,9 +173,12 @@ export const SourcesRow: React.FC<{ citations: Citation[]; onNavigate?: (s: NavS
 /** The text a person sees for a failure. Server text is used only when it was written for people. */
 export function errorText(e: AskError, t: T): string {
   switch (e.code) {
-    case "timeout": return t("Raqimo AI took too long to answer. Please try again.", "رقيمو AI تأخّر في الرد. حاول مرة أخرى.");
+    case "timeout": case "ai_timeout": case "db_timeout":
+      return e.message || t("Raqimo AI took too long to answer. Please try again.", "رقيمو AI تأخّر في الرد. حاول مرة أخرى.");
     case "network": return t("We couldn't reach Raqimo AI. Check your connection and try again.", "تعذّر الوصول إلى رقيمو AI. تأكّد من الاتصال وحاول مرة أخرى.");
     case "stream_incomplete": return t("The answer was cut off. Please try again.", "انقطع الرد قبل اكتماله. حاول مرة أخرى.");
+    case "ai_busy":
+      return e.message || t("Raqimo AI is busy right now. Please try again in a moment.", "رقيمو AI مشغول الآن. حاول بعد قليل.");
     case "http_503": case "ai_unavailable":
       return e.message || t("Raqimo AI isn't available right now. Everything else in Raqimo works — try again later.", "رقيمو AI غير متاح الآن. باقي رقيمو يعمل — حاول لاحقًا.");
     default:

@@ -58,6 +58,8 @@ const tokens = (v: number) => (v < 1000 ? String(v) : `${(v / 1000).toFixed(1).r
 
 /** Context: how much of the model's window the latest exchange used — real usage from the backend only. */
 export const ContextUsage: React.FC<{ usage: AskUsage; t: T }> = ({ usage, t }) => {
+  // contextWindow 0 = an older agent that did not report it: nothing real to show.
+  if (!(usage.contextWindow > 0)) return null;
   const used = usage.inputTokens + usage.outputTokens;
   const percent = usage.contextWindow > 0 ? Math.min(100, Math.round((used / usage.contextWindow) * 100)) : 0;
   return (
