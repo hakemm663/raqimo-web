@@ -33,9 +33,9 @@ const COMBOS: Combo[] = [
 /** Every page the app routes to — read from the router so new pages are audited automatically. */
 function sections(): string[] {
   const src = readFileSync("src/os/OsApp.tsx", "utf8");
-  const m = src.match(/const SECTIONS[^=]*=\s*\[([\s\S]*?)\];/);
-  if (!m) throw new Error("Could not find SECTIONS in src/os/OsApp.tsx");
-  const all = [...m[1].matchAll(/"([a-z0-9-]+)"/g)].map((x) => x[1]);
+  // The section list moved to features/verticals; the router's case labels are what users can reach.
+  const all = [...new Set([...src.matchAll(/case "([a-z0-9-]+)":/g)].map((x) => x[1]))];
+  if (!all.length) throw new Error("Could not find any routed section (case \"…\":) in src/os/OsApp.tsx");
   const only = process.env.AUDIT_ONLY?.split(",").map((s) => s.trim()).filter(Boolean);
   return only?.length ? all.filter((s) => only.includes(s)) : all;
 }
@@ -54,10 +54,13 @@ const inspect = (theme: string) => {
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
     return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
   };
-  const bgOf = (el: Element | null): [number, number, number] => {
+  // null = drawn on a gradient (e.g. the brand buttons): its colour can't be measured, so it isn't judged.
+  const bgOf = (el: Element | null): [number, number, number] | null => {
     const stack: [number, number, number, number][] = [];
     for (let e = el; e; e = e.parentElement) {
-      const c = parse(getComputedStyle(e).backgroundColor);
+      const st = getComputedStyle(e);
+      if (st.backgroundImage.includes("gradient") && !stack.some((x) => x[3] >= 0.98)) return null;
+      const c = parse(st.backgroundColor);
       if (c && c[3] > 0) { stack.push(c); if (c[3] >= 0.98) break; }
     }
     let rgb: [number, number, number] = theme === "light" ? [244, 246, 248] : [4, 7, 12];
@@ -85,6 +88,7 @@ const inspect = (theme: string) => {
     const fg = parse(s.color);
     if (!fg) continue;
     const bg = bgOf(el);
+    if (!bg) continue;
     const a = fg[3];
     const f: [number, number, number] = [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)];
     const l1 = lum(...f), l2 = lum(...bg);
@@ -126,12 +130,14 @@ async function main() {
 
   for (const combo of COMBOS) {
     const ctx = await browser.newContext({ viewport: { width: combo.width, height: combo.height }, reducedMotion: "reduce", deviceScaleFactor: 1 });
+    // tsx (esbuild keepNames) wraps functions in __name(); define it in the page so page.evaluate(inspect) runs.
+    await ctx.addInitScript({ content: "globalThis.__name = globalThis.__name || ((f) => f);" });
     await ctx.addInitScript(({ theme, lang }) => {
       try {
         localStorage.setItem("raqimo_theme", theme);
         localStorage.setItem("raqimo_lang", lang);
         const get = Storage.prototype.getItem;
-        Storage.prototype.getItem = function (k: string) { return k.startsWith("raqimo_tour_v2_done") ? "1" : get.call(this, k); };
+        Storage.prototype.getItem = function (k: string) { return k.startsWith("raqimo_tour_v2_done") || k.startsWith("raqimo_setup_later:") ? "1" : get.call(this, k); };
       } catch { /* ignore */ }
     }, { theme: combo.theme, lang: combo.lang });
     const page = await ctx.newPage();

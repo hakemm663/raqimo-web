@@ -154,6 +154,8 @@
 .rqx-eyebrow { font: 700 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .18em; text-transform: uppercase; color: #1fa6c9; }
 /* Arabic letters join: no tracking or monospace (they pull words apart). */
 :root[dir="rtl"] .rqx-eyebrow { font-family: inherit; font-size: 12px; letter-spacing: 0; }
+/* The brand cyan is 2.6:1 on the light page; a deeper cyan keeps the hue and reads at ~5:1. */
+:root[data-theme="light"] .rqx-eyebrow { color: #0e7490; }
 .rqx-title { font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 900; letter-spacing: -.02em; line-height: 1.15; color: #f1f5f9; }
 .rqx-sub { font-size: 13px; line-height: 1.6; color: rgba(238,243,248,.62); }
 .rqx-label { font-size: 12px; font-weight: 600; color: rgba(238,243,248,.62); }

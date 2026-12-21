@@ -152,7 +152,7 @@ export const FloatingAIAssistant: React.FC = () => {
 
         {msgs.map((m) => (
           <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <div className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-brand-gradient text-white" : m.error ? "bg-rose-500/10 border border-rose-500/30 text-rose-300" : "bg-white/5 border border-white/10 text-white/85"}`}>
+            <div dir="auto" className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap text-start ${m.role === "user" ? "bg-brand-gradient text-white" : m.error ? "bg-rose-500/10 border border-rose-500/30 text-rose-300" : "bg-white/5 border border-white/10 text-white/85"}`}>
               {m.text}
               {m.proposals?.map((p) => {
                 const s = m.states?.[p.id] ?? { status: "pending" as const };
@@ -185,7 +185,7 @@ export const FloatingAIAssistant: React.FC = () => {
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="p-3 border-t border-white/10 bg-[#0A0A0A] flex gap-2 shrink-0">
-        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} disabled={busy}
+        <input dir="auto" value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} disabled={busy}
           placeholder={t("Ask or tell Raqimo what to do…", "اسأل رقيمو أو قوله يعمل إيه…")} aria-label={t("Message Raqimo AI", "رسالة لرقيمو")}
           className="flex-1 px-3 py-2 rounded-xl bg-[#0F0F0F] border border-white/10 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50" />
         <button type="submit" disabled={busy || !input.trim()} aria-label={t("Send", "إرسال")}

@@ -350,6 +350,14 @@ const EmployeeDetail: React.FC<{ emp: Employee; canManage: boolean; onClose?: ()
               const r = await hrApi.loginLink(emp.id); pushToast(t("Sign-in link sent", "تم إرسال رابط الدخول"), r.email, "success");
             })}><Send className="w-3.5 h-3.5" />{t("E-mail a sign-in link", "إرسال رابط دخول")}</button>
           )}
+          {emp.status === "active" && !emp.hasLogin && (
+            <button disabled={busy === "invite"} className={btnPrimary} onClick={() => act("invite", async () => {
+              const r = await hrApi.invite(emp.id);
+              if (r.employee) onChanged(r.employee);
+              pushToast(r.sent ? t("Invite sent", "تم إرسال الدعوة") : t("Login created — e-mail not sent", "تم إنشاء الدخول — لم يُرسل البريد"),
+                r.sent ? r.email : t("Ask them to use “Forgot password” on the sign-in page.", "اطلب منه استخدام «نسيت كلمة المرور» في صفحة الدخول."), r.sent ? "success" : "warning");
+            })}><Send className="w-3.5 h-3.5" />{busy === "invite" ? t("Sending…", "جارٍ الإرسال…") : t("Create login & e-mail invite", "إنشاء دخول وإرسال دعوة")}</button>
+          )}
           {emp.status === "active" ? (
             <button disabled={busy === "archive"} className={btnDanger} onClick={() => {
               if (window.confirm(t(`Archive ${emp.fullName}? They lose access to this business; their records are kept and you can restore them.`, `أرشفة ${emp.fullName}؟ سيفقد الوصول للنشاط مع الاحتفاظ بسجلاته ويمكنك استعادته.`)))

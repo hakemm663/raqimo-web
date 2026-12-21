@@ -57,6 +57,8 @@ export const hrApi = {
   archive: (id: string) => ok(apiRequest<Employee>(`/hr/employees/${id}/archive`, json("POST"))),
   restore: (id: string) => ok(apiRequest<Employee>(`/hr/employees/${id}/restore`, json("POST"))),
   loginLink: (id: string) => ok(apiRequest<{ sent: boolean; email: string }>(`/hr/employees/${id}/login-link`, json("POST"))),
+  /** Creates (or links) a login for an employee that has none, and e-mails it. */
+  invite: (id: string) => ok(apiRequest<{ sent: boolean; email: string; accountCreated: boolean; message: string; employee?: Employee }>(`/hr/employees/${id}/invite`, json("POST"))),
 
   shifts: async () => list<Shift>(await apiRequest("/hr/shifts")),
   createShift: (s: Omit<Shift, "id">) => ok(apiRequest<Shift>("/hr/shifts", json("POST", s))),
