@@ -17,6 +17,8 @@ export interface AskRequest {
   locale?: AskLocale;
   /** Used after a client-side restore: the kept turns, when there is no server thread to continue. */
   history?: { role: "user" | "assistant"; content: string }[];
+  /** The workspace section the question was asked from (`/app/<section>`), so the agent picks the right tools. */
+  section?: string;
 }
 
 export type AgentStepStatus = "running" | "done" | "error" | "prepared";

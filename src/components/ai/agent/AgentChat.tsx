@@ -26,6 +26,7 @@ import { useOptionalWorkspace } from "../../../os/context/WorkspaceContext";
 import { AI_ACTION_EVENT } from "../../../os/ai/agentApi";
 import type { NavSectionId } from "../../../os/types/shared";
 import { agentChat, useAgentChatState } from "../../../lib/ai/agentChatStore";
+import { setAskSection } from "../../../lib/ai/askClient";
 import { latestUsage, runningTurn, type AssistantTurn, type Turn } from "../../../lib/ai/agentChat";
 import type { AgentProposal } from "../../../lib/ai/askContract";
 import { AgentMarkdown } from "./AgentMarkdown";
@@ -172,6 +173,8 @@ export const AgentChat: React.FC<{
   const full = variant === "full";
 
   useEffect(() => { agentChat.setLocale(app.language); }, [app.language]);
+  // The page the person is on goes with every question (askClient adds it as `section`).
+  useEffect(() => { setAskSection(ws?.activeSection); }, [ws?.activeSection]);
   useEffect(() => {
     agentChat.setScope(app.business.id || undefined);
     if (app.business.id) void agentChat.loadHistory();
