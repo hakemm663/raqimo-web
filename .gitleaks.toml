@@ -1,0 +1,30 @@
+# gitleaks configuration (CI job "Secret scan (gitleaks)", .github/workflows/web-ci.yml).
+#
+# Default rules, plus allowlists for values that are PUBLIC BY DESIGN and were
+# reviewed one by one. Never add a real secret here: a leaked secret is rotated
+# at its provider, then (only then) allowlisted by the commit that leaked it.
+# Every entry ANDs a path with an exact value or commit, so the same kind of
+# string anywhere else (or a different value in these files) still fails CI.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Firebase web config apiKey (project hasebha-b398b): a public browser identifier, not a credential; protect it with HTTP-referrer + API restrictions in Google Cloud"
+condition = "AND"
+targetRules = ["gcp-api-key", "generic-api-key"]
+paths = ['''^src/lib/firebase\.ts$''', '''^public/firebase-messaging-sw\.js$''']
+regexes = ['''^AIzaSyDzFQYk7iU03sOiF0yPXQ_kg0Jv\-WM5grU$''']
+
+[[allowlists]]
+description = "Web Push VAPID PUBLIC key (Firebase Cloud Messaging): public by design, the browser needs it to subscribe"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^src/lib/firebase\.ts$''']
+regexes = ['''^BOmTXVF\-sOMDQZAK8RyNdlX3DDZfLHfL8P_gLMUEoE_7ZRuoD\-tp8jLI9wiGYe1Ix7ABjyHQEHKL9ofEZwX703c$''']
+
+[[allowlists]]
+description = "Demo publicShareToken strings in the first commit's mock invoices (src/data/initialData.ts); never real tokens, removed from the file since"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = ["7b4a81ee7780d424dee04ed9d2235fdad16406f5"]
+paths = ['''^src/data/initialData\.ts$''']
