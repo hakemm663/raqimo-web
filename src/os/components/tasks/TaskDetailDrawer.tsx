@@ -189,9 +189,9 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
   return (
     <>
       <div className="fixed inset-0 z-50 flex justify-end">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="rq-scrim fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         <aside
-          className="relative z-10 w-full max-w-2xl h-full bg-[#0F0F0F] border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
+          className="relative z-10 w-full max-w-2xl h-full rq-sheet border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-label={task.title}
@@ -216,7 +216,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   }
                 }}
                 aria-label="Task title"
-                className="w-full text-lg font-black text-white bg-transparent border-b border-transparent focus:border-cyan-500 focus:outline-none py-0.5"
+                className="rq-bare w-full text-lg font-black text-white bg-transparent border-b border-transparent focus:border-cyan-500 focus:outline-none py-0.5"
               />
             </div>
 

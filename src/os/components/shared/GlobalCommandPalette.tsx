@@ -261,7 +261,7 @@ export const GlobalCommandPalette: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-start justify-center pt-[10vh] p-4 bg-black/70 backdrop-blur-sm"
+      className="rq-scrim fixed inset-0 z-[95] flex items-start justify-center pt-[10vh] p-4 bg-black/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? "لوحة الأوامر والبحث الشامل" : "Command Palette"}

@@ -190,7 +190,7 @@ export const CompaniesPage: React.FC = () => {
 
       {/* Create Company Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <form
             onSubmit={handleCreate}
             className="w-full max-w-md p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl space-y-4"

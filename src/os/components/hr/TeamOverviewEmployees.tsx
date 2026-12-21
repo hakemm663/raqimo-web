@@ -232,8 +232,8 @@ export const EmployeesPage: React.FC = () => {
       )}
 
       {selected && (
-        <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={() => setSelected(null)}>
-          <div className="w-full max-w-lg h-full bg-[#0F0F0F] border-s border-white/10 p-6 overflow-y-auto" onClick={(ev) => ev.stopPropagation()}>
+        <div className="rq-scrim fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-lg h-full rq-sheet border-s border-white/10 p-6 overflow-y-auto" onClick={(ev) => ev.stopPropagation()}>
             <EmployeeDetail emp={selected} canManage onClose={() => setSelected(null)} onEdit={() => setForm({ mode: "edit", emp: selected })}
               onChanged={(e) => { upsert(e); pushToast(e.status === "archived" ? t("Employee archived", "تمت الأرشفة") : t("Saved", "تم الحفظ"), e.fullName, "success"); }} />
           </div>

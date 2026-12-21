@@ -616,7 +616,7 @@ export const SettingsTab: React.FC = () => {
 
       {/* Confirmation dialog — the second "are you sure?" ask */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div className="rq-scrim fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
           <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
             <button
               onClick={() => !isDeleting && setShowDeleteConfirm(false)}
