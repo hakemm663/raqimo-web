@@ -1,0 +1,102 @@
+name: Bug report
+description: Something in the Raqimo web app does not work as it should
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is **public**. Do not paste customer data, invoice contents, emails, phone numbers,
+        access tokens, API keys or `.env` values. Security problems go to the private channel in
+        [SECURITY.md](https://github.com/hakemm663/raqimo-web/blob/development/SECURITY.md), never to an issue.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where did it happen?
+      options:
+        - Production (raqmio.com)
+        - Vercel preview deployment
+        - Local dev (npm run dev)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Auth / sign-in / sign-up
+        - Invoices, payments, expenses (money)
+        - Social inbox (WhatsApp / Messenger / Instagram)
+        - Raqimo AI chat / agents
+        - HR (employees, attendance, leave)
+        - CRM / work / commerce / POS
+        - Billing / subscription
+        - Public site / landing / public invoice link
+        - UI system (theme, RTL, layout)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Browser, device and screen
+      placeholder: "Chrome 140 on macOS, 1440px / Safari on iPhone 15, 390px"
+    validations:
+      required: true
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Language and theme
+      multiple: true
+      options:
+        - English (LTR)
+        - Arabic (RTL)
+        - Dark theme
+        - Light theme
+  - type: input
+    id: version
+    attributes:
+      label: Commit or deployment
+      description: The commit SHA (`git rev-parse --short HEAD`) or the Vercel deployment URL, if you know it.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as an owner of a retail business
+        2. Open Invoices → New invoice
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: |
+        Screenshots or a short video (drag them in), the browser console error, the failing request
+        (method, path, status, the `error` field of the response). Redact anything private first.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: As defined in the quality gates (raqimo-virtual-engineering-company/05-QUALITY-GATES.md).
+      options:
+        - Critical — data exposed across businesses, money corrupted, data lost
+        - High — a main workflow is down, billing wrong, a security weakness
+        - Medium — real defect with a workaround
+        - Low — minor UX, copy or cosmetic issue
+    validations:
+      required: true

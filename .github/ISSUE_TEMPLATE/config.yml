@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/hakemm663/raqimo-web/security/advisories/new
+    about: Never open a public issue for a security problem. Use private reporting, or email security@raqmio.com.
+  - name: API or backend problem
+    url: https://github.com/hakemm663/raqimo-backend/issues/new/choose
+    about: Wrong data, a failing endpoint, webhooks, AI agent, billing callbacks — those live in raqimo-backend.
