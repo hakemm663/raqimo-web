@@ -77,7 +77,9 @@ test.describe('plan limits (F-05) and HR record-only staff (F-11)', () => {
       await expect(page.getByTestId('plan-lock-banner')).toBeVisible();
       // The page itself still renders under the prompt (existing records are never hidden).
       await expect(page.locator('main [data-testid="plan-lock-banner"] ~ *').first()).toBeAttached();
-      if (info.project.name.endsWith('desktop')) await expect(page.locator('[data-slot="plan-lock"]').first()).toBeVisible();
+      // Lock icons only appear for sections in the sidebar: an untyped business gets the short
+      // starter nav (F-07) with no locked sections, so only check them when a typed nav is shown.
+      if (info.project.name.endsWith('desktop') && ctx.business?.type) await expect(page.locator('[data-slot="plan-lock"]').first()).toBeVisible();
       await shot(page, `locked-${theme}`, info.project.name);
     });
   }
