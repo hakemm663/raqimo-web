@@ -65,7 +65,11 @@ export const agentChat = {
   /** Bind the store to the signed-in business; a different business starts over. */
   setScope(businessId: string | undefined) {
     if (businessId === scope) return;
+    const previous = scope;
     scope = businessId;
+    // The first time the business id becomes known is not a switch: keep a
+    // question asked while the workspace was still loading.
+    if (previous === undefined) return;
     active?.controller.abort();
     active = null;
     state = initialAgentChat;
