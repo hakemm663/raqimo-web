@@ -25,3 +25,8 @@ ui-audit/
 
 # AI Studio demo, kept locally as a design reference only
 reference/
+
+# Playwright: saved QA session (tokens), traces, screenshots, report
+e2e/.auth/
+e2e/.artifacts/
+e2e/.report/
