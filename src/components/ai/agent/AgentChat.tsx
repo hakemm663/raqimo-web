@@ -10,7 +10,7 @@
  * did not send are not rendered.
  */
 import React, { useCallback, useEffect, useMemo } from "react";
-import { ArrowDown, Check, Copy, Maximize2, MessageSquarePlus, Mic, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowDown, Check, Copy, History, Maximize2, MessageSquarePlus, Mic, Pencil, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
 import { Bubble, BubbleContent } from "@/src/components/ui/bubble";
 import { Button } from "@/src/components/ui/button";
 import { Marker, MarkerContent } from "@/src/components/ui/marker";
@@ -32,6 +32,7 @@ import type { AgentProposal } from "../../../lib/ai/askContract";
 import { AgentMarkdown } from "./AgentMarkdown";
 import { ErrorRow, PendingRow, ReasoningRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
 import { ProposalConfirmation } from "./ProposalConfirmation";
+import { ChatHistory } from "./ChatHistory";
 import { ContextUsage, PromptInput, QueueRow, SuggestionRow } from "./AgentComposer";
 
 function starterPrompts(section: string | undefined, t: T): string[] {
@@ -49,10 +50,10 @@ function starterPrompts(section: string | undefined, t: T): string[] {
 const clock = (at: number, isAr: boolean) =>
   at ? new Date(at).toLocaleTimeString(isAr ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
 
-const CopyButton: React.FC<{ text: string; t: T }> = ({ text, t }) => {
+const CopyButton: React.FC<{ text: string; t: T; label?: string }> = ({ text, t, label }) => {
   const [copied, setCopied] = React.useState(false);
   return (
-    <Button variant="ghost" size="icon-sm" aria-label={copied ? t("Copied", "نُسخ") : t("Copy answer", "نسخ الرد")} title={t("Copy", "نسخ")}
+    <Button variant="ghost" size="icon-sm" aria-label={copied ? t("Copied", "نُسخ") : label ?? t("Copy answer", "نسخ الرد")} title={t("Copy", "نسخ")}
       onClick={async () => {
         try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
       }}>
@@ -75,7 +76,7 @@ const AssistantMessage: React.FC<{
   const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
   const hasActivity = !!turn.reasoning?.text || steps.length > 0;
   return (
-    <Message data-testid="ai-assistant-turn" data-status={turn.status}>
+    <Message data-testid="ai-assistant-turn" data-status={turn.status} className="group/turn">
       <MessageContent className="gap-3">
         {hasActivity && (
           <Trace>
@@ -91,7 +92,13 @@ const AssistantMessage: React.FC<{
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)} />
         ))}
         {turn.status === "done" && turn.citations.length > 0 && <SourcesRow citations={turn.citations} onNavigate={onNavigate} t={t} />}
-        {turn.status === "error" && turn.error && (
+        {turn.status === "error" && turn.error?.code === "no_reply" && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>{t("No reply was saved for this question.", "لم يُحفظ رد على هذا السؤال.")}</span>
+            {isLast && !busy && <Button variant="outline" size="sm" onClick={() => void agentChat.rerun(turn.id)}><RotateCcw data-icon="inline-start" />{t("Ask again", "اسأل مرة أخرى")}</Button>}
+          </div>
+        )}
+        {turn.status === "error" && turn.error && turn.error.code !== "no_reply" && (
           <ErrorRow error={turn.error} onRetry={isLast && !busy ? () => void agentChat.rerun(turn.id) : undefined} t={t} />
         )}
         {turn.status === "aborted" && (
@@ -103,7 +110,7 @@ const AssistantMessage: React.FC<{
           </div>
         )}
         {turn.status === "done" && turn.answer && (
-          <MessageFooter className="-ms-2 gap-0.5 px-0">
+          <MessageFooter className={cn("-ms-2 gap-0.5 px-0 transition-opacity duration-150", !isLast && "opacity-0 group-hover/turn:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
             <CopyButton text={turn.answer} t={t} />
             {isLast && !busy && turn.question && (
               <Button variant="ghost" size="icon-sm" aria-label={t("Regenerate the answer", "أعد توليد الرد")} title={t("Regenerate", "إعادة التوليد")}
@@ -119,15 +126,24 @@ const AssistantMessage: React.FC<{
   );
 };
 
-const UserMessage: React.FC<{ text: string; voice?: boolean; t: T }> = ({ text, voice, t }) => (
-  <Message align="end">
+/** A sent message. On hover (always on touch), like a desktop chat app: time, Retry, Edit, Copy. */
+const UserMessage: React.FC<{ text: string; at: number; voice?: boolean; busy: boolean; isAr: boolean; t: T }> = ({ text, at, voice, busy, isAr, t }) => (
+  <Message align="end" className="group/turn">
     <MessageContent className="gap-1">
       <Bubble align="end" variant="muted" className="max-w-[85%]">
         <BubbleContent dir="auto" className="whitespace-pre-wrap text-foreground">{text}</BubbleContent>
       </Bubble>
-      {voice && (
-        <MessageFooter className="gap-1 text-[11px] font-normal"><Mic className="size-3" aria-hidden="true" />{t("Voice", "بالصوت")}</MessageFooter>
-      )}
+      <MessageFooter className="gap-0.5 text-[11px] font-normal opacity-0 transition-opacity duration-150 group-hover/turn:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+        {voice && <span className="inline-flex items-center gap-1 pe-1"><Mic className="size-3" aria-hidden="true" />{t("Voice", "بالصوت")}</span>}
+        {at > 0 && <time className="pe-1" dateTime={new Date(at).toISOString()}>{clock(at, isAr)}</time>}
+        <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => void agentChat.send(text)} aria-label={t("Ask this again", "اسأل مرة أخرى")} title={t("Retry", "إعادة")}>
+          <RefreshCw />
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => agentChat.editDraft(text)} aria-label={t("Edit this message", "تعديل الرسالة")} title={t("Edit", "تعديل")}>
+          <Pencil />
+        </Button>
+        <CopyButton text={text} t={t} label={t("Copy message", "نسخ الرسالة")} />
+      </MessageFooter>
     </MessageContent>
   </Message>
 );
@@ -171,6 +187,19 @@ export const AgentChat: React.FC<{
   const usage = latestUsage(state);
   const navigate = onNavigate ?? ws?.setActiveSection;
   const full = variant === "full";
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const settled = state.turns.filter((x) => x.role === "assistant" && (x.status === "done" || x.status === "error")).length;
+  const historyKey = `${state.conversationId ?? "new"}:${settled}`;
+  const openChat = useCallback(async (id: string) => {
+    setHistoryOpen(false);
+    const ok = await agentChat.open(id);
+    if (!ok) ws?.pushToast(t("Couldn't open that chat", "تعذّر فتح المحادثة"), t("Please try again.", "حاول مرة أخرى."), "error");
+  }, [ws, t]);
+  const newChat = useCallback(() => { setHistoryOpen(false); agentChat.reset(); }, []);
+  const history = (onClose?: () => void, className?: string) => (
+    <ChatHistory activeId={state.conversationId} refreshKey={historyKey} onOpen={(id) => void openChat(id)} onNew={newChat}
+      onDeleted={(id) => { if (id === state.conversationId) agentChat.reset(); }} onClose={onClose} t={t} className={className} />
+  );
 
   useEffect(() => { agentChat.setLocale(app.language); }, [app.language]);
   // The page the person is on goes with every question (askClient adds it as `section`).
@@ -208,10 +237,20 @@ export const AgentChat: React.FC<{
       data-slot="agent-chat"
       aria-label={t("Raqimo AI", "رقيمو AI")}
       className={cn(
-        "flex h-full min-h-0 flex-col overflow-hidden text-foreground",
+        "flex h-full min-h-0 overflow-hidden text-foreground",
         full ? "rounded-[28px] border border-border bg-card shadow-sm" : "bg-transparent"
       )}
     >
+      {full && <aside className="hidden w-64 shrink-0 flex-col border-e border-border bg-muted/20 lg:flex">{history()}</aside>}
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {historyOpen && (
+        <div className={cn("absolute inset-0 z-20 flex", full && "lg:hidden")}>
+          <button type="button" aria-label={t("Close history", "إغلاق السجل")} className="absolute inset-0 bg-background/60 backdrop-blur-sm animate-in fade-in-0" onClick={() => setHistoryOpen(false)} />
+          <div className="relative flex h-full w-[min(20rem,85%)] flex-col border-e border-border bg-card shadow-xl animate-in slide-in-from-left-4 rtl:slide-in-from-right-4 duration-200">
+            {history(() => setHistoryOpen(false))}
+          </div>
+        </div>
+      )}
       <header className={cn("flex items-center justify-between gap-3 border-b border-border py-3", pad)}>
         <div className="flex min-w-0 items-center gap-3">
           <span className={cn("grid size-9 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white", running && "animate-pulse")} aria-hidden="true">
@@ -225,6 +264,10 @@ export const AgentChat: React.FC<{
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
+          <Button variant="ghost" size="icon" className={cn(iconBtn, full && "lg:hidden")} onClick={() => setHistoryOpen((v) => !v)}
+            aria-expanded={historyOpen} aria-label={t("Chat history", "سجل المحادثات")} title={t("Chat history", "سجل المحادثات")}>
+            <History />
+          </Button>
           {usage && <span className="hidden sm:inline-flex"><ContextUsage usage={usage} t={t} /></span>}
           {!empty && (
             <Button variant="ghost" size="icon" className={iconBtn} onClick={() => agentChat.reset()} aria-label={t("New conversation", "محادثة جديدة")} title={t("New conversation", "محادثة جديدة")}>
@@ -275,7 +318,7 @@ export const AgentChat: React.FC<{
                     if (turn.role === "user") {
                       return (
                         <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor>
-                          <UserMessage text={turn.text} voice={turn.voice} t={t} />
+                          <UserMessage text={turn.text} at={turn.at} voice={turn.voice} busy={!!running} isAr={isAr} t={t} />
                         </MessageScrollerItem>
                       );
                     }
@@ -305,6 +348,7 @@ export const AgentChat: React.FC<{
           <PromptInput id={`ai-input-${variant}`} language={app.language} running={!!running} autoFocus={variant === "dock"} onSend={send} onStop={() => agentChat.stop()} t={t} />
         </div>
       </footer>
+      </div>
     </section>
   );
 };

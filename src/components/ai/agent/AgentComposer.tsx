@@ -17,6 +17,7 @@ import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigg
 import { useSpeechInput } from "../../../hooks/useSpeechInput";
 import type { AskEffort, AskMode, AskModel, AskUsage } from "../../../lib/ai/askContract";
 import { setAskPrefs } from "../../../lib/ai/askClient";
+import { agentChat } from "../../../lib/ai/agentChatStore";
 import type { QueuedPrompt } from "../../../lib/ai/agentChat";
 import type { T } from "./AgentTrace";
 
@@ -123,6 +124,8 @@ export const PromptInput: React.FC<{
   const canSend = text.trim().length >= 2;
 
   useEffect(() => { if (autoFocus) inputRef.current?.focus(); }, [autoFocus]);
+  // Edit on a sent message puts its text here, cursor at the end.
+  useEffect(() => agentChat.onDraft((d) => insert(d)), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAskPrefs(prefs);
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* private mode */ }

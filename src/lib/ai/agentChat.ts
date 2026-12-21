@@ -61,6 +61,7 @@ export type AgentChatAction =
   | { type: "reset" }
   | { type: "history/loading" }
   | { type: "history/loaded"; conversationId?: string | null; messages?: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[] }
+  | { type: "conversation/open"; conversationId: string; messages: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[] }
   | { type: "queue/add"; item: QueuedPrompt }
   | { type: "queue/remove"; id: string }
   | { type: "queue/shift" };
@@ -136,6 +137,27 @@ function mapTurn(state: AgentChatState, id: string, f: (t: AssistantTurn) => Ass
   return state.turns.map((t) => (t.id === id && isAssistant(t) ? f(t) : t));
 }
 
+/** Saved text turns → chat turns. A question without a saved reply gets a retryable error turn. */
+function turnsFromHistory(messages: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[]): Turn[] {
+  const turns: Turn[] = [];
+  let lastQuestion = "";
+  for (const m of messages) {
+    const at = m.createdAt ? Date.parse(m.createdAt) || 0 : 0;
+    if (m.role === "user") {
+      // Two questions in a row: the first one's reply was never saved (the run failed). Show that, with Try again.
+      const prev = turns[turns.length - 1];
+      if (prev?.role === "user") turns.push(unanswered(`${prev.id}-gap`, lastQuestion, prev.at));
+      lastQuestion = m.content;
+      turns.push({ id: `h-${m.id}`, role: "user", text: m.content, at });
+    } else {
+      turns.push({ ...blankAssistant(`h-${m.id}`, lastQuestion, at), status: "done", answer: m.content, restored: true, finishedAt: at });
+    }
+  }
+  const last = turns[turns.length - 1];
+  if (last?.role === "user") turns.push(unanswered(`${last.id}-gap`, lastQuestion, last.at));
+  return turns;
+}
+
 export function agentChatReducer(state: AgentChatState, action: AgentChatAction): AgentChatState {
   switch (action.type) {
     case "start": {
@@ -171,25 +193,12 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
       return { ...initialAgentChat, history: "loaded" };
     case "history/loading":
       return state.history === "idle" ? { ...state, history: "loading" } : state;
+    case "conversation/open":
+      return { ...initialAgentChat, turns: turnsFromHistory(action.messages), conversationId: action.conversationId, history: "loaded" };
     case "history/loaded": {
       // Never overwrite a conversation the person already started.
       if (state.turns.length || !action.conversationId || !action.messages?.length) return { ...state, history: "loaded" };
-      const turns: Turn[] = [];
-      let lastQuestion = "";
-      for (const m of action.messages) {
-        const at = m.createdAt ? Date.parse(m.createdAt) || 0 : 0;
-        if (m.role === "user") {
-          // Two questions in a row: the first one's reply was never saved (the run failed). Show that, with Try again.
-          const prev = turns[turns.length - 1];
-          if (prev?.role === "user") turns.push(unanswered(`h-${m.id}-gap`, lastQuestion, prev.at));
-          lastQuestion = m.content;
-          turns.push({ id: `h-${m.id}`, role: "user", text: m.content, at });
-        } else {
-          turns.push({ ...blankAssistant(`h-${m.id}`, lastQuestion, at), status: "done", answer: m.content, restored: true, finishedAt: at });
-        }
-      }
-      const last = turns[turns.length - 1];
-      if (last?.role === "user") turns.push(unanswered(`${last.id}-gap`, lastQuestion, last.at));
+      const turns = turnsFromHistory(action.messages);
       return { ...state, turns, conversationId: action.conversationId, history: "loaded" };
     }
     case "queue/add":
