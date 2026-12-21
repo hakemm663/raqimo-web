@@ -115,10 +115,9 @@ test.describe('@critical workspace keeps what you typed', () => {
   onlyOn('en-desktop');
 
   test('a half-filled invoice survives the business finishing loading', async ({ page }) => {
-    // PRODUCT BUG (reported): OsApp keys <WorkspaceProvider> on `app.business.id || app.user.id`, so when
-    // GET /businesses/:id resolves the whole shell re-mounts and the form is wiped. The response is held
-    // back 2 s here to make the slow-network case deterministic. Remove test.fail() once fixed.
-    test.fail(true, 'Workspace re-mounts when the business loads (key={businessId} in src/os/OsApp.tsx)');
+    // Regression guard: the shell used to key <WorkspaceProvider> on `app.business.id || app.user.id`, so
+    // when GET /businesses/:id resolved the whole shell re-mounted and the form was wiped. The response is
+    // held back here to make the slow-network case deterministic.
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     await page.route(/\/api\/v1\/businesses\/[0-9a-f-]{36}$/, async (route) => { await held; await route.continue(); });
@@ -179,9 +178,8 @@ test.describe('@critical social inbox (mocked Meta)', () => {
     expect(await nativeDialogCalls(page)).toEqual([]);
   });
   test('keyboard: focus returns to the delete button after the dialog closes', async ({ page }) => {
-    // PRODUCT BUG (reported): ConfirmHost opens a controlled AlertDialog with no Trigger, so on close
-    // focus falls to <body> and a keyboard / screen-reader user loses their place (WCAG 2.4.3).
-    test.fail(true, 'ConfirmHost does not restore focus to the element that opened it');
+    // Regression guard (WCAG 2.4.3): ConfirmHost has no Trigger, so it restores focus to the element
+    // that opened it, and puts the first focus on Cancel, never on the destructive action.
     await mockSocial(page);
     await gotoSettled(page, '/app/social-inbox');
     const thread = await openMockThread(page);
@@ -190,6 +188,7 @@ test.describe('@critical social inbox (mocked Meta)', () => {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trash).toBeFocused({ timeout: 3_000 });

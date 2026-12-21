@@ -338,6 +338,14 @@ export const WorkspaceProvider: React.FC<{
   onSignOut?: () => void;
 }> = ({ children, activeSection, setActiveSection, language, isDark, businessId, seed, finance, bridge, onSignOut }) => {
   const [store, setData] = useState<WorkspaceSnapshot>(() => workspaceRepository.load(businessId, seed));
+  // The shell keeps this provider mounted when the business id first resolves
+  // (OsApp), so switch the local store here, during render: the save effect
+  // below must never write the provisional store under the real business key.
+  const [storeFor, setStoreFor] = useState(businessId);
+  if (storeFor !== businessId) {
+    setStoreFor(businessId);
+    setData(workspaceRepository.load(businessId, seed));
+  }
   const data = useMemo<WorkspaceSnapshot>(
     () => {
       // The business's name, currency and contacts always follow the real

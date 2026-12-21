@@ -146,7 +146,14 @@ function AlertDialogAction({
   return (
     <Button
       data-slot="alert-dialog-action"
-      className={cn(className)}
+      className={cn(
+        // Raqimo: the tinted shadcn destructive button is 4.0-4.2:1 here. Solid
+        // rose-700 with white (the --primary-foreground token, not .text-white,
+        // which light mode remaps to ink) passes WCAG AA 4.5:1 in both themes.
+        props.variant === "destructive" &&
+          "bg-rose-700 text-primary-foreground hover:bg-rose-800 focus-visible:border-rose-300 focus-visible:ring-rose-500/40 dark:bg-rose-700 dark:hover:bg-rose-800 dark:focus-visible:ring-rose-500/40",
+        className
+      )}
       {...props}
     />
   )

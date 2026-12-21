@@ -200,9 +200,8 @@ test.describe('@functional @critical deal → invoice', () => {
 
 test.describe('@functional @critical subscription', () => {
   test('Free plan page shows Free, with no renewal date and no cancel button', async ({ page }) => {
-    // F-02: SubscriptionPage.tsx:63 treats `free` as a paid plan → "Active · renews —" and a
-    // "Stop automatic renewal" button for a plan never bought. Remove test.fail() once fixed.
-    test.fail(true, 'F-02: Free accounts see a paid-plan card');
+    // Regression guard for F-02 (fixed): `free` used to render as a paid plan with
+    // "Active · renews —" and a "Stop automatic renewal" button for a plan never bought.
     const access = page.waitForResponse((r) => r.url().includes('/billing/access'));
     await gotoSettled(page, '/app/settings-plan');
     const a = await (await access).json();
