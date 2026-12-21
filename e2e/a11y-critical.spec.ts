@@ -18,7 +18,6 @@ type Known = { rule: string; target: RegExp; why: string };
 const KNOWN: Known[] = [
   { rule: 'select-name', target: /^select$/, why: 'Social inbox "Assigned to" <select> has no label (SocialInboxPage.tsx ~L330, pre-existing)' },
   { rule: 'listitem', target: /data-slot="sidebar-menu-item"/, why: 'Sidebar loading skeleton: <SidebarMenu role="status"> makes its <li> children invalid (src/os/components/Sidebar.tsx:154); shows while /workspace/context loads' },
-  { rule: 'color-contrast', target: /destructive/, why: 'ConfirmHost destructive action is #f43f5e on #3a1a26 = 4.21:1 dark, 4.0:1 light (needs 4.5:1)' },
 ];
 
 async function assertNoNewSerious(page: Page, info: TestInfo, label: string, include?: string) {
