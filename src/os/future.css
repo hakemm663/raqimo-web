@@ -113,34 +113,11 @@
 :root[data-theme="light"] .rq-ai-dock { background: rgba(248,250,252,.94); }
 @media (max-width: 640px) { .rq-ai-dock { inset: 8px 8px 84px 8px; width: auto; height: auto; border-radius: 24px; } .rq-ai-fab { bottom: 16px; inset-inline-end: 16px; width: 56px; height: 56px; } }
 
-/* ── Raqimo AI chat surface ──────────────────────────────────────────────── */
-.rq-ai { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; color: #eef3f8; }
-.rq-ai-orb { position: relative; display: grid; place-items: center; border-radius: 50%; color: #fff;
-  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), transparent 42%), conic-gradient(from 200deg, #2680eb, #1fa6c9, #10b981, #2680eb);
-  box-shadow: 0 0 24px -4px rgba(31,166,201,.8); }
-.rq-ai-orb.think { animation: rq-orb-spin 1.6s linear infinite; }
-@keyframes rq-orb-spin { to { filter: hue-rotate(40deg); transform: rotate(360deg); } }
-.rq-ai-hero-orb { width: 72px; height: 72px; animation: rq-orb-float 5s ease-in-out infinite; }
-.rq-ai-hero-orb::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px dashed rgba(125,211,252,.35); animation: rq-orb-spin 18s linear infinite; }
-@keyframes rq-orb-float { 50% { transform: translateY(-6px); } }
-.rq-ai-grad { background: linear-gradient(135deg, #7dd3fc, #1fa6c9 45%, #10b981); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.rq-ai-user { background: linear-gradient(135deg, rgba(38,128,235,.28), rgba(16,185,129,.18)); border: 1px solid rgba(125,211,252,.22); color: #fff; }
-.rq-ai-chip { border: 1px solid rgba(125,211,252,.12); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); transition: border-color .2s, transform .2s, background-color .2s; }
-.rq-ai-chip:hover { border-color: rgba(31,166,201,.5); transform: translateY(-2px); background-color: rgba(31,166,201,.06); }
-.rq-ai-composer { border: 1px solid rgba(125,211,252,.16); background: rgba(8,13,21,.75); border-radius: 24px; transition: border-color .2s, box-shadow .2s; }
-.rq-ai-composer:focus-within { border-color: rgba(31,166,201,.6); box-shadow: 0 0 0 4px rgba(31,166,201,.12), 0 20px 40px -24px rgba(31,166,201,.6); }
-.rq-ai-send { background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); color: #fff; }
-.rq-ai-send:disabled { background: rgba(255,255,255,.06); color: rgba(255,255,255,.35); }
-.rq-ai-shimmer { background: linear-gradient(90deg, rgba(238,243,248,.45) 0%, #fff 50%, rgba(238,243,248,.45) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rq-shimmer 1.6s linear infinite; }
-@keyframes rq-shimmer { to { background-position: -200% 0; } }
-.rq-ai-msg { animation: rq-rise .4s cubic-bezier(.2,.8,.2,1) both; }
-:root[data-theme="light"] .rq-ai { color: #0b1220; }
-:root[data-theme="light"] .rq-ai-composer { background: rgba(255,255,255,.9); }
-:root[data-theme="light"] .rq-ai-user { color: #0b1220; }
+/* The AI chat itself (page + floating panel) is built from the shadcn tokens: src/components/ai/agent/. */
 
 @media (prefers-reduced-motion: reduce) {
-  .rq-view > * > *, .rq-ai-msg, .rq-ai-dock { animation: none !important; }
-  .rq-ai-fab::before, .rq-ai-hero-orb, .rq-ai-hero-orb::after { animation: none; }
+  .rq-view > * > *, .rq-ai-dock { animation: none !important; }
+  .rq-ai-fab::before { animation: none; }
 }
 
 /* ── v2 UI kit (src/components/v2/ui.tsx) — prefix rqx-, collision-checked ── */

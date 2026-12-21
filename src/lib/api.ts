@@ -200,6 +200,17 @@ export async function ensureBusinessId(
 
 export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> { return request<T>(endpoint, options); }
 
+/** The auth + tenant headers every API call carries — for callers that must
+ *  use fetch directly (e.g. reading the AI answer as a stream). */
+export async function apiAuthHeaders(): Promise<Record<string, string>> {
+  const token = await currentToken();
+  const businessId = await resolveBusinessId();
+  return {
+    ...(businessId ? { 'x-business-id': businessId } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const token = await currentToken();
   const businessId = await resolveBusinessId();
@@ -671,6 +682,7 @@ export const raqimoApi = {
     question: string;
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     conversationId?: string;
+    locale?: 'ar' | 'en';
   }) {
     return request<any>('/ai/ask', {
       method: 'POST',

@@ -1,5 +1,5 @@
 import React from "react";
-import { AiChat } from "../ai/AiChat";
+import { AgentChat } from "../ai/agent/AgentChat";
 
-/** Full-screen Raqimo AI. All logic lives in the shared chat. */
-export const AiAccountantTab: React.FC = () => <AiChat variant="full" />;
+/** The full Raqimo AI page — the same agent chat as the floating assistant. */
+export const AiAccountantTab: React.FC = () => <AgentChat variant="full" />;
