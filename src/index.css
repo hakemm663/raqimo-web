@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /* ── Raqimo brand system ──────────────────────────────────────────────────
    One brand spectrum: blue → blue-teal → emerald. Registering these with

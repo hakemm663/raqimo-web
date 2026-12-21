@@ -85,10 +85,10 @@
 .rq-app :is(button, a).bg-emerald-500:hover:not(:disabled), .rq-app :is(button, a).bg-cyan-500:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(31,166,201,.9), inset 0 1px 0 rgba(255,255,255,.3); }
 .rq-app :is(button, a).bg-emerald-500 :is(svg, span) { color: inherit; }
 
-/* ── Inputs ──────────────────────────────────────────────────────────────── */
-.rq-app main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: rgba(3,6,11,.55); border-color: rgba(125,211,252,.12); transition: border-color .2s, box-shadow .2s; }
-.rq-app main :is(input, select, textarea):focus { border-color: rgba(31,166,201,.7) !important; box-shadow: 0 0 0 4px rgba(31,166,201,.14); outline: none; }
-:root[data-theme="light"] .rq-app main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background-color: rgba(255,255,255,.9) !important; }
+/* ── Inputs (a shadcn Input Group paints its own surface: its control is excluded so the group reads as one) ──────────────────────────────────────────────────────────────── */
+.rq-app main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([data-slot="input-group-control"]) { background-color: rgba(3,6,11,.55); border-color: rgba(125,211,252,.12); transition: border-color .2s, box-shadow .2s; }
+.rq-app main :is(input, select, textarea):not([data-slot="input-group-control"]):focus { border-color: rgba(31,166,201,.7) !important; box-shadow: 0 0 0 4px rgba(31,166,201,.14); outline: none; }
+:root[data-theme="light"] .rq-app main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-slot="input-group-control"]) { background-color: rgba(255,255,255,.9) !important; }
 
 /* ── Page entrance ───────────────────────────────────────────────────────── */
 .rq-view > * > * { animation: rq-rise .55s cubic-bezier(.2,.8,.2,1) both; }

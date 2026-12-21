@@ -65,6 +65,12 @@ export type AgentChatAction =
   | { type: "queue/remove"; id: string }
   | { type: "queue/shift" };
 
+/** A restored question whose reply was never saved: an error turn, so the thread offers Try again instead of a bare bubble. */
+const unanswered = (id: string, question: string, at: number): AssistantTurn => ({
+  ...blankAssistant(id, question, at), status: "error", restored: true, finishedAt: at,
+  error: { code: "no_reply", message: "" },
+});
+
 const blankAssistant = (id: string, question: string, at: number): AssistantTurn => ({
   id, role: "assistant", at, question, status: "pending",
   steps: [], answer: "", proposals: [], proposalStates: {}, citations: [], suggestions: [],
@@ -173,12 +179,17 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
       for (const m of action.messages) {
         const at = m.createdAt ? Date.parse(m.createdAt) || 0 : 0;
         if (m.role === "user") {
+          // Two questions in a row: the first one's reply was never saved (the run failed). Show that, with Try again.
+          const prev = turns[turns.length - 1];
+          if (prev?.role === "user") turns.push(unanswered(`h-${m.id}-gap`, lastQuestion, prev.at));
           lastQuestion = m.content;
           turns.push({ id: `h-${m.id}`, role: "user", text: m.content, at });
         } else {
           turns.push({ ...blankAssistant(`h-${m.id}`, lastQuestion, at), status: "done", answer: m.content, restored: true, finishedAt: at });
         }
       }
+      const last = turns[turns.length - 1];
+      if (last?.role === "user") turns.push(unanswered(`${last.id}-gap`, lastQuestion, last.at));
       return { ...state, turns, conversationId: action.conversationId, history: "loaded" };
     }
     case "queue/add":
