@@ -1,6 +1,6 @@
 import type { NavSectionId } from "../../os/types/shared";
 import { GENERIC_NAV, SHARED_TAIL, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
-import { HEADER_ONLY_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
+import { OFF_SIDEBAR_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
 
 export interface NavItem {
   id: NavSectionId;
@@ -85,7 +85,7 @@ export function buildNav(input: NavInput): NavGroup[] {
     items: g.items.map(toItem).filter((x): x is NavItem => !!x),
   }));
 
-  const more = SECTION_DEFS.filter((d) => !HEADER_ONLY_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
+  const more = SECTION_DEFS.filter((d) => !OFF_SIDEBAR_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
   if (more.length) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
 
   return groups.filter((g) => g.items.length > 0);

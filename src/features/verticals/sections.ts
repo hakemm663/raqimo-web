@@ -4,7 +4,7 @@ import {
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
   Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
-  Wallet, Webhook, Zap, BookOpen,
+  Wallet, Webhook, Zap, BookOpen, Terminal, RefreshCw,
 } from "lucide-react";
 import type { NavSectionId } from "../../os/types/shared";
 
@@ -97,6 +97,8 @@ export const SECTION_DEFS: readonly SectionDef[] = [
 
   S("conn-integrations", "Integrations", "التكاملات", Plug),
   S("conn-webhooks", "Webhooks", "الويب هوك", Webhook),
+  S("conn-rest", "REST API tester", "اختبار REST", Terminal),
+  S("conn-sync", "Sync rules", "قواعد المزامنة", RefreshCw),
 
   S("settings-profile", "Business Profile", "ملف المنشأة", Settings),
   S("settings-workspace", "Workspace & Currency", "إعدادات العملة والمخزون", Sliders),
@@ -112,8 +114,12 @@ export const SECTION_BY_ID: ReadonlyMap<NavSectionId, SectionDef> = new Map(SECT
 /** Every routed section id (`/app/<id>`). */
 export const ALL_SECTIONS: NavSectionId[] = SECTION_DEFS.map((s) => s.id);
 
-/** Reachable from the header, never listed in the sidebar. */
-export const HEADER_ONLY_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs"]);
+/**
+ * Routed (deep links and reloads work) but never listed in the sidebar: the
+ * docs open from the header, the connection sub-pages from the tabs on the
+ * Integrations page.
+ */
+export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "conn-rest", "conn-sync"]);
 
 /** What employees call the self-service HR pages. */
 export const SELF_SERVICE_LABEL: Partial<Record<NavSectionId, Label>> = {
