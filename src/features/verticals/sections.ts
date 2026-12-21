@@ -96,8 +96,8 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("ai-history", "Audit & AI History", "سجل التدقيق وAI", History, { module: "ai" }),
 
   S("conn-integrations", "Integrations", "التكاملات", Plug),
-  S("conn-webhooks", "Webhooks", "الويب هوك", Webhook),
-  S("conn-rest", "REST API tester", "اختبار REST", Terminal),
+  S("conn-webhooks", "Webhooks", "الويب هوك", Webhook, { managerOnly: true }),
+  S("conn-rest", "REST API tester", "اختبار REST", Terminal, { managerOnly: true }),
   S("conn-sync", "Sync rules", "قواعد المزامنة", RefreshCw),
 
   S("settings-profile", "Business Profile", "ملف المنشأة", Settings),
@@ -117,9 +117,10 @@ export const ALL_SECTIONS: NavSectionId[] = SECTION_DEFS.map((s) => s.id);
 /**
  * Routed (deep links and reloads work) but never listed in the sidebar: the
  * docs open from the header, the connection sub-pages from the tabs on the
- * Integrations page.
+ * Integrations page (webhooks and the REST tester sit there under "Developer",
+ * owners/admins only, so SME owners are not shown developer material first).
  */
-export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "conn-rest", "conn-sync"]);
+export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "conn-webhooks", "conn-rest", "conn-sync"]);
 
 /** What employees call the self-service HR pages. */
 export const SELF_SERVICE_LABEL: Partial<Record<NavSectionId, Label>> = {

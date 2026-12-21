@@ -114,7 +114,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
     ar: "الإعدادات",
     items: [
       "settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan",
-      "conn-integrations", "conn-webhooks",
+      "conn-integrations",
     ],
   },
 ];
@@ -149,7 +149,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
     items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
   },
   { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["ai", "ai-automations", "ai-history"] },
-  { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations", "conn-webhooks"] },
+  { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },
   {
     id: "settings", en: "Settings", ar: "الإعدادات",
     items: ["settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan"],
