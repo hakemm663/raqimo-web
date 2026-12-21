@@ -178,9 +178,8 @@ test.describe('@critical social inbox (mocked Meta)', () => {
     expect(await nativeDialogCalls(page)).toEqual([]);
   });
   test('keyboard: focus returns to the delete button after the dialog closes', async ({ page }) => {
-    // PRODUCT BUG (reported): ConfirmHost opens a controlled AlertDialog with no Trigger, so on close
-    // focus falls to <body> and a keyboard / screen-reader user loses their place (WCAG 2.4.3).
-    test.fail(true, 'ConfirmHost does not restore focus to the element that opened it');
+    // Regression guard (WCAG 2.4.3): ConfirmHost has no Trigger, so it restores focus to the element
+    // that opened it, and puts the first focus on Cancel, never on the destructive action.
     await mockSocial(page);
     await gotoSettled(page, '/app/social-inbox');
     const thread = await openMockThread(page);
@@ -189,6 +188,7 @@ test.describe('@critical social inbox (mocked Meta)', () => {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trash).toBeFocused({ timeout: 3_000 });
