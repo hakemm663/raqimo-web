@@ -12,6 +12,7 @@ import { SidebarProvider, useSidebar } from "@/src/components/ui/sidebar";
 import { DirectionProvider } from "@/src/components/ui/direction";
 import { WorkspaceProvider, useWorkspace, type FinanceBridge } from "./context/WorkspaceContext";
 import type { WorkspaceSeed } from "./services/workspaceSeed";
+import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
 import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
@@ -505,6 +506,16 @@ export const OsApp: React.FC = () => {
   }, [app.isDark, app.language]);
 
   const businessId = app.business.id || app.user?.id || "default";
+  // Remount the workspace only on a REAL change of account or business. The
+  // business id arrives a moment after sign-in (GET /me, then /businesses/:id);
+  // keying on it remounted the whole shell then and wiped a half-filled
+  // invoice, the AI chat and the dock. That first resolution keeps the key;
+  // the provider swaps its local store to the business in place.
+  const userId = app.user?.id ?? null;
+  const resolvedBiz = app.business.id || null;
+  const wsKey = useRef<WorkspaceIdentity | null>(null);
+  wsKey.current = nextWorkspaceIdentity(wsKey.current, userId, resolvedBiz);
+  const workspaceKey = wsKey.current.key;
   const seed = useMemo<WorkspaceSeed>(
     () => ({
       ownerName: app.business.ownerName || (app.user?.email ?? "").split("@")[0] || "Owner",
@@ -555,7 +566,7 @@ export const OsApp: React.FC = () => {
   return (
     <MotionConfig reducedMotion="user">
       <WorkspaceProvider
-        key={businessId}
+        key={workspaceKey}
         activeSection={section}
         setActiveSection={go}
         language={app.language}

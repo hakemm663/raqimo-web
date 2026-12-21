@@ -115,10 +115,9 @@ test.describe('@critical workspace keeps what you typed', () => {
   onlyOn('en-desktop');
 
   test('a half-filled invoice survives the business finishing loading', async ({ page }) => {
-    // PRODUCT BUG (reported): OsApp keys <WorkspaceProvider> on `app.business.id || app.user.id`, so when
-    // GET /businesses/:id resolves the whole shell re-mounts and the form is wiped. The response is held
-    // back 2 s here to make the slow-network case deterministic. Remove test.fail() once fixed.
-    test.fail(true, 'Workspace re-mounts when the business loads (key={businessId} in src/os/OsApp.tsx)');
+    // Regression guard: the shell used to key <WorkspaceProvider> on `app.business.id || app.user.id`, so
+    // when GET /businesses/:id resolved the whole shell re-mounted and the form was wiped. The response is
+    // held back here to make the slow-network case deterministic.
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     await page.route(/\/api\/v1\/businesses\/[0-9a-f-]{36}$/, async (route) => { await held; await route.continue(); });
