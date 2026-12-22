@@ -25,15 +25,12 @@ export const GlobalQuickCreate: React.FC = () => {
     language,
     createTask,
     createProject,
-    createLead,
-    createContact,
-    createDeal,
-    logActivity,
     setActiveSection,
   } = useWorkspace();
 
   const isAr = language === "ar";
   const [mode, setMode] = useState<QuickCreateMode>("task");
+  const [syncedFor, setSyncedFor] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Common form state
@@ -56,6 +53,7 @@ export const GlobalQuickCreate: React.FC = () => {
   useEffect(() => {
     if (!quickCreateDefaults) return;
     setMode(quickCreateDefaults.mode);
+    setSyncedFor(quickCreateDefaults);
     setError(null);
     setTitle("");
     setDescription("");
@@ -87,7 +85,8 @@ export const GlobalQuickCreate: React.FC = () => {
 
   // Sales records are real backend data: use the same forms as the CRM pages.
   const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined);
-  const crmMode: string = mode;
+  // Until the open effect has run, the mode asked for wins (no flash of the task form, no local CRM write).
+  const crmMode: string = syncedFor === quickCreateDefaults ? mode : quickCreateDefaults.mode;
   if (crmMode === "lead" || crmMode === "contact") {
     return <ContactForm mode={crmMode} onClose={closeQuickCreate} onSaved={() => { closeQuickCreate(); setActiveSection(crmMode === "lead" ? "crm-leads" : "crm-contacts"); }} />;
   }
@@ -152,77 +151,6 @@ export const GlobalQuickCreate: React.FC = () => {
         currency: data.businessProfile.defaultCurrency,
         labels: labelsInput.split(",").map((s) => s.trim()).filter(Boolean),
         templateId,
-      });
-    } else if (mode === "lead") {
-      if (email.trim() && !email.includes("@")) {
-        setError(isAr ? "البريد الإلكتروني غير صالح." : "Please enter a valid email address.");
-        return;
-      }
-      createLead({
-        name: title.trim(),
-        companyName: companyName.trim() || "Independent",
-        email: email.trim(),
-        phone: phone.trim(),
-        source,
-        status: "New",
-        score: 75,
-        estimatedValue: Math.max(0, Number(valueAmount) || 0),
-        ownerId: assigneeId || currentUserId,
-        nextFollowUpAt: dueDate || todayISO,
-        tags: labelsInput.split(",").map((s) => s.trim()).filter(Boolean),
-        notes: description.trim(),
-      });
-    } else if (mode === "contact") {
-      if (email.trim() && !email.includes("@")) {
-        setError(isAr ? "البريد الإلكتروني غير صالح." : "Please enter a valid email address.");
-        return;
-      }
-      createContact({
-        name: title.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        companyId: companyId || undefined,
-        position: companyName.trim() || "Manager",
-        customerType: "Client",
-        relationshipStatus: "Active",
-        ownerId: assigneeId || currentUserId,
-        tags: labelsInput.split(",").map((s) => s.trim()).filter(Boolean),
-        notes: description.trim(),
-        lastInteractionAt: todayISO,
-      });
-    } else if (mode === "deal") {
-      const val = Number(valueAmount);
-      if (isNaN(val) || val < 0) {
-        setError(isAr ? "يرجى إدخال قيمة صحيحة للصفقة." : "Please enter a valid deal value.");
-        return;
-      }
-      createDeal({
-        title: title.trim(),
-        contactId: contactId || data.contacts[0]?.id || "",
-        companyId: companyId || undefined,
-        value: val,
-        currency: data.businessProfile.defaultCurrency,
-        stage: "New Opportunity" as DealStage,
-        probability: 25,
-        expectedCloseDate: dueDate || todayISO,
-        ownerId: assigneeId || currentUserId,
-        source,
-        priority: (priority === "No Priority" ? "Medium" : priority) as DealPriority,
-        notes: description.trim(),
-      });
-    } else if (mode === "followup") {
-      logActivity({
-        type: "Follow-up",
-        title: title.trim(),
-        description: description.trim(),
-        contactId: quickCreateDefaults.contactId || (contactId || undefined),
-        companyId: quickCreateDefaults.companyId || (companyId || undefined),
-        dealId: quickCreateDefaults.dealId,
-        leadId: quickCreateDefaults.leadId,
-        ownerId: assigneeId || currentUserId,
-        occurredAt: todayISO,
-        dueAt: dueDate || todayISO,
-        status: "pending",
       });
     }
 

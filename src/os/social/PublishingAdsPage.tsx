@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from "react";
-import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Plus, Send, Trash2 } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { raqimoApi } from "../../lib/api";
+import { askRaqimo } from "../ai/agentApi";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";
 import { srcLabel, Stat, useCrm } from "../crm/shared";
@@ -9,10 +11,56 @@ import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 
 const STATUS_TONE: Record<Post["status"], "grey" | "cyan" | "amber" | "green" | "rose"> = { draft: "grey", scheduled: "cyan", publishing: "amber", published: "green", partly_failed: "amber", failed: "rose" };
 
-const Composer: React.FC<{ channels: Channel[]; onClose: () => void; onSaved: () => void }> = ({ channels, onClose, onSaved }) => {
-  const { t, fail, pushToast } = useCrm();
+const isAiPost = (p: Post) => p.source === "ai" || p.created_by_ai === true;
+
+/** A local datetime-local value ("YYYY-MM-DDTHH:mm") for an ISO time. */
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso); const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+interface Service { id: string; name: string; price: number | null; description: string | null }
+
+/** The business's own services/products, so a post is grounded in what it really sells. */
+function useServices() {
+  const [list, setList] = useState<Service[] | null>(null);
+  useEffect(() => {
+    let on = true;
+    raqimoApi.listProducts({ limit: 100 }).then((r) => {
+      if (!on) return;
+      const rows: any[] = r.success ? (Array.isArray(r.data) ? r.data : r.data?.data ?? []) : [];
+      setList(rows.filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name), price: x.price != null ? Number(x.price) : x.unit_price != null ? Number(x.unit_price) : null, description: x.description ? String(x.description) : null })));
+    }).catch(() => on && setList([]));
+    return () => { on = false; };
+  }, []);
+  return list;
+}
+
+const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: () => void; onSaved: () => void }> = ({ channels, initial, onClose, onSaved }) => {
+  const { t, fail, pushToast, money, role } = useCrm();
+  // Publishing and scheduling go out to the public page: owner/admin only (sales save drafts for approval).
+  const canPublish = role === "owner" || role === "admin";
   const pubs = channels.filter((c) => c.platform !== "whatsapp" && c.status === "active");
-  const [f, setF] = useState({ caption: "", mediaUrl: "", linkUrl: "", when: "", ids: pubs.map((c) => c.id) });
+  const [f, setF] = useState({
+    caption: initial?.caption ?? "", mediaUrl: initial?.media_url ?? "", linkUrl: initial?.link_url ?? "", when: toLocalInput(initial?.scheduled_at ?? null),
+    ids: initial?.channel_ids?.length ? initial.channel_ids.filter((id) => pubs.some((c) => c.id === id)) : pubs.map((c) => c.id),
+  });
+  const services = useServices();
+  const [serviceId, setServiceId] = useState("");
+  const service = services?.find((x) => x.id === serviceId) ?? null;
+  const insertService = () => {
+    if (!service) return;
+    const lines = [service.name, service.description, service.price != null ? `${t("Price", "السعر")}: ${money(service.price)}` : null].filter(Boolean).join("\n");
+    setF((x) => ({ ...x, caption: x.caption.trim() ? `${x.caption.trim()}\n\n${lines}` : lines }));
+  };
+  const askAi = () => {
+    // Raqimo AI writes it from the business's real services and prepares a post for approval.
+    const what = service ? t(`my service "${service.name}"${service.price != null ? ` (${money(service.price)})` : ""}`, `خدمتي "${service.name}"${service.price != null ? ` (${money(service.price)})` : ""}`) : t("one of my services", "إحدى خدماتي");
+    askRaqimo(t(`Write a Facebook and Instagram post about ${what}. Use only my real services, prices and website knowledge. Save it as a draft for my approval.`,
+      `اكتب منشور فيسبوك وإنستجرام عن ${what}. استخدم خدماتي وأسعاري ومعلومات موقعي الحقيقية فقط. احفظه كمسودة لموافقتي.`));
+    onClose();
+  };
   const [busy, setBusy] = useState(false);
   const needsImage = pubs.some((c) => f.ids.includes(c.id) && c.platform === "instagram") && !f.mediaUrl.trim();
   const save = async (mode: "now" | "schedule" | "draft") => {
@@ -22,8 +70,9 @@ const Composer: React.FC<{ channels: Channel[]; onClose: () => void; onSaved: ()
     if (mode === "schedule" && (!f.when || Date.parse(f.when) < Date.now() + 5 * 60_000)) return pushToast(t("Pick a time at least 5 minutes from now.", "اختر وقتًا بعد 5 دقائق على الأقل."), "error");
     setBusy(true);
     try {
-      const p = await socialApi.createPost({ caption: f.caption.trim() || undefined, mediaUrl: f.mediaUrl.trim() || null, linkUrl: f.linkUrl.trim() || null,
-        channelIds: f.ids, scheduledAt: mode === "schedule" ? new Date(f.when).toISOString() : null });
+      const body = { caption: f.caption.trim() || undefined, mediaUrl: f.mediaUrl.trim() || null, linkUrl: f.linkUrl.trim() || null,
+        channelIds: f.ids, scheduledAt: mode === "schedule" ? new Date(f.when).toISOString() : null };
+      const p = initial ? await socialApi.updatePost(initial.id, body) : await socialApi.createPost(body);
       if (mode === "now") {
         const r = await socialApi.publish(p.id);
         pushToast(r.status === "published" ? t("Published.", "تم النشر.") : t("Some channels failed — see the post.", "فشل النشر في بعض القنوات."), r.status === "published" ? "success" : "warning");
@@ -32,7 +81,26 @@ const Composer: React.FC<{ channels: Channel[]; onClose: () => void; onSaved: ()
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   return (
-    <Modal title={t("New post", "منشور جديد")} onClose={onClose} wide>
+    <Modal title={initial ? t("Review post", "مراجعة المنشور") : t("New post", "منشور جديد")} onClose={onClose} wide>
+      {initial && isAiPost(initial) && (
+        <p className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 flex items-start gap-2"><Sparkles className="w-4 h-4 shrink-0" />
+          {t("Raqimo AI drafted this from your services. Check the text, then publish, schedule or keep it as a draft.", "كتب رقيمو هذا من خدماتك. راجع النص ثم انشر أو جدول أو احتفظ به كمسودة.")}</p>
+      )}
+      <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2">
+        <p className="text-[11px] font-bold text-white/60">{t("Write about one of your services", "اكتب عن إحدى خدماتك")}</p>
+        {services === null ? <p className="text-[11px] text-white/40">{t("Loading your services…", "جارٍ تحميل خدماتك…")}</p>
+          : services.length === 0 ? <p className="text-[11px] text-white/40">{t("Add your services in Products & Services so posts and the AI use your real prices.", "أضف خدماتك في المنتجات والخدمات لتستخدم المنشورات والمساعد أسعارك الحقيقية.")}</p>
+          : (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select className={input + " flex-1 min-h-11"} value={serviceId} onChange={(e) => setServiceId(e.target.value)} aria-label={t("Service", "الخدمة")}>
+                <option value="">{t("Pick a service…", "اختر خدمة…")}</option>
+                {services.map((x) => <option key={x.id} value={x.id}>{x.name}{x.price != null ? ` — ${money(x.price)}` : ""}</option>)}
+              </select>
+              <button type="button" className={btnGhost + " min-h-11"} disabled={!service} onClick={insertService}><Plus className="w-3.5 h-3.5" />{t("Insert details", "أدرج التفاصيل")}</button>
+            </div>
+          )}
+        <button type="button" className={btnGhost + " w-full min-h-11"} onClick={askAi} data-testid="post-ask-ai"><Sparkles className="w-3.5 h-3.5 text-cyan-400" />{t("Let Raqimo AI write it", "دع رقيمو يكتبه")}</button>
+      </div>
       <div className="flex flex-wrap gap-2">
         {pubs.map((c) => { const on = f.ids.includes(c.id); return (
           <button key={c.id} onClick={() => setF({ ...f, ids: on ? f.ids.filter((x) => x !== c.id) : [...f.ids, c.id] })}
@@ -45,13 +113,15 @@ const Composer: React.FC<{ channels: Channel[]; onClose: () => void; onSaved: ()
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label={t("Image URL (https)", "رابط الصورة (https)")} hint={needsImage ? t("Required for Instagram.", "مطلوب لإنستجرام.") : undefined}><input className={input} dir="ltr" value={f.mediaUrl} onChange={(e) => setF({ ...f, mediaUrl: e.target.value })} placeholder="https://…" /></Field>
         <Field label={t("Link (optional)", "رابط (اختياري)")}><input className={input} dir="ltr" value={f.linkUrl} onChange={(e) => setF({ ...f, linkUrl: e.target.value })} placeholder="https://…" /></Field>
-        <Field label={t("Schedule for", "جدولة في")}><input className={input} type="datetime-local" value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>
+        {canPublish && <Field label={t("Schedule for", "جدولة في")}><input className={input} type="datetime-local" value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
       </div>
       {f.mediaUrl.startsWith("https://") && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
       <div className="flex flex-wrap justify-end gap-2">
         <button className={btnGhost} disabled={busy} onClick={() => save("draft")}>{t("Save draft", "حفظ كمسودة")}</button>
-        <button className={btnGhost} disabled={busy || !f.when} onClick={() => save("schedule")}><CalendarClock className="w-3.5 h-3.5" />{t("Schedule", "جدولة")}</button>
-        <button className={btnPrimary} disabled={busy} onClick={() => save("now")}><Send className="w-3.5 h-3.5" />{t("Publish now", "انشر الآن")}</button>
+        {canPublish ? <>
+          <button className={btnGhost} disabled={busy || !f.when} onClick={() => save("schedule")}><CalendarClock className="w-3.5 h-3.5" />{t("Schedule", "جدولة")}</button>
+          <button className={btnPrimary} disabled={busy} onClick={() => save("now")}><Send className="w-3.5 h-3.5" />{t("Publish now", "انشر الآن")}</button>
+        </> : <p className="text-[11px] text-white/50 self-center">{t("The owner or an admin publishes drafts.", "المالك أو المسؤول ينشر المسودات.")}</p>}
       </div>
     </Modal>
   );
@@ -67,6 +137,8 @@ export const PublishingAdsPage: React.FC = () => {
   const posts = useLoad(() => socialApi.posts(), [], pubChannels.length > 0);
   const ads = useLoad(() => socialApi.ads(days), [days], finance && tab === "ads");
   const [composing, setComposing] = useState(false);
+  const [editing, setEditing] = useState<Post | null>(null);
+  const aiDrafts = (posts.data ?? []).filter((p) => p.status === "draft" && isAiPost(p)).length;
   useMetaReturnToast();
   const chById = useMemo(() => new Map((st.data?.channels ?? []).map((c) => [c.id, c])), [st.data]);
   const publish = async (p: Post) => { try { await socialApi.publish(p.id); void posts.reload(); } catch (e) { fail(e); } };
@@ -86,7 +158,11 @@ export const PublishingAdsPage: React.FC = () => {
 
       {st.error ? <ErrorBox message={st.error} onRetry={st.reload} /> : !st.data ? <Loading /> : tab === "posts" ? (
         pubChannels.length === 0 ? <ConnectFirst what="publishing" /> : (
-          <div className={card}>
+          <div className={card + " space-y-3"}>
+            {aiDrafts > 0 && (
+              <p className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 flex items-center gap-2" data-testid="ai-drafts-banner"><Sparkles className="w-4 h-4 shrink-0" />
+                {t(`Raqimo AI drafted ${aiDrafts} post${aiDrafts === 1 ? "" : "s"} for you. Review, then publish or schedule.`, `كتب رقيمو ${aiDrafts} منشور لك. راجعها ثم انشر أو جدول.`)}</p>
+            )}
             {posts.error ? <ErrorBox message={posts.error} onRetry={posts.reload} /> : !posts.data ? <Loading /> : posts.data.length === 0 ? (
               <Empty icon={<Megaphone className="w-5 h-5" />} title={t("No posts yet", "لا توجد منشورات")} hint={t("Write once, post to Facebook and Instagram together.", "اكتب مرة وانشر على فيسبوك وإنستجرام معًا.")}
                 action={canWrite && <button className={btnPrimary} onClick={() => setComposing(true)}><Plus className="w-3.5 h-3.5" />{t("New post", "منشور جديد")}</button>} />
@@ -98,6 +174,7 @@ export const PublishingAdsPage: React.FC = () => {
                     <p className="text-xs text-white line-clamp-2 whitespace-pre-wrap" dir="auto">{p.caption || "—"}</p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
                       <Badge tone={STATUS_TONE[p.status]}>{p.status.replace("_", " ")}</Badge>
+                      {isAiPost(p) && <Badge tone="cyan"><span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("Drafted by Raqimo AI", "كتبه رقيمو")}</span></Badge>}
                       {p.scheduled_at && p.status === "scheduled" && <span>{t("for", "في")} {new Date(p.scheduled_at).toLocaleString(isAr ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" })}</span>}
                       {p.published_at && <span>{fmtDate(p.published_at, isAr)}</span>}
                       {p.channel_ids.map((id) => { const c = chById.get(id); const r = p.results.find((x) => x.channelId === id); return c ? (
@@ -109,8 +186,9 @@ export const PublishingAdsPage: React.FC = () => {
                     </div>
                   </div>
                   {canWrite && ["draft", "scheduled", "failed"].includes(p.status) && <div className="flex flex-col gap-1.5 shrink-0">
-                    <button className={btnPrimary} onClick={() => publish(p)}><Send className="w-3.5 h-3.5" /></button>
-                    <button className={btnDanger} onClick={() => remove(p)}><Trash2 className="w-3.5 h-3.5" /></button>
+                    {(role === "owner" || role === "admin") && <button className={btnPrimary + " min-h-11 min-w-11"} onClick={() => publish(p)} aria-label={t("Publish now", "انشر الآن")} title={t("Publish now", "انشر الآن")}><Send className="w-3.5 h-3.5" /></button>}
+                    {p.status !== "failed" && <button className={btnGhost + " min-h-11 min-w-11"} onClick={() => setEditing(p)} aria-label={t("Review & schedule", "مراجعة وجدولة")} title={t("Review & schedule", "مراجعة وجدولة")}><Pencil className="w-3.5 h-3.5" /></button>}
+                    <button className={btnDanger + " min-h-11 min-w-11"} onClick={() => remove(p)} aria-label={t("Delete", "حذف")} title={t("Delete", "حذف")}><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>}
                 </li>
               ))}</ul>
@@ -162,6 +240,7 @@ export const PublishingAdsPage: React.FC = () => {
         </div>
       )}
       {composing && <Composer channels={st.data?.channels ?? []} onClose={() => setComposing(false)} onSaved={() => { setComposing(false); void posts.reload(); }} />}
+      {editing && <Composer channels={st.data?.channels ?? []} initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void posts.reload(); }} />}
     </div>
   );
 };

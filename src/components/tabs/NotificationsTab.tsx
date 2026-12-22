@@ -1,8 +1,12 @@
 import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { Bell, AlertCircle, Eye, DollarSign, Calendar, CheckCheck, BellRing, Sparkles, Loader2, ChevronRight } from "lucide-react";
+import { Bell, AlertCircle, Eye, DollarSign, Calendar, CheckCheck, BellRing, Sparkles, Loader2, ChevronRight, BadgePercent, Rocket } from "lucide-react";
 import { InboxNotification } from "../../types";
 import { useNotificationTarget, timeAgo } from "../notifications/useNotificationTarget";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
+import { AgentFeed } from "../../os/overview/AgentFeed";
+import { DiscountDecision, usePendingDiscounts } from "../../os/ai/DiscountApprovals";
+import { onboardingDealId, StartOnboardingButton } from "../../features/lifecycle/onboarding";
 
 type Filter = "all" | "unread" | "payments" | "views" | "overdue";
 
@@ -51,6 +55,13 @@ export const NotificationsTab: React.FC = () => {
     setPush(r.success ? "on" : "off");
   };
 
+  const ws = useOptionalWorkspace();
+  const manager = !!ws && (ws.serverRole === "owner" || ws.serverRole === "admin");
+  const isDiscount = (n: InboxNotification) => n.data?.kind === "discount_approval" && typeof n.data?.toolCallId === "string";
+  const hasDiscount = manager && notifications.some(isDiscount);
+  const pendingDiscounts = usePendingDiscounts(hasDiscount);
+  const pendingIds = Array.isArray(pendingDiscounts.data) ? new Set(pendingDiscounts.data.map((d) => d.id)) : null;
+  const t = (en: string, ar: string) => (isAr ? ar : en);
   return (
     <div className="space-y-5 max-w-3xl pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -77,6 +88,10 @@ export const NotificationsTab: React.FC = () => {
         </div>
       </div>
 
+      {ws && (ws.serverRole === "owner" || ws.serverRole === "admin") && (
+        <AgentFeed t={(en, ar) => (isAr ? ar : en)} isAr={isAr} go={ws.setActiveSection} />
+      )}
+
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={isAr ? "تصفية" : "Filter"}>
         {chips.map((c) => (
           <button key={c.key} role="tab" aria-selected={filter === c.key} onClick={() => setFilter(c.key)}
@@ -100,7 +115,38 @@ export const NotificationsTab: React.FC = () => {
         </div>
       ) : (
         <ul className="space-y-2">
-          {list.map((n) => (
+          {list.map((n) => manager && onboardingDealId(n.data) ? (
+            <li key={n.id} data-testid="onboarding-notification"
+              className={`p-4 rounded-2xl border flex items-start gap-3.5 ${n.read_at ? "bg-[#0B0B0B] border-white/5" : "bg-[#101010] border-cyan-500/25"}`}>
+              <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 flex items-center justify-center shrink-0"><Rocket className="w-5 h-5 text-cyan-400" aria-hidden="true" /></div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-xs truncate ${n.read_at ? "text-white/70 font-semibold" : "text-white font-bold"}`} dir="auto">{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
+                    <span className="text-[10px] text-white/60 shrink-0">{timeAgo(n.created_at, isAr)}</span>
+                  </div>
+                  <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed" dir="auto">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
+                </div>
+                <StartOnboardingButton dealId={onboardingDealId(n.data)!} t={t} />
+              </div>
+            </li>
+          ) : manager && isDiscount(n) ? (
+            <li key={n.id} data-testid="discount-notification"
+              className={`p-4 rounded-2xl border flex items-start gap-3.5 ${n.read_at ? "bg-[#0B0B0B] border-white/5" : "bg-[#101010] border-amber-500/25"}`}>
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center shrink-0"><BadgePercent className="w-5 h-5 text-amber-400" aria-hidden="true" /></div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-xs truncate ${n.read_at ? "text-white/70 font-semibold" : "text-white font-bold"}`}>{isAr ? n.title_ar || n.title_en : n.title_en || n.title_ar}</p>
+                    <span className="text-[10px] text-white/60 shrink-0">{timeAgo(n.created_at, isAr)}</span>
+                  </div>
+                  <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed" dir="auto">{isAr ? n.body_ar || n.body_en : n.body_en || n.body_ar}</p>
+                </div>
+                <DiscountDecision toolCallId={String(n.data!.toolCallId)} t={t}
+                  pending={pendingDiscounts.data === "missing" ? true : pendingIds ? pendingIds.has(String(n.data!.toolCallId)) : null} />
+              </div>
+            </li>
+          ) : (
             <li key={n.id}>
               <button onClick={() => openTarget(n)}
                 className={`w-full text-start p-4 rounded-2xl border flex items-start gap-3.5 transition-colors ${n.read_at ? "bg-[#0B0B0B] border-white/5 hover:border-white/10" : "bg-[#101010] border-emerald-500/20 hover:border-emerald-500/40"}`}>

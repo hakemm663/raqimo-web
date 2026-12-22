@@ -61,6 +61,20 @@ export interface AgentProposal {
   arguments: Record<string, unknown>;
   summary: string;
   problems: string[];
+  /** Multi-step plans: which plan this action belongs to and its place in it. */
+  planId?: string;
+  step?: number;
+  stepCount?: number;
+  /** What the business's autonomy level allows for this action (advisory; the server enforces it). */
+  autonomy?: "suggest" | "approve" | "auto";
+  risk?: "low" | "high";
+}
+
+/** The agent's plan for a multi-step request ("close this deal", "build an ad"). */
+export interface AgentPlan {
+  id: string;
+  intent: string;
+  steps: { n: number; text: string; tool?: string }[];
 }
 
 export interface AskUsage {
@@ -88,6 +102,7 @@ export interface AskResponse {
   reasoning?: { text: string; durationMs?: number } | null;
   suggestions?: string[];
   usage?: AskUsage;
+  plan?: AgentPlan | null;
 }
 
 /** A user-safe failure. Never carries a stack trace. */
@@ -103,11 +118,33 @@ export type AskStreamEvent =
   | { type: "reasoning"; text: string }
   | { type: "answer"; delta: string }
   | { type: "proposal"; proposal: AgentProposal }
+  | { type: "plan"; plan: AgentPlan }
   | { type: "done"; response: AskResponse }
   | { type: "error"; error: AskError };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** The optional plan / autonomy fields of a proposal (newer agents only). */
+export function proposalExtras(d: Record<string, unknown>): Pick<AgentProposal, "planId" | "step" | "stepCount" | "autonomy" | "risk"> {
+  const out: Pick<AgentProposal, "planId" | "step" | "stepCount" | "autonomy" | "risk"> = {};
+  const planId = str(d.planId) ?? str(d.plan_id);
+  if (planId) out.planId = planId;
+  const step = num(d.step); if (step !== undefined) out.step = step;
+  const stepCount = num(d.stepCount) ?? num(d.step_count); if (stepCount !== undefined) out.stepCount = stepCount;
+  if (d.autonomy === "suggest" || d.autonomy === "approve" || d.autonomy === "auto") out.autonomy = d.autonomy;
+  if (d.risk === "low" || d.risk === "high") out.risk = d.risk;
+  return out;
+}
+
+/** A plan event / `done.plan`; malformed plans are dropped. */
+export function toPlan(d: unknown): AgentPlan | null {
+  if (!isObj(d) || !str(d.id) || !Array.isArray(d.steps)) return null;
+  const steps = d.steps.filter(isObj).map((s, i) => ({ n: num(s.n) ?? i + 1, text: str(s.text) ?? "", tool: str(s.tool) })).filter((s) => s.text);
+  return steps.length ? { id: d.id as string, intent: str(d.intent) ?? "", steps } : null;
+}
 
 /**
  * Turns one raw SSE message (`event:` name + parsed JSON `data:`) into a typed
@@ -144,8 +181,13 @@ export function toStreamEvent(event: string, data: unknown): AskStreamEvent | nu
           arguments: isObj(data.arguments) ? data.arguments : {},
           summary: str(data.summary) ?? "",
           problems: Array.isArray(data.problems) ? data.problems.filter((p): p is string => typeof p === "string") : [],
+          ...proposalExtras(data),
         },
       };
+    case "plan": {
+      const plan = toPlan(data);
+      return plan ? { type: "plan", plan } : null;
+    }
     case "done":
       return { type: "done", response: data as AskResponse };
     case "error":
@@ -166,6 +208,8 @@ export function responseToEvents(r: AskResponse): AskStreamEvent[] {
   const out: AskStreamEvent[] = [];
   if (r.runId) out.push({ type: "run", runId: r.runId, language: r.language });
   for (const step of r.steps ?? []) out.push({ type: "step", step });
+  const plan = toPlan(r.plan);
+  if (plan) out.push({ type: "plan", plan });
   if (r.reasoning?.text) out.push({ type: "reasoning", text: r.reasoning.text });
   const text = r.type === "proposal" ? r.message ?? r.answer : r.answer ?? r.message;
   if (text) out.push({ type: "answer", delta: text });

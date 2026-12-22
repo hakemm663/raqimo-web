@@ -23,7 +23,7 @@ import { Trace } from "@/src/components/ui/trace";
 import { cn } from "@/src/lib/utils";
 import { useApp } from "../../../context/AppContext";
 import { useOptionalWorkspace } from "../../../os/context/WorkspaceContext";
-import { AI_ACTION_EVENT } from "../../../os/ai/agentApi";
+import { AI_ACTION_EVENT, actionLabel } from "../../../os/ai/agentApi";
 import type { NavSectionId } from "../../../os/types/shared";
 import { agentChat, useAgentChatState } from "../../../lib/ai/agentChatStore";
 import { setAskSection } from "../../../lib/ai/askClient";
@@ -32,6 +32,7 @@ import type { AgentProposal } from "../../../lib/ai/askContract";
 import { AgentMarkdown } from "./AgentMarkdown";
 import { ErrorRow, PendingRow, ReasoningRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
 import { ProposalConfirmation } from "./ProposalConfirmation";
+import { PlanCard } from "./PlanCard";
 import { ChatHistory } from "./ChatHistory";
 import { ContextUsage, PromptInput, QueueRow, SuggestionRow } from "./AgentComposer";
 
@@ -88,8 +89,10 @@ const AssistantMessage: React.FC<{
         )}
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
         {turn.answer && <AgentMarkdown text={turn.answer} onNavigate={onNavigate} />}
+        {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} t={t} />}
         {turn.proposals.map((p) => (
-          <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)} />
+          <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}
+            onEdit={() => agentChat.editDraft(t(`Change this before doing it — ${p.summary || actionLabel(p.tool, false)}: `, `غيّر هذا قبل التنفيذ — ${p.summary || actionLabel(p.tool, true)}: `))} />
         ))}
         {turn.status === "done" && turn.citations.length > 0 && <SourcesRow citations={turn.citations} onNavigate={onNavigate} t={t} />}
         {turn.status === "error" && turn.error?.code === "no_reply" && (

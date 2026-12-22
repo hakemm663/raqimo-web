@@ -19,7 +19,8 @@ export function useVerticalNav(badges?: Partial<Record<NavSectionId, number>>) {
   return {
     groups,
     vertical: verticalFor(businessType),
-    loading: workspaceStatus === "loading",
+    // No role yet = no menu yet (skeleton), never the owner's menu (G17).
+    loading: workspaceStatus === "loading" || (workspaceStatus === "ready" && !serverRole),
     /** `/workspace/context` failed or took longer than 10 s: offer `retry`. */
     error: workspaceStatus === "error",
     retry: retryWorkspaceContext,

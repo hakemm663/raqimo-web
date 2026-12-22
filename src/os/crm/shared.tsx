@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Mail, MessageCircle, Phone, StickyNote, Users, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -385,12 +386,12 @@ export const LifecycleBadge: React.FC<{ s: Lifecycle }> = ({ s }) => {
 };
 
 /** Quick-reach links for a person. */
-export const ReachButtons: React.FC<{ phone: string | null; email: string | null }> = ({ phone, email }) => {
-  const wa = useMemo(() => (phone ? phone.replace(/[^\d]/g, "").replace(/^0/, "20") : ""), [phone]);
+export const ReachButtons: React.FC<{ phone: string | null; email: string | null; customerId?: string | null }> = ({ phone, email, customerId }) => {
   return (
     <div className="flex gap-1.5">
       {phone && <a href={`tel:${phone}`} className={btnGhost} aria-label="Call"><Phone className="w-3.5 h-3.5" /></a>}
-      {phone && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={btnGhost} aria-label="WhatsApp"><MessageCircle className="w-3.5 h-3.5" /></a>}
+      {/* Social Inbox chat when WhatsApp is connected; wa.me otherwise. */}
+      {phone && <WhatsAppChatLink phone={phone} customerId={customerId} className={btnGhost}><MessageCircle className="w-3.5 h-3.5" /></WhatsAppChatLink>}
       {email && <a href={`mailto:${email}`} className={btnGhost} aria-label="Email"><Mail className="w-3.5 h-3.5" /></a>}
     </div>
   );

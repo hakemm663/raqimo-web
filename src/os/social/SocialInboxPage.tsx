@@ -17,6 +17,8 @@ import { Bubble, BubbleContent, BubbleReactions } from "@/src/components/ui/bubb
 import { Marker, MarkerContent, MarkerIcon } from "@/src/components/ui/marker";
 import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/src/components/ui/message-scroller";
 import { confirmDialog } from "@/src/components/ConfirmHost";
+import { matchConversation, takeInboxOpen, type InboxTarget } from "../../features/whatsapp/inboxRoute";
+import { LeadPanel } from "./LeadPanel";
 
 const time = (iso: string, isAr: boolean) => new Date(iso).toLocaleTimeString(isAr ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" });
 const remaining = (iso: string | null) => {
@@ -106,14 +108,14 @@ const TemplateModal: React.FC<{ conv: Conversation; onClose: () => void; onSent:
   );
 };
 
-const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; aiAgent: boolean }> = ({ id, onBack, onChanged, aiAgent }) => {
+const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; onChanged: () => void; aiAgent: boolean }> = ({ id, initialText, onBack, onChanged, aiAgent }) => {
   const { t, isAr, canWrite, fail, pushToast, money } = useCrm();
   const { members, nameOf } = useMembers();
   const th = useLoad(() => socialApi.conversation(id), [id]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
-  const [modal, setModal] = useState<null | "template" | "contact" | "deal">(null);
+  const [modal, setModal] = useState<null | "template" | "contact" | "deal" | "lead">(null);
   const qr = useQuickReplies();
   const [qrOpen, setQrOpen] = useState(false);
   useEffect(() => { if (canWrite) socialApi.read(id).then(onChanged).catch(() => undefined); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -174,6 +176,7 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
             <button className={btnGhost} title={c.ai_paused ? t("Resume AI", "تشغيل المساعد") : t("Pause AI for this chat", "إيقاف المساعد لهذه المحادثة")} onClick={() => update({ aiPaused: !c.ai_paused })}>
               {c.ai_paused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}<Bot className="w-3.5 h-3.5" />
             </button>
+            {c.customer && <button className={btnGhost + " xl:hidden"} onClick={() => setModal("lead")} aria-label={t("Lead & qualification", "العميل والتأهيل")} title={t("Lead & qualification", "العميل والتأهيل")}><Sparkles className="w-3.5 h-3.5" /></button>}
             <button className={btnGhost} onClick={() => update({ status: c.status === "open" ? "closed" : "open" })}>{c.status === "open" ? t("Mark done", "إنهاء") : t("Reopen", "إعادة فتح")}</button>
           </div>}
         </div>
@@ -310,8 +313,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
               <div className="mt-1"><LeadStatusBadge s={c.customer.lead_status as any} /></div>
             </button>
           ) : <p className="text-xs text-white/40">{t("Not linked to a contact.", "غير مرتبط بجهة اتصال.")}</p>}
-          {canWrite && c.customer && <button className={btnGhost + " w-full"} onClick={() => setModal("deal")}><Handshake className="w-3.5 h-3.5" />{t("Open a deal", "فتح صفقة")}</button>}
         </section>
+        {c.customer && <LeadPanel key={c.customer.id} customerId={c.customer.id} onUseText={canWrite ? setText : undefined} onOpenDeal={() => setModal("deal")} />}
         {ai && (
           <section className="space-y-2">
             <h3 className="text-[11px] font-black text-white/50 uppercase flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("AI read of this chat", "قراءة المساعد")}</h3>
@@ -338,6 +341,11 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
 
       {qrOpen && <QuickRepliesModal items={qr.data ?? []} canWrite={canWrite} onClose={() => setQrOpen(false)} onPick={setText} onChanged={() => void qr.reload()} />}
       {modal === "template" && <TemplateModal conv={c} onClose={() => setModal(null)} onSent={() => { setModal(null); void th.reload(); onChanged(); }} />}
+      {modal === "lead" && c.customer && (
+        <Modal title={t("Lead & qualification", "العميل والتأهيل")} onClose={() => setModal(null)}>
+          <LeadPanel customerId={c.customer.id} onUseText={canWrite ? (x) => { setText(x); setModal(null); } : undefined} onOpenDeal={() => setModal("deal")} />
+        </Modal>
+      )}
       {modal === "contact" && c.customer && <ContactDrawer id={c.customer.id} onClose={() => setModal(null)} onChanged={th.reload} />}
       {modal === "deal" && c.customer && <DealForm preset={{ customerId: c.customer.id }} onClose={() => setModal(null)} onSaved={() => { setModal(null); pushToast(t("Deal created.", "تم إنشاء الصفقة."), "success"); }} />}
     </div>
@@ -368,6 +376,21 @@ export const SocialInboxPage: React.FC = () => {
     socialApi.avatars(idsKey.split(",")).then((m) => setPhotos((p) => ({ ...p, ...m }))).catch(() => undefined);
   }, [idsKey]);
   const counts = useMemo(() => ({ unread: rows.reduce((a, c) => a + (c.unread_count > 0 ? 1 : 0), 0) }), [rows]);
+  // Opened from an invoice reminder or a customer's WhatsApp button: go straight to that chat.
+  const [target, setTarget] = useState<InboxTarget | null>(() => takeInboxOpen());
+  // "Put in reply" from the AI hub: the text waits in that chat's reply box; a person still presses Send.
+  const [prefill, setPrefill] = useState<{ id: string; text: string } | null>(null);
+  const open = (id: string, draft?: string | null) => { setSel(id); setPrefill(draft ? { id, text: draft } : null); setTarget(null); };
+  useEffect(() => { if (prefill && sel !== prefill.id) setPrefill(null); }, [sel, prefill]);
+  useEffect(() => {
+    if (!target) return;
+    if (target.conversationId) { open(target.conversationId, target.draft); return; }
+    if (!list.data) return;
+    const hit = matchConversation(rows, target);
+    if (hit) { open(hit.id, target.draft); return; }
+    if (target.phone && !q) { setQ(target.phone.replace(/\D/g, "").slice(-9)); setTarget({ ...target, phone: null }); return; }
+    setTarget(null);
+  }, [target, list.data, rows, q]);
 
   if (st.error) return <div className="max-w-6xl mx-auto"><ErrorBox message={st.error} onRetry={st.reload} /></div>;
   if (!st.data) return <Loading />;
@@ -424,7 +447,7 @@ export const SocialInboxPage: React.FC = () => {
           </div>
         </div>
         <div className={`${sel ? "flex" : "hidden lg:flex"} flex-1 min-w-0 flex-col`}>
-          {sel ? <Thread key={sel} id={sel} onBack={() => setSel(null)} onChanged={list.reload} aiAgent={st.data.aiAgent} /> : (
+          {sel ? <Thread key={sel} id={sel} initialText={prefill?.id === sel ? prefill.text : undefined} onBack={() => setSel(null)} onChanged={list.reload} aiAgent={st.data.aiAgent} /> : (
             <div className="flex-1 flex items-center justify-center text-center p-8">
               <div className="space-y-2"><div className="flex justify-center gap-2">{(["whatsapp", "messenger", "instagram"] as Platform[]).map((p) => <BrandIcon key={p} brand={p} size={22} />)}</div>
                 <p className="text-sm font-bold text-white">{t("Pick a chat to reply", "اختر محادثة للرد")}</p>

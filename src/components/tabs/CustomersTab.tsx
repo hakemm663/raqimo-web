@@ -1,4 +1,5 @@
 import { useTerms } from "../../features/verticals/useTerms";
+import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, NewCustomerInput } from "../../context/AppContext";
 import { PageHeader, LoadError } from "../v2/ui";
@@ -276,12 +277,17 @@ const CustomerSheet: React.FC<{
               <Plus className="w-4 h-4" aria-hidden="true" /> {isAr ? "أضف رقم هاتف" : "Add a phone"}
             </button>
           )}
-          <a
-            href={c.phone ? generateWhatsAppLink(c.phone, c.outstandingBalance > 0 ? reminder : isAr ? `مرحبًا ${nm}` : `Hi ${nm}`) : undefined}
-            target="_blank" rel="noopener noreferrer" aria-disabled={!c.phone}
-            className={`p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 hover:bg-emerald-500/20 ${c.phone ? "" : "opacity-40 pointer-events-none"}`}>
-            <Send className="w-4 h-4" aria-hidden="true" /> {c.outstandingBalance > 0 ? (isAr ? "تذكير واتساب" : "WhatsApp reminder") : "WhatsApp"}
-          </a>
+          {c.phone ? (
+            // Social Inbox chat when WhatsApp is connected in Raqimo; the person's own WhatsApp (wa.me) otherwise.
+            <WhatsAppChatLink phone={c.phone} customerId={c.id} isAr={isAr} text={c.outstandingBalance > 0 ? reminder : isAr ? `مرحبًا ${nm}` : `Hi ${nm}`}
+              className="p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 hover:bg-emerald-500/20">
+              {(mode) => (<><Send className="w-4 h-4" aria-hidden="true" /> {mode === "inbox" ? (isAr ? "فتح المحادثة" : "Open chat") : c.outstandingBalance > 0 ? (isAr ? "تذكير واتساب" : "WhatsApp reminder") : "WhatsApp"}</>)}
+            </WhatsAppChatLink>
+          ) : (
+            <span aria-disabled className="p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 opacity-40">
+              <Send className="w-4 h-4" aria-hidden="true" /> WhatsApp
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-2 p-4 rqx-glass text-xs">

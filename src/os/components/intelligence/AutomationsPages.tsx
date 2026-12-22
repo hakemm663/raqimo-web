@@ -7,6 +7,7 @@ import { useCrm } from "../../crm/shared";
 import { socialApi } from "../../social/socialApi";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import type { NavSectionId } from "../../types/shared";
+import { approvedTemplatesFor, REMINDER_PARAMS, validTemplateName, type ApprovedTemplate } from "../../../features/automations/onboardingTemplates";
 
 // Real automations only. Every switch here changes what the backend's daily job does;
 // nothing on this page is demo data.
@@ -70,6 +71,16 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { if (s.data) setF({ ...s.data, offsets: [...(s.data.offsets ?? [])].sort((a, b) => a - b) }); }, [s.data]);
   const whatsapps = (st.data?.channels ?? []).filter((c) => c.platform === "whatsapp" && c.status === "active");
+  // G13: approved templates for the chosen number, when the backend can list them (else a checked text field).
+  const waChannel = f?.channels.includes("whatsapp") ? f.whatsapp_channel_id : null;
+  const [approved, setApproved] = useState<{ channel: string; list: ApprovedTemplate[] | null } | null>(null);
+  useEffect(() => {
+    if (!waChannel) return;
+    let live = true;
+    void approvedTemplatesFor(waChannel, socialApi).then((list) => { if (live) setApproved({ channel: waChannel, list }); });
+    return () => { live = false; };
+  }, [waChannel]);
+  const picks = approved && approved.channel === waChannel && approved.list?.length ? approved.list : null;
 
   if (s.error) return <ErrorBox message={s.error} onRetry={s.reload} />;
   if (!f) return <Loading />;
@@ -80,6 +91,7 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
   const problem = f.enabled && !f.offsets.length ? t("Pick at least one day.", "اختر يومًا واحدًا على الأقل.")
     : f.enabled && !f.channels.length ? t("Pick e-mail, WhatsApp or both.", "اختر البريد أو واتساب أو كليهما.")
     : wa && (!f.whatsapp_channel_id || !f.whatsapp_template) ? t("WhatsApp needs a number and an approved template name.", "واتساب يحتاج رقمًا واسم قالب معتمد.")
+    : wa && !validTemplateName(f.whatsapp_template) ? t("The template name uses lower-case letters, numbers and _ only, exactly as in WhatsApp Manager.", "اسم القالب بحروف إنجليزية صغيرة وأرقام و _ فقط، كما هو في WhatsApp Manager.")
     : null;
 
   const save = async () => {
@@ -156,9 +168,28 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
               </select>
             ) : <p className="text-[11px] text-amber-300">{t("Connect WhatsApp first in Sales & Social → Channels & AI.", "اربط واتساب أولًا من المبيعات ← القنوات والذكاء.")}</p>}
           </Field>
-          <Field label={t("Approved template name", "اسم القالب المعتمد")} hint={t("A Meta-approved utility template with 5 variables: name, invoice, amount, due date, link.", "قالب خدمات معتمد من ميتا بخمسة متغيرات: الاسم، الفاتورة، المبلغ، تاريخ الاستحقاق، الرابط.")}>
-            <input className={input} dir="ltr" placeholder="payment_reminder" value={f.whatsapp_template ?? ""} onChange={(e) => set({ whatsapp_template: e.target.value.trim().toLowerCase() || null })} />
-          </Field>
+          {picks ? (
+            <Field label={t("Approved template", "القالب المعتمد")} hint={t("Approved in WhatsApp Manager. Pick a utility template with 5 variables: name, invoice, amount, due date, link.", "معتمد في WhatsApp Manager. اختر قالب خدمات بخمسة متغيرات: الاسم، الفاتورة، المبلغ، تاريخ الاستحقاق، الرابط.")}>
+              <select className={input} dir="ltr" data-testid="reminder-template-picker"
+                value={f.whatsapp_template ? `${f.whatsapp_template}|${picks.some((x) => x.name === f.whatsapp_template && x.language === f.whatsapp_language) ? f.whatsapp_language : picks.find((x) => x.name === f.whatsapp_template)?.language ?? ""}` : ""}
+                onChange={(e) => { const [name, language] = e.target.value.split("|"); set({ whatsapp_template: name || null, ...(language ? { whatsapp_language: language } : {}) }); }}>
+                <option value="">{t("Choose…", "اختر…")}</option>
+                {f.whatsapp_template && !picks.some((x) => x.name === f.whatsapp_template) && <option value={`${f.whatsapp_template}|`}>{f.whatsapp_template} · {t("not in the approved list", "غير موجود في القوالب المعتمدة")}</option>}
+                {picks.map((x) => (
+                  <option key={`${x.name}|${x.language}`} value={`${x.name}|${x.language}`}>
+                    {x.name} · {x.language} · {x.params === REMINDER_PARAMS ? t("5 variables", "5 متغيرات") : t(`${x.params} variables — needs 5`, `${x.params} متغيرات — يلزم 5`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field label={t("Approved template name", "اسم القالب المعتمد")} hint={t("Type the name exactly as in WhatsApp Manager (lower-case, numbers, _). It must be an approved utility template with 5 variables: name, invoice, amount, due date, link.", "اكتب الاسم كما هو في WhatsApp Manager (حروف صغيرة وأرقام و _). يجب أن يكون قالب خدمات معتمدًا بخمسة متغيرات: الاسم، الفاتورة، المبلغ، تاريخ الاستحقاق، الرابط.")}>
+              <input className={input} dir="ltr" placeholder="payment_reminder" maxLength={200} data-testid="reminder-template-name"
+                aria-invalid={!!f.whatsapp_template && !validTemplateName(f.whatsapp_template)}
+                value={f.whatsapp_template ?? ""} onChange={(e) => set({ whatsapp_template: e.target.value.trim().toLowerCase() || null })} />
+              {!!f.whatsapp_template && !validTemplateName(f.whatsapp_template) && <span className="block text-[11px] text-rose-400">{t("Only a–z, 0–9 and _ are allowed.", "المسموح فقط a–z و 0–9 و _.")}</span>}
+            </Field>
+          )}
         </div>
       )}
 

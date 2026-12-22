@@ -33,6 +33,9 @@ export interface Post {
   id: string; caption: string | null; media_url: string | null; link_url: string | null; channel_ids: string[]; status: "draft" | "scheduled" | "publishing" | "published" | "partly_failed" | "failed";
   scheduled_at: string | null; published_at: string | null; created_at: string;
   results: { channelId: string; platform?: Platform; status: "published" | "failed"; url?: string | null; error?: string }[];
+  /** Who wrote it: "ai" when Raqimo AI drafted it (newer backends; absent = a person). */
+  source?: string | null;
+  created_by_ai?: boolean | null;
 }
 export interface AdsInsights {
   connected: boolean; adsPermission?: boolean; asOf: string;
@@ -99,6 +102,8 @@ export const socialApi = {
 
   posts: () => ok(apiRequest<Post[]>("/social/posts")),
   createPost: (body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds: string[]; scheduledAt?: string | null }) => ok(apiRequest<Post>("/social/posts", json("POST", body))),
+  updatePost: (id: string, body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds?: string[]; scheduledAt?: string | null }) =>
+    ok(apiRequest<Post>(`/social/posts/${id}`, json("PATCH", body))),
   removePost: (id: string) => ok(apiRequest<{ ok: true }>(`/social/posts/${id}`, json("DELETE"))),
   publish: (id: string) => ok(apiRequest<Post>(`/social/posts/${id}/publish`, json("POST"))),
   ads: (days = 30) => ok(apiRequest<AdsInsights>(`/social/ads/insights?days=${days}`)),
