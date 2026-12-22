@@ -110,6 +110,8 @@ interface WorkspaceContextValue {
   serverUserId: string | null;
   /** Modules the caller's role may open (from the backend); null until loaded. */
   serverModules: string[] | null;
+  /** Modules the business's plan includes; null when unknown (nothing is shown as locked). */
+  planModules: string[] | null;
   /** Backend business type (freelancer, retail, …); null when not chosen yet or not loaded. */
   businessType: string | null;
   /** False once the type is chosen: an account runs one kind of business (Raqimo's own accounts excepted). */
@@ -118,6 +120,8 @@ interface WorkspaceContextValue {
   workspaceStatus: "loading" | "ready" | "error";
   /** Re-read /workspace/context, e.g. after the business type or modules change. */
   refreshWorkspaceContext: () => Promise<void>;
+  /** Show the loading state again and re-ask `/workspace/context` (sidebar "Try again"). */
+  retryWorkspaceContext: () => void;
   setCurrency: (currency: CurrencyCode) => void;
   signedOut: boolean;
   signOutDemo: () => void;
@@ -316,6 +320,9 @@ export interface FinanceBridge {
   createCustomer: (input: { name: string; email?: string; phone?: string; company?: string }) => Promise<{ ok: boolean; id?: string; error?: string }>;
 }
 
+/** How long the shell waits for `/workspace/context` before offering a retry. */
+const WORKSPACE_CONTEXT_TIMEOUT_MS = 10_000;
+
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export const WorkspaceProvider: React.FC<{
@@ -333,6 +340,14 @@ export const WorkspaceProvider: React.FC<{
   onSignOut?: () => void;
 }> = ({ children, activeSection, setActiveSection, language, isDark, businessId, seed, finance, bridge, onSignOut }) => {
   const [store, setData] = useState<WorkspaceSnapshot>(() => workspaceRepository.load(businessId, seed));
+  // The shell keeps this provider mounted when the business id first resolves
+  // (OsApp), so switch the local store here, during render: the save effect
+  // below must never write the provisional store under the real business key.
+  const [storeFor, setStoreFor] = useState(businessId);
+  if (storeFor !== businessId) {
+    setStoreFor(businessId);
+    setData(workspaceRepository.load(businessId, seed));
+  }
   const data = useMemo<WorkspaceSnapshot>(
     () => {
       // The business's name, currency and contacts always follow the real
@@ -421,13 +436,19 @@ export const WorkspaceProvider: React.FC<{
   const [serverRole, setServerRole] = useState<string | null>(null);
   const [serverUserId, setServerUserId] = useState<string | null>(null);
   const [serverModules, setServerModules] = useState<string[] | null>(null);
+  const [planModules, setPlanModules] = useState<string[] | null>(null);
   const [businessType, setBusinessType] = useState<string | null>(null);
   const [canSwitchType, setCanSwitchType] = useState(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"loading" | "ready" | "error">("loading");
   const contextRequest = useRef(0);
   const refreshWorkspaceContext = useCallback(async () => {
     const req = ++contextRequest.current;
-    const res = await raqimoApi.workspaceContext();
+    // The transport may wait 30 s x 2 attempts; the navigation must not. After
+    // 10 s show a retryable error (F-12). A late answer still lands below.
+    const slow = window.setTimeout(() => {
+      if (req === contextRequest.current) setWorkspaceStatus((s) => (s === "ready" ? s : "error"));
+    }, WORKSPACE_CONTEXT_TIMEOUT_MS);
+    const res = await raqimoApi.workspaceContext().finally(() => window.clearTimeout(slow));
     if (req !== contextRequest.current) return; // a newer request (or business switch) won
     if (!res.success || !res.data) {
       setWorkspaceStatus((s) => (s === "ready" ? s : "error"));
@@ -436,6 +457,7 @@ export const WorkspaceProvider: React.FC<{
     setServerRole(res.data.me.role);
     setServerUserId(res.data.me.userId);
     setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
+    setPlanModules(Array.isArray(res.data.planModules) ? res.data.planModules : null);
     setBusinessType(res.data.business.type ?? null);
     setCanSwitchType(res.data.business.canSwitchType ?? !res.data.business.type);
     setWorkspaceStatus("ready");
@@ -447,6 +469,20 @@ export const WorkspaceProvider: React.FC<{
     void refreshWorkspaceContext();
     return () => { contextRequest.current++; };
   }, [businessId, refreshWorkspaceContext]);
+  const retryWorkspaceContext = useCallback(() => {
+    setWorkspaceStatus((s) => (s === "ready" ? s : "loading"));
+    void refreshWorkspaceContext();
+  }, [refreshWorkspaceContext]);
+  // Coming back online or to the tab retries a failed load by itself.
+  useEffect(() => {
+    if (workspaceStatus !== "error") return;
+    window.addEventListener("online", retryWorkspaceContext);
+    window.addEventListener("focus", retryWorkspaceContext);
+    return () => {
+      window.removeEventListener("online", retryWorkspaceContext);
+      window.removeEventListener("focus", retryWorkspaceContext);
+    };
+  }, [workspaceStatus, retryWorkspaceContext]);
 
   // Server sync: load the team's shared modules, then save changes (debounced).
   const [synced, setSynced] = useState(false);
@@ -3349,10 +3385,12 @@ export const WorkspaceProvider: React.FC<{
         serverRole,
         serverUserId,
         serverModules,
+        planModules,
         businessType,
         canSwitchType,
         workspaceStatus,
         refreshWorkspaceContext,
+        retryWorkspaceContext,
         setCurrency,
         signedOut,
         signOutDemo,

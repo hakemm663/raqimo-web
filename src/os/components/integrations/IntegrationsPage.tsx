@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Plug, Terminal, Webhook, RefreshCw, CheckCircle2, AlertTriangle, Play, Copy, ShieldCheck, Clock, Save } from "lucide-react";
+import { Plug, Terminal, Webhook, RefreshCw, CheckCircle2, AlertTriangle, Play, Copy, ShieldCheck, Clock, Save, Code2, Lock } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import type { NavSectionId } from "../../types/shared";
 import { PageHeader } from "../shared/PageHeader";
@@ -24,6 +24,19 @@ const NAMES: Record<string, { en: string; ar: string; dEn: string; dAr: string }
   push: { en: "Mobile push", ar: "إشعارات الجوال", dEn: "Push notifications to the Raqimo mobile app.", dAr: "إشعارات تطبيق رقيمو على الجوال." },
 };
 
+/**
+ * Cards with nothing for the business to set up on a Raqimo page, so no
+ * "Set up" button that would land somewhere unrelated (F-09):
+ * - ETA: the backend can build the ITIDA document but has no signing
+ *   certificate or tenant set-up endpoint yet, so it is "Coming soon".
+ * - Email and push are run by Raqimo itself, not by each business.
+ */
+const NO_SETUP: Record<string, { soon?: boolean; en: string; ar: string }> = {
+  eta: { soon: true, en: "Submitting invoices to the Egyptian Tax Authority is coming to Raqimo. Nothing to set up yet.", ar: "إرسال الفواتير إلى مصلحة الضرائب قادم إلى رقيمو قريبًا. لا يوجد ما تُعدّه الآن." },
+  email: { en: "Run by Raqimo for every business — nothing to set up.", ar: "يديره رقيمو لكل الأنشطة — لا يوجد ما تُعدّه." },
+  push: { en: "Run by Raqimo for every business — nothing to set up.", ar: "يديره رقيمو لكل الأنشطة — لا يوجد ما تُعدّه." },
+};
+
 const stateBadge = (s: IntegrationState, t: T) =>
   s === "connected" ? <Badge tone="green">{t("Connected", "متصل")}</Badge>
   : s === "test_mode" ? <Badge tone="cyan">{t("Test mode", "وضع الاختبار")}</Badge>
@@ -34,15 +47,26 @@ function copy(text: string, done: () => void) { void navigator.clipboard?.writeT
 
 export const IntegrationsPage: React.FC<{ subView: SubView }> = ({ subView }) => {
   const { setActiveSection } = useWorkspace();
-  const { t } = useCrm();
+  const { t, role } = useCrm();
+  const isAdmin = role === "owner" || role === "admin";
   const tabs = [
-    { id: "conn-integrations", key: "catalog", en: "Integrations", ar: "التكاملات", icon: Plug },
-    { id: "conn-webhooks", key: "webhooks", en: "Webhooks", ar: "الويب هوك", icon: Webhook },
-    { id: "conn-rest", key: "rest", en: "REST API tester", ar: "اختبار REST", icon: Terminal },
-    { id: "conn-sync", key: "sync", en: "Sync rules", ar: "قواعد المزامنة", icon: RefreshCw },
+    { id: "conn-integrations", key: "catalog", en: "Integrations", ar: "التكاملات", icon: Plug, dev: false },
+    { id: "conn-sync", key: "sync", en: "Sync rules", ar: "قواعد المزامنة", icon: RefreshCw, dev: false },
+    // Developer area: technical tools for whoever wires Raqimo to Meta/Paymob or the API.
+    { id: "conn-webhooks", key: "webhooks", en: "Webhooks", ar: "الويب هوك", icon: Webhook, dev: true },
+    { id: "conn-rest", key: "rest", en: "REST API tester", ar: "اختبار REST", icon: Terminal, dev: true },
   ] as const;
   const current = tabs.find((x) => x.key === subView)!;
   const Icon = current.icon;
+  const tabButton = (tab: (typeof tabs)[number]) => {
+    const TabIcon = tab.icon;
+    const on = subView === tab.key;
+    return (
+      <button key={tab.id} role="tab" aria-selected={on} onClick={() => setActiveSection(tab.id)} className={on ? btnPrimary : btnGhost}>
+        <TabIcon className="w-3.5 h-3.5" /><span>{t(tab.en, tab.ar)}</span>
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
@@ -52,20 +76,37 @@ export const IntegrationsPage: React.FC<{ subView: SubView }> = ({ subView }) =>
         title={t(current.en, current.ar)}
         subtitle={t("Live status from your Raqimo account — nothing on these pages is sample data.", "حالة حية من حسابك في رقيمو — لا توجد بيانات تجريبية في هذه الصفحات.")}
       />
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {tabs.map((tab) => {
-          const TabIcon = tab.icon;
-          const on = subView === tab.key;
-          return (
-            <button key={tab.id} role="tab" aria-selected={on} onClick={() => setActiveSection(tab.id)} className={on ? btnPrimary : btnGhost}>
-              <TabIcon className="w-3.5 h-3.5" /><span>{t(tab.en, tab.ar)}</span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t("Connections", "التكاملات والربط")}>
+        {tabs.filter((tab) => !tab.dev).map(tabButton)}
+        {isAdmin && (
+          <>
+            <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-white/50">
+              <Code2 className="w-3.5 h-3.5" aria-hidden="true" />{t("Developer", "للمطورين")}
+            </span>
+            {tabs.filter((tab) => tab.dev).map(tabButton)}
+          </>
+        )}
       </div>
+      {current.dev && (role === null ? <Loading /> : !isAdmin ? (
+        <div className={`${card} flex items-start gap-3`}>
+          <Lock className="w-5 h-5 shrink-0 mt-0.5 text-white/50" aria-hidden="true" />
+          <p className="text-sm text-white/70">{t("Developer tools are only for the business owner or an admin.", "أدوات المطورين متاحة لمالك النشاط أو المسؤول فقط.")}</p>
+        </div>
+      ) : (
+        <>
+          <div className={`${card} flex items-start gap-3 border-cyan-500/20`}>
+            <Code2 className="w-5 h-5 shrink-0 mt-0.5 text-cyan-400" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-white">{t("Developer area", "منطقة المطورين")}</p>
+              <p className="text-xs text-white/60">{t("Technical tools for whoever sets up Raqimo's connections or builds on its API. You don't need them to run your business.", "أدوات تقنية لمن يُعدّ ربط رقيمو أو يبني على واجهته البرمجية. لا تحتاجها لإدارة نشاطك.")}</p>
+            </div>
+          </div>
+          {subView === "webhooks" && <Webhooks />}
+          {subView === "rest" && <RestTester />}
+        </>
+      ))}
       {subView === "catalog" && <Catalog />}
-      {subView === "webhooks" && <Webhooks />}
-      {subView === "rest" && <RestTester />}
       {subView === "sync" && <SyncRules />}
     </div>
   );
@@ -83,20 +124,26 @@ const Catalog: React.FC = () => {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {items.map((it: IntegrationItem) => {
         const n = NAMES[it.id] ?? { en: it.id, ar: it.id, dEn: "", dAr: "" };
+        const noSetup = NO_SETUP[it.id];
+        const soon = !!noSetup?.soon && it.state !== "connected";
         return (
           <div key={it.id} className={`${card} flex flex-col justify-between gap-3`}>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono text-cyan-400 uppercase">{it.category}</span>
-                {stateBadge(it.state, t)}
+                {soon ? <Badge tone="grey">{t("Coming soon", "قريبًا")}</Badge> : stateBadge(it.state, t)}
               </div>
               <h3 className="text-sm font-bold text-white">{isAr ? n.ar : n.en}</h3>
               <p className="text-xs text-white/60">{isAr ? n.dAr : n.dEn}</p>
               {it.detail && <p className="text-[11px] text-white/50 truncate" dir="auto">{it.detail}</p>}
             </div>
-            <button onClick={() => setActiveSection(it.section as NavSectionId)} className={btnGhost}>
-              {it.state === "not_connected" ? t("Set up", "إعداد") : t("Manage", "إدارة")}
-            </button>
+            {noSetup ? (
+              <p className="text-[11px] text-white/55">{isAr ? noSetup.ar : noSetup.en}</p>
+            ) : (
+              <button onClick={() => setActiveSection(it.section as NavSectionId)} className={btnGhost}>
+                {it.state === "not_connected" ? t("Set up", "إعداد") : t("Manage", "إدارة")}
+              </button>
+            )}
           </div>
         );
       })}

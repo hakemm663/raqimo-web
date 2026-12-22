@@ -256,6 +256,10 @@ export const SocialChannelsPage: React.FC = () => {
                         <p className="text-xs font-bold text-white truncate">{c.name}</p>
                         <p className="text-[11px] text-white/50 truncate flex items-center gap-1"><Bot className="w-3 h-3 text-cyan-400" />{isAr ? AI_MODE[c.ai_mode].ar : AI_MODE[c.ai_mode].en}{c.handle ? <span dir="ltr"> · {c.handle}</span> : null}</p>
                         {!s.aiAgent && c.ai_mode !== "off" && <p className="text-[10px] text-amber-400">{t("Raqimo AI isn't connected on the server yet", "رقيمو الذكي غير متصل على الخادم بعد")}</p>}
+                        {/* Meta's free "555 business phone number": 5 messages per rolling 24h until its display name is approved (WhatsApp error 131037). */}
+                        {c.platform === "whatsapp" && /^\+?1[\s-]*555/.test(c.handle ?? "") && (
+                          <p className="text-[10px] text-amber-400 mt-0.5">{t("Free Meta test number: it can send only 5 messages a day until Meta approves its name. Connect your business's own number to remove the limit.", "رقم Meta التجريبي المجاني: يرسل 5 رسائل فقط يوميًا حتى توافق Meta على الاسم. اربط رقم نشاطك الخاص لإزالة الحد.")}</p>
+                        )}
                       </div>
                       {manager && <>
                         {c.platform !== "whatsapp" && <button className={btnGhost} disabled={syncing !== null} aria-label={t("Import chats", "استيراد المحادثات")} title={t("Import recent chats from Meta", "استيراد آخر المحادثات من Meta")} onClick={() => void syncChats([c])}><RefreshCw className={`w-3.5 h-3.5 ${syncing === c.id ? "animate-spin" : ""}`} /></button>}

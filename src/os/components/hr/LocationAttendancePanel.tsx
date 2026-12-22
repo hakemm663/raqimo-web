@@ -12,15 +12,32 @@ const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStree
 const card = "p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3";
 const btn = "px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 
-function myPosition(): Promise<{ lat: number; lng: number }> {
+type GeoFail = "denied" | "timeout" | "unavailable" | "unsupported";
+function onePosition(highAccuracy: boolean, timeout: number): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("unsupported"));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      (e) => reject(new Error(e.code === 1 ? "denied" : "unavailable")),
-      { enableHighAccuracy: true, timeout: 15000 },
+      (e) => reject(new Error(e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable")),
+      { enableHighAccuracy: highAccuracy, timeout, maximumAge: 60_000 },
     );
   });
+}
+/** GPS first; laptops without GPS often time out on high accuracy, so retry with Wi-Fi/IP accuracy. */
+async function myPosition(): Promise<{ lat: number; lng: number }> {
+  try { return await onePosition(true, 10_000); }
+  catch (e) {
+    if ((e as Error).message === "denied" || (e as Error).message === "unsupported") throw e;
+    return onePosition(false, 15_000);
+  }
+}
+function geoMessage(code: string, t: (en: string, ar: string) => string): string {
+  switch (code as GeoFail) {
+    case "denied": return t("Location is blocked for Raqimo. Click the icon left of the address bar → Location → Allow, then try again.", "الموقع محظور لرقيمو. اضغط الأيقونة بجوار شريط العنوان ← الموقع ← سماح، ثم حاول مرة أخرى.");
+    case "timeout": return t("Your device took too long to find your location. Turn on Location Services (macOS: System Settings → Privacy → Location Services → your browser) and try again.", "الجهاز تأخر في تحديد موقعك. فعّل خدمات الموقع (ماك: الإعدادات ← الخصوصية ← خدمات الموقع ← المتصفح) وحاول مرة أخرى.");
+    case "unsupported": return t("This browser can't share your location.", "هذا المتصفح لا يدعم مشاركة الموقع.");
+    default: return t("Your device couldn't find your location. Check that Location Services is on for your browser.", "تعذّر تحديد موقعك. تأكد من تفعيل خدمات الموقع للمتصفح.");
+  }
 }
 
 /** Real geofenced attendance: company location picker, live team map (owner/admin), and check-in for everyone. */
@@ -114,7 +131,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
   const useMine = async () => {
     setBusy(true); setMsg(null);
     try { const p = await myPosition(); fly(p.lat, p.lng); }
-    catch (e) { setMsg({ ok: false, text: (e as Error).message === "denied" ? t("Allow location access in your browser to use this.", "اسمح بالوصول إلى الموقع من المتصفح.") : t("Could not get your location.", "تعذّر تحديد موقعك.") }); }
+    catch (e) { setMsg({ ok: false, text: geoMessage((e as Error).message, t) }); }
     finally { setBusy(false); }
   };
 
@@ -133,8 +150,9 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
       let r;
       if (dir === "in") {
         let p: { lat: number; lng: number } | undefined;
-        try { p = await myPosition(); } catch { p = undefined; }
-        if (!p && geo) { setBusy(false); return setMsg({ ok: false, text: t("Allow location access to check in — your workplace uses a location check.", "اسمح بالوصول إلى الموقع لتسجيل الحضور — مكان عملك يتحقق من الموقع.") }); }
+        let fail = "";
+        try { p = await myPosition(); } catch (e) { p = undefined; fail = (e as Error).message; }
+        if (!p && geo) { setBusy(false); return setMsg({ ok: false, text: `${t("Your workplace checks your location at check-in.", "مكان عملك يتحقق من موقعك عند تسجيل الحضور.")} ${geoMessage(fail, t)}` }); }
         r = await raqimoApi.clockIn(p?.lat, p?.lng);
       } else r = await raqimoApi.clockOut();
       if (!r.success) setMsg({ ok: false, text: r.error || t("Could not record attendance.", "تعذّر تسجيل الحضور.") });

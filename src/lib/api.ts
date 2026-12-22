@@ -200,6 +200,17 @@ export async function ensureBusinessId(
 
 export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> { return request<T>(endpoint, options); }
 
+/** The auth + tenant headers every API call carries — for callers that must
+ *  use fetch directly (e.g. reading the AI answer as a stream). */
+export async function apiAuthHeaders(): Promise<Record<string, string>> {
+  const token = await currentToken();
+  const businessId = await resolveBusinessId();
+  return {
+    ...(businessId ? { 'x-business-id': businessId } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const token = await currentToken();
   const businessId = await resolveBusinessId();
@@ -632,6 +643,9 @@ export const raqimoApi = {
       headline: { en: string; ar: string };
       summary: { en: string; ar: string };
       actions: Array<{ en: string; ar: string }>;
+      /** Computed from the numbers by the backend; the text only phrases it. Absent for a welcome. */
+      verdict?: import('./ai/verdict').Verdict;
+      reasons?: import('./ai/verdict').VerdictReason[];
     }>('/ai/audit');
   },
 
@@ -671,6 +685,7 @@ export const raqimoApi = {
     question: string;
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     conversationId?: string;
+    locale?: 'ar' | 'en';
   }) {
     return request<any>('/ai/ask', {
       method: 'POST',
@@ -706,6 +721,22 @@ export const raqimoApi = {
   },
   async cancelSubscription() {
     return request<any>('/billing/cancel', { method: 'POST' });
+  },
+
+  /** The chat history list: the caller's conversations, newest activity first. */
+  async listAiConversations(q?: string) {
+    const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim().slice(0, 80))}` : '';
+    return request<{ conversations: AiConversationSummary[] }>(`/ai/conversations${qs}`);
+  },
+  async getAiConversation(id: string) {
+    return request<{ conversationId: string; title: string | null; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; createdAt: string }> }>(
+      `/ai/conversations/${encodeURIComponent(id)}`);
+  },
+  async renameAiConversation(id: string, title: string) {
+    return request<{ id: string; title: string }>(`/ai/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+  },
+  async deleteAiConversation(id: string) {
+    return request<{ id: string; deleted: boolean }>(`/ai/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
   /** Restore the most recent conversation (last 24h) after a reload / on another device. */
@@ -852,6 +883,9 @@ export const raqimoApi = {
       enabledModules: string[];
       /** Enabled modules this role may open. */
       modules: Array<{ key: string; canWrite: boolean }>;
+      /** Effective plan and the modules it includes (one source: backend plan-entitlements.ts). */
+      plan?: string | null;
+      planModules?: string[] | null;
     }>('/workspace/context');
   },
   /** Today's counts for the caller; a key is present only when the role may open that module. */
@@ -972,6 +1006,9 @@ export interface BillingAccess {
   plan: string; displayPlan: string; status: string; isTrial: boolean; isActive: boolean;
   trialEndsAt: string | null; trialDaysLeft: number | null; periodEnd: string | null;
   cancelAtPeriodEnd: boolean; card: { last4: string; brand: string | null } | null;
+  /** What the plan includes — the same source as /invoices/quota and /workspace/context. */
+  availableModules?: string[];
+  limitations?: { invoiceLimit: number | null; teamMembersLimit: number | null };
 }
 export interface BillingPayment {
   id: string; reference: string | null; plan: PaidPlanId | null; planNameEn: string | null; planNameAr: string | null;
@@ -995,3 +1032,5 @@ export async function rawApiGet(path: string): Promise<{ status: number; ms: num
   try { body = JSON.parse(text); } catch { /* not JSON */ }
   return { status: res.status, ms: Math.round(performance.now() - t0), body };
 }
+
+export interface AiConversationSummary { id: string; title: string; createdAt: string; updatedAt: string }

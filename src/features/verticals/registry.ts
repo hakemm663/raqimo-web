@@ -114,7 +114,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
     ar: "الإعدادات",
     items: [
       "settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan",
-      "conn-integrations", "conn-webhooks",
+      "conn-integrations",
     ],
   },
 ];
@@ -149,10 +149,29 @@ export const GENERIC_NAV: NavGroupDef[] = [
     items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
   },
   { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["ai", "ai-automations", "ai-history"] },
-  { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations", "conn-webhooks"] },
+  { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },
   {
     id: "settings", en: "Settings", ar: "الإعدادات",
     items: ["settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan"],
+  },
+];
+
+/**
+ * Navigation for a business that has not picked its type yet (F-07): the
+ * everyday money tools only (12 items), so a new owner is not handed ~50
+ * pages. Choosing the type in the setup wizard unlocks that type's menu.
+ * Every other page still opens from a link; it is just not listed.
+ */
+export const STARTER_NAV: NavGroupDef[] = [
+  { id: "command", en: "Start here", ar: "ابدأ هنا", defaultOpen: true, items: ["home"] },
+  {
+    id: "finance", en: "Money", ar: "المال", defaultOpen: true,
+    items: ["invoices", "new-invoice", "expenses", "customers", "products", "reports"],
+  },
+  { id: "intelligence", en: "Raqimo AI", ar: "ذكاء رقيمو", defaultOpen: true, items: ["ai"] },
+  {
+    id: "settings", en: "Settings", ar: "الإعدادات", defaultOpen: true,
+    items: ["settings-profile", "settings-plan", "settings-security", "conn-integrations"],
   },
 ];
 

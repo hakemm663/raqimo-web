@@ -238,7 +238,7 @@ const CustomerSheet: React.FC<{
     : `Hi ${nm}, a friendly reminder that ${formatCurrency(c.outstandingBalance, currency, false)} is currently outstanding. Thank you — ${businessName}`;
 
   return (
-    <div className="rq-overlay rq-modal fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
+    <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-white/5 gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -394,7 +394,7 @@ const CustomerFormModal: React.FC<{
   const label = "block text-[11px] font-bold text-white/65 mb-1";
 
   return (
-    <div className="rq-overlay rq-modal fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
+    <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-3">

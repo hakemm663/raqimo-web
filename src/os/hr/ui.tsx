@@ -100,7 +100,7 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   }, [onClose]);
   // Portal: opened from inside a glass card it would otherwise be clipped to it.
   return createPortal(
-    <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    <div className="rq-scrim fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4`}>
         <div className="flex items-center justify-between">

@@ -42,6 +42,8 @@ export const SubscriptionPage: React.FC = () => {
 
   const plans = useLoad(() => raqimoApi.getBillingPlans());
   const access = useLoad(() => (canBuy ? raqimoApi.getBillingAccess() : Promise.resolve({ success: true, data: null as BillingAccess | null })), [canBuy]);
+  // The free tier's real limit comes from the same counter that blocks the 11th invoice.
+  const quota = useLoad(() => (canBuy ? raqimoApi.getInvoiceQuota() : Promise.resolve({ success: true, data: null })), [canBuy]);
   const history = useLoad(() => (canBuy ? raqimoApi.getBillingPayments() : Promise.resolve({ success: true, data: [] as BillingPayment[] })), [canBuy]);
 
   const [step, setStep] = useState<Step>("plan");
@@ -60,7 +62,20 @@ export const SubscriptionPage: React.FC = () => {
   const selected = list.find((p) => p.id === chosen) ?? null;
   const paymentsOn = list.some((p) => p.cardPaymentsAvailable);
   const a = access.data;
-  const currentPaid = a && a.isActive && !a.isTrial ? (a.plan as PaidPlanId) : null;
+  // Free is not a purchase: no renewal date, nothing to stop (F-02).
+  const isFree = !!a && !a.isTrial && (a.plan === "free" || a.displayPlan === "free");
+  // Only a bought plan renews; Free and an ended trial (Free allowance, F-05) have nothing to stop.
+  const PAID: readonly string[] = ["starter", "pro", "business"];
+  const currentPaid = a && a.isActive && !a.isTrial && !isFree && PAID.includes(a.plan) ? (a.plan as PaidPlanId) : null;
+  const plansRef = useRef<HTMLDivElement>(null);
+  const showPlans = () => {
+    if (step !== "plan") go("plan");
+    window.setTimeout(() => {
+      plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      plansRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    }, 50);
+  };
+  const q = quota.data;
 
   const go = (s: Step) => { setStep(s); setError(null); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
@@ -147,11 +162,14 @@ export const SubscriptionPage: React.FC = () => {
 
   const statusLine = useMemo(() => {
     if (!a) return null;
+    if (isFree) return { tone: "ok", text: t("Free plan · nothing to renew, no card needed", "الخطة المجانية · لا يوجد تجديد ولا حاجة لبطاقة") };
     if (a.isTrial) return { tone: "info", text: t(`Free trial · ${a.trialDaysLeft ?? 0} days left`, `تجربة مجانية · متبقٍ ${a.trialDaysLeft ?? 0} أيام`) };
-    if (!a.isActive) return { tone: "warn", text: t("Paused — choose a plan to continue", "متوقف — اختر خطة للمتابعة") };
+    // Not paying: the Free allowance applies (F-05) — nothing is paused or hidden.
+    if (!a.isActive) return { tone: "warn", text: t("Your trial ended — the Free allowance applies. Choose a plan for more.", "انتهت التجربة — تُطبَّق الباقة المجانية. اختر باقة للمزيد.") };
     if (a.cancelAtPeriodEnd) return { tone: "warn", text: t(`Ends ${date(a.periodEnd)} · won't renew`, `ينتهي ${date(a.periodEnd)} · لن يتجدد`) };
+    if (!a.periodEnd) return { tone: "ok", text: t("Active", "مفعّل") };
     return { tone: "ok", text: t(`Active · renews ${date(a.periodEnd)}`, `مفعّل · يتجدد ${date(a.periodEnd)}`) };
-  }, [a, isAr]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [a, isAr, isFree]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-6" ref={top}>
@@ -175,14 +193,35 @@ export const SubscriptionPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="rqx-label">{t("Your plan", "خطتك")}</p>
                 <p className="rqx-strong text-lg font-extrabold">
-                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات") : planName(list.find((p) => p.id === a.displayPlan)) ) : "…"}
+                  {a ? (a.isTrial ? t("Free trial — every feature", "تجربة مجانية — كل المميزات")
+                    : isFree ? t("Free", "مجانية")
+                    : list.find((p) => p.id === a.displayPlan) ? planName(list.find((p) => p.id === a.displayPlan))
+                    : t("Trial ended — Free allowance", "انتهت التجربة — الباقة المجانية")) : "…"}
                 </p>
+                {a?.limitations && (
+                  <p className="rqx-sub text-xs" data-testid="plan-limits">
+                    {[
+                      a.limitations.invoiceLimit === null ? t("Unlimited invoices", "فواتير غير محدودة") : t(`${a.limitations.invoiceLimit} invoices a month`, `${a.limitations.invoiceLimit} فاتورة شهريًا`),
+                      a.limitations.teamMembersLimit === null ? t("unlimited team logins", "دخول فريق بلا حدود")
+                        : t(`${a.limitations.teamMembersLimit} team login${a.limitations.teamMembersLimit === 1 ? "" : "s"}`, `${a.limitations.teamMembersLimit} دخول للفريق`),
+                      // Usage this window, from /invoices/quota (same source, F-05).
+                      ...(q && q.limit !== null ? [t(`${q.used} used, resets ${date(q.resets_at)}`, `استخدمت ${q.used.toLocaleString("ar-EG")}، تتجدد ${date(q.resets_at)}`)] : []),
+                    ].join(" · ")}
+                  </p>
+                )}
                 {statusLine && (
                   <p className={`text-sm font-semibold ${statusLine.tone === "ok" ? "text-emerald-500" : statusLine.tone === "warn" ? "text-amber-500" : "text-sky-500"}`}>{statusLine.text}</p>
                 )}
               </div>
             </div>
             <div className="flex flex-col items-start sm:items-end gap-1.5 text-sm">
+              {(isFree || (a && !a.isActive)) && (
+                <button type="button" onClick={showPlans}
+                  className="h-10 px-4 rounded-xl bg-brand-gradient text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg shadow-sky-500/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />{t("Upgrade", "ترقية الخطة")}
+                  <ArrowRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+                </button>
+              )}
               {a?.card && <span className="rqx-sub flex items-center gap-1.5"><CreditCard className="w-4 h-4" /><bdi dir="ltr">{a.card.brand ?? ""} •••• {a.card.last4}</bdi></span>}
               {currentPaid && !a?.cancelAtPeriodEnd && (confirmCancel ? (
                 <span className="flex flex-wrap items-center gap-2">
@@ -225,7 +264,7 @@ export const SubscriptionPage: React.FC = () => {
                     </p>
                   </GlassCard>
                 )}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div ref={plansRef} className="grid grid-cols-1 md:grid-cols-3 gap-4 scroll-mt-24">
                   {list.map((p) => (
                     <PlanCard key={p.id} plan={p} isAr={isAr} popular={p.id === "pro"} current={currentPaid === p.id} selected={chosen === p.id}
                       price={egp(p.priceEgp)} disabled={!paymentsOn || currentPaid === p.id}

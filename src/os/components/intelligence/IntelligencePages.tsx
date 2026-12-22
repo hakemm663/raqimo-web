@@ -175,7 +175,7 @@ export const IntelligenceHubPage: React.FC = () => {
       </div>
 
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <form onSubmit={handleCreateAgent} className="w-full max-w-md p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -283,99 +283,6 @@ export const AIProvidersPage: React.FC = () => {
             </button>
           </div>
         ))}
-      </div>
-    </div>
-  );
-};
-
-export const AutomationsHistoryPage: React.FC<{ historyOnly?: boolean }> = ({ historyOnly }) => {
-  const { data, language, toggleReminderRule } = useWorkspace();
-  const isAr = language === "ar";
-
-  return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      <PageHeader
-        icon={historyOnly ? <History className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
-        breadcrumb={isAr ? "ذكاء رقيمو / الأتمتة والسجل" : "Raqimo Intelligence / Automations & Audit"}
-        title={
-          historyOnly
-            ? isAr
-              ? "سجل تدقيق الذكاء الاصطناعي والعمليات"
-              : "AI Execution & Workspace Audit Log"
-            : isAr
-            ? "قواعد التذكير والأتمتة الذكية"
-            : "Automated Reminder Rules & Workflows"
-        }
-        subtitle={
-          isAr
-            ? "تحكم في قواعد التذكيرات عبر واتساب وتتبع كل عملية معتمدة أو مرفوضة."
-            : "Configure opt-in WhatsApp reminder workflows and inspect every approved or blocked execution."
-        }
-      />
-
-      {!historyOnly && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {data.reminderRules.map((rule) => (
-            <div key={rule.id} className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase text-cyan-400">{rule.channel}</span>
-                <button
-                  onClick={() => toggleReminderRule(rule.id)}
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
-                    rule.enabled ? "bg-emerald-500/20 text-emerald-400" : "bg-white/10 text-white/50"
-                  }`}
-                >
-                  {rule.enabled ? "ENABLED" : "PAUSED"}
-                </button>
-              </div>
-              <h4 className="text-sm font-bold text-white">{isAr ? rule.nameAr : rule.nameEn}</h4>
-              <p className="text-[11px] text-white/55">{rule.scheduleLabel}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <History className="w-4 h-4 text-cyan-400" />
-          {isAr ? "سجل تنفيذ الوكلاء والتدقيق" : "AI Execution & Audit Trail"}
-        </h3>
-        <div className="space-y-2.5">
-          {data.aiExecutionHistory.map((ex) => (
-            <div key={ex.id} className="p-3.5 rounded-2xl bg-[#0A0A0A] border border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div>
-                <p className="font-bold text-white">{ex.prompt}</p>
-                <p className="text-[11px] text-white/55">
-                  {ex.providerId} ({ex.model}) · <span className="font-mono">{ex.toolId}</span> · {ex.resultSummary}
-                </p>
-              </div>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> {ex.status}
-              </span>
-            </div>
-          ))}
-          {data.auditEvents.map((aud) => (
-            <div key={aud.id} className="p-3.5 rounded-2xl bg-[#0A0A0A] border border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div>
-                <p className="font-bold text-white">{aud.action} — {aud.targetLabel}</p>
-                <p className="text-[11px] text-white/55">
-                  {aud.actorName} ({aud.actorType}) · {aud.module} {aud.details ? `· ${aud.details}` : ""}
-                </p>
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                  aud.status === "success"
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : aud.status === "blocked"
-                    ? "bg-rose-500/15 text-rose-400"
-                    : "bg-amber-500/15 text-amber-400"
-                }`}
-              >
-                {aud.status}
-              </span>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );

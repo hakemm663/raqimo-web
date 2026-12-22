@@ -15,6 +15,11 @@
  * suite never reports a false pass.
  */
 import { defineConfig, devices } from '@playwright/test';
+import { config as loadEnv } from 'dotenv';
+
+// Local runs read E2E_* from the git-ignored .env.local / .env (CI passes them as env, or not at all).
+// Real environment variables always win; nothing is printed.
+loadEnv({ path: ['.env.local', '.env'], quiet: true });
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3000';
 const START_SERVER = process.env.E2E_START_SERVER === '1';
@@ -28,6 +33,8 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   outputDir: './e2e/.artifacts',
   fullyParallel: true,
+  // The authenticated specs share one local backend (and the owner's dev machine): keep the load modest.
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? 1 : 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { outputFolder: 'e2e/.report', open: 'never' }]],
@@ -39,6 +46,8 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    // Animations off (as in scripts/ui-audit.ts): an animating button is never "stable" for a click.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     { name: 'en-desktop', use: { ...devices['Desktop Chrome'], viewport: desktop, locale: 'en-US' } },

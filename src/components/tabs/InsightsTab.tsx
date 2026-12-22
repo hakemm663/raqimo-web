@@ -12,6 +12,8 @@ import {
   homeNetCash, homeNetCashChange, homeCollectionRateLabel,
 } from "../lib/homeMetrics";
 import { buildTrend, hasMovement } from "../lib/reportTrend.ts";
+import { VerdictBadge } from "../ai/VerdictBadge";
+import type { Verdict, VerdictReason } from "../../lib/ai/verdict";
 
 /**
  * Reports — every number on this screen is computed by the backend
@@ -40,7 +42,7 @@ const AGING: Record<string, { en: string; ar: string; bar: string; text: string 
 };
 const AGING_ORDER = ["90_plus", "61_90", "31_60", "1_30", "not_due", "no_due_date"];
 
-interface Audit { source: string; headline: { en: string; ar: string }; summary: { en: string; ar: string }; actions: { en: string; ar: string }[] }
+interface Audit { source: string; headline: { en: string; ar: string }; summary: { en: string; ar: string }; actions: { en: string; ar: string }[]; verdict?: Verdict; reasons?: VerdictReason[] }
 
 interface Data {
   home: HomeReport | null;
@@ -175,6 +177,7 @@ export const InsightsTab: React.FC = () => {
           <p className="text-xs text-white/65">{isAr ? "تعذّر تحميل الملخص الآن." : "The summary couldn't be loaded right now."} <button onClick={loadAudit} className="text-emerald-400 font-bold underline">{isAr ? "إعادة المحاولة" : "Try again"}</button></p>
         ) : audit ? (
           <>
+            <VerdictBadge verdict={audit.verdict} reasons={audit.reasons} isAr={isAr} />
             <p className="text-sm font-bold text-white">{isAr ? audit.headline.ar : audit.headline.en}</p>
             <p className="text-xs text-white/70 leading-relaxed">{isAr ? audit.summary.ar : audit.summary.en}</p>
             {audit.actions.length > 0 && (

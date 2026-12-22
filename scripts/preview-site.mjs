@@ -47,7 +47,7 @@ app.use("/api", express.raw({ type: "*/*", limit: "12mb" }), async (req, res) =>
 const spa = (_req, res) => res.sendFile(path.join(dist, "index.html"));
 for (const r of ["/auth", "/app", "/i", "/pay"]) {
   app.get(r, spa);
-  app.get(r + "/*", spa);
+  app.get(r + "/{*splat}", spa);
 }
 
 // Static files (clean URLs: /en -> /en/index.html).

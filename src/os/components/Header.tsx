@@ -520,7 +520,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile app */}
       {mobileModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label={isAr ? "تطبيق رقيمو" : "Raqimo Mobile"}
@@ -561,7 +561,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Sign out confirmation */}
       {signOutConfirmOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label={isAr ? "تأكيد تسجيل الخروج" : "Sign out?"}

@@ -38,7 +38,7 @@ export const MobileAppModal: React.FC<{
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+        className="rq-scrim fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
       />
 
       {/* Modal Card */}

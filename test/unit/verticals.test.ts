@@ -4,10 +4,11 @@
  * src/modules/workspace/workspace.presets.ts — update both together.
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
-  BUSINESS_TYPES, GENERIC_NAV, SHARED_TAIL, VERTICALS, VERTICAL_LIST, verticalFor, type NavEntry,
+  BUSINESS_TYPES, GENERIC_NAV, SHARED_TAIL, STARTER_NAV, VERTICALS, VERTICAL_LIST, verticalFor, type NavEntry,
 } from '../../src/features/verticals/registry';
-import { ALL_SECTIONS, HEADER_ONLY_SECTIONS } from '../../src/features/verticals/sections';
+import { ALL_SECTIONS, OFF_SIDEBAR_SECTIONS } from '../../src/features/verticals/sections';
 import { buildNav, visibleSections } from '../../src/features/verticals/nav';
 
 const BACKEND_BUSINESS_TYPES = ['freelancer', 'agency', 'services', 'retail', 'pharmacy', 'furniture', 'restaurant', 'ecommerce', 'other'];
@@ -21,7 +22,7 @@ const PRESET: Record<string, string[]> = {
 };
 
 const idOf = (e: NavEntry) => (typeof e === 'string' ? e : e.id);
-const sidebarSections = ALL_SECTIONS.filter((s) => !HEADER_ONLY_SECTIONS.has(s));
+const sidebarSections = ALL_SECTIONS.filter((s) => !OFF_SIDEBAR_SECTIONS.has(s));
 
 describe('vertical registry', () => {
   it('uses exactly the business types the backend accepts', () => {
@@ -35,7 +36,7 @@ describe('vertical registry', () => {
       for (const id of ids) expect(ALL_SECTIONS, `${v.id} → ${id}`).toContain(id);
       expect(new Set(ids).size, `${v.id} has a duplicate nav entry`).toBe(ids.length);
     }
-    for (const id of GENERIC_NAV.flatMap((g) => g.items.map(idOf))) expect(ALL_SECTIONS).toContain(id);
+    for (const id of [...GENERIC_NAV, ...STARTER_NAV].flatMap((g) => g.items.map(idOf))) expect(ALL_SECTIONS).toContain(id);
   });
 
   it('has English and Arabic copy for every vertical', () => {
@@ -43,6 +44,12 @@ describe('vertical registry', () => {
       expect(v.name.en && v.name.ar && v.description.en && v.description.ar, v.id).toBeTruthy();
       for (const g of v.nav) expect(g.en && g.ar, `${v.id}/${g.id}`).toBeTruthy();
     }
+  });
+
+  it('routes every page the shell renders, so deep links and reloads work (F-15)', () => {
+    const shell = readFileSync('src/os/OsApp.tsx', 'utf8');
+    const rendered = [...new Set([...shell.matchAll(/case "([a-z0-9-]+)":/g)].map((m) => m[1]))];
+    for (const id of rendered) expect(ALL_SECTIONS, id).toContain(id);
   });
 
   it('maps unknown or missing types to no vertical', () => {
@@ -53,8 +60,17 @@ describe('vertical registry', () => {
 });
 
 describe('buildNav', () => {
-  it('keeps the full generic workspace for a manager with no business type', () => {
-    const ids = visibleSections({ businessType: null, role: 'owner', modules: PRESET.freelancer }).map((i) => i.id);
+  it('gives a business with no type a short starter menu, not the 52-item workspace (F-07)', () => {
+    const groups = buildNav({ businessType: null, role: 'owner', modules: ALL_MODULES });
+    const ids = groups.flatMap((g) => g.items).map((i) => i.id);
+    expect(ids.length).toBeLessThanOrEqual(12);
+    expect(groups.find((g) => g.id === 'more')).toBeUndefined();
+    expect(ids).toEqual(expect.arrayContaining(['home', 'invoices', 'new-invoice', 'settings-plan']));
+    expect(ids).not.toContain('crm-leads');
+  });
+
+  it('keeps the full generic workspace for a business that chose "other"', () => {
+    const ids = visibleSections({ businessType: 'other', role: 'owner', modules: ALL_MODULES }).map((i) => i.id);
     expect(ids.sort()).toEqual([...sidebarSections].sort());
   });
 

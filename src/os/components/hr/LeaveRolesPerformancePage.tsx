@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { confirmDialog } from "@/src/components/ConfirmHost";
 import { Award, CalendarRange, Check, CheckSquare, Lock, Plus, ShieldCheck, Star, Target, Trash2, X } from "lucide-react";
 import { PageHeader } from "../shared/PageHeader";
 import { Employee, Goal, LeaveRow, hrApi } from "../../hr/hrApi";
@@ -20,7 +21,7 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
   const [err, setErr] = useState<string | null>(null);
 
   const act = async (r: LeaveRow, action: "approved" | "rejected" | "cancel") => {
-    if (action === "cancel" && r.status === "approved" && !window.confirm(t("Cancel this approved leave? The days go back to the balance.", "إلغاء هذه الإجازة المعتمدة؟ ستعود الأيام إلى الرصيد."))) return;
+    if (action === "cancel" && r.status === "approved" && !(await confirmDialog({ tone: "warning", title: t("Cancel this approved leave?", "إلغاء هذه الإجازة المعتمدة؟"), description: t("The days go back to the balance.", "ستعود الأيام إلى الرصيد."), confirmLabel: t("Cancel leave", "إلغاء الإجازة"), cancelLabel: t("Keep it", "إبقاؤها") }))) return;
     setBusy(r.id); setErr(null);
     try {
       action === "cancel" ? await hrApi.cancelLeave(r.id) : await hrApi.decideLeave(r.id, action);
@@ -156,7 +157,7 @@ const MODULE_LABEL: Record<string, { en: string; ar: string }> = {
   dashboard: { en: "Business overview", ar: "نظرة عامة" }, invoices: { en: "Invoices", ar: "الفواتير" }, expenses: { en: "Expenses", ar: "المصروفات" },
   customers: { en: "Customers", ar: "العملاء" }, products: { en: "Products", ar: "المنتجات" }, crm: { en: "CRM", ar: "إدارة العملاء" },
   orders: { en: "Orders", ar: "الطلبات" }, pos: { en: "Point of sale", ar: "نقطة البيع" }, inventory: { en: "Inventory", ar: "المخزون" },
-  deliveries: { en: "Deliveries", ar: "التوصيل" }, projects: { en: "Projects", ar: "المشاريع" }, tasks: { en: "Tasks", ar: "المهام" },
+  deliveries: { en: "Deliveries", ar: "التوصيل" }, proposals: { en: "Proposals", ar: "عروض الأسعار" }, team: { en: "Team", ar: "الفريق" }, projects: { en: "Projects", ar: "المشاريع" }, tasks: { en: "Tasks", ar: "المهام" },
   attendance: { en: "Attendance & leave", ar: "الحضور والإجازات" }, hr: { en: "Team & HR", ar: "الفريق والموارد البشرية" },
   reports: { en: "Reports", ar: "التقارير" }, ai: { en: "Raqimo AI", ar: "ذكاء رقيمو" }, social: { en: "Social", ar: "التواصل" }, settings: { en: "Settings", ar: "الإعدادات" },
 };
@@ -318,7 +319,7 @@ const GoalsPanel: React.FC<{ emp: Employee; goals: Goal[]; canManage: boolean; o
             <div><p className="font-bold text-white">{g.title}</p>{g.description && <p className="text-white/50">{g.description}</p>}<p className="text-[10px] text-white/40">{g.dueDate ? `${t("Due", "الموعد")} ${fmtDate(g.dueDate, isAr)}` : ""}</p></div>
             <div className="flex items-center gap-1">
               <Badge tone={g.status === "done" ? "green" : g.status === "cancelled" ? "grey" : "cyan"}>{g.status === "done" ? t("Done", "منجز") : g.status === "cancelled" ? t("Cancelled", "ملغى") : t("Active", "نشط")}</Badge>
-              {canManage && <button aria-label={t("Delete", "حذف")} onClick={() => { if (window.confirm(t("Delete this goal?", "حذف هذا الهدف؟"))) void run(g.id, async () => { await hrApi.removeGoal(g.id); onChange(g, true); }); }} className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>}
+              {canManage && <button aria-label={t("Delete", "حذف")} onClick={async () => { if (await confirmDialog({ tone: "danger", title: t("Delete this goal?", "حذف هذا الهدف؟"), confirmLabel: t("Delete", "حذف") })) void run(g.id, async () => { await hrApi.removeGoal(g.id); onChange(g, true); }); }} className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>}
             </div>
           </div>
           {g.status !== "cancelled" && (
