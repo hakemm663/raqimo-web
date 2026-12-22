@@ -89,8 +89,8 @@ export const home = {
   ctaPrimary: bi("Start free", "ابدأ مجانًا"),
   ctaSecondary: bi("See how it works", "شاهد كيف يعمل"),
   heroAlt: bi(
-    "Raqimo on a laptop and a phone showing the business dashboard",
-    "رقيمو على حاسوب محمول وهاتف يعرضان لوحة تحكم الأعمال"
+    "Film: how Raqimo brings chats, sales, stock and invoices into one place",
+    "فيلم: كيف يجمع رقيمو الرسائل والمبيعات والمخزون والفواتير في مكان واحد"
   ),
   pillars: [
     bi("Web dashboard", "لوحة تحكم على الويب"),

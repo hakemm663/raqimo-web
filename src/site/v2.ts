@@ -54,6 +54,10 @@ const P: Record<string, string> = {
   grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
 };
+P.volume = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>';
+P.mute = '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>';
+P.play = '<path d="m7 4 13 8-13 8z"/>';
+P.pause = '<path d="M8 5v14M16 5v14"/>';
 export const ic = (name: string, cls = "ic") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] || ""}</svg>`;
 
@@ -77,11 +81,12 @@ export const v2 = {
   ctaPrimary: bi("Start free", "ابدأ مجانًا"),
   ctaSecondary: bi("See how it works", "شاهد كيف يعمل"),
   counter: bi("businesses already run on Raqimo", "نشاط تجاري يعمل بالفعل على رقيمو"),
-  stage: {
-    paid: bi("Invoice INV-0142 paid", "تم سداد الفاتورة INV-0142"),
-    order: bi("New order from WhatsApp", "طلب جديد من واتساب"),
-    courier: bi("Courier is on the way", "المندوب في الطريق"),
-    ai: bi("AI: 3 customers owe you EGP 12,400", "الذكاء: ٣ عملاء مستحق عليهم ١٢٬٤٠٠ ج.م"),
+  film: {
+    sound: bi("Watch with sound", "شاهد بالصوت"),
+    mute: bi("Mute", "كتم الصوت"),
+    captions: bi("Captions", "الترجمة"),
+    play: bi("Play video", "تشغيل الفيديو"),
+    pause: bi("Pause video", "إيقاف الفيديو"),
   },
   marqueeTitle: bi("Everything your business runs on", "كل ما يقوم عليه نشاطك"),
   marquee: [
@@ -339,6 +344,33 @@ function glimpsesV2(lang: Lang): string {
 </section>`;
 }
 
+/**
+ * Hero film: plays muted while on screen (browsers block sound until a tap);
+ * "Watch with sound" restarts it from the first line. Never auto-plays for
+ * people who prefer reduced motion. Without JS the native controls stay.
+ */
+function filmScript(lang: Lang): string {
+  const F = v2.film;
+  const S = {
+    ar: lang === "ar",
+    on: t(F.sound, lang), off: t(F.mute, lang), play: t(F.play, lang), pause: t(F.pause, lang),
+    iOn: ic("volume"), iOff: ic("mute"), iPlay: ic("play"), iPause: ic("pause"),
+  };
+  return `(function(){var S=${JSON.stringify(S).replace(/</g, "\\u003c")},r=document.querySelector("[data-film]");if(!r)return;
+var v=r.querySelector("video"),q=function(n){return r.querySelector("[data-film-"+n+"]")},snd=q("sound"),pl=q("play"),cc=q("cc"),held=false,heard=false;
+v.controls=false;v.muted=true;q("bar").hidden=false;
+function go(){var p=v.play();if(p&&p.catch)p.catch(function(){paint()})}
+function paint(){pl.innerHTML=v.paused?S.iPlay:S.iPause;pl.setAttribute("aria-label",v.paused?S.play:S.pause);snd.innerHTML=(v.muted?S.iOn:S.iOff)+"<span>"+(v.muted?S.on:S.off)+"</span>"}
+function cap(on){for(var i=0;i<v.textTracks.length;i++){var k=v.textTracks[i];k.mode=on&&k.language===(S.ar?"ar":"en")?"showing":"disabled"}cc.setAttribute("aria-pressed",String(on))}
+function toggle(){if(v.paused){held=false;go()}else{held=true;v.pause()}}
+snd.addEventListener("click",function(){if(v.muted){v.muted=false;if(!heard){heard=true;v.currentTime=0}held=false;go()}else v.muted=true;paint()});
+pl.addEventListener("click",toggle);v.addEventListener("click",toggle);
+cc.addEventListener("click",function(){cap(cc.getAttribute("aria-pressed")!=="true")});
+["play","pause","volumechange"].forEach(function(e){v.addEventListener(e,paint)});
+cap(S.ar);paint();held=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if("IntersectionObserver" in window)new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting){if(!held&&v.paused)go()}else if(!v.paused){v.pause()}},{threshold:.35}).observe(r);})();`;
+}
+
 export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string {
   const c = v2;
   const L = (b: Bi) => esc(t(b, lang));
@@ -372,17 +404,24 @@ export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string
       <a class="btn btn-ghost btn-lg" href="#how">${L(c.ctaSecondary)}</a>
     </div>
     <p class="counter" data-counter hidden><b data-count>0</b>+ <span>${L(c.counter)}</span></p>
-    <div class="stage" role="img" aria-label="${esc(t(liveHome.heroAlt, lang))}">
-      <div class="stage-frame glass">
-        <img src="/raqimo-hero.webp" srcset="/raqimo-hero-768.webp 768w, /raqimo-hero.webp 1536w" sizes="(max-width: 1080px) 92vw, 1020px" alt="" width="1536" height="1024" fetchpriority="high">
-        <div class="scan" aria-hidden="true"></div>
+    <div class="stage film-stage">
+      <div class="stage-frame glass film" data-film>
+        <video class="film-video" poster="/media/raqimo-film-poster.webp" width="1920" height="1080" muted loop playsinline controls preload="none" aria-label="${esc(t(liveHome.heroAlt, lang))}">
+          <source src="/media/raqimo-film-720.mp4" type="video/mp4" media="(max-width: 720px)">
+          <source src="/media/raqimo-film.mp4" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="/media/raqimo-film.en.vtt">
+          <track kind="subtitles" srclang="ar" label="العربية" src="/media/raqimo-film.ar.vtt">
+        </video>
+        <div class="film-bar" data-film-bar hidden>
+          <button type="button" class="film-btn film-sound" data-film-sound>${ic("volume")}<span>${L(c.film.sound)}</span></button>
+          <span class="film-gap"></span>
+          <button type="button" class="film-btn film-ic" data-film-cc aria-pressed="false" aria-label="${L(c.film.captions)}">CC</button>
+          <button type="button" class="film-btn film-ic" data-film-play aria-label="${L(c.film.pause)}">${ic("pause")}</button>
+        </div>
       </div>
-      <div class="float f1 glass" aria-hidden="true">${ic("check")}<span>${L(c.stage.paid)}</span></div>
-      <div class="float f2 glass" aria-hidden="true">${ic("chat")}<span>${L(c.stage.order)}</span></div>
-      <div class="float f3 glass" aria-hidden="true">${ic("truck")}<span>${L(c.stage.courier)}</span></div>
-      <div class="float f4 glass" aria-hidden="true">${ic("sparkles")}<span>${L(c.stage.ai)}</span></div>
     </div>
   </div>
+  <script>${filmScript(lang)}</script>
 </section>
 
 <section class="mq-section" aria-label="${L(c.marqueeTitle)}">
