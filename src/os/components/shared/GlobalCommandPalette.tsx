@@ -16,6 +16,8 @@ import {
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useVerticalNav } from "../../../features/verticals/useVerticalNav";
 import { SECTION_BY_ID } from "../../../features/verticals/sections";
+import { searchRecords, type SearchHit } from "../../../features/search/recordSearch";
+import { requestInboxOpen } from "../../../features/whatsapp/inboxRoute";
 
 interface PaletteItem {
   id: string;
@@ -40,6 +42,7 @@ export const GlobalCommandPalette: React.FC = () => {
     formatMoney,
     data,
     language,
+    serverModules,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -47,6 +50,22 @@ export const GlobalCommandPalette: React.FC = () => {
   const navSections = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
+  // Server search for real records (debounced; role-scoped by the API).
+  const [found, setFound] = useState<{ q: string; hits: SearchHit[] } | null>(null);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const q = query.trim();
+    if (!commandPaletteOpen || q.length < 2) { setFound(null); setSearching(false); return; }
+    const mods = serverModules ?? [];
+    let live = true;
+    setSearching(true);
+    const h = window.setTimeout(() => {
+      void searchRecords(q, { crm: mods.includes("crm"), inbox: mods.includes("crm") }).then((hits) => {
+        if (live) { setFound({ q, hits }); setSearching(false); }
+      });
+    }, 250);
+    return () => { live = false; window.clearTimeout(h); };
+  }, [query, commandPaletteOpen, serverModules]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -114,75 +133,6 @@ export const GlobalCommandPalette: React.FC = () => {
       onSelect: () => setActiveSection(r.id),
     }));
 
-    const socialItems: PaletteItem[] = data.conversations.map((c) => ({
-      id: `conv_${c.id}`,
-      groupEn: "Social Inbox",
-      groupAr: "صندوق الرسائل",
-      labelEn: c.customerName,
-      labelAr: c.customerName,
-      meta: `${c.channel.toUpperCase()} · ${c.status}`,
-      icon: <MessageSquare className="w-4 h-4 text-emerald-400" />,
-      onSelect: () => openEntity("conversation", c.id),
-    }));
-
-    const orderItems: PaletteItem[] = data.orders.map((o) => ({
-      id: `ord_${o.id}`,
-      groupEn: "Orders & Deliveries",
-      groupAr: "الطلبات والتوصيل",
-      labelEn: o.orderNumber,
-      labelAr: o.orderNumber,
-      meta: `${o.status} · ${formatMoney(o.totalUSD)}`,
-      icon: <ShoppingBag className="w-4 h-4 text-cyan-400" />,
-      onSelect: () => openEntity("order", o.id),
-    }));
-
-    const deliveryItems: PaletteItem[] = data.deliveries.map((d) => ({
-      id: `del_${d.id}`,
-      groupEn: "Orders & Deliveries",
-      groupAr: "الطلبات والتوصيل",
-      labelEn: d.trackingCode,
-      labelAr: d.trackingCode,
-      meta: `${d.status} · ${d.city}`,
-      icon: <Truck className="w-4 h-4 text-amber-400" />,
-      onSelect: () => openEntity("delivery", d.id),
-    }));
-
-    const employeeItems: PaletteItem[] = data.employees.map((e) => ({
-      id: `emp_${e.id}`,
-      groupEn: "Team & HR",
-      groupAr: "الفريق",
-      labelEn: e.name,
-      labelAr: e.nameAr,
-      meta: `${e.jobTitle} · ${e.department}`,
-      icon: <UserCheck className="w-4 h-4 text-blue-400" />,
-      onSelect: () => openEntity("employee", e.id),
-    }));
-
-    const crmLeads: PaletteItem[] = data.leads
-      .filter((l) => !l.archived)
-      .slice(0, 8)
-      .map((l) => ({
-        id: `lead_${l.id}`,
-        groupEn: "CRM Records",
-        groupAr: "سجلات CRM",
-        labelEn: l.name,
-        labelAr: l.name,
-        meta: `${l.companyName} · ${l.status}`,
-        icon: <UserPlus className="w-4 h-4 text-cyan-400" />,
-        onSelect: () => openEntity("lead", l.id),
-      }));
-
-    const crmDeals: PaletteItem[] = data.deals.slice(0, 8).map((d) => ({
-      id: `deal_${d.id}`,
-      groupEn: "CRM Records",
-      groupAr: "سجلات CRM",
-      labelEn: d.title,
-      labelAr: d.title,
-      meta: `${formatMoney(d.value)} · ${d.stage}`,
-      icon: <Handshake className="w-4 h-4 text-emerald-400" />,
-      onSelect: () => openEntity("deal", d.id),
-    }));
-
     const taskItems: PaletteItem[] = data.tasks
       .filter((t) => !t.parentTaskId)
       .slice(0, 10)
@@ -200,33 +150,37 @@ export const GlobalCommandPalette: React.FC = () => {
         },
       }));
 
-    const all = [
-      ...baseActions,
-      ...navItems,
-      ...socialItems,
-      ...orderItems,
-      ...deliveryItems,
-      ...employeeItems,
-      ...crmLeads,
-      ...crmDeals,
-      ...taskItems,
-    ];
+    // Leads, deals and chats come from the server search below (G16), never the stale local copy.
+    const all = [...baseActions, ...navItems, ...taskItems];
     const q = query.trim().toLowerCase();
     if (!q) return all.slice(0, 14);
-    return all
+    const local = all
       .filter(
         (item) =>
           item.labelEn.toLowerCase().includes(q) ||
           item.labelAr.toLowerCase().includes(q) ||
           (item.meta && item.meta.toLowerCase().includes(q))
       )
-      .slice(0, 18);
+      .slice(0, 12);
+    const remote: PaletteItem[] = (found?.q === query.trim() ? found.hits : []).map((h) => ({
+      id: `srv_${h.kind}_${h.id}`,
+      groupEn: h.kind === "chat" ? "Social Inbox" : "CRM Records",
+      groupAr: h.kind === "chat" ? "صندوق الرسائل" : "سجلات CRM",
+      labelEn: h.label, labelAr: h.label, meta: h.meta,
+      icon: h.kind === "chat" ? <MessageSquare className="w-4 h-4 text-emerald-400" /> : h.kind === "deal" ? <Handshake className="w-4 h-4 text-emerald-400" /> : <UserPlus className="w-4 h-4 text-cyan-400" />,
+      onSelect: () => {
+        if (h.kind === "chat") requestInboxOpen({ conversationId: h.id });
+        setActiveSection(h.section);
+      },
+    }));
+    return [...local, ...remote].slice(0, 24);
   }, [
     data,
     formatMoney,
     openEntity,
     openQuickCreate,
     query,
+    found,
     navSections,
     setActiveSection,
     setAssistantOpen,
@@ -296,10 +250,11 @@ export const GlobalCommandPalette: React.FC = () => {
           </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
+        <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1" aria-busy={searching || undefined}>
+          {searching && <p className="px-3 py-1.5 text-[11px] text-white/60" role="status">{isAr ? "يبحث في سجلاتك…" : "Searching your records…"}</p>}
           {items.length === 0 ? (
-            <div className="py-10 text-center text-xs text-white/50">
-              {isAr ? "لا توجد نتائج مطابقة." : "No matching commands or records."}
+            <div className="py-10 text-center text-xs text-white/60">
+              {searching ? null : isAr ? "لا توجد نتائج مطابقة." : "No matching commands or records."}
             </div>
           ) : (
             items.map((item, idx) => {

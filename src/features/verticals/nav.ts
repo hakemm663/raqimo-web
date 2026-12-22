@@ -44,12 +44,14 @@ export function isPlanLocked(def: Pick<SectionDef, "module"> | undefined, planMo
   return !planModules.includes(def.module);
 }
 
-const isManager = (role: string | null) => role === null || role === "owner" || role === "admin";
+/** Fail closed (G17): an unknown role (context not loaded, or failed) is NOT a manager. */
+export const isManager = (role: string | null | undefined) => role === "owner" || role === "admin";
 
 /** Whether this caller should see the section at all. */
 export function canSee(def: SectionDef, input: Pick<NavInput, "role" | "modules" | "businessType">): boolean {
   const manager = isManager(input.role);
   if (def.managerOnly && !manager) return false;
+  if (def.invoiceWriter && !(manager || input.role === "accountant")) return false;
   if (!def.module || !input.modules) return true;
   const typed = !!verticalFor(input.businessType);
   // Customer channels are shared by every business: managers always get them.

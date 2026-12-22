@@ -113,7 +113,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
     en: "Settings",
     ar: "الإعدادات",
     items: [
-      "settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan",
+      "settings-profile", "settings-ai", "settings-automations", "settings-workspace", "settings-notifications", "settings-security", "settings-plan",
       "conn-integrations",
     ],
   },
@@ -152,7 +152,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
   { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },
   {
     id: "settings", en: "Settings", ar: "الإعدادات",
-    items: ["settings-profile", "settings-workspace", "settings-notifications", "settings-security", "settings-plan"],
+    items: ["settings-profile", "settings-ai", "settings-automations", "settings-workspace", "settings-notifications", "settings-security", "settings-plan"],
   },
 ];
 

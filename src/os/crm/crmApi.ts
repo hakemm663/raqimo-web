@@ -22,6 +22,18 @@ export interface Company {
   city: string | null; notes: string | null; owner_user_id: string | null; created_at: string;
   contacts_count?: number; open_deals?: number; open_value?: number; won_value?: number;
 }
+/** What the deal-won automation did (POST /crm/deals/:id/stage → automation). */
+export interface WonAutomation { projectId?: string | null; projectCreated?: boolean; tasksCreated?: number; fallbacks?: number; skipped?: boolean | string }
+
+/** Toast text for a won deal: the automation's real result, else the old "create the invoice" hint. */
+export function wonMessage(a: WonAutomation | null | undefined, t: (en: string, ar: string) => string): string {
+  if (a && (a.projectCreated || (a.tasksCreated ?? 0) > 0)) {
+    const n = a.tasksCreated ?? 0;
+    return t(`Won! Project started, ${n} task${n === 1 ? "" : "s"} assigned to your team.`, `تم الفوز! بدأ المشروع ووُزّعت ${n} مهمة على فريقك.`);
+  }
+  return t("Won! 🎉 Create the invoice to get paid.", "تم الفوز! أنشئ الفاتورة لتحصيل المبلغ.");
+}
+
 export interface Deal {
   id: string; title: string; customer_id: string | null; company_id: string | null; value: number; currency_code: string;
   stage: DealStage; probability: number; expected_close: string | null; source: string | null; owner_user_id: string | null;
@@ -116,7 +128,8 @@ export const crmApi = {
     page<Deal>(await apiRequest(`/crm/deals${qs({ limit: 100, ...q })}`)),
   createDeal: (body: DealInput & { title: string }) => ok(apiRequest<Deal>("/crm/deals", json("POST", body))),
   updateDeal: (id: string, body: DealInput) => ok(apiRequest<Deal>(`/crm/deals/${id}`, json("PATCH", body))),
-  moveDeal: (id: string, stage: DealStage, lostReason?: string) => ok(apiRequest<Deal>(`/crm/deals/${id}/stage`, json("POST", { stage, lostReason }))),
+  /** Moving to "won" also starts the onboarding automation (project + assigned tasks) on newer backends. */
+  moveDeal: (id: string, stage: DealStage, lostReason?: string) => ok(apiRequest<Deal & { automation?: WonAutomation | null }>(`/crm/deals/${id}/stage`, json("POST", { stage, lostReason }))),
   invoiceDeal: (id: string, body: { dueDate?: string; status?: "draft" | "sent" } = {}) =>
     ok(apiRequest<{ invoice: { id: string; invoice_number: string } }>(`/crm/deals/${id}/invoice`, json("POST", body))),
   removeDeal: (id: string) => ok(apiRequest<unknown>(`/crm/deals/${id}`, json("DELETE"))),

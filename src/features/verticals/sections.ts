@@ -3,7 +3,7 @@ import {
   Activity, ArrowLeftRight, Award, BarChart3, Bell, Boxes, Briefcase, Building2, CalendarClock, CalendarDays,
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
-  Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
+  Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, ListChecks, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
   Wallet, Webhook, Zap, BookOpen, Terminal, RefreshCw,
 } from "lucide-react";
 import type { NavSectionId } from "../../os/types/shared";
@@ -31,11 +31,13 @@ export interface SectionDef extends Label {
   channel?: boolean;
   /** Owner/admin only. */
   managerOnly?: boolean;
+  /** Creates invoices: owner/admin/accountant only (the API's invoice write roles; sales reads). */
+  invoiceWriter?: boolean;
 }
 
 const S = (
   id: NavSectionId, en: string, ar: string, icon: SectionDef["icon"],
-  extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly">> = {},
+  extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly" | "invoiceWriter">> = {},
 ): SectionDef => ({ id, en, ar, icon, ...extra });
 
 /**
@@ -65,7 +67,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("tasks-boards", "Boards", "اللوحات", Kanban, { module: "tasks" }),
   S("tasks-calendar", "Calendar", "التقويم", CalendarDays, { module: "tasks" }),
   S("tasks-timeline", "Timeline", "الخط الزمني", GanttChart, { module: "tasks" }),
-  S("tasks-workload", "Workload", "عبء العمل", Timer, { module: "tasks" }),
+  S("tasks-workload", "Workload", "عبء العمل", Timer, { module: "tasks", managerOnly: true }),
 
   S("products", "Products & Services", "المنتجات والخدمات", Package, { module: "products" }),
   S("ops-inventory", "Inventory & Warehouses", "المخزون والمستودعات", Boxes, { module: "inventory" }),
@@ -86,7 +88,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("hr-performance", "Performance & Goals", "الأداء والأهداف", Award, { module: "attendance" }),
 
   S("invoices", "Invoices", "الفواتير", FileText, { module: "invoices" }),
-  S("new-invoice", "New invoice", "فاتورة جديدة", PlusCircle, { module: "invoices" }),
+  S("new-invoice", "New invoice", "فاتورة جديدة", PlusCircle, { module: "invoices", invoiceWriter: true }),
   S("expenses", "Expenses", "المصروفات", Wallet, { module: "expenses" }),
   S("customers", "Customers", "العملاء", Users, { module: "customers" }),
   S("reports", "Reports", "التقارير", BarChart3, { module: "reports" }),
@@ -95,16 +97,18 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("ai-automations", "Automations & Rules", "الأتمتة والتذكيرات", Zap, { module: "ai" }),
   S("ai-history", "Audit & AI History", "سجل التدقيق وAI", History, { module: "ai" }),
 
-  S("conn-integrations", "Integrations", "التكاملات", Plug),
+  S("conn-integrations", "Integrations", "التكاملات", Plug, { managerOnly: true }),
   S("conn-webhooks", "Webhooks", "الويب هوك", Webhook, { managerOnly: true }),
   S("conn-rest", "REST API tester", "اختبار REST", Terminal, { managerOnly: true }),
-  S("conn-sync", "Sync rules", "قواعد المزامنة", RefreshCw),
+  S("conn-sync", "Sync rules", "قواعد المزامنة", RefreshCw, { managerOnly: true }),
 
   S("settings-profile", "Business Profile", "ملف المنشأة", Settings),
-  S("settings-workspace", "Workspace & Currency", "إعدادات العملة والمخزون", Sliders),
+  S("settings-workspace", "Workspace & Currency", "إعدادات العملة والمخزون", Sliders, { managerOnly: true }),
   S("settings-notifications", "Notifications", "التنبيهات", Bell),
   S("settings-security", "Security & Access", "الأمان والصلاحيات", Lock),
-  S("settings-plan", "Subscription & Plan", "الاشتراك والخطة", CreditCard),
+  S("settings-plan", "Subscription & Plan", "الاشتراك والخطة", CreditCard, { managerOnly: true }),
+  S("settings-ai", "Business & AI knowledge", "معرفة النشاط والذكاء", Sparkles, { managerOnly: true }),
+  S("settings-automations", "Onboarding checklists", "قوائم التهيئة", ListChecks, { managerOnly: true }),
 
   S("docs", "Raqimo Docs", "توثيق رقيمو", BookOpen),
 ];

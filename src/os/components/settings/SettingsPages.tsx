@@ -8,6 +8,8 @@ import {
   Save,
   CheckCircle2,
   ShieldCheck,
+  Sparkles,
+  ListChecks,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useApp } from "../../../context/AppContext";
@@ -97,6 +99,8 @@ export const SettingsPages: React.FC<{
         {(
           [
             { id: "settings-profile", en: "Business Profile", ar: "ملف المنشأة", icon: Settings },
+            { id: "settings-ai", en: "Business & AI knowledge", ar: "معرفة النشاط والذكاء", icon: Sparkles },
+            { id: "settings-automations", en: "Onboarding checklists", ar: "قوائم التهيئة", icon: ListChecks },
             { id: "settings-workspace", en: "Workspace & Currency", ar: "العملة والمخزون", icon: Sliders },
             { id: "settings-notifications", en: "Notifications", ar: "التنبيهات", icon: Bell },
             { id: "settings-security", en: "Security", ar: "الأمان", icon: Lock },

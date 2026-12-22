@@ -35,7 +35,7 @@ const UNIT_LABEL: Record<(typeof UNITS)[number], [string, string]> = {
   day: ["Day", "يوم"], kg: ["Kilogram", "كيلوجرام"], litre: ["Litre", "لتر"],
 };
 
-interface Product { id: string; name: string; name_ar: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
+interface Product { id: string; name: string; name_ar: string | null; description?: string | null; unit: string | null; unit_price: number; cost_price: number | null; vat_rate: number | null; is_active: boolean;
   sku?: string | null; track_stock?: boolean; stock_qty?: number; low_stock_threshold?: number | null; allow_negative_stock?: boolean;
   parent_id?: string | null; variant_label?: string | null; image_url?: string | null; collection?: string | null;
   track_batches?: boolean; rx_only?: boolean; next_expiry?: string | null }
@@ -56,7 +56,7 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
     unitPrice: initial ? String(initial.unit_price) : "", costPrice: initial?.cost_price != null ? String(initial.cost_price) : "",
     vatRate: initial?.vat_rate != null ? String(initial.vat_rate) : "",
     sku: initial?.sku ?? "", reorderAt: initial?.low_stock_threshold != null ? String(initial.low_stock_threshold) : "",
-    collection: initial?.collection ?? "",
+    collection: initial?.collection ?? "", description: initial?.description ?? "",
   });
   // Photo: a newly picked file, or the current one marked for removal.
   const [photo, setPhoto] = useState<File | null>(null);
@@ -91,6 +91,7 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
     if (f.unitPrice === "" || Number(f.unitPrice) < 0) return pushToast(t("Add a price (0 or more).", "اكتب السعر (صفر أو أكثر)."), "error");
     const body: Record<string, unknown> = { name: f.name.trim(), unit: f.unit, unitPrice: Number(f.unitPrice) };
     if (f.nameAr.trim()) body.nameAr = f.nameAr.trim();
+    if (f.description.trim() || initial?.description) body.description = f.description.trim();
     if (f.costPrice !== "") body.costPrice = Number(f.costPrice);
     if (f.collection.trim() || initial?.collection) body.collection = f.collection.trim();
     if (f.vatRate !== "") body.vatRate = Math.min(100, Math.max(0, Number(f.vatRate)));
@@ -131,6 +132,9 @@ const ProductForm: React.FC<{ initial: Product | null; isService: boolean; busin
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label={t("Name *", "الاسم *")}><input className={input} value={f.name} onChange={set("name")} autoFocus maxLength={200} /></Field>
         <Field label={t("Name in Arabic", "الاسم بالعربية")}><input className={input} dir="rtl" value={f.nameAr} onChange={set("nameAr")} maxLength={200} /></Field>
+        <Field label={t("What the customer gets", "ما يحصل عليه العميل")} hint={t("Features, what's included, who it's for. Raqimo AI uses this to answer and sell.", "المميزات وما يشمله ولمن يناسب. يستخدمه ذكاء رقيمو للرد والبيع.")}>
+          <textarea className={`${input} min-h-[88px] resize-y`} value={f.description} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} maxLength={4000} />
+        </Field>
         <Field label={t(`Price (${currency}) *`, `السعر (${currency}) *`)}><input className={input} type="number" min={0} step="0.01" value={f.unitPrice} onChange={set("unitPrice")} /></Field>
         <Field label={t("Sold per", "يُباع بالـ")}>
           <Select value={f.unit} onChange={set("unit")}>{UNITS.map((u) => <option key={u} value={u}>{t(...UNIT_LABEL[u])}</option>)}</Select>

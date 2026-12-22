@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { WhatsAppChatLink } from "../../../features/whatsapp/WhatsAppChatLink";
 import { Handshake, Plus, Phone, MessageCircle, CheckCircle2, Circle, FileText, UserPlus, ArrowRight } from "lucide-react";
 import { PageHeader, GlassCard, StatCard, Chips, StatusBadge, EmptyState } from "../../../components/v2/ui";
 import { osApi, Deal, DEAL_STAGES, DealStage, Contact, Activity } from "../../../lib/osApi";
@@ -205,7 +206,7 @@ const Leads: React.FC = () => {
                 {!!c.outstanding_balance && <span className="rqx-sub text-xs">{t("Owes", "مستحق")} {money(c.outstanding_balance)}</span>}
                 <div className="flex gap-1.5">
                   {c.phone && <a className="rqx-chip !px-2.5" href={`tel:${c.phone}`} aria-label={t("Call", "اتصال")}><Phone className="w-4 h-4" /></a>}
-                  {c.phone && <a className="rqx-chip !px-2.5" target="_blank" rel="noreferrer" href={`https://wa.me/${c.phone.replace(/[^\d]/g, "").replace(/^0/, "20")}`} aria-label="WhatsApp"><MessageCircle className="w-4 h-4" /></a>}
+                  {c.phone && <WhatsAppChatLink className="rqx-chip !px-2.5" phone={c.phone} customerId={c.id} isAr={isAr}><MessageCircle className="w-4 h-4" /></WhatsAppChatLink>}
                   {writable && c.lifecycle_stage === "lead" && <GhostButton disabled={act.busy} onClick={() => advance(c, "prospect")}>{t("Interested", "مهتم")}</GhostButton>}
                   {writable && c.lifecycle_stage !== "customer" && <GhostButton disabled={act.busy} onClick={() => advance(c, "customer")}>{t("Became customer", "أصبح عميلًا")}</GhostButton>}
                 </div>

@@ -3,7 +3,8 @@
  * typed `/ai/ask` events into the turns the chat renders. Shared by the full
  * AI page and the floating assistant so the two never drift.
  */
-import type { AgentProposal, AgentStep, AskError, AskResponse, AskStreamEvent, AskUsage, Citation, AskLocale } from "./askContract";
+import { proposalExtras, toPlan } from "./askContract";
+import type { AgentPlan, AgentProposal, AgentStep, AskError, AskResponse, AskStreamEvent, AskUsage, Citation, AskLocale } from "./askContract";
 
 export type ProposalStatus = "pending" | "working" | "done" | "rejected" | "failed";
 export interface ProposalState { status: ProposalStatus; error?: string; result?: unknown }
@@ -25,6 +26,8 @@ export interface AssistantTurn {
   reasoning?: { text: string; durationMs?: number };
   answer: string;
   proposals: AgentProposal[];
+  /** The agent's multi-step plan, when it made one. */
+  plan?: AgentPlan;
   proposalStates: Record<string, ProposalState>;
   citations: Citation[];
   suggestions: string[];
@@ -105,7 +108,9 @@ function applyDone(t: AssistantTurn, r: AskResponse, at?: number): AssistantTurn
   else if (next.reasoning && r.reasoning?.durationMs) next.reasoning = { ...next.reasoning, durationMs: r.reasoning.durationMs };
   const text = r.type === "proposal" ? r.message ?? r.answer : r.answer ?? r.message;
   if (!next.answer.trim() && text) next.answer = text;
-  for (const p of r.proposals ?? []) next = addProposal(next, p);
+  for (const p of r.proposals ?? []) next = addProposal(next, { ...p, ...proposalExtras(p as unknown as Record<string, unknown>) });
+  const plan = toPlan(r.plan);
+  if (plan) next.plan = plan;
   if (Array.isArray(r.citations)) next.citations = dedupeCitations(r.citations);
   if (Array.isArray(r.suggestions)) next.suggestions = r.suggestions.filter((s) => typeof s === "string" && s.trim()).slice(0, 3);
   if (r.usage && typeof r.usage.contextWindow === "number") next.usage = r.usage;
@@ -126,6 +131,8 @@ function applyEvent(t: AssistantTurn, e: AskStreamEvent, at?: number): Assistant
       return { ...t, status: "streaming", answer: t.answer + e.delta };
     case "proposal":
       return addProposal({ ...t, status: "streaming" }, e.proposal);
+    case "plan":
+      return { ...t, status: "streaming", plan: e.plan };
     case "done":
       return applyDone(t, e.response, at);
     case "error":

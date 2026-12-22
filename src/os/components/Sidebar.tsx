@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { CURRENT_USER_ID } from "../services/workspaceSeed";
 import { AlertTriangle, Bell, ChevronDown, ChevronRight, ChevronsUpDown, CreditCard, Languages, Lock, LogOut, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Settings, Shapes, ShieldCheck, Sliders, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { RaqimoLogo } from "./RaqimoLogo";
 import { NavSectionId } from "../types/shared";
@@ -57,13 +58,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const { data, signOutDemo, businessType, serverRole, workspaceStatus } = useWorkspace();
   // Owner/admin of a business with no type yet: keep offering the choice (F-07).
+  // Employees (and unknown roles while loading) don't get the business/billing shortcuts.
+  const manager = serverRole === "owner" || serverRole === "admin";
   const needsType = workspaceStatus === "ready" && !businessType && (serverRole === "owner" || serverRole === "admin");
   const { state, isMobile, openMobile, toggleSidebar, setOpenMobile } = useSidebar();
   // Icon-only rail (desktop). The mobile drawer is always full width.
   const compact = state === "collapsed" && !isMobile;
 
   const { business, isDark, setIsDark, setLanguage } = useApp();
-  const me = data.team[0];
+  // The signed-in person ("me" row), not whoever happens to be first on the team.
+  const me = data.team.find((m) => m.id === CURRENT_USER_ID) ?? data.team[0];
   const bizName = (isAr ? data.businessProfile.nameAr : data.businessProfile.name) || data.businessProfile.name;
   const bizInitials = (bizName || "R").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   // Account menus open towards the page; on the icon rail, beside it.
@@ -180,7 +184,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                   <DropdownMenuGroup>
                     <DropdownMenuLabel className="text-[11px] text-muted-foreground">{t("Business", "المنشأة")}</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => select("settings-profile")}><Settings />{t("Business profile", "ملف المنشأة")}</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => select("settings-workspace")}><Sliders />{t("Workspace & currency", "مساحة العمل والعملة")}</DropdownMenuItem>
+                    {manager && <DropdownMenuItem onClick={() => select("settings-workspace")}><Sliders />{t("Workspace & currency", "مساحة العمل والعملة")}</DropdownMenuItem>}
+                    {manager && <DropdownMenuItem onClick={() => select("settings-ai")}><Sparkles />{t("Business & AI knowledge", "معرفة النشاط والذكاء")}</DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => select("settings-security")}><ShieldCheck />{t("Security & access", "الأمان والصلاحيات")}</DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
@@ -362,13 +367,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                   </DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
+                  {manager && <>
                   <DropdownMenuItem onClick={() => select("settings-plan")} className="font-semibold">
                     <Sparkles className="text-brand-teal" />{t("Plans & upgrade", "الخطط والترقية")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  </>}
                   <DropdownMenuGroup>
                     <DropdownMenuItem onClick={() => select("settings-profile")}><UserRound />{t("Account", "الحساب")}</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => select("settings-plan")}><CreditCard />{t("Billing", "الفوترة")}</DropdownMenuItem>
+                    {manager && <DropdownMenuItem onClick={() => select("settings-plan")}><CreditCard />{t("Billing", "الفوترة")}</DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => select("settings-notifications")}><Bell />{t("Notifications", "التنبيهات")}</DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { CURRENT_USER_ID } from "../services/workspaceSeed";
 import {
   ArrowUpRight,
   Bell,
@@ -111,7 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
   const profileRef = useDismiss(profileMenuOpen, () => setProfileMenuOpen(false));
   const notificationsRef = useDismiss(notificationsOpen, () => setNotificationsOpen(false));
 
-  const me = data.team[0];
+  // The signed-in person ("me" row), not whoever happens to be first on the team.
+  const me = data.team.find((m) => m.id === CURRENT_USER_ID) ?? data.team[0];
   const name = me?.name?.trim() || "";
   const unreadCount = data.notifications.filter((n) => n.unread).length;
   const role = serverRole ? ROLE_LABEL[serverRole] : undefined;

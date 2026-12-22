@@ -4,6 +4,7 @@ import { CurrencyCode } from "../../types";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { PageHeader } from "../v2/ui";
 import { invalidateAccess } from "../../os/v2/shared";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 import {
   Building2,
   Save,
@@ -18,6 +19,8 @@ import {
   X,
   Image as ImageIcon,
   UploadCloud,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
 
 export const SettingsTab: React.FC = () => {
@@ -35,6 +38,8 @@ export const SettingsTab: React.FC = () => {
   } = useApp();
 
   const isAr = language === "ar";
+  const ws = useOptionalWorkspace();
+  const canTeachAi = ws?.serverRole === "owner" || ws?.serverRole === "admin";
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // Business logo upload.
@@ -173,6 +178,21 @@ export const SettingsTab: React.FC = () => {
         onConfirm={() => { setConfirmSignOut(false); signOut(); }}
         onCancel={() => setConfirmSignOut(false)}
       />
+
+      {/* Website + what Raqimo AI knows: its own page (Settings → Business & AI knowledge). */}
+      {canTeachAi && ws && (
+        <button type="button" onClick={() => ws.setActiveSection("settings-ai")} data-testid="settings-ai-link"
+          className="w-full flex items-center justify-between gap-3 p-5 rounded-3xl bg-[#0F0F0F] border border-cyan-500/25 text-start cursor-pointer hover:border-cyan-500/50">
+          <span className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-brand-gradient text-white flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-white">{isAr ? "موقعك ومعرفة الذكاء الاصطناعي" : "Your website & AI knowledge"}</span>
+              <span className="block text-xs text-white/60">{isAr ? "أضف رابط موقعك ليتعلم رقيمو خدماتك وأسعارك، وحدد أسئلة العملاء ومدى استقلالية المساعد." : "Add your website so Raqimo AI learns your services and prices, set the questions it asks leads and how much it may do alone."}</span>
+            </span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-cyan-400 shrink-0 rtl:rotate-180" />
+        </button>
+      )}
 
       {/* Business logo */}
       <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5">

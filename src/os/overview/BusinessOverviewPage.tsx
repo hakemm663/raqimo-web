@@ -10,6 +10,7 @@ import { crmApi } from "../crm/crmApi";
 import { Stat, useCrm } from "../crm/shared";
 import { useVerticalNav } from "../../features/verticals/useVerticalNav";
 import { SetupCard } from "./SetupCard";
+import { AgentFeed } from "./AgentFeed";
 import { ChooseTypeCard } from "../../features/onboarding/ChooseTypeCard";
 import { useApp } from "../../context/AppContext";
 import { VERTICALS, type WidgetId } from "../../features/verticals/registry";
@@ -131,6 +132,8 @@ export const BusinessOverviewPage: React.FC = () => {
           ); })}
         </section>
       )}
+
+      {manager && <AgentFeed t={t} isAr={isAr} go={(s) => setActiveSection(s)} />}
 
       {finance && (
         <>

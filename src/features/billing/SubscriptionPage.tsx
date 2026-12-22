@@ -8,6 +8,7 @@ import { raqimoApi, type BillingAccess, type BillingPayment, type BillingPlan, t
 import { GlassCard, PageHeader } from "../../components/v2/ui";
 import { ActionError, Body, GhostButton, useAccess, useLang, useLoad } from "../../os/v2/shared";
 import { site } from "../../site.config";
+import { ADDON_LABEL, clearSignupIntent, readSignupIntent, type SignupIntent } from "./signupIntent";
 
 /**
  * Subscription & plan: what you're on, then a four-step checkout —
@@ -19,6 +20,7 @@ import { site } from "../../site.config";
 
 /** A checkout started here, kept across the trip to Paymob and back. */
 const PENDING_KEY = "raqimo.billing.pending";
+const RANK: Record<PaidPlanId, number> = { starter: 1, pro: 2, business: 3 };
 /** Paymob's return parameters, stashed by App.tsx before it routes here. */
 export const RETURN_KEY = "raqimo.billing.return";
 
@@ -54,6 +56,8 @@ export const SubscriptionPage: React.FC = () => {
   const [checkout, setCheckout] = useState<Pending | null>(null);
   const [outcome, setOutcome] = useState<Outcome>("waiting");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // The plan picked on the sign-up link (e.g. the AI salesperson's trial link).
+  const [intent, setIntent] = useState<SignupIntent | null>(() => readSignupIntent());
   const top = useRef<HTMLDivElement>(null);
 
   const egp = (n: number) => `${n.toLocaleString(isAr ? "ar-EG" : "en-US")} ${isAr ? "ج.م" : "EGP"}`;
@@ -96,6 +100,24 @@ export const SubscriptionPage: React.FC = () => {
     setStep("done");
   }, []);
 
+  // Pre-select the plan from the sign-up link once the plans are known; the
+  // person still reviews and pays through the normal checkout.
+  useEffect(() => {
+    if (!intent?.plan || !list.some((p) => p.id === intent.plan)) return;
+    // Already on that plan or a bigger one: nothing to suggest.
+    if (currentPaid && RANK[currentPaid] >= RANK[intent.plan]) {
+      clearSignupIntent(); setIntent(null);
+      if (chosen === intent.plan && step === "plan") setChosen(null);
+      return;
+    }
+    if (chosen || step !== "plan") return;
+    setChosen(intent.plan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent, list.length, currentPaid]);
+  const showIntent = !!intent && !(currentPaid && intent.plan && RANK[currentPaid] >= RANK[intent.plan]) && !access.loading;
+  const dismissIntent = () => { clearSignupIntent(); setIntent(null); setChosen(null); };
+  const intentPlan = intent?.plan ? list.find((p) => p.id === intent.plan) ?? null : null;
+
   // Step 4: ask the server (not the redirect URL) whether Paymob confirmed it.
   useEffect(() => {
     if (step !== "done" || !checkout || outcome !== "waiting") return;
@@ -133,6 +155,7 @@ export const SubscriptionPage: React.FC = () => {
       return;
     }
     const p: Pending = { merchantOrderId: res.data.merchantOrderId, plan: selected.id, startedAt: Date.now() };
+    if (intent) { clearSignupIntent(); setIntent(null); }
     try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* ignore */ }
     setCheckout(p);
     go("pay");
@@ -255,6 +278,35 @@ export const SubscriptionPage: React.FC = () => {
             {/* Step 1 — choose */}
             {step === "plan" && (
               <div className="space-y-4">
+                {canBuy && intent && showIntent && (intentPlan || intent.addons.length > 0) && (
+                  <GlassCard className="flex flex-col sm:flex-row sm:items-center gap-3 text-sm" data-testid="signup-intent">
+                    <Sparkles className="w-5 h-5 shrink-0 text-sky-500" />
+                    <div className="flex-1 min-w-0">
+                      <p className="rqx-strong font-bold">
+                        {intentPlan
+                          ? t(`You chose ${intentPlan.nameEn} when you signed up`, `اخترت خطة ${intentPlan.nameAr} عند التسجيل`)
+                          : t("You asked for an add-on when you signed up", "طلبت إضافة عند التسجيل")}
+                      </p>
+                      <p className="rqx-sub text-xs">
+                        {a?.isTrial && a.isActive
+                          ? t("Your free trial keeps running. Continue when you're ready — you pay only after you review it.", "تجربتك المجانية مستمرة. تابع عندما تكون جاهزًا — لا تدفع إلا بعد المراجعة.")
+                          : t("Review it and pay by card when you're ready.", "راجعها وادفع بالبطاقة عندما تكون جاهزًا.")}
+                        {intent.addons.length > 0 && (
+                          <> {t("Add-on: ", "الإضافة: ")}{intent.addons.map((x) => ADDON_LABEL[x][isAr ? 1 : 0]).join(isAr ? "، " : ", ")} — {t("our team will contact you to set it up.", "سيتواصل معك فريقنا لإعدادها.")}</>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      {intentPlan && paymentsOn && (
+                        <button type="button" className="min-h-11 px-4 rounded-xl bg-brand-gradient text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          onClick={() => { setChosen(intentPlan.id); setAgreed(false); go("review"); }}>
+                          {t(`Continue with ${intentPlan.nameEn}`, `تابع بخطة ${intentPlan.nameAr}`)}<ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                        </button>
+                      )}
+                      <GhostButton className="min-h-11" onClick={dismissIntent}>{t("Not now", "ليس الآن")}</GhostButton>
+                    </div>
+                  </GlassCard>
+                )}
                 {!paymentsOn && (
                   <GlassCard className="flex items-start gap-3 text-sm">
                     <Mail className="w-5 h-5 shrink-0 mt-0.5 text-sky-500" />

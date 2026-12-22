@@ -76,6 +76,9 @@ import { canAgentExecuteTool } from "../utils/intelligenceMetrics";
 import { isWhatsAppFreeformWindowOpen } from "../services/metaIntegrationContract";
 import { validateToolCallAgainstSchema } from "../services/aiProviderContracts";
 
+/** Roles that see only the tasks assigned to them. */
+const FIELD_ROLES = new Set(["sales", "staff", "courier", "cashier"]);
+
 export type QuickCreateMode = "task" | "project" | "lead" | "contact" | "deal" | "followup";
 
 export interface QuickCreateDefaults {
@@ -505,12 +508,13 @@ export const WorkspaceProvider: React.FC<{
     workspaceRepository.save(businessId, store);
     if (!synced) return;
     const t = window.setTimeout(() => {
-      void workspaceSync.push(businessId, store).then((patch) => {
+      // G2: only the collections this role may save (none until the role is known).
+      void workspaceSync.push(businessId, store, serverRole).then((patch) => {
         if (patch && Object.keys(patch).length) setData((prev) => ({ ...prev, ...patch }));
       });
     }, 800);
     return () => window.clearTimeout(t);
-  }, [businessId, store, synced]);
+  }, [businessId, store, synced, serverRole]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -1286,7 +1290,12 @@ export const WorkspaceProvider: React.FC<{
   const loadWork = useCallback(async (allowImport: boolean) => {
     const me = meRef.current;
     setWorkStatus((s) => (s === "ready" ? s : "loading"));
-    const [p, t, team] = await Promise.all([workApi.projects(), workApi.tasks(), apiRequest<any[]>("/team")]);
+    // Field employees (sales, staff, courier, cashier) work from their own list:
+    // they get only tasks assigned to them. Owners, admins and the read-only
+    // oversight roles (accountant, viewer) see the whole board. The database
+    // already limits staff/courier/cashier to their own rows (RLS).
+    const ownOnly = FIELD_ROLES.has(serverRoleRef.current ?? "");
+    const [p, t, team] = await Promise.all([workApi.projects(), workApi.tasks(ownOnly), apiRequest<any[]>("/team")]);
     if (!p.success || !t.success) { setWorkStatus("error"); return; }
     let projects = p.data ?? [];
     let tasks = t.data ?? [];
@@ -1341,7 +1350,7 @@ export const WorkspaceProvider: React.FC<{
     const onFocus = () => { void loadWork(false); };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [businessId, workspaceStatus, serverUserId, loadWork]);
+  }, [businessId, workspaceStatus, serverUserId, serverRole, loadWork]);
 
   // Opening a task loads what the list leaves out: its dependencies and comments.
   useEffect(() => {

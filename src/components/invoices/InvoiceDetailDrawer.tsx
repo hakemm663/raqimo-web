@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { confirmDialog } from "../ConfirmHost";
 import { vatPercent } from "../../lib/vat";
 import {
-  X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle,
+  X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox,
 } from "lucide-react";
 import { useApp, mapApiInvoice } from "../../context/AppContext";
 import { raqimoApi } from "../../lib/api";
@@ -10,6 +10,8 @@ import { supabase } from "../../lib/supabase";
 import { formatCurrency, formatDate, getStatusBadge, generateWhatsAppLink, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
 import { Invoice, PaymentMethod } from "../../types";
 import { RecordPaymentModal } from "./RecordPaymentModal";
+import { requestInboxOpen, sendInvoiceReminder, useWhatsAppConnected, type RemindOutcome } from "../../features/whatsapp/inboxRoute";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 
 interface Ev { id: string; type: string; channel?: string; created_at: string }
 interface Pay { id: string; amount: number; method: PaymentMethod; reference?: string | null; paid_at: string }
@@ -44,6 +46,11 @@ export const InvoiceDetailDrawer: React.FC = () => {
   const [paying, setPaying] = useState(false);
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [live, setLive] = useState(false);
+  // WhatsApp reminder through Raqimo's Social Inbox (wa.me only when no channel is connected).
+  const [remind, setRemind] = useState<RemindOutcome | null>(null);
+  const waConnected = useWhatsAppConnected(!!detailInvoiceId);
+  const ws = useOptionalWorkspace();
+  useEffect(() => { setRemind(null); }, [detailInvoiceId]);
 
   const close = () => { setDetailInvoiceId(null); setConfirmVoid(false); setActionError(null); };
 
@@ -128,6 +135,23 @@ export const InvoiceDetailDrawer: React.FC = () => {
           : `Hi ${invoice.customerName}, a friendly reminder about invoice ${invoice.invoiceNumber} — ${formatCurrency(invoice.balanceDue, invoice.currency, false)} is still due. You can view it here: ${shareUrl}`
       )
     : null;
+
+  const canRemind = !!invoice && invoice.balanceDue > 0 && invoice.status !== "draft" && invoice.status !== "void";
+  const sendRemind = async () => {
+    if (!invoice) return;
+    setBusy("remind"); setActionError(null);
+    const out = await sendInvoiceReminder(invoice.id, isAr);
+    setBusy(null);
+    setRemind(out);
+    if (out.kind === "error") setActionError(out.message);
+    if (out.kind === "sent") void load(invoice.id);
+  };
+  const openInbox = (conversationId: string | null) => {
+    if (!invoice || !ws) return;
+    requestInboxOpen({ conversationId, customerId: invoice.customerId, phone: invoice.customerPhone });
+    close();
+    ws.setActiveSection("social-inbox");
+  };
 
   const has = (m: string[]) => events.some((e) => m.includes(e.type)) || (m.includes("paid") && invoice?.status === "paid");
   const at = (m: string[]) => events.find((e) => m.includes(e.type))?.created_at;
@@ -234,13 +258,45 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     {busy === "pdf" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
                   </button>
                 )}
-                {reminder && invoice.status !== "draft" && (
-                  <a href={reminder} target="_blank" rel="noopener noreferrer" onClick={() => raqimoApi.recordInvoiceShared(invoice.id, "whatsapp")}
-                    className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2">
-                    <MessageCircle className="w-4 h-4" /> {isAr ? "تذكير واتساب" : "WhatsApp reminder"}
-                  </a>
+                {canRemind && (waConnected === false || remind?.kind === "fallback") ? (
+                  reminder && (
+                    <a href={reminder} target="_blank" rel="noopener noreferrer" onClick={() => raqimoApi.recordInvoiceShared(invoice.id, "whatsapp")} data-testid="invoice-remind-wa-link"
+                      className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2">
+                      <MessageCircle className="w-4 h-4" /> {isAr ? "تذكير من واتساب الخاص بك" : "Remind from your WhatsApp"}
+                    </a>
+                  )
+                ) : canRemind && (
+                  <button disabled={!!busy} onClick={() => void sendRemind()} data-testid="invoice-remind"
+                    className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+                    {busy === "remind" ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />} {isAr ? "تذكير واتساب" : "WhatsApp reminder"}
+                  </button>
                 )}
               </div>
+            )}
+            {canRemind && remind?.kind === "sent" && (
+              <div className="text-xs rounded-xl p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex flex-wrap items-center justify-between gap-2" role="status" data-testid="invoice-remind-sent">
+                <span>
+                  {remind.alreadySent
+                    ? (isAr ? "أُرسل تذكير لهذه الفاتورة اليوم بالفعل." : "A reminder for this invoice was already sent today.")
+                    : remind.queued
+                      ? (isAr ? "التذكير في الطريق عبر واتساب رقيمو." : "Reminder queued on Raqimo's WhatsApp.")
+                      : (isAr ? "أُرسل التذكير عبر واتساب رقيمو" : "Reminder sent from Raqimo's WhatsApp")}
+                  {remind.mode === "template" && !remind.alreadySent ? (isAr ? " (بقالب معتمد — خارج نافذة 24 ساعة)." : " (approved template — outside the 24-hour window).") : !remind.alreadySent && !remind.queued ? "." : ""}
+                </span>
+                {ws && (
+                  <button onClick={() => openInbox(remind.conversationId)} className="min-h-11 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-bold inline-flex items-center gap-1.5 text-white/80">
+                    <Inbox className="w-3.5 h-3.5" /> {isAr ? "فتح المحادثة" : "Open the chat"}
+                  </button>
+                )}
+              </div>
+            )}
+            {canRemind && (waConnected === false || remind?.kind === "fallback") && (
+              <p className="text-[11px] text-white/60 flex items-start gap-1.5" data-testid="invoice-remind-hint">
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                {isAr ? "هذا يفتح واتساب على جهازك. اربط واتساب من القنوات لترسل من رقيمو وتظهر الرسالة في صندوق المحادثات."
+                  : "This opens WhatsApp on your device. Connect WhatsApp in Channels to send from Raqimo and keep the message in the Social Inbox."}
+                {ws && (ws.serverRole === "owner" || ws.serverRole === "admin") && <button className="underline font-bold ms-1" onClick={() => { close(); ws.setActiveSection("social-channels"); }}>{isAr ? "القنوات" : "Channels"}</button>}
+              </p>
             )}
             {actionError && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{actionError}</p>}
 
