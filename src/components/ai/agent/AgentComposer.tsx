@@ -86,12 +86,12 @@ export const ContextUsage: React.FC<{ usage: AskUsage; t: T }> = ({ usage, t }) 
   );
 };
 
-const PREFS_KEY = "raqimo_ai_prefs_v1";
+const PREFS_STORAGE_ITEM = "raqimo_ai_prefs_v1";
 type Prefs = { model: AskModel; effort: AskEffort; mode: AskMode };
 const DEFAULT_PREFS: Prefs = { model: "auto", effort: "medium", mode: "act" };
 function loadPrefs(): Prefs {
   try {
-    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+    const p = JSON.parse(localStorage.getItem(PREFS_STORAGE_ITEM) || "{}");
     return {
       model: ["auto", "pro", "fast"].includes(p.model) ? p.model : DEFAULT_PREFS.model,
       effort: ["low", "medium", "high"].includes(p.effort) ? p.effort : DEFAULT_PREFS.effort,
@@ -128,7 +128,7 @@ export const PromptInput: React.FC<{
   useEffect(() => agentChat.onDraft((d) => insert(d)), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAskPrefs(prefs);
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* private mode */ }
+    try { localStorage.setItem(PREFS_STORAGE_ITEM, JSON.stringify(prefs)); } catch { /* private mode */ }
   }, [prefs]);
 
   const models: { id: AskModel; name: string; hint: string }[] = [

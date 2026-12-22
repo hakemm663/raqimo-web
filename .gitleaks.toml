@@ -28,3 +28,10 @@ condition = "AND"
 targetRules = ["generic-api-key"]
 commits = ["7b4a81ee7780d424dee04ed9d2235fdad16406f5"]
 paths = ['''^src/data/initialData\.ts$''']
+
+[[allowlists]]
+description = "localStorage item name for the AI composer preferences (raqimo_ai_prefs_v1), not a secret: flagged because the constant was called PREFS_KEY"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^src/components/ai/agent/AgentComposer\.tsx$''']
+regexes = ['''^raqimo_ai_prefs_v1$''']
