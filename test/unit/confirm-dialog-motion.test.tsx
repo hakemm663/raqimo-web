@@ -20,7 +20,7 @@ describe("ConfirmDialog on motion/react", () => {
   });
 
   it("renders nothing while closed", () => {
-    render(<ConfirmDialog isOpen={false} title="t" message="m" onConfirm={() => {}} onCancel={() => {}} />);
+    render(<ConfirmDialog isOpen={false} title="t" message="m" confirmLabel="OK" cancelLabel="Cancel" onConfirm={() => {}} onCancel={() => {}} />);
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });
