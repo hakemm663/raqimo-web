@@ -130,7 +130,7 @@ function head(page: PageKey, lang: Lang, title: string, desc: string): string {
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="/site.css">
-${page === "home" ? '<link rel="preload" as="image" href="/raqimo-hero.webp" imagesrcset="/raqimo-hero-768.webp 768w, /raqimo-hero.webp 1536w" imagesizes="(max-width: 1080px) 92vw, 1020px" fetchpriority="high">' : ""}
+${page === "home" ? '<link rel="preload" as="image" href="/media/raqimo-film-poster.webp" fetchpriority="high">' : ""}
 <script>(function(){try{var t=localStorage.getItem("raqimo_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-reveal");}catch(e){}})();</script>
 ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n")}
 </head>`;
