@@ -78,8 +78,8 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
         {(isLead || p.lifecycle_stage === "prospect") && p.lead_status !== "unqualified" && <button className={btnGhost} onClick={() => setModal("convert")}><ArrowRightCircle className="w-3.5 h-3.5" />{t("Qualify", "تأهيل")}</button>}
         {!isLead && <button className={btnGhost} onClick={() => setModal("deal")}><Handshake className="w-3.5 h-3.5" />{t("New deal", "صفقة جديدة")}</button>}
         <button className={btnGhost} onClick={() => setModal("edit")}><Edit3 className="w-3.5 h-3.5" />{t("Edit", "تعديل")}</button>
-        <ReachButtons phone={p.phone} email={p.email} />
-      </> : <ReachButtons phone={p.phone} email={p.email} />}
+        <ReachButtons phone={p.phone} email={p.email} customerId={p.id} />
+      </> : <ReachButtons phone={p.phone} email={p.email} customerId={p.id} />}
     >
       {openNext ? (
         <div className={`p-3 rounded-2xl border text-xs ${Date.parse(openNext.due_at!) < Date.now() ? "bg-rose-500/10 border-rose-500/20 text-rose-300" : "bg-cyan-500/10 border-cyan-500/20 text-cyan-200"}`}>

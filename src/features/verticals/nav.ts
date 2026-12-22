@@ -1,6 +1,6 @@
 import type { NavSectionId } from "../../os/types/shared";
-import { GENERIC_NAV, SHARED_TAIL, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
-import { HEADER_ONLY_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
+import { GENERIC_NAV, SHARED_TAIL, STARTER_NAV, verticalFor, type NavEntry, type NavGroupDef } from "./registry";
+import { OFF_SIDEBAR_SECTIONS, SECTION_BY_ID, SECTION_DEFS, SELF_SERVICE_LABEL, type SectionDef } from "./sections";
 
 export interface NavItem {
   id: NavSectionId;
@@ -8,6 +8,8 @@ export interface NavItem {
   ar: string;
   icon: SectionDef["icon"];
   badge?: number;
+  /** Outside the business's plan: still opens (records stay visible) and shows an upgrade prompt. */
+  locked?: boolean;
 }
 
 export interface NavGroup {
@@ -28,15 +30,28 @@ export interface NavInput {
    * business that this role may open. Null when unknown (no filtering).
    */
   modules: readonly string[] | null;
+  /** `/workspace/context` → `planModules`: what the plan includes. Null = unknown (nothing locked). */
+  planModules?: readonly string[] | null;
   badges?: Partial<Record<NavSectionId, number>>;
 }
 
-const isManager = (role: string | null) => role === null || role === "owner" || role === "admin";
+/** Sections that never show as locked, whatever the plan. */
+const NEVER_LOCKED = new Set(["dashboard", "settings"]);
+
+/** A section's module is outside the plan (F-05: one source — raqimo-backend plan-entitlements.ts). */
+export function isPlanLocked(def: Pick<SectionDef, "module"> | undefined, planModules: readonly string[] | null | undefined): boolean {
+  if (!def?.module || !planModules || NEVER_LOCKED.has(def.module)) return false;
+  return !planModules.includes(def.module);
+}
+
+/** Fail closed (G17): an unknown role (context not loaded, or failed) is NOT a manager. */
+export const isManager = (role: string | null | undefined) => role === "owner" || role === "admin";
 
 /** Whether this caller should see the section at all. */
 export function canSee(def: SectionDef, input: Pick<NavInput, "role" | "modules" | "businessType">): boolean {
   const manager = isManager(input.role);
   if (def.managerOnly && !manager) return false;
+  if (def.invoiceWriter && !(manager || input.role === "accountant")) return false;
   if (!def.module || !input.modules) return true;
   const typed = !!verticalFor(input.businessType);
   // Customer channels are shared by every business: managers always get them.
@@ -57,7 +72,9 @@ function entryOf(e: NavEntry): { id: NavSectionId; en?: string; ar?: string } {
  */
 export function buildNav(input: NavInput): NavGroup[] {
   const vertical = verticalFor(input.businessType);
-  const defs: NavGroupDef[] = !vertical || vertical.id === "other" ? GENERIC_NAV : [...vertical.nav, ...SHARED_TAIL];
+  // No type chosen yet: a short starter menu, nothing under "More tools" (F-07).
+  const untyped = !input.businessType;
+  const defs: NavGroupDef[] = untyped ? STARTER_NAV : !vertical || vertical.id === "other" ? GENERIC_NAV : [...vertical.nav, ...SHARED_TAIL];
   const employee = !isManager(input.role);
   const placed = new Set<NavSectionId>();
 
@@ -74,6 +91,7 @@ export function buildNav(input: NavInput): NavGroup[] {
       ar: self?.ar ?? ar ?? def.ar,
       icon: def.icon,
       ...(badge ? { badge } : {}),
+      ...(isPlanLocked(def, input.planModules) ? { locked: true } : {}),
     };
   };
 
@@ -85,8 +103,8 @@ export function buildNav(input: NavInput): NavGroup[] {
     items: g.items.map(toItem).filter((x): x is NavItem => !!x),
   }));
 
-  const more = SECTION_DEFS.filter((d) => !HEADER_ONLY_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
-  if (more.length) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
+  const more = SECTION_DEFS.filter((d) => !OFF_SIDEBAR_SECTIONS.has(d.id)).map((d) => toItem(d.id)).filter((x): x is NavItem => !!x);
+  if (more.length && !untyped) groups.push({ id: "more", en: "More tools", ar: "أدوات أخرى", defaultOpen: false, items: more });
 
   return groups.filter((g) => g.items.length > 0);
 }

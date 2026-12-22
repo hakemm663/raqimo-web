@@ -1,4 +1,5 @@
 import { useTerms } from "../../features/verticals/useTerms";
+import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, NewCustomerInput } from "../../context/AppContext";
 import { PageHeader, LoadError } from "../v2/ui";
@@ -238,7 +239,7 @@ const CustomerSheet: React.FC<{
     : `Hi ${nm}, a friendly reminder that ${formatCurrency(c.outstandingBalance, currency, false)} is currently outstanding. Thank you — ${businessName}`;
 
   return (
-    <div className="rq-overlay rq-modal fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
+    <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-white/5 gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -276,12 +277,17 @@ const CustomerSheet: React.FC<{
               <Plus className="w-4 h-4" aria-hidden="true" /> {isAr ? "أضف رقم هاتف" : "Add a phone"}
             </button>
           )}
-          <a
-            href={c.phone ? generateWhatsAppLink(c.phone, c.outstandingBalance > 0 ? reminder : isAr ? `مرحبًا ${nm}` : `Hi ${nm}`) : undefined}
-            target="_blank" rel="noopener noreferrer" aria-disabled={!c.phone}
-            className={`p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 hover:bg-emerald-500/20 ${c.phone ? "" : "opacity-40 pointer-events-none"}`}>
-            <Send className="w-4 h-4" aria-hidden="true" /> {c.outstandingBalance > 0 ? (isAr ? "تذكير واتساب" : "WhatsApp reminder") : "WhatsApp"}
-          </a>
+          {c.phone ? (
+            // Social Inbox chat when WhatsApp is connected in Raqimo; the person's own WhatsApp (wa.me) otherwise.
+            <WhatsAppChatLink phone={c.phone} customerId={c.id} isAr={isAr} text={c.outstandingBalance > 0 ? reminder : isAr ? `مرحبًا ${nm}` : `Hi ${nm}`}
+              className="p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 hover:bg-emerald-500/20">
+              {(mode) => (<><Send className="w-4 h-4" aria-hidden="true" /> {mode === "inbox" ? (isAr ? "فتح المحادثة" : "Open chat") : c.outstandingBalance > 0 ? (isAr ? "تذكير واتساب" : "WhatsApp reminder") : "WhatsApp"}</>)}
+            </WhatsAppChatLink>
+          ) : (
+            <span aria-disabled className="p-3.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold flex items-center justify-center gap-2 opacity-40">
+              <Send className="w-4 h-4" aria-hidden="true" /> WhatsApp
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-2 p-4 rqx-glass text-xs">
@@ -394,7 +400,7 @@ const CustomerFormModal: React.FC<{
   const label = "block text-[11px] font-bold text-white/65 mb-1";
 
   return (
-    <div className="rq-overlay rq-modal fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
+    <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-3">

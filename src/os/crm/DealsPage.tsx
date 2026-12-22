@@ -3,7 +3,7 @@ import { CalendarClock, Check, Edit3, FileText, Handshake, PhoneCall, Plus, Sear
 import { PageHeader } from "../components/shared/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, cairoToday, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";
-import { crmApi, Deal, DealStage } from "./crmApi";
+import { crmApi, Deal, DealStage, wonMessage } from "./crmApi";
 import { ContactDrawer } from "./ContactDrawer";
 import { ActivityForm, DealForm, Drawer, relDay, STAGE, STAGES, StageBadge, Stat, Timeline, useCrm, useMembers } from "./shared";
 
@@ -35,7 +35,7 @@ const DealDrawer: React.FC<{ deal: Deal; onClose: () => void; onChanged: () => v
   const move = async (s: DealStage) => {
     if (s === "lost") return setModal("lost");
     setBusy(true);
-    try { await crmApi.moveDeal(deal.id, s); if (s === "won") pushToast(t("Won! 🎉 Create the invoice to get paid.", "تم الفوز! أنشئ الفاتورة لتحصيل المبلغ."), "success"); onChanged(); }
+    try { const r = await crmApi.moveDeal(deal.id, s); if (s === "won") pushToast(wonMessage(r?.automation, t), "success"); onChanged(); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
   const invoice = async () => {
@@ -136,7 +136,7 @@ export const DealsPage: React.FC = () => {
     if (d.stage === s) return;
     if (s === "lost") return setLost(d);
     list.setData((p) => (p ?? []).map((x) => (x.id === d.id ? { ...x, stage: s, probability: STAGE[s].p } : x)));
-    try { await crmApi.moveDeal(d.id, s); if (s === "won") pushToast(t("Won! 🎉 Open it to create the invoice.", "تم الفوز! افتحها لإنشاء الفاتورة."), "success"); void list.reload(); }
+    try { const r = await crmApi.moveDeal(d.id, s); if (s === "won") pushToast(wonMessage(r?.automation, t), "success"); void list.reload(); }
     catch (e) { fail(e); void list.reload(); }
   };
 

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { confirmDialog } from "../ConfirmHost";
 import { vatPercent } from "../../lib/vat";
 import {
-  X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle,
+  X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox,
 } from "lucide-react";
 import { useApp, mapApiInvoice } from "../../context/AppContext";
 import { raqimoApi } from "../../lib/api";
@@ -9,6 +10,8 @@ import { supabase } from "../../lib/supabase";
 import { formatCurrency, formatDate, getStatusBadge, generateWhatsAppLink, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
 import { Invoice, PaymentMethod } from "../../types";
 import { RecordPaymentModal } from "./RecordPaymentModal";
+import { requestInboxOpen, sendInvoiceReminder, useWhatsAppConnected, type RemindOutcome } from "../../features/whatsapp/inboxRoute";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 
 interface Ev { id: string; type: string; channel?: string; created_at: string }
 interface Pay { id: string; amount: number; method: PaymentMethod; reference?: string | null; paid_at: string }
@@ -43,6 +46,11 @@ export const InvoiceDetailDrawer: React.FC = () => {
   const [paying, setPaying] = useState(false);
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [live, setLive] = useState(false);
+  // WhatsApp reminder through Raqimo's Social Inbox (wa.me only when no channel is connected).
+  const [remind, setRemind] = useState<RemindOutcome | null>(null);
+  const waConnected = useWhatsAppConnected(!!detailInvoiceId);
+  const ws = useOptionalWorkspace();
+  useEffect(() => { setRemind(null); }, [detailInvoiceId]);
 
   const close = () => { setDetailInvoiceId(null); setConfirmVoid(false); setActionError(null); };
 
@@ -128,6 +136,23 @@ export const InvoiceDetailDrawer: React.FC = () => {
       )
     : null;
 
+  const canRemind = !!invoice && invoice.balanceDue > 0 && invoice.status !== "draft" && invoice.status !== "void";
+  const sendRemind = async () => {
+    if (!invoice) return;
+    setBusy("remind"); setActionError(null);
+    const out = await sendInvoiceReminder(invoice.id, isAr);
+    setBusy(null);
+    setRemind(out);
+    if (out.kind === "error") setActionError(out.message);
+    if (out.kind === "sent") void load(invoice.id);
+  };
+  const openInbox = (conversationId: string | null) => {
+    if (!invoice || !ws) return;
+    requestInboxOpen({ conversationId, customerId: invoice.customerId, phone: invoice.customerPhone });
+    close();
+    ws.setActiveSection("social-inbox");
+  };
+
   const has = (m: string[]) => events.some((e) => m.includes(e.type)) || (m.includes("paid") && invoice?.status === "paid");
   const at = (m: string[]) => events.find((e) => m.includes(e.type))?.created_at;
   const money = (n: number) => formatCurrency(n, invoice?.currency ?? "EGP", isAr);
@@ -151,18 +176,18 @@ export const InvoiceDetailDrawer: React.FC = () => {
   };
 
   return (
-    <div className="rq-overlay rq-drawer fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
-      <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto bg-[#0B0B0B] border-s border-white/10 text-white shadow-2xl">
-        <div className="sticky top-0 z-10 bg-[#0B0B0B]/95 backdrop-blur px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
+    <div className="rq-overlay rq-drawer rq-scrim fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
+      <aside onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full overflow-y-auto rq-sheet border-s border-white/10 text-white shadow-2xl">
+        <div className="sticky top-0 z-10 rq-sheet-bar px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="inv-title" className="text-base font-black font-mono truncate">{invoice?.invoiceNumber ?? (isAr ? "فاتورة" : "Invoice")}</h2>
+            <h2 id="inv-title" className="text-base font-black tabular-nums truncate">{invoice?.invoiceNumber ?? (isAr ? "فاتورة" : "Invoice")}</h2>
             {invoice && (
               <div className="flex items-center gap-2 mt-1">
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(invoice.status, isAr).bg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${getStatusBadge(invoice.status, isAr).dot}`} />
                   {getStatusBadge(invoice.status, isAr).label}
                 </span>
-                {live && <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />{isAr ? "مباشر" : "live"}</span>}
+                {live && <span className="flex items-center gap-1 text-[10px] tabular-nums text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />{isAr ? "مباشر" : "live"}</span>}
               </div>
             )}
           </div>
@@ -186,7 +211,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <div>
               <div className="text-[11px] text-white/45">{isAr ? "العميل" : "Customer"}</div>
               <div className="text-lg font-bold">{invoice.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
-              <div className="text-xs text-white/65 mt-0.5 font-mono">
+              <div className="text-xs text-white/65 mt-0.5 tabular-nums">
                 {isAr ? "أُصدرت" : "Issued"} {formatDate(invoice.issueDate, isAr)}
                 {invoice.dueDate ? ` · ${isAr ? "تستحق" : "Due"} ${formatDate(invoice.dueDate, isAr)}` : ` · ${isAr ? "بدون تاريخ استحقاق" : "No due date"}`}
               </div>
@@ -195,15 +220,15 @@ export const InvoiceDetailDrawer: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
                 <div className="text-[10px] text-white/45">{isAr ? "الإجمالي" : "Total"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5">{money(invoice.total)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5">{money(invoice.total)}</div>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
                 <div className="text-[10px] text-white/45">{isAr ? "المدفوع" : "Paid"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5 text-emerald-400">{money(invoice.amountPaid)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5 text-emerald-400">{money(invoice.amountPaid)}</div>
               </div>
               <div className={`p-3 rounded-2xl border ${invoice.balanceDue > 0 && invoice.status !== "void" ? "bg-amber-500/[0.06] border-amber-500/20" : "bg-white/[0.03] border-white/5"}`}>
                 <div className="text-[10px] text-white/45">{isAr ? "المتبقي" : "Still due"}</div>
-                <div className="text-sm font-bold font-mono mt-0.5 text-amber-300">{invoice.status === "void" ? "—" : money(invoice.balanceDue)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5 text-amber-300">{invoice.status === "void" ? "—" : money(invoice.balanceDue)}</div>
               </div>
             </div>
 
@@ -233,30 +258,62 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     {busy === "pdf" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
                   </button>
                 )}
-                {reminder && invoice.status !== "draft" && (
-                  <a href={reminder} target="_blank" rel="noopener noreferrer" onClick={() => raqimoApi.recordInvoiceShared(invoice.id, "whatsapp")}
-                    className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2">
-                    <MessageCircle className="w-4 h-4" /> {isAr ? "تذكير واتساب" : "WhatsApp reminder"}
-                  </a>
+                {canRemind && (waConnected === false || remind?.kind === "fallback") ? (
+                  reminder && (
+                    <a href={reminder} target="_blank" rel="noopener noreferrer" onClick={() => raqimoApi.recordInvoiceShared(invoice.id, "whatsapp")} data-testid="invoice-remind-wa-link"
+                      className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2">
+                      <MessageCircle className="w-4 h-4" /> {isAr ? "تذكير من واتساب الخاص بك" : "Remind from your WhatsApp"}
+                    </a>
+                  )
+                ) : canRemind && (
+                  <button disabled={!!busy} onClick={() => void sendRemind()} data-testid="invoice-remind"
+                    className="py-3 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+                    {busy === "remind" ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />} {isAr ? "تذكير واتساب" : "WhatsApp reminder"}
+                  </button>
                 )}
               </div>
+            )}
+            {canRemind && remind?.kind === "sent" && (
+              <div className="text-xs rounded-xl p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex flex-wrap items-center justify-between gap-2" role="status" data-testid="invoice-remind-sent">
+                <span>
+                  {remind.alreadySent
+                    ? (isAr ? "أُرسل تذكير لهذه الفاتورة اليوم بالفعل." : "A reminder for this invoice was already sent today.")
+                    : remind.queued
+                      ? (isAr ? "التذكير في الطريق عبر واتساب رقيمو." : "Reminder queued on Raqimo's WhatsApp.")
+                      : (isAr ? "أُرسل التذكير عبر واتساب رقيمو" : "Reminder sent from Raqimo's WhatsApp")}
+                  {remind.mode === "template" && !remind.alreadySent ? (isAr ? " (بقالب معتمد — خارج نافذة 24 ساعة)." : " (approved template — outside the 24-hour window).") : !remind.alreadySent && !remind.queued ? "." : ""}
+                </span>
+                {ws && (
+                  <button onClick={() => openInbox(remind.conversationId)} className="min-h-11 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-bold inline-flex items-center gap-1.5 text-white/80">
+                    <Inbox className="w-3.5 h-3.5" /> {isAr ? "فتح المحادثة" : "Open the chat"}
+                  </button>
+                )}
+              </div>
+            )}
+            {canRemind && (waConnected === false || remind?.kind === "fallback") && (
+              <p className="text-[11px] text-white/60 flex items-start gap-1.5" data-testid="invoice-remind-hint">
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                {isAr ? "هذا يفتح واتساب على جهازك. اربط واتساب من القنوات لترسل من رقيمو وتظهر الرسالة في صندوق المحادثات."
+                  : "This opens WhatsApp on your device. Connect WhatsApp in Channels to send from Raqimo and keep the message in the Social Inbox."}
+                {ws && (ws.serverRole === "owner" || ws.serverRole === "admin") && <button className="underline font-bold ms-1" onClick={() => { close(); ws.setActiveSection("social-channels"); }}>{isAr ? "القنوات" : "Channels"}</button>}
+              </p>
             )}
             {actionError && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{actionError}</p>}
 
             {/* Items */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-2">{isAr ? "البنود" : "Items"}</h3>
+              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "البنود" : "Items"}</h3>
               <div className="rounded-2xl border border-white/5 divide-y divide-white/5">
                 {invoice.items.map((it) => (
                   <div key={it.id} className="p-3 flex items-start justify-between gap-3 text-sm">
                     <div className="min-w-0">
                       <div className="font-semibold break-words">{it.name}</div>
-                      <div className="text-[11px] text-white/45 font-mono">{it.quantity} × {money(it.price)}</div>
+                      <div className="text-[11px] text-white/45 tabular-nums">{it.quantity} × {money(it.price)}</div>
                     </div>
                     <div className="font-mono font-bold shrink-0">{money(it.quantity * it.price)}</div>
                   </div>
                 ))}
-                <div className="p-3 text-xs space-y-1 font-mono">
+                <div className="p-3 text-xs space-y-1 tabular-nums">
                   <div className="flex justify-between text-white/60"><span>{isAr ? "المجموع" : "Subtotal"}</span><span>{money(invoice.subtotal)}</span></div>
                   {invoice.discount > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? "الخصم" : "Discount"}</span><span>−{money(invoice.discount)}</span></div>}
                   {(invoice.vatRate > 0 || invoice.vatAmount > 0) && <div className="flex justify-between text-white/60"><span>{vatPercent(invoice.subtotal, invoice.discount, invoice.vatRate, invoice.vatAmount) == null ? (isAr ? "ضريبة القيمة المضافة" : "VAT") : (isAr ? `ضريبة ${invoice.vatRate}%` : `VAT ${invoice.vatRate}%`)}</span><span>{money(invoice.vatAmount)}</span></div>}
@@ -268,7 +325,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
             {/* Payments */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
+              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
               {payments.length === 0 ? (
                 <p className="text-xs text-white/60">{isAr ? "لم تُسجل أي مدفوعات بعد." : "No payments recorded yet."}</p>
               ) : (
@@ -283,8 +340,8 @@ export const InvoiceDetailDrawer: React.FC = () => {
                       </div>
                       {invoice.status !== "void" && (
                         <button disabled={!!busy}
-                          onClick={() => {
-                            if (!window.confirm(isAr ? "إزالة هذه الدفعة؟ سيعود المبلغ مستحقًا على الفاتورة." : "Remove this payment? The amount will be owed on the invoice again.")) return;
+                          onClick={async () => {
+                            if (!(await confirmDialog({ tone: "danger", title: isAr ? "إزالة هذه الدفعة؟" : "Remove this payment?", description: isAr ? "سيعود المبلغ مستحقًا على الفاتورة." : "The amount will be owed on the invoice again.", confirmLabel: isAr ? "إزالة الدفعة" : "Remove payment" }))) return;
                             run(`del-${p.id}`, async () => { const r = await deletePayment(p.id, invoice.id); if (r.ok) await load(invoice.id); return r; });
                           }}
                           aria-label={isAr ? "إزالة الدفعة" : "Remove payment"}
@@ -301,7 +358,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
             {/* Activity */}
             {invoice.status !== "draft" && invoice.status !== "void" && (
               <section>
-                <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest font-mono mb-3">{isAr ? "نشاط الفاتورة" : "What happened"}</h3>
+                <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-3">{isAr ? "نشاط الفاتورة" : "What happened"}</h3>
                 <ol>
                   {STEPS.map((s, i) => {
                     const done = has(s.match);
@@ -331,7 +388,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                         </div>
                         <div className={`pb-3 ${done ? "" : "opacity-45"}`}>
                           <p className="text-sm font-bold">{isAr ? s.ar : s.en}</p>
-                          <p className="text-[11px] text-white/45 font-mono">{detail}</p>
+                          <p className="text-[11px] text-white/45 tabular-nums">{detail}</p>
                         </div>
                       </li>
                     );

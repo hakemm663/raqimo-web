@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Mail, MessageCircle, Phone, StickyNote, Users, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -101,9 +102,9 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
   }, [onClose]);
   // Portal: opened from inside a glass card it would otherwise be clipped to it.
   return createPortal(
-    <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={onClose}>
+    <div className="rq-scrim fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={onClose}>
       <aside role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl h-full overflow-y-auto bg-[#0B0B0B] border-s border-white/10 p-6 space-y-5">
+        className="w-full max-w-xl h-full overflow-y-auto rq-sheet border-s border-white/10 p-6 space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><h2 className="text-lg font-black text-white truncate">{title}</h2>{subtitle && <div className="mt-1 text-xs text-white/50">{subtitle}</div>}</div>
           <button aria-label="Close" onClick={onClose} className="p-1.5 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
@@ -385,12 +386,12 @@ export const LifecycleBadge: React.FC<{ s: Lifecycle }> = ({ s }) => {
 };
 
 /** Quick-reach links for a person. */
-export const ReachButtons: React.FC<{ phone: string | null; email: string | null }> = ({ phone, email }) => {
-  const wa = useMemo(() => (phone ? phone.replace(/[^\d]/g, "").replace(/^0/, "20") : ""), [phone]);
+export const ReachButtons: React.FC<{ phone: string | null; email: string | null; customerId?: string | null }> = ({ phone, email, customerId }) => {
   return (
     <div className="flex gap-1.5">
       {phone && <a href={`tel:${phone}`} className={btnGhost} aria-label="Call"><Phone className="w-3.5 h-3.5" /></a>}
-      {phone && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={btnGhost} aria-label="WhatsApp"><MessageCircle className="w-3.5 h-3.5" /></a>}
+      {/* Social Inbox chat when WhatsApp is connected; wa.me otherwise. */}
+      {phone && <WhatsAppChatLink phone={phone} customerId={customerId} className={btnGhost}><MessageCircle className="w-3.5 h-3.5" /></WhatsAppChatLink>}
       {email && <a href={`mailto:${email}`} className={btnGhost} aria-label="Email"><Mail className="w-3.5 h-3.5" /></a>}
     </div>
   );

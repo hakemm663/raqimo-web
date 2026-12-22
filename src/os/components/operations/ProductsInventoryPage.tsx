@@ -160,7 +160,7 @@ export const ProductsCatalogPage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <form onSubmit={handleAdd} className="w-full max-w-md p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">{isAr ? "إضافة منتج أو خدمة" : "New Catalog Item"}</h3>

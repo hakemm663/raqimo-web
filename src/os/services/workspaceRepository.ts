@@ -74,11 +74,32 @@ const SKIP = new Set(["version", "invoices", "expenses", "projects", "tasks", "m
 const serverVersion = new Map<string, Versions>();
 const lastSent = new Map<string, Record<string, string>>();
 const inflight = new Map<string, Promise<unknown>>();
+/** Collections the server answered 403 for, per business (not retried until reload). */
+const refused = new Map<string, Set<string>>();
 
 function collectionsOf(snapshot: WorkspaceSnapshot): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(snapshot)) if (!SKIP.has(k)) out[k] = v;
   return out;
+}
+
+// G2: who may SAVE each collection. Mirrors raqimo-backend workspace-collections.ts and the
+// workspace_collection_roles() SQL (the server is the gate; this only avoids sending saves it would refuse).
+// Owner and admin may save everything; any collection not listed is owner/admin only.
+const CRM_WRITERS = ["sales"];
+const OPS_WRITERS = ["sales", "staff", "cashier"];
+const EXTRA_WRITERS: Record<string, readonly string[]> = {
+  companies: CRM_WRITERS, contacts: CRM_WRITERS, leads: CRM_WRITERS, deals: CRM_WRITERS, activities: CRM_WRITERS,
+  savedLeadFilters: CRM_WRITERS, conversations: CRM_WRITERS, messages: CRM_WRITERS, socialCampaigns: CRM_WRITERS,
+  socialPosts: CRM_WRITERS, catalog: OPS_WRITERS, warehouses: OPS_WRITERS, inventory: OPS_WRITERS,
+  stockMovements: OPS_WRITERS, orders: OPS_WRITERS, deliveries: [...OPS_WRITERS, "courier"],
+};
+
+/** Whether this role may save the collection. An unknown role (context not loaded yet) saves nothing. */
+export function canSaveCollection(name: string, role: string | null | undefined): boolean {
+  if (!role) return false;
+  if (role === "owner" || role === "admin") return true;
+  return Object.prototype.hasOwnProperty.call(EXTRA_WRITERS, name) && EXTRA_WRITERS[name].includes(role);
 }
 
 export const workspaceSync = {
@@ -110,20 +131,24 @@ export const workspaceSync = {
    * (someone else saved that module first) the server copy wins and is
    * returned for the caller to apply.
    */
-  push(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
+  push(businessId: string, snapshot: WorkspaceSnapshot, role: string | null = null): Promise<Partial<WorkspaceSnapshot> | null> {
     // One save at a time per business: two overlapping saves would send the
     // same expectedVersion, the second would get a 409 and the server copy
     // would overwrite this device's newer change.
-    const run = (inflight.get(businessId) ?? Promise.resolve()).then(() => this.pushNow(businessId, snapshot));
+    const run = (inflight.get(businessId) ?? Promise.resolve()).then(() => this.pushNow(businessId, snapshot, role));
     inflight.set(businessId, run.catch(() => undefined));
     return run;
   },
 
-  async pushNow(businessId: string, snapshot: WorkspaceSnapshot): Promise<Partial<WorkspaceSnapshot> | null> {
+  async pushNow(businessId: string, snapshot: WorkspaceSnapshot, role: string | null = null): Promise<Partial<WorkspaceSnapshot> | null> {
     const versions = serverVersion.get(businessId) ?? {};
     const sent = lastSent.get(businessId) ?? {};
+    const denied = refused.get(businessId) ?? new Set<string>();
+    refused.set(businessId, denied);
     let conflict = false;
     for (const [name, value] of Object.entries(collectionsOf(snapshot))) {
+      // Only the changed collections this role may save (G2); the rest stay in this device's cache.
+      if (!canSaveCollection(name, role) || denied.has(name)) continue;
       const json = JSON.stringify(value);
       if (sent[name] === json) continue;
       const res = await apiRequest<{ version: number }>(`/workspace/state/${encodeURIComponent(name)}`, {
@@ -135,6 +160,9 @@ export const workspaceSync = {
         sent[name] = json;
       } else if (res.status === 409) {
         conflict = true;
+      } else if (res.status === 403) {
+        // The server refused this collection for this role: stop sending it, quietly.
+        denied.add(name);
       }
     }
     serverVersion.set(businessId, versions);

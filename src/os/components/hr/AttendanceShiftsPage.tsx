@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { confirmDialog } from "@/src/components/ConfirmHost";
 import { CalendarDays, Clock, MapPin, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { PageHeader } from "../shared/PageHeader";
 import { LocationAttendancePanel } from "./LocationAttendancePanel";
@@ -103,7 +104,7 @@ export const ShiftsPage: React.FC = () => {
     } catch (x) { setErr(x instanceof Error ? x.message : String(x)); } finally { setSavingId(null); }
   };
   const remove = async (s: Shift) => {
-    if (!window.confirm(t(`Delete the "${s.name}" shift? Employees on it will have no shift.`, `حذف وردية "${s.name}"؟ سيصبح الموظفون عليها بدون وردية.`))) return;
+    if (!(await confirmDialog({ tone: "danger", title: t(`Delete the "${s.name}" shift?`, `حذف وردية "${s.name}"؟`), description: t("Employees on it will have no shift.", "سيصبح الموظفون عليها بدون وردية."), confirmLabel: t("Delete shift", "حذف الوردية") }))) return;
     try { await hrApi.removeShift(s.id); shifts.setData((p) => (p ?? []).filter((x) => x.id !== s.id)); void emps.reload(); }
     catch (x) { setErr(x instanceof Error ? x.message : String(x)); }
   };

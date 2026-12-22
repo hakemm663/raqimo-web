@@ -1,15 +1,20 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./future.css";
-import { AiDock } from "../components/ai/AiDock";
+import { FloatingAIAssistant } from "./components/intelligence/FloatingAIAssistant";
 import { MotionConfig } from "motion/react";
 import { useApp, type NavTab } from "../context/AppContext";
+import { shouldOfferSetup, viewerName } from "../lib/viewer";
 import type { Invoice, Expense, Customer } from "../types";
 import type { Contact } from "./types/crm";
 import { CURRENT_USER_ID } from "./services/workspaceSeed";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
+import { SidebarProvider, useSidebar } from "@/src/components/ui/sidebar";
+import { DirectionProvider } from "@/src/components/ui/direction";
 import { WorkspaceProvider, useWorkspace, type FinanceBridge } from "./context/WorkspaceContext";
+import { PlanLockBanner } from "../features/billing/PlanLockBanner";
 import type { WorkspaceSeed } from "./services/workspaceSeed";
+import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
 import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
@@ -19,7 +24,8 @@ import { QuickActionModal } from "../components/QuickActionModal";
 import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
 import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
 import "./os.css";
-import { ALL_SECTIONS } from "../features/verticals/sections";
+import { ALL_SECTIONS, SECTION_BY_ID } from "../features/verticals/sections";
+import { canSee } from "../features/verticals/nav";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
 const ReportsHub = lazy(() => import("./components/finance/ReportsHub").then((m) => ({ default: m.ReportsHub })));
@@ -55,8 +61,13 @@ const LeaveApprovalsPage = lazy(() => import("./components/hr/LeaveRolesPerforma
 const RolesPermissionsPage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.RolesPermissionsPage })));
 const PerformancePage = lazy(() => import("./components/hr/LeaveRolesPerformancePage").then((m) => ({ default: m.PerformancePage })));
 const IntelligenceHubPage = lazy(() => import("./ai/AgentsHubPage").then((m) => ({ default: m.AgentsHubPage })));
-const AutomationsHistoryPage = lazy(() => import("./components/intelligence/IntelligencePages").then((m) => ({ default: m.AutomationsHistoryPage })));
+const AutomationsHistoryPage = lazy(() => import("./components/intelligence/AutomationsPages").then((m) => ({ default: m.AutomationsHistoryPage })));
 const IntegrationsPage = lazy(() => import("./components/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const SecurityPage = lazy(() => import("./components/settings/SecurityPage").then((m) => ({ default: m.SecurityPage })));
+const PaymentLinkApprovals = lazy(() => import("./ai/PaymentLinkApprovals").then((m) => ({ default: m.PaymentLinkApprovals })));
+const DiscountApprovals = lazy(() => import("./ai/DiscountApprovals").then((m) => ({ default: m.DiscountApprovals })));
+const OnboardingTemplatesPage = lazy(() => import("./components/settings/OnboardingTemplatesPage").then((m) => ({ default: m.OnboardingTemplatesPage })));
+const BusinessKnowledgePage = lazy(() => import("./components/settings/BusinessKnowledgePage").then((m) => ({ default: m.BusinessKnowledgePage })));
 const SettingsPages = lazy(() => import("./components/settings/SettingsPages").then((m) => ({ default: m.SettingsPages })));
 const OnboardingWizard = lazy(() => import("../features/onboarding/OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })));
 const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").then((m) => ({ default: m.RaqimoDocsPage })));
@@ -163,6 +174,14 @@ function toContact(c: Customer): Contact {
   };
 }
 
+const SIDEBAR_COLLAPSED_KEY = "raqimo_sidebar_collapsed";
+
+/** The header's menu button opens the sidebar drawer (below `lg`). */
+const ShellHeader: React.FC<Omit<React.ComponentProps<typeof Header>, "onToggleMobileMenu">> = (props) => {
+  const { setOpenMobile } = useSidebar();
+  return <Header {...props} onToggleMobileMenu={() => setOpenMobile(true)} />;
+};
+
 const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
   section,
   go,
@@ -170,24 +189,41 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   onCloseTour,
 }) => {
   const app = useApp();
-  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, businessType, workspaceStatus } = useWorkspace();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, planModules, businessType, workspaceStatus } = useWorkspace();
+  // Desktop: expanded or icon rail, remembered per browser.
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) !== "true";
+    } catch {
+      return true;
+    }
+  });
+  const onSidebarOpenChange = useCallback((open: boolean) => {
+    setSidebarOpen(open);
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!open));
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Business setup: opens by itself for an owner/admin whose business has no
-  // type yet (unless they chose "Set up later"), and on demand from the menu.
+  // type yet, and on demand. "Set up later" lasts for this browser session
+  // only (F-07): the type is required before the full menu, so it comes back.
   const isManager = serverRole === "owner" || serverRole === "admin";
   const laterKey = `raqimo_setup_later:${app.business.id || "default"}`;
   const [wizardOpen, setWizardOpen] = useState(false);
   useEffect(() => {
-    if (workspaceStatus !== "ready" || !isManager || businessType) return;
+    // Invited employees never get the owner's setup wizard (C5).
+    if (!shouldOfferSetup({ workspaceStatus, serverRole, businessType, invited: app.viewer.invited })) return;
     let later = false;
     try {
-      later = localStorage.getItem(laterKey) === "1";
+      later = sessionStorage.getItem(laterKey) === "1";
     } catch {
       // ignore
     }
     if (!later) setWizardOpen(true);
-  }, [workspaceStatus, isManager, businessType, laterKey]);
+  }, [workspaceStatus, serverRole, businessType, laterKey, app.viewer.invited]);
   useEffect(() => {
     const open = () => setWizardOpen(true);
     window.addEventListener("raqimo:onboarding:open", open);
@@ -196,7 +232,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
     try {
-      localStorage.setItem(laterKey, "1");
+      sessionStorage.setItem(laterKey, "1");
     } catch {
       // ignore
     }
@@ -207,8 +243,14 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const isCashier = serverRole === "cashier";
   useEffect(() => {
     if (isCashier) { if (section !== "pos") go("pos"); return; }
-    if (isEmployee && section === "home" && serverModules && !serverModules.includes("dashboard")) go("hr-overview");
-  }, [isCashier, isEmployee, section, serverModules, go]);
+    // Employees without the business overview start on their own work (tasks assigned to them), else on "My HR".
+    const employeeHome: NavSectionId = serverModules?.includes("tasks") ? "tasks-work" : "hr-overview";
+    if (isEmployee && section === "home" && serverModules && !serverModules.includes("dashboard")) { go(employeeHome); return; }
+    // Deep links: an employee who opens a page their role can't use lands on their own work instead
+    // (UX only — every endpoint behind those pages is role-guarded on the server).
+    const def = SECTION_BY_ID.get(section);
+    if (isEmployee && serverModules && def && section !== employeeHome && !canSee(def, { role: serverRole, modules: serverModules, businessType })) go(employeeHome);
+  }, [isCashier, isEmployee, section, serverModules, serverRole, businessType, go]);
   const isDark = app.isDark;
 
   const render = () => {
@@ -256,7 +298,15 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "hr-approvals": return <LeaveApprovalsPage approvalsOnly />;
       case "hr-roles": return <RolesPermissionsPage />;
       case "hr-performance": return <PerformancePage />;
-      case "ai": return <div className="max-w-4xl mx-auto h-[82vh]"><AiAccountantTab /></div>;
+      case "ai": return (
+        <div className="max-w-5xl mx-auto space-y-4">
+          {/* Discounts the AI salesperson asked the owner to approve (hidden when none). */}
+          <DiscountApprovals t={(en, ar) => (app.language === "ar" ? ar : en)} isAr={app.language === "ar"} hideWhenEmpty />
+          {/* Leads ready to pay: payment links the AI prepared, waiting for the owner (hidden when none). */}
+          <PaymentLinkApprovals t={(en, ar) => (app.language === "ar" ? ar : en)} isAr={app.language === "ar"} hideWhenEmpty />
+          <div className="h-[calc(100dvh-11rem)] min-h-[30rem]"><AiAccountantTab /></div>
+        </div>
+      );
       case "ai-automations": return <AutomationsHistoryPage />;
       case "ai-history": return <AutomationsHistoryPage historyOnly />;
       case "conn-integrations": return <IntegrationsPage subView="catalog" />;
@@ -264,9 +314,11 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "conn-rest": return <IntegrationsPage subView="rest" />;
       case "conn-sync": return <IntegrationsPage subView="sync" />;
       case "settings-notifications": return <NotificationsTab />;
-      case "settings-profile":
-      case "settings-security": return <SettingsTab />;
+      case "settings-profile": return <SettingsTab />;
+      case "settings-security": return <SecurityPage />;
       case "settings-plan": return <SubscriptionPage />;
+      case "settings-ai": return <BusinessKnowledgePage />;
+      case "settings-automations": return <OnboardingTemplatesPage />;
       case "settings-workspace": return <SettingsPages section={section} />;
       case "docs": return <RaqimoDocsPage />;
       default: return <IntelligenceHubPage />;
@@ -319,31 +371,31 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   }
 
   return (
-    <div className="rq-app min-h-screen flex transition-colors duration-200">
+    <DirectionProvider direction={app.language === "ar" ? "rtl" : "ltr"}>
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={onSidebarOpenChange}
+      className="rq-app min-h-screen transition-colors duration-200"
+    >
       <Sidebar
         language={app.language}
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
         activeSection={section}
         invoiceCount={app.listTotals?.invoices ?? data.invoices.length}
-        onSelectSection={(s) => {
-          go(s);
-          setMobileMenuOpen(false);
-        }}
+        onSelectSection={go}
       />
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <Header
+        <ShellHeader
           isDark={isDark}
           onToggleTheme={() => app.setIsDark(!isDark)}
           language={app.language}
           onToggleLanguage={() => app.setLanguage(app.language === "en" ? "ar" : "en")}
-          onToggleMobileMenu={() => setMobileMenuOpen(true)}
           netCashAmount={netCash}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenQuickCreate={() => openQuickCreate({ mode: "task" })}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-28 lg:pb-28 overflow-y-auto" data-tour="main">
           <div key={section} className="rq-view max-w-[1600px] mx-auto">
+            <PlanLockBanner section={section} planModules={planModules} isAr={app.language === "ar"} onUpgrade={() => go("settings-plan")} />
             <Suspense fallback={<Fallback />}>{render()}</Suspense>
           </div>
         </main>
@@ -351,10 +403,10 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
-      <AiDock isAr={app.language === "ar"} hidden={section === "ai"} onExpand={() => go("ai")} />
+      <FloatingAIAssistant />
       <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
-        {isManager && wizardOpen && (
+        {isManager && !app.viewer.invited && wizardOpen && (
           <OnboardingWizard
             open
             onClose={closeWizard}
@@ -369,7 +421,8 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         <InvoiceDetailDrawer />
         <ReceiptScanModal isOpen={app.isReceiptScanModalOpen} onClose={() => app.setIsReceiptScanModalOpen(false)} />
       </Suspense>
-    </div>
+    </SidebarProvider>
+    </DirectionProvider>
   );
 };
 
@@ -478,16 +531,30 @@ export const OsApp: React.FC = () => {
   }, [app.isDark, app.language]);
 
   const businessId = app.business.id || app.user?.id || "default";
+  // Remount the workspace only on a REAL change of account or business. The
+  // business id arrives a moment after sign-in (GET /me, then /businesses/:id);
+  // keying on it remounted the whole shell then and wiped a half-filled
+  // invoice, the AI chat and the dock. That first resolution keeps the key;
+  // the provider swaps its local store to the business in place.
+  const userId = app.user?.id ?? null;
+  const resolvedBiz = app.business.id || null;
+  const wsKey = useRef<WorkspaceIdentity | null>(null);
+  wsKey.current = nextWorkspaceIdentity(wsKey.current, userId, resolvedBiz);
+  const workspaceKey = wsKey.current.key;
   const seed = useMemo<WorkspaceSeed>(
     () => ({
-      ownerName: app.business.ownerName || (app.user?.email ?? "").split("@")[0] || "Owner",
+      // The signed-in person, not the business's owner: an invited employee sees their own name.
+      ownerName: viewerName({
+        role: app.viewer.role, ownerName: app.business.ownerName, meFullName: app.viewer.fullName,
+        metaFullName: typeof app.user?.user_metadata?.full_name === "string" ? app.user.user_metadata.full_name : null, email: app.user?.email,
+      }),
       email: app.user?.email ?? app.business.email ?? "",
       businessName: app.business.businessName || "My business",
       businessNameAr: app.business.businessNameAr || undefined,
       currency: (app.business.defaultCurrency || app.currency || "EGP") as CurrencyCode,
       phone: app.business.phone,
     }),
-    [app.business, app.user?.email, app.currency]
+    [app.business, app.user?.email, app.user?.user_metadata?.full_name, app.viewer.role, app.viewer.fullName, app.currency]
   );
 
   const finance = useMemo(
@@ -528,7 +595,7 @@ export const OsApp: React.FC = () => {
   return (
     <MotionConfig reducedMotion="user">
       <WorkspaceProvider
-        key={businessId}
+        key={workspaceKey}
         activeSection={section}
         setActiveSection={go}
         language={app.language}

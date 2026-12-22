@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
+import { ArrowDown,
   AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Handshake, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle,
   Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download,
 } from "lucide-react";
@@ -12,6 +12,13 @@ import { BrandIcon } from "./brands";
 import { Conversation, Message, Platform, socialApi, Template } from "./socialApi";
 import { QuickRepliesButton, QuickRepliesModal, QuickReplyMenu, useQuickReplies } from "./QuickReplies";
 import { ConnectFirst, PLATFORM_LABEL, useMetaReturnToast } from "./SocialChannelsPage";
+import { Message as ChatRow, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from "@/src/components/ui/message";
+import { Bubble, BubbleContent, BubbleReactions } from "@/src/components/ui/bubble";
+import { Marker, MarkerContent, MarkerIcon } from "@/src/components/ui/marker";
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/src/components/ui/message-scroller";
+import { confirmDialog } from "@/src/components/ConfirmHost";
+import { matchConversation, takeInboxOpen, type InboxTarget } from "../../features/whatsapp/inboxRoute";
+import { LeadPanel } from "./LeadPanel";
 
 const time = (iso: string, isAr: boolean) => new Date(iso).toLocaleTimeString(isAr ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" });
 const remaining = (iso: string | null) => {
@@ -22,7 +29,16 @@ const remaining = (iso: string | null) => {
   return h ? `${h}h ${m}m` : `${m}m`;
 };
 
-const Avatar: React.FC<{ c: Conversation; size?: number; url?: string | null }> = ({ c, size = 40, url }) => {
+/** "Today" / "Yesterday" / "21 Dec" in Cairo time, for the Marker between days. */
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+const dayLabel = (iso: string, isAr: boolean) => {
+  const k = dayKey(iso), now = Date.now();
+  if (k === dayKey(new Date(now).toISOString())) return isAr ? "اليوم" : "Today";
+  if (k === dayKey(new Date(now - 86_400_000).toISOString())) return isAr ? "أمس" : "Yesterday";
+  return new Date(iso).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" });
+};
+
+const Avatar: React.FC<{ c: Conversation; size?: number; url?: string | null; badge?: boolean }> = ({ c, size = 40, url, badge = true }) => {
   const [broken, setBroken] = useState(false);
   const src = url ?? c.avatar_url ?? null;
   return (
@@ -34,7 +50,7 @@ const Avatar: React.FC<{ c: Conversation; size?: number; url?: string | null }> 
       {(c.display_name || c.customer?.name || "?").replace(/^[+@]/, "").slice(0, 1).toUpperCase()}
     </span>
     )}
-    <span className="absolute -bottom-1 -end-1 w-5 h-5 rounded-lg bg-white flex items-center justify-center ring-2 ring-[#0F0F0F]"><BrandIcon brand={c.platform} size={12} /></span>
+    {badge && <span className="absolute -bottom-1 -end-1 w-5 h-5 rounded-lg bg-white flex items-center justify-center ring-2 ring-[#0F0F0F]"><BrandIcon brand={c.platform} size={12} /></span>}
   </span>
   );
 };
@@ -92,15 +108,14 @@ const TemplateModal: React.FC<{ conv: Conversation; onClose: () => void; onSent:
   );
 };
 
-const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; aiAgent: boolean }> = ({ id, onBack, onChanged, aiAgent }) => {
+const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; onChanged: () => void; aiAgent: boolean }> = ({ id, initialText, onBack, onChanged, aiAgent }) => {
   const { t, isAr, canWrite, fail, pushToast, money } = useCrm();
   const { members, nameOf } = useMembers();
   const th = useLoad(() => socialApi.conversation(id), [id]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
-  const [modal, setModal] = useState<null | "template" | "contact" | "deal">(null);
-  const end = useRef<HTMLDivElement>(null);
+  const [modal, setModal] = useState<null | "template" | "contact" | "deal" | "lead">(null);
   const qr = useQuickReplies();
   const [qrOpen, setQrOpen] = useState(false);
   useEffect(() => { if (canWrite) socialApi.read(id).then(onChanged).catch(() => undefined); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,7 +124,6 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
   useEffect(() => { const h = setInterval(() => void th.reload(), 30000); return () => clearInterval(h); }, [th.reload]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [picker, setPicker] = useState<string | null>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [th.data?.messages.length]);
   if (th.error) return <div className="p-4"><ErrorBox message={th.error} onRetry={th.reload} /></div>;
   if (!th.data) return <Loading />;
   const c = th.data;
@@ -125,7 +139,13 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
     try { await socialApi.react(m.id, emoji); await th.reload(); } catch (e) { fail(e); }
   };
   const hide = async (m: Message) => {
-    if (!window.confirm(t("Delete this message for you? It stays on the customer's phone — Meta does not allow unsending.", "حذف هذه الرسالة لديك؟ ستبقى على هاتف العميل — لا تسمح Meta بإلغاء الإرسال."))) return;
+    const ok = await confirmDialog({
+      tone: "danger",
+      title: t("Delete this message for you?", "حذف هذه الرسالة لديك؟"),
+      description: t("It disappears from Raqimo only. It stays on the customer's phone — Meta does not allow unsending.", "تختفي من رقيمو فقط وتبقى على هاتف العميل — لا تسمح Meta بإلغاء الإرسال."),
+      confirmLabel: t("Delete for me", "حذف لدي"),
+    });
+    if (!ok) return;
     try { await socialApi.hideMessage(m.id); await th.reload(); } catch (e) { fail(e); }
   };
   const waClosed = c.platform === "whatsapp" && !c.window_open;
@@ -156,58 +176,103 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
             <button className={btnGhost} title={c.ai_paused ? t("Resume AI", "تشغيل المساعد") : t("Pause AI for this chat", "إيقاف المساعد لهذه المحادثة")} onClick={() => update({ aiPaused: !c.ai_paused })}>
               {c.ai_paused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}<Bot className="w-3.5 h-3.5" />
             </button>
+            {c.customer && <button className={btnGhost + " xl:hidden"} onClick={() => setModal("lead")} aria-label={t("Lead & qualification", "العميل والتأهيل")} title={t("Lead & qualification", "العميل والتأهيل")}><Sparkles className="w-3.5 h-3.5" /></button>}
             <button className={btnGhost} onClick={() => update({ status: c.status === "open" ? "closed" : "open" })}>{c.status === "open" ? t("Mark done", "إنهاء") : t("Reopen", "إعادة فتح")}</button>
           </div>}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-2 bg-[#080808]">
-          {msgs.map((m) => {
+        {/* shadcn Message Scroller: opens at the newest message, follows new ones only while the reader is at the
+            bottom, keeps their place when they scroll up, and offers a jump-to-latest button. Keyed per chat. */}
+        <MessageScrollerProvider key={id} defaultScrollPosition="end" autoScroll>
+        <MessageScroller className="flex-1 bg-background/60">
+        <MessageScrollerViewport>
+        <MessageScrollerContent className="gap-3 px-4 py-4" aria-label={t("Conversation", "المحادثة")}>
+          {msgs.map((m, i) => {
             const mine = m.direction === "out";
+            const prev = msgs[i - 1], next = msgs[i + 1];
+            const newDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+            // Customer avatar on the last message of a run, like the shadcn Message group pattern.
+            const lastOfRun = !next || next.direction !== m.direction || dayKey(next.created_at) !== dayKey(m.created_at);
+            const failed = m.status === "failed";
+            const reactions = m.reaction || m.customer_reaction;
+            const day = newDay && (
+              <Marker key={`d-${m.id}`} variant="separator" role="separator" className="my-1 text-[11px]">
+                <MarkerContent>{dayLabel(m.created_at, isAr)}</MarkerContent>
+              </Marker>
+            );
             if (m.status === "pending_approval") return (
-              <div key={m.id} className="ms-auto max-w-[85%] p-3 rounded-2xl border border-dashed border-cyan-500/40 bg-cyan-500/5 space-y-2">
-                <p className="text-[10px] font-bold text-cyan-300 flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("AI suggestion — not sent", "اقتراح المساعد — لم يُرسل")}{m.error && <span className="text-rose-300"> · {m.error}</span>}</p>
-                {edit?.id === m.id ? <textarea className={input} rows={3} value={edit.text} onChange={(e) => setEdit({ id: m.id, text: e.target.value })} dir="auto" />
-                  : <p className="text-sm text-white whitespace-pre-wrap" dir="auto">{m.body}</p>}
-                {canWrite && <div className="flex flex-wrap gap-1.5">
-                  <button className={btnPrimary} disabled={busy || waClosed || !!closedAll} onClick={() => approve(m, edit?.id === m.id ? edit.text : undefined)}><Send className="w-3.5 h-3.5" />{t("Send", "إرسال")}</button>
-                  {edit?.id !== m.id && <button className={btnGhost} onClick={() => setEdit({ id: m.id, text: m.body ?? "" })}>{t("Edit", "تعديل")}</button>}
-                  <button className={btnGhost} onClick={() => discard(m)}><X className="w-3.5 h-3.5" /></button>
-                </div>}
-              </div>
+              <React.Fragment key={m.id}>
+                {day && <MessageScrollerItem>{day}</MessageScrollerItem>}
+                <MessageScrollerItem messageId={m.id}><ChatRow align="end">
+                  <MessageContent>
+                    <MessageHeader className="text-cyan-500 dark:text-cyan-300 gap-1"><Sparkles className="w-3 h-3" />{t("AI suggestion — not sent", "اقتراح المساعد — لم يُرسل")}</MessageHeader>
+                    <Bubble variant="outline" className="max-w-[85%] *:data-[slot=bubble-content]:border-dashed *:data-[slot=bubble-content]:border-cyan-500/50 *:data-[slot=bubble-content]:bg-cyan-500/5">
+                      <BubbleContent className="space-y-2 rounded-2xl">
+                        {edit?.id === m.id ? <textarea className={input} rows={3} value={edit.text} onChange={(e) => setEdit({ id: m.id, text: e.target.value })} dir="auto" aria-label={t("Edit the suggestion", "تعديل الاقتراح")} />
+                          : <p className="whitespace-pre-wrap text-foreground" dir="auto">{m.body}</p>}
+                        {m.error && <p className="text-[11px] text-destructive">{m.error}</p>}
+                      </BubbleContent>
+                    </Bubble>
+                    {canWrite && <MessageFooter className="gap-1.5">
+                      <button className={btnPrimary} disabled={busy || waClosed || !!closedAll} onClick={() => approve(m, edit?.id === m.id ? edit.text : undefined)}><Send className="w-3.5 h-3.5 rtl:-scale-x-100" />{t("Send", "إرسال")}</button>
+                      {edit?.id !== m.id && <button className={btnGhost} onClick={() => setEdit({ id: m.id, text: m.body ?? "" })}>{t("Edit", "تعديل")}</button>}
+                      <button className={btnGhost} onClick={() => discard(m)} aria-label={t("Discard suggestion", "تجاهل الاقتراح")}><X className="w-3.5 h-3.5" /></button>
+                    </MessageFooter>}
+                  </MessageContent>
+                </ChatRow></MessageScrollerItem>
+              </React.Fragment>
             );
             return (
-              <div key={m.id} className={`group flex items-center gap-1 ${mine ? "justify-end" : "justify-start"}`}>
-                {mine && canWrite && <button className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg text-white/40 hover:text-rose-400 cursor-pointer" aria-label={t("Delete for me", "حذف لدي")} onClick={() => hide(m)}><Trash2 className="w-3.5 h-3.5" /></button>}
-                <div className={`relative max-w-[80%] px-3 py-2 rounded-2xl ${(m.reaction || m.customer_reaction) ? "mb-3" : ""} ${mine ? (m.author === "ai" ? "bg-cyan-600/30 border border-cyan-500/20" : "bg-emerald-600/25 border border-emerald-500/20") : "bg-[#141414] border border-white/5"}`}>
-                  <Media m={m} />
-                  {m.kind !== "text" && !m.media_url && <p className="text-[10px] text-white/50 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
-                  {m.body && <p className="text-sm text-white whitespace-pre-wrap break-words" dir="auto">{m.body}</p>}
-                  <p className="mt-1 text-[10px] text-white/40 flex items-center gap-1 justify-end">
-                    {m.author === "ai" && <><Bot className="w-3 h-3" />AI ·</>}{m.author === "agent" && m.author_user_id && <>{nameOf(m.author_user_id)} ·</>}
-                    {time(m.created_at, isAr)}{mine && <Ticks s={m.status} />}
-                  </p>
-                  {m.status === "failed" && m.error && <p className="text-[10px] text-rose-300">{m.error}</p>}
-                  {(m.reaction || m.customer_reaction) && (
-                    <span className={`absolute -bottom-3 ${mine ? "start-2" : "end-2"} px-1.5 py-0.5 rounded-full bg-[#1A1A1A] border border-white/10 text-xs leading-none`} title={t("Reactions", "التفاعلات")}>
-                      {m.customer_reaction}{m.reaction}
-                    </span>
-                  )}
-                </div>
-                {!mine && canWrite && m.status === "received" && (
-                  <div className="relative">
-                    <button className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-lg text-white/40 hover:text-white cursor-pointer" aria-label={t("React", "تفاعل")} aria-expanded={picker === m.id} onClick={() => setPicker(picker === m.id ? null : m.id)}><SmilePlus className="w-3.5 h-3.5" /></button>
-                    {picker === m.id && (
-                      <div className="absolute z-10 bottom-full mb-1 start-0 flex gap-0.5 p-1 rounded-full bg-[#1A1A1A] border border-white/10 shadow-xl">
-                        {REACTIONS[c.platform].map((em) => <button key={em} className={`w-7 h-7 rounded-full hover:bg-white/10 cursor-pointer ${m.reaction === em ? "bg-white/10" : ""}`} onClick={() => react(m, m.reaction === em ? null : em)}>{em}</button>)}
-                      </div>
+              <React.Fragment key={m.id}>
+                {day && <MessageScrollerItem>{day}</MessageScrollerItem>}
+                <MessageScrollerItem messageId={m.id}><ChatRow align={mine ? "end" : "start"} className="group">
+                  {!mine && <MessageAvatar className="bg-transparent rounded-xl">{lastOfRun ? <Avatar c={c} size={28} badge={false} /> : <span className="w-7" />}</MessageAvatar>}
+                  <MessageContent className="gap-1">
+                    <Bubble variant={mine ? (m.author === "ai" ? "tinted" : "default") : "muted"}
+                      className={`${failed ? "*:data-[slot=bubble-content]:ring-1 *:data-[slot=bubble-content]:ring-destructive/60" : ""} ${reactions ? "mb-3" : ""}`}>
+                      <BubbleContent className={mine && m.author !== "ai" ? "" : "text-foreground"}>
+                        <Media m={m} />
+                        {m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
+                        {m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
+                      </BubbleContent>
+                      {reactions && <BubbleReactions align={mine ? "start" : "end"} aria-label={t("Reactions", "التفاعلات")}><span>{m.customer_reaction}{m.reaction}</span></BubbleReactions>}
+                    </Bubble>
+                    <MessageFooter className="gap-1 text-[10px]">
+                      {m.author === "ai" && <span className="inline-flex items-center gap-0.5 font-semibold text-cyan-600 dark:text-cyan-300"><Bot className="w-3 h-3" />AI</span>}
+                      {m.author === "agent" && m.author_user_id && <span className="truncate max-w-40">{nameOf(m.author_user_id)}</span>}
+                      <time dateTime={m.created_at}>{time(m.created_at, isAr)}</time>
+                      {mine && <Ticks s={m.status} />}
+                      {mine && canWrite && <button className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-0.5 rounded text-muted-foreground hover:text-destructive cursor-pointer" aria-label={t("Delete for me", "حذف لدي")} title={t("Delete for me", "حذف لدي")} onClick={() => hide(m)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                      {!mine && canWrite && m.status === "received" && (
+                        <span className="relative">
+                          <button className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-0.5 rounded text-muted-foreground hover:text-foreground cursor-pointer" aria-label={t("React", "تفاعل")} title={t("React", "تفاعل")} aria-expanded={picker === m.id} onClick={() => setPicker(picker === m.id ? null : m.id)}><SmilePlus className="w-3.5 h-3.5" /></button>
+                          {picker === m.id && (
+                            <span className="absolute z-10 bottom-full mb-1 start-0 flex gap-0.5 p-1 rounded-full bg-popover border border-border shadow-xl">
+                              {REACTIONS[c.platform].map((em) => <button key={em} className={`w-7 h-7 rounded-full hover:bg-muted cursor-pointer ${m.reaction === em ? "bg-muted" : ""}`} onClick={() => react(m, m.reaction === em ? null : em)}>{em}</button>)}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </MessageFooter>
+                    {failed && m.error && (
+                      <Marker role="alert" className={`text-[11px] text-destructive max-w-[80%] ${mine ? "self-end" : ""}`}>
+                        <MarkerIcon><AlertTriangle /></MarkerIcon>
+                        <MarkerContent>{m.error}</MarkerContent>
+                      </Marker>
                     )}
-                  </div>
-                )}
-              </div>
+                  </MessageContent>
+                </ChatRow></MessageScrollerItem>
+              </React.Fragment>
             );
           })}
-          <div ref={end} />
-        </div>
+          {busy && (
+            <MessageScrollerItem><Marker role="status" className="text-[11px]"><MarkerContent className="animate-pulse">{t("Working…", "جارٍ العمل…")}</MarkerContent></Marker></MessageScrollerItem>
+          )}
+        </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton><ArrowDown className="w-4 h-4" /><span className="sr-only">{t("Jump to the latest message", "الانتقال إلى آخر رسالة")}</span></MessageScrollerButton>
+        </MessageScroller>
+        </MessageScrollerProvider>
 
         {canWrite && (
           <div className="p-3 border-t border-white/5 space-y-2">
@@ -248,8 +313,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
               <div className="mt-1"><LeadStatusBadge s={c.customer.lead_status as any} /></div>
             </button>
           ) : <p className="text-xs text-white/40">{t("Not linked to a contact.", "غير مرتبط بجهة اتصال.")}</p>}
-          {canWrite && c.customer && <button className={btnGhost + " w-full"} onClick={() => setModal("deal")}><Handshake className="w-3.5 h-3.5" />{t("Open a deal", "فتح صفقة")}</button>}
         </section>
+        {c.customer && <LeadPanel key={c.customer.id} customerId={c.customer.id} onUseText={canWrite ? setText : undefined} onOpenDeal={() => setModal("deal")} />}
         {ai && (
           <section className="space-y-2">
             <h3 className="text-[11px] font-black text-white/50 uppercase flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("AI read of this chat", "قراءة المساعد")}</h3>
@@ -264,8 +329,8 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
         )}
         {canWrite && (
           <section className="space-y-2">
-            <h3 className="text-[11px] font-black text-white/50 uppercase">{t("Assigned to", "المسؤول")}</h3>
-            <Select value={c.assigned_user_id ?? ""} onChange={(e) => update({ assignedUserId: e.target.value || null })}>
+            <h3 id="rq-inbox-assignee" className="text-[11px] font-black text-white/50 uppercase">{t("Assigned to", "المسؤول")}</h3>
+            <Select aria-labelledby="rq-inbox-assignee" value={c.assigned_user_id ?? ""} onChange={(e) => update({ assignedUserId: e.target.value || null })}>
               <option value="">{t("Unassigned", "غير محدد")}</option>
               {members.filter((m) => ["owner", "admin", "sales"].includes(m.role)).map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
             </Select>
@@ -276,6 +341,11 @@ const Thread: React.FC<{ id: string; onBack: () => void; onChanged: () => void; 
 
       {qrOpen && <QuickRepliesModal items={qr.data ?? []} canWrite={canWrite} onClose={() => setQrOpen(false)} onPick={setText} onChanged={() => void qr.reload()} />}
       {modal === "template" && <TemplateModal conv={c} onClose={() => setModal(null)} onSent={() => { setModal(null); void th.reload(); onChanged(); }} />}
+      {modal === "lead" && c.customer && (
+        <Modal title={t("Lead & qualification", "العميل والتأهيل")} onClose={() => setModal(null)}>
+          <LeadPanel customerId={c.customer.id} onUseText={canWrite ? (x) => { setText(x); setModal(null); } : undefined} onOpenDeal={() => setModal("deal")} />
+        </Modal>
+      )}
       {modal === "contact" && c.customer && <ContactDrawer id={c.customer.id} onClose={() => setModal(null)} onChanged={th.reload} />}
       {modal === "deal" && c.customer && <DealForm preset={{ customerId: c.customer.id }} onClose={() => setModal(null)} onSaved={() => { setModal(null); pushToast(t("Deal created.", "تم إنشاء الصفقة."), "success"); }} />}
     </div>
@@ -306,6 +376,21 @@ export const SocialInboxPage: React.FC = () => {
     socialApi.avatars(idsKey.split(",")).then((m) => setPhotos((p) => ({ ...p, ...m }))).catch(() => undefined);
   }, [idsKey]);
   const counts = useMemo(() => ({ unread: rows.reduce((a, c) => a + (c.unread_count > 0 ? 1 : 0), 0) }), [rows]);
+  // Opened from an invoice reminder or a customer's WhatsApp button: go straight to that chat.
+  const [target, setTarget] = useState<InboxTarget | null>(() => takeInboxOpen());
+  // "Put in reply" from the AI hub: the text waits in that chat's reply box; a person still presses Send.
+  const [prefill, setPrefill] = useState<{ id: string; text: string } | null>(null);
+  const open = (id: string, draft?: string | null) => { setSel(id); setPrefill(draft ? { id, text: draft } : null); setTarget(null); };
+  useEffect(() => { if (prefill && sel !== prefill.id) setPrefill(null); }, [sel, prefill]);
+  useEffect(() => {
+    if (!target) return;
+    if (target.conversationId) { open(target.conversationId, target.draft); return; }
+    if (!list.data) return;
+    const hit = matchConversation(rows, target);
+    if (hit) { open(hit.id, target.draft); return; }
+    if (target.phone && !q) { setQ(target.phone.replace(/\D/g, "").slice(-9)); setTarget({ ...target, phone: null }); return; }
+    setTarget(null);
+  }, [target, list.data, rows, q]);
 
   if (st.error) return <div className="max-w-6xl mx-auto"><ErrorBox message={st.error} onRetry={st.reload} /></div>;
   if (!st.data) return <Loading />;
@@ -321,7 +406,7 @@ export const SocialInboxPage: React.FC = () => {
     <div className="pb-4 max-w-[1500px] mx-auto space-y-4">
       <PageHeader icon={<MessageSquare className="w-5 h-5" />} breadcrumb={t("Sales & Social / Inbox", "المبيعات / الرسائل")} title={t("Social Inbox", "صندوق الرسائل")}
         subtitle={t("Answer every chat fast. New chats become leads; Raqimo AI drafts or sends replies based on each channel's setting.", "رد على كل محادثة بسرعة. المحادثات الجديدة تصبح عملاء محتملين؛ ويقترح المساعد أو يرسل الردود حسب إعداد كل قناة.")} />
-      <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden flex h-[calc(100vh-220px)] min-h-[520px]">
+      <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden flex h-[calc(100dvh-264px)] min-h-[520px]">
         <div className={`${sel ? "hidden lg:flex" : "flex"} w-full lg:w-[340px] shrink-0 flex-col border-e border-white/5`}>
           <div className="p-3 space-y-2 border-b border-white/5">
             <div className="relative"><Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-white/30" /><input className={`${input} ps-8`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search chats…", "ابحث في المحادثات…")} /></div>
@@ -362,7 +447,7 @@ export const SocialInboxPage: React.FC = () => {
           </div>
         </div>
         <div className={`${sel ? "flex" : "hidden lg:flex"} flex-1 min-w-0 flex-col`}>
-          {sel ? <Thread key={sel} id={sel} onBack={() => setSel(null)} onChanged={list.reload} aiAgent={st.data.aiAgent} /> : (
+          {sel ? <Thread key={sel} id={sel} initialText={prefill?.id === sel ? prefill.text : undefined} onBack={() => setSel(null)} onChanged={list.reload} aiAgent={st.data.aiAgent} /> : (
             <div className="flex-1 flex items-center justify-center text-center p-8">
               <div className="space-y-2"><div className="flex justify-center gap-2">{(["whatsapp", "messenger", "instagram"] as Platform[]).map((p) => <BrandIcon key={p} brand={p} size={22} />)}</div>
                 <p className="text-sm font-bold text-white">{t("Pick a chat to reply", "اختر محادثة للرد")}</p>

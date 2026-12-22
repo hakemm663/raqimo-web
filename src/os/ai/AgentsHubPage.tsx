@@ -5,12 +5,14 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import { Badge, card, ErrorBox, Loading, useLoad } from "../hr/ui";
 import { Stat } from "../crm/shared";
 import { agentApi, actionLabel, askRaqimo } from "./agentApi";
+import { DiscountApprovals } from "./DiscountApprovals";
+import { PaymentLinkApprovals } from "./PaymentLinkApprovals";
 
 const GROUPS: { key: string; en: string; ar: string; icon: React.ElementType; tools: string[] }[] = [
   { key: "money", en: "Money", ar: "الفلوس", icon: Wallet, tools: ["create_invoice", "edit_invoice", "void_invoice", "record_payment", "record_expense", "send_payment_reminder", "create_customer"] },
-  { key: "sales", en: "Sales", ar: "المبيعات", icon: Activity, tools: ["create_lead", "update_lead_status", "qualify_lead", "create_deal", "move_deal", "schedule_follow_up", "log_activity", "complete_follow_up"] },
-  { key: "team", en: "Team & work", ar: "الفريق والعمل", icon: CheckCircle2, tools: ["create_task", "decide_leave"] },
-  { key: "chats", en: "Customer chats", ar: "محادثات العملاء", icon: MessageCircle, tools: ["reply_to_chat"] },
+  { key: "sales", en: "Sales", ar: "المبيعات", icon: Activity, tools: ["create_lead", "update_lead_status", "qualify_lead", "create_deal", "move_deal", "schedule_follow_up", "log_activity", "complete_follow_up", "update_lead_qualification", "close_deal", "send_payment_link", "send_trial_link", "request_discount_approval", "approve_discount", "create_service"] },
+  { key: "team", en: "Team & work", ar: "الفريق والعمل", icon: CheckCircle2, tools: ["create_task", "assign_task_smart", "update_task_status", "start_onboarding", "invite_employee", "decide_leave"] },
+  { key: "chats", en: "Customer chats", ar: "محادثات العملاء", icon: MessageCircle, tools: ["reply_to_chat", "assign_conversation", "hand_off_to_human", "draft_social_post"] },
 ];
 const READS: [string, string][] = [
   ["Money: invoiced, collected, owed, cash forecast, aging", "الفلوس: الفواتير والتحصيل والمستحقات وتوقع السيولة"],
@@ -48,6 +50,9 @@ export const AgentsHubPage: React.FC = () => {
         title={t("Raqimo AI agent", "وكيل رقيمو الذكي")}
         subtitle={t("One agent connected to your invoices, expenses, sales, team, stock and chats. It reads with your permissions and changes nothing until you confirm.",
           "وكيل واحد متصل بفواتيرك ومصروفاتك ومبيعاتك وفريقك ومخزونك ومحادثاتك. يقرأ بصلاحياتك ولا يغيّر شيئًا قبل تأكيدك.")} />
+
+      <DiscountApprovals t={t} isAr={isAr} />
+      <PaymentLinkApprovals t={t} isAr={isAr} hideWhenEmpty />
 
       {hub.error ? <ErrorBox message={hub.error} onRetry={hub.reload} /> : !h ? <Loading /> : (
         <>

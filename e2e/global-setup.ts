@@ -11,7 +11,7 @@
  * file; authenticated specs detect the marker and skip (never a false pass).
  */
 import { chromium, type FullConfig } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +22,8 @@ const MARKER = path.join(AUTH_DIR, 'unauthenticated');
 
 export default async function globalSetup(config: FullConfig) {
   mkdirSync(AUTH_DIR, { recursive: true });
+  // A marker left by an earlier run without creds must not make this run skip everything.
+  rmSync(MARKER, { force: true });
   const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
   const email = process.env.E2E_EMAIL;
   const password = process.env.E2E_PASSWORD;

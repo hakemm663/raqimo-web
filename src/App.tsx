@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
+import { ConfirmHost } from "./components/ConfirmHost";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
@@ -12,6 +13,7 @@ import { X } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { CookieConsent, useConsent } from "./components/CookieConsent";
+import { captureSignupIntent } from "./features/billing/signupIntent";
 
 // Screens load on demand so the first paint only downloads what it needs.
 const PublicTrackingPage = lazy(() => import("./os/v2/pages/PublicTrackingPage").then((m) => ({ default: m.PublicTrackingPage })));
@@ -30,6 +32,9 @@ const FirstPasswordScreen = lazy(() => import("./components/auth/FirstPasswordSc
 const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
 /** Where App.tsx leaves Paymob's return parameters for the subscription page. */
 const BILLING_RETURN_KEY = "raqimo.billing.return";
+// A sign-up link that names a plan/add-on (`/auth?mode=signup&plan=pro&addon=social_setup`):
+// remember it before any redirect so the plans page can pre-select it later.
+if (typeof window !== "undefined") captureSignupIntent();
 const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
 const OsApp = lazy(() => import("./os/OsApp").then((m) => ({ default: m.OsApp })));
@@ -283,6 +288,7 @@ export default function App() {
       </Suspense>
       <CookieConsent />
       <ConsentedAnalytics />
+      <ConfirmHost />
     </AppProvider>
   );
 }

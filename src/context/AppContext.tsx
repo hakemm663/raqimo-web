@@ -1,3 +1,4 @@
+import { roleDataAccess } from "../lib/roleData";
 import React, {
   createContext,
   useContext,
@@ -34,6 +35,7 @@ import {
   onBusinessIdResolved,
 } from "../lib/api";
 import { fetchAuthProviders } from "../lib/authSettings";
+import { isInvitedMember, pickActiveBusiness, type Viewer } from "../lib/viewer";
 import { getWebPushToken, onForegroundMessage } from "../lib/firebase";
 
 export type NavTab =
@@ -135,6 +137,8 @@ interface AppContextType {
   removeBusinessLogo: () => Promise<{ success: boolean; error?: string }>;
 
   business: BusinessProfile;
+  /** The signed-in person (not the business owner): name from GET /me, role in the open business. */
+  viewer: Viewer;
   invoices: Invoice[];
   expenses: Expense[];
   customers: Customer[];
@@ -425,6 +429,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [googleAuthEnabled, setGoogleAuthEnabled] = useState<boolean>(false);
 
   const [business, setBusiness] = useState<BusinessProfile>(initialBusinessProfile);
+  const [viewer, setViewer] = useState<Viewer>({ fullName: "", role: null, invited: false });
   const currency = business.defaultCurrency || "EGP";
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -516,25 +521,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => { clearTimeout(retry); supabase.removeChannel(channel); off(); };
   }, [user?.id, reloadNotifications]);
 
-  // Restore the latest conversation once the business is known, so the chat
-  // survives reloads and continues what was started on mobile.
-  const aiRestoredFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!business.id || aiRestoredFor.current === business.id) return;
-    aiRestoredFor.current = business.id;
-    raqimoApi.getLatestAiConversation().then((res) => {
-      if (!res.success || !res.data?.conversationId || !res.data.messages.length) return;
-      setAiConversationId(res.data.conversationId);
-      setAiMessages([
-        welcome(language),
-        ...res.data.messages.map<AiChatMessage>((m) => ({
-          id: `h-${m.id}`, role: m.role, content: m.content,
-          timestamp: new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          action: "none",
-        })),
-      ]);
-    });
-  }, [business.id]);
+  // The AI chat (page + floating assistant) restores the latest conversation
+  // itself — see src/lib/ai/agentChatStore.ts.
 
   const clearAiChat = () => {
     setAiConversationId(undefined);
@@ -586,11 +574,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (res.success && res.data) setBusiness(mapBusiness(res.data));
   }, []);
 
+  const roleRef = useRef<string | null>(null);
   const loadLists = useCallback(async () => {
+    const access = roleDataAccess(roleRef.current);
+    const skip = { success: true, data: [], pagination: { total: 0, limit: 0, offset: 0 } } as Awaited<ReturnType<typeof fetchAllPages<any>>>;
     const [cust, inv, exp] = await Promise.all([
-      fetchAllPages<any>("/customers"),
-      fetchAllPages<any>("/invoices"),
-      fetchAllPages<any>("/expenses"),
+      access.customers ? fetchAllPages<any>("/customers") : Promise.resolve(skip),
+      access.invoices ? fetchAllPages<any>("/invoices") : Promise.resolve(skip),
+      access.expenses ? fetchAllPages<any>("/expenses") : Promise.resolve(skip),
     ]);
     if (cust.success) setCustomers((cust.data ?? []).map(mapApiCustomer));
     if (inv.success) setInvoices((inv.data ?? []).map(mapApiInvoice));
@@ -604,6 +595,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const loadHome = useCallback(async (period: HomePeriod) => {
+    if (!roleDataAccess(roleRef.current).home) { setHomeLoading(false); return; }
     setHomeLoading(true);
     const res = await raqimoApi.getHome({ period });
     if (res.success && res.data) {
@@ -627,13 +619,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const fallbackName = meta.business_name || meta.full_name || sUser.email?.split("@")[0];
 
         let bizId: string | null = null;
+        let invited = meta.must_change_password === true;
         const meRes = await raqimoApi.getMe();
         if (meRes.success && meRes.data) {
-          const first = (meRes.data.businesses || [])[0];
-          if (first?.id) {
-            bizId = first.id;
-            setActiveBusinessId(first.id);
+          const memberships = (meRes.data.businesses || []).map((b) => ({ id: b.id, role: b.role }));
+          invited = isInvitedMember(meta, memberships);
+          let saved: string | null = null;
+          try { saved = localStorage.getItem("raqimo_business_id"); } catch { /* storage unavailable */ }
+          const pick = pickActiveBusiness(memberships, saved, invited);
+          if (pick) {
+            bizId = pick;
+            setActiveBusinessId(pick);
           }
+          const role = memberships.find((m) => m.id === pick)?.role ?? null;
+          roleRef.current = role;
+          setViewer({ fullName: (meRes.data.full_name || meta.full_name || "").trim(), role, invited });
           if (meRes.data.locale === "ar" || meRes.data.locale === "en") {
             try {
               if (!localStorage.getItem("raqimo_lang")) setLanguageState(meRes.data.locale);
@@ -641,6 +641,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
         if (!bizId) {
+          // An invited employee joins the owner's business; never create a separate one for them.
+          if (invited) {
+            setDataError(true);
+            return;
+          }
           const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
           bizId = ensured.id;
           if (!bizId) {
@@ -1245,7 +1250,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,
         updateBusinessProfile, uploadBusinessLogo, removeBusinessLogo,
-        business, invoices, expenses, customers, listTotals, dataVersion,
+        business, viewer, invoices, expenses, customers, listTotals, dataVersion,
         refreshData: afterWrite,
         home, homeLoading, homeError, homePeriod, setHomePeriod,
         addInvoice, sendInvoice, recordPayment, deletePayment, voidInvoice, refreshInvoice,

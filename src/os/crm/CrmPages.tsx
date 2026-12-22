@@ -149,7 +149,7 @@ export const ContactsPage: React.FC = () => {
                   <td className={`px-2 font-bold ${(c.overdue_invoices ?? 0) > 0 ? "text-rose-400" : (c.outstanding_balance ?? 0) > 0 ? "text-amber-400" : "text-white/50"}`}>
                     {money(c.outstanding_balance)}{(c.overdue_invoices ?? 0) > 0 && <span className="ms-1 text-[10px]">· {t("overdue", "متأخر")}</span>}
                   </td>
-                  <td className="px-2" onClick={(e) => e.stopPropagation()}><ReachButtons phone={c.phone} email={c.email} /></td>
+                  <td className="px-2" onClick={(e) => e.stopPropagation()}><ReachButtons phone={c.phone} email={c.email} customerId={c.id} /></td>
                 </tr>
               ))}</tbody>
             </table>

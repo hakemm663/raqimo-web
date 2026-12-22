@@ -68,7 +68,7 @@ export const ShareInvoiceModal: React.FC = () => {
   };
 
   return (
-    <div className="rq-overlay rq-modal fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="share-title"
+    <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="share-title"
       onClick={() => setShareModalInvoice(null)}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5">
         <div className="flex items-center justify-between pb-4 border-b border-white/5">

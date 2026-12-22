@@ -97,9 +97,9 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({ contac
   return (
     <>
       <div className="fixed inset-0 z-50 flex justify-end">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="rq-scrim fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         <aside
-          className="relative z-10 w-full max-w-xl h-full bg-[#0F0F0F] border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
+          className="relative z-10 w-full max-w-xl h-full rq-sheet border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-label={contact.name}

@@ -1,0 +1,86 @@
+# Azure Pipelines — raqimo-web (Vite + React)
+#
+# Every PR and push: typecheck, unit tests, build, npm audit.
+# Push to `development`: also builds against the *staging* API and deploys the
+# static site to Azure Static Web Apps (staging). Production stays on Vercel.
+#
+# Only public config is baked into the bundle (CLAUDE.md): the API URL and the
+# Supabase URL + publishable key, supplied as pipeline variables. The Static
+# Web Apps deploy token is read at run time through the service connection —
+# it is never stored in Azure DevOps.
+
+trigger:
+  branches:
+    include: [development]
+pr:
+  branches:
+    include: [development, main]
+
+variables:
+  azureServiceConnection: raqimo-azure-staging
+  resourceGroup: rg-raqimo-staging
+  staticWebAppName: raqimo-web-staging
+  stagingApiUrl: https://raqimo-api-staging.azurewebsites.net/api/v1
+  nodeVersion: '24.x'
+  # VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY: pipeline variables
+  # (public values, set in the pipeline's Variables tab).
+
+stages:
+  - stage: CI
+    displayName: Build and test
+    jobs:
+      - job: web
+        displayName: Typecheck, test, build
+        pool: { vmImage: ubuntu-latest }
+        steps:
+          - task: NodeTool@0
+            inputs: { versionSpec: $(nodeVersion) }
+          - script: npm ci
+            displayName: Install
+          - script: npm run lint
+            displayName: Typecheck (tsc --noEmit)
+          - script: npm run test:unit -- --run
+            displayName: Unit tests (Vitest)
+          - script: npm audit --omit=dev --audit-level=high
+            displayName: npm audit (prod deps, high+)
+          - script: npx vite build && npx tsx scripts/prerender-site.ts
+            displayName: Build (staging API)
+            env:
+              VITE_API_URL: $(stagingApiUrl)
+              VITE_SUPABASE_URL: $(VITE_SUPABASE_URL)
+              VITE_SUPABASE_PUBLISHABLE_KEY: $(VITE_SUPABASE_PUBLISHABLE_KEY)
+          - script: cp staticwebapp.config.json dist/
+            displayName: Add Static Web Apps routing
+          - publish: dist
+            artifact: web
+
+  - stage: DeployStaging
+    displayName: Deploy to Azure staging
+    dependsOn: CI
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/development'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: web
+        displayName: Static site -> $(staticWebAppName)
+        environment: raqimo-staging
+        pool: { vmImage: ubuntu-latest }
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: Fetch deploy token (not stored)
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      token=$(az staticwebapp secrets list -n $(staticWebAppName) -g $(resourceGroup) --query properties.apiKey -o tsv)
+                      echo "##vso[task.setvariable variable=SWA_TOKEN;issecret=true]$token"
+                - task: AzureStaticWebApp@0
+                  inputs:
+                    workingDirectory: $(Pipeline.Workspace)/web
+                    app_location: /
+                    skip_app_build: true
+                    skip_api_build: true
+                    azure_static_web_apps_api_token: $(SWA_TOKEN)

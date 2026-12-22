@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { confirmDialog } from "../ConfirmHost";
 import { useApp } from "../../context/AppContext";
 import {
   X,
@@ -157,7 +158,7 @@ export const ReceiptViewerModal: React.FC<{
   };
 
   const handleDelete = async () => {
-    if (window.confirm(isAr ? "هل أنت متأكد من حذف مرفق الإيصال؟" : "Are you sure you want to delete this receipt?")) {
+    if (await confirmDialog({ tone: "danger", title: isAr ? "حذف مرفق الإيصال؟" : "Delete this receipt?", description: isAr ? "يُحذف ملف الإيصال فقط، ويبقى المصروف." : "Only the receipt file is removed; the expense stays.", confirmLabel: isAr ? "حذف" : "Delete" })) {
       setIsLoading(true);
       await deleteExpenseReceipt(expense.id);
       setIsLoading(false);
@@ -167,7 +168,7 @@ export const ReceiptViewerModal: React.FC<{
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" onClick={onClose}>
+      <div className="rq-scrim fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto" onClick={onClose}>
         <motion.div
           role="dialog"
           aria-modal="true"

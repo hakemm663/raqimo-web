@@ -90,9 +90,9 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end bg-black/60 backdrop-blur-sm">
+    <div className="rq-scrim fixed inset-0 z-[80] flex justify-end bg-black/60 backdrop-blur-sm">
       <div
-        className="w-full max-w-xl h-full bg-[#0F0F0F] border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-xl h-full rq-sheet border-s border-white/10 shadow-2xl flex flex-col overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-label={lead.name}

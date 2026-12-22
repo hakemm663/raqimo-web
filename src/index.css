@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /* ── Raqimo brand system ──────────────────────────────────────────────────
    One brand spectrum: blue → blue-teal → emerald. Registering these with
@@ -16,7 +17,122 @@
   --color-brand-hover: #175aad;
   --color-brand-subtle: #1c6fd01a; /* 10% — tints, chips, rings */
 }
+
+/* shadcn/ui tokens (src/components/ui/*), mapped to the Raqimo palette. Raqimo switches theme with
+   <html data-theme="dark|light"> (AppContext), so `dark:` follows that attribute, not the OS setting.
+   Only the shadcn components use these names (checked: no other app class used bg-primary & co. before). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
 /* stylelint-enable at-rule-no-unknown */
+
+/* `shimmer` — the running-state text sweep the shadcn Trace/AI Elements use
+   (https://ui.shadcn.com/docs/utils/shimmer). The `shadcn` package that ships it
+   isn't installed, so this is a small local version. It is painted from
+   currentColor, so it stays readable on both themes (the highlight is the
+   theme's foreground: brighter in dark, darker in light). */
+@utility shimmer {
+  background-image: linear-gradient(90deg, currentColor 0%, currentColor 38%, var(--shimmer-color, var(--foreground)) 50%, currentColor 62%, currentColor 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rq-trace-shimmer var(--shimmer-duration, 2s) linear infinite;
+}
+@utility shimmer-none {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+@keyframes rq-trace-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+:root,
+:root[data-theme="dark"] {
+  --background: #04070c;
+  --foreground: #eef3f8;
+  --card: #0b1118;
+  --card-foreground: #eef3f8;
+  --popover: #0b1118;
+  --popover-foreground: #eef3f8;
+  --primary: #1c6fd0;            /* brand blue: white text passes WCAG AA */
+  --primary-foreground: #ffffff;
+  --secondary: #16202b;
+  --secondary-foreground: #eef3f8;
+  --muted: #141c26;
+  --muted-foreground: #9aa8b8;
+  --accent: #10b9811f;
+  --accent-foreground: #6ee7b7;
+  --destructive: #f43f5e;
+  --border: #ffffff1a;
+  --input: #ffffff1f;
+  --ring: #1fa6c9;
+  /* Workspace sidebar (src/os/components/Sidebar.tsx): deep space glass, brand-blue primary,
+     teal focus ring. The active item's blue→green gradient lives in src/os/future.css. */
+  --sidebar: #070c14eb;
+  --sidebar-foreground: #eef3f8;
+  --sidebar-primary: #1c6fd0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff0f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #7dd3fc14;
+  --sidebar-ring: #1fa6c9;
+}
+
+:root[data-theme="light"] {
+  --background: #ffffff;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+  --primary: #1c6fd0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3f8;
+  --secondary-foreground: #0b1220;
+  --muted: #eef2f6;
+  --muted-foreground: #4b5a6b;
+  --accent: #10b98114;
+  --accent-foreground: #047857;
+  --destructive: #e11d48;
+  --border: #0b12201f;
+  --input: #0b122024;
+  --ring: #1c6fd0;
+  --sidebar: #ffffffd9;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #1c6fd0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0b12200d;
+  --sidebar-accent-foreground: #0b1220;
+  --sidebar-border: #0b12200f;
+  --sidebar-ring: #1c6fd0;
+}
 
 @layer utilities {
   /* Hide scrollbar for Chrome, Safari and Opera */
@@ -312,3 +428,27 @@ html {
   50% { box-shadow: 0 0 0 2px #10B981, 0 0 0 9px rgba(16, 185, 129, 0.18), 0 0 40px 8px rgba(38, 128, 235, 0.5); }
 }
 @media (prefers-reduced-motion: reduce) { .rq-tour-ring { animation: none; } }
+
+/* ── Overlays & drawers: one scrim, one sheet (every modal/drawer uses these) ─
+   rq-scrim: the dimmed page behind a modal/drawer. A light wash in light mode — a black
+   scrim over a light page reads as dirty grey. rq-sheet: the drawer/modal panel itself,
+   always opaque (the glass remaps made panels see-through, letting the header bleed in). */
+.rq-scrim { background-color: rgba(2,6,12,.62) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root[data-theme="light"] .rq-scrim { background-color: rgba(15,23,42,.18) !important; -webkit-backdrop-filter: blur(4px) saturate(120%); backdrop-filter: blur(4px) saturate(120%); }
+.rq-sheet { background: linear-gradient(180deg, #0c1422 0%, #080d16 100%); border-color: rgba(125,211,252,.12) !important; box-shadow: -32px 0 80px -40px rgba(0,0,0,.9), inset 1px 0 0 rgba(255,255,255,.04); }
+:root[data-theme="light"] .rq-sheet { background: #ffffff; border-color: rgba(11,18,32,.08) !important; box-shadow: -32px 0 80px -40px rgba(11,18,32,.28); }
+.rq-sheet-bar { background: rgba(12,20,34,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+:root[data-theme="light"] .rq-sheet-bar { background: rgba(255,255,255,.92); }
+
+/* ── Gantt bars (TimelinePage): one tone per state, readable in both themes ── */
+.rq-gantt-open { background: linear-gradient(90deg, rgba(38,128,235,.9), rgba(31,166,201,.9)); color: #fff; }
+.rq-gantt-late { background: linear-gradient(90deg, rgba(245,158,11,.92), rgba(234,88,12,.88)); color: #1a0f00; }
+.rq-gantt-blocked { background: linear-gradient(90deg, rgba(244,63,94,.9), rgba(225,29,72,.88)); color: #fff; }
+.rq-gantt-done { background: rgba(16,185,129,.22); color: #6ee7b7; box-shadow: inset 0 0 0 1px rgba(16,185,129,.45); }
+:root[data-theme="light"] .rq-gantt-done { background: rgba(16,185,129,.14); color: #047857; }
+.rq-gantt-bar { box-shadow: 0 6px 16px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.18); }
+:root[data-theme="light"] .rq-gantt-bar { box-shadow: 0 6px 16px -10px rgba(11,18,32,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* Arabic has no monospace face: Latin mono fonts with wide tracking break the letters apart.
+   In RTL, monospace text uses the UI font, joined letters and tabular figures. */
+[dir="rtl"] .font-mono, [dir="rtl"] .font-mono * { font-family: inherit !important; letter-spacing: normal !important; font-variant-numeric: tabular-nums; }

@@ -6,7 +6,8 @@ const json = (method: string, body?: unknown): RequestInit => ({ method, ...(bod
 
 export const workApi = {
   projects: () => fetchAllPages<any>("/work/projects", 500),
-  tasks: () => fetchAllPages<any>("/work/tasks", 2000),
+  /** `mine`: only tasks assigned to the caller (employees' own work). */
+  tasks: (mine = false) => fetchAllPages<any>(mine ? "/work/tasks?assignee=me" : "/work/tasks", 2000),
   task: (taskId: string) => apiRequest<any>(`/work/tasks/${id(taskId)}`),
   milestones: (projectId: string) => apiRequest<any[]>(`/work/projects/${id(projectId)}/milestones`),
 

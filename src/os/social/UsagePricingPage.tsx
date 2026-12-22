@@ -16,8 +16,22 @@ export const UsagePricingPage: React.FC = () => {
   const u = useLoad(() => socialApi.usage(month), [month]);
   const rows = u.data?.summary.rows ?? [];
   const wa = rows.filter((r) => r.source === "whatsapp");
-  const ai = rows.filter((r) => r.source === "ai");
-  const sum = (xs: typeof rows, k: "costUsd" | "count") => xs.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+  // One row per kind of AI work: the API splits rows by model too, which showed
+  // several identical "Suggestions" lines. Sum the models of each kind together.
+  const ai = Object.values(rows.filter((r) => r.source === "ai").reduce<Record<string, (typeof rows)[number]>>((acc, r) => {
+    const k = r.kind;
+    const p = acc[k];
+    acc[k] = p ? { ...p, count: Number(p.count) + Number(r.count), inputTokens: Number(p.inputTokens) + Number(r.inputTokens),
+      outputTokens: Number(p.outputTokens) + Number(r.outputTokens), costUsd: Number(p.costUsd) + Number(r.costUsd) } : { ...r };
+    return acc;
+  }, {}));
+  const aiLabel = (kind: string) => ({
+    ai_reply: t("Chat replies sent automatically", "ردود محادثات أُرسلت تلقائيًا"),
+    ai_suggest: t("Chat reply drafts for your team", "مسودات ردود لفريقك"),
+    ai_ask: t("Questions to Raqimo AI", "أسئلة لمساعد رقيمو"),
+    ai_audit: t("Screen insights & CFO notes", "تحليلات الشاشات وملاحظات المدير المالي"),
+  } as Record<string, string>)[kind] ?? t("Other AI work", "أعمال ذكاء أخرى");
+  const sum =(xs: typeof rows, k: "costUsd" | "count") => xs.reduce((a, r) => a + Number(r[k] ?? 0), 0);
   const label = (c: string) => ({ marketing: t("Marketing", "تسويق"), utility: t("Utility", "خدمات"), authentication: t("Authentication", "تحقق"), service: t("Service (replies)", "خدمة (ردود)") } as Record<string, string>)[c] ?? c;
 
   return (
@@ -31,7 +45,7 @@ export const UsagePricingPage: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat label={t("Total this month", "الإجمالي هذا الشهر")} value={usd(u.data.summary.totalUsd, 2)} hint="USD" />
             <Stat label={t("WhatsApp messages", "رسائل واتساب")} value={sum(wa, "count")} hint={usd(sum(wa, "costUsd"), 2)} />
-            <Stat label={t("AI replies & drafts", "ردود ومسودات الذكاء")} value={sum(ai, "count")} hint={usd(sum(ai, "costUsd"), 4)} />
+            <Stat label={t("Raqimo AI (all uses)", "مساعد رقيمو (كل الاستخدامات)")} value={sum(ai, "count")} hint={usd(sum(ai, "costUsd"), 4)} />
             <Stat label={t("Messenger & Instagram", "ماسنجر وإنستجرام")} value={t("Free", "مجاني")} hint={t("no Meta charge", "بدون رسوم Meta")} tone="green" />
           </div>
 
@@ -48,7 +62,7 @@ export const UsagePricingPage: React.FC = () => {
             <h2 className="text-sm font-black text-white flex items-center gap-2"><Bot className="w-4 h-4 text-cyan-400" />{t("Raqimo AI this month", "مساعد رقيمو هذا الشهر")}</h2>
             {ai.length === 0 ? <p className="text-xs text-white/40">{t("The AI hasn't answered any chat yet this month.", "لم يرد المساعد على أي محادثة هذا الشهر.")}</p> : (
               <table className="w-full text-xs"><thead><tr className="text-white/40">{[t("Action", "الإجراء"), t("Count", "العدد"), t("Tokens in / out", "التوكنز دخول / خروج"), t("Cost", "التكلفة")].map((h) => <th key={h} className="py-1.5 text-start font-semibold">{h}</th>)}</tr></thead>
-                <tbody>{ai.map((r) => <tr key={r.kind + r.category} className="border-t border-white/5"><td className="py-2 text-white">{r.kind === "ai_reply" ? t("Replies sent automatically", "ردود أُرسلت تلقائيًا") : t("Suggestions for your team", "اقتراحات لفريقك")}</td><td className="text-white/70">{r.count}</td><td className="text-white/60" dir="ltr">{r.inputTokens.toLocaleString()} / {r.outputTokens.toLocaleString()}</td><td className="font-bold text-white">{usd(r.costUsd, 4)}</td></tr>)}</tbody></table>
+                <tbody>{ai.map((r) => <tr key={r.kind} className="border-t border-white/5"><td className="py-2 text-white">{aiLabel(r.kind)}</td><td className="text-white/70">{r.count}</td><td className="text-white/60" dir="ltr">{r.inputTokens.toLocaleString()} / {r.outputTokens.toLocaleString()}</td><td className="font-bold text-white">{usd(r.costUsd, 4)}</td></tr>)}</tbody></table>
             )}
             <p className="text-[11px] text-white/40">{u.data.ai.provider} · {u.data.ai.model} · ${u.data.ai.usdPerMInput} / 1M {t("input tokens", "توكن دخول")} · ${u.data.ai.usdPerMOutput} / 1M {t("output tokens", "توكن خروج")}</p>
           </section>

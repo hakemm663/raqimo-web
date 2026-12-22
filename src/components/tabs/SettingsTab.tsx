@@ -2,7 +2,9 @@ import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { PageHeader } from "../v2/ui";
 import { invalidateAccess } from "../../os/v2/shared";
+import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 import {
   Building2,
   Save,
@@ -15,11 +17,10 @@ import {
   Trash2,
   AlertTriangle,
   X,
-  ShieldCheck,
-  Link2,
-  Unlink,
   Image as ImageIcon,
   UploadCloud,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
 
 export const SettingsTab: React.FC = () => {
@@ -29,10 +30,6 @@ export const SettingsTab: React.FC = () => {
     user,
     signOut,
     deleteAccount,
-    googleAuthEnabled,
-    isGoogleLinked,
-    linkGoogle,
-    unlinkGoogle,
     updateBusinessProfile,
     uploadBusinessLogo,
     removeBusinessLogo,
@@ -41,6 +38,8 @@ export const SettingsTab: React.FC = () => {
   } = useApp();
 
   const isAr = language === "ar";
+  const ws = useOptionalWorkspace();
+  const canTeachAi = ws?.serverRole === "owner" || ws?.serverRole === "admin";
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // Business logo upload.
@@ -71,25 +70,6 @@ export const SettingsTab: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  // Google sign-in linking.
-  const [googleBusy, setGoogleBusy] = useState(false);
-  const [googleError, setGoogleError] = useState<string | null>(null);
-
-  const handleLinkGoogle = async () => {
-    setGoogleBusy(true);
-    setGoogleError(null);
-    const { error } = isGoogleLinked ? await unlinkGoogle() : await linkGoogle();
-    if (error) {
-      setGoogleError(
-        (typeof error === "string" ? error : error?.message) ||
-          (isAr ? "تعذّر تحديث ربط Google." : "Couldn't update Google linking.")
-      );
-      setGoogleBusy(false);
-    }
-    // On link, the browser redirects to Google; on unlink, the context refreshes
-    // the user and this card re-renders.
-  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -172,36 +152,22 @@ export const SettingsTab: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl pb-12">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-2xl">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">
-              {isAr ? "إعدادات المنشأة والحساب" : "BUSINESS & ACCOUNT SETTINGS"}
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10px] text-white/60 font-mono">
-              {isSupabaseOnline ? (isAr ? "محفوظ في السحابة" : "Saved to cloud") : (isAr ? "غير متصل" : "Offline")}
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white mt-1">
-            {isAr ? "الملف التعريفي وبيانات السداد" : "Business Profile & Payment Details"}
-          </h2>
-          <p className="text-xs text-white/65 mt-1 max-w-xl">
-            {isAr
-              ? "بيانات الدفع المحددة هنا (إنستاباي، المحافظ الإلكترونية، الحساب البنكي) ستظهر مباشرة على فواتيرك ورسائل التذكير."
-              : "Payment details saved here (InstaPay handle, mobile wallet, bank account) appear on your invoices and invoice links so customers know how to pay you."}
-          </p>
-        </div>
-
-        <button
-          onClick={() => setConfirmSignOut(true)}
-          className="self-start sm:self-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-bold font-mono transition-all"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
-        </button>
-      </div>
+      <PageHeader
+        breadcrumb={isAr ? `الإعدادات / ملف المنشأة · ${isSupabaseOnline ? "محفوظ في السحابة" : "غير متصل"}` : `Settings / Business profile · ${isSupabaseOnline ? "Saved to cloud" : "Offline"}`}
+        title={isAr ? "الملف التعريفي وبيانات السداد" : "Business profile & payment details"}
+        subtitle={isAr
+          ? "بيانات الدفع المحددة هنا (إنستاباي، المحافظ الإلكترونية، الحساب البنكي) ستظهر مباشرة على فواتيرك ورسائل التذكير."
+          : "Payment details saved here (InstaPay handle, mobile wallet, bank account) appear on your invoices and invoice links so customers know how to pay you."}
+        actions={
+          <button
+            onClick={() => setConfirmSignOut(true)}
+            className="flex h-10 items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500/20 dark:text-rose-400"
+          >
+            <LogOut className="w-4 h-4 rtl:rotate-180" />
+            <span>{isAr ? "تسجيل الخروج" : "Sign out"}</span>
+          </button>
+        }
+      />
 
       <ConfirmDialog
         isOpen={confirmSignOut}
@@ -213,11 +179,26 @@ export const SettingsTab: React.FC = () => {
         onCancel={() => setConfirmSignOut(false)}
       />
 
+      {/* Website + what Raqimo AI knows: its own page (Settings → Business & AI knowledge). */}
+      {canTeachAi && ws && (
+        <button type="button" onClick={() => ws.setActiveSection("settings-ai")} data-testid="settings-ai-link"
+          className="w-full flex items-center justify-between gap-3 p-5 rounded-3xl bg-[#0F0F0F] border border-cyan-500/25 text-start cursor-pointer hover:border-cyan-500/50">
+          <span className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-brand-gradient text-white flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-white">{isAr ? "موقعك ومعرفة الذكاء الاصطناعي" : "Your website & AI knowledge"}</span>
+              <span className="block text-xs text-white/60">{isAr ? "أضف رابط موقعك ليتعلم رقيمو خدماتك وأسعارك، وحدد أسئلة العملاء ومدى استقلالية المساعد." : "Add your website so Raqimo AI learns your services and prices, set the questions it asks leads and how much it may do alone."}</span>
+            </span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-cyan-400 shrink-0 rtl:rotate-180" />
+        </button>
+      )}
+
       {/* Business logo */}
       <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5">
         <div className="flex items-center gap-2 mb-4">
           <ImageIcon className="w-4 h-4 text-emerald-400" />
-          <h3 className="text-sm font-bold text-white font-mono">
+          <h3 className="text-sm font-bold text-white">
             {isAr ? "شعار المنشأة" : "Business logo"}
           </h3>
         </div>
@@ -273,7 +254,7 @@ export const SettingsTab: React.FC = () => {
 
       {/* Status Notifications */}
       {saveSuccess && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center gap-3 text-xs font-bold font-mono animate-in fade-in">
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center gap-3 text-xs font-bold animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
             {isAr
@@ -284,7 +265,7 @@ export const SettingsTab: React.FC = () => {
       )}
 
       {errorMessage && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center gap-3 text-xs font-bold font-mono">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center gap-3 text-xs font-bold">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -295,14 +276,14 @@ export const SettingsTab: React.FC = () => {
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <Building2 className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-bold text-white font-mono">
+            <h3 className="text-sm font-bold text-white">
               {isAr ? "بيانات المنشأة والنشاط" : "Business Identity & Tax Registration"}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "اسم النشاط التجاري (إنجليزي)" : "Business Name (English)"}
               </label>
               <input
@@ -316,7 +297,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "اسم النشاط التجاري (عربي)" : "Business Name (Arabic)"}
               </label>
               <input
@@ -329,7 +310,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "اسم المالك / المسؤول (إنجليزي)" : "Owner Name (English)"}
               </label>
               <input
@@ -343,7 +324,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "اسم المالك / المسؤول (عربي)" : "Owner Name (Arabic)"}
               </label>
               <input
@@ -356,33 +337,33 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "الرقم الضريبي (اختياري)" : "Tax registration number (optional)"}
               </label>
               <input
                 type="text"
                 value={form.taxNumber}
                 onChange={(e) => setForm({ ...form, taxNumber: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. EG-394827104"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "رقم السجل التجاري" : "Commercial Register (CR)"}
               </label>
               <input
                 type="text"
                 value={form.commercialRegister}
                 onChange={(e) => setForm({ ...form, commercialRegister: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="e.g. CR-849204"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="receipt-footer" className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label htmlFor="receipt-footer" className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "سطر أسفل الإيصال (اختياري)" : "Receipt footer (optional)"}
               </label>
               <textarea
@@ -406,25 +387,25 @@ export const SettingsTab: React.FC = () => {
           <div className="flex items-center justify-between pb-3 border-b border-white/5">
             <div className="flex items-center gap-2.5">
               <Zap className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-white font-mono">
+              <h3 className="text-sm font-bold text-white">
                 {isAr ? "طرق الدفع لعملائك (إنستاباي والمحافظ)" : "How customers can pay you (InstaPay & wallets)"}
               </h3>
             </div>
-            <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+            <span className="text-[10px] text-emerald-400 font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
               {isAr ? "تظهر على الفواتير" : "Auto-invoiced"}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-emerald-400 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-emerald-400 block mb-1.5">
                 {isAr ? "معرف إنستاباي (InstaPay Handle / IPA)" : "InstaPay Handle (IPA)"}
               </label>
               <input
                 type="text"
                 value={form.instaPayHandle}
                 onChange={(e) => setForm({ ...form, instaPayHandle: e.target.value })}
-                className="w-full bg-[#050505] border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="yourbusiness@instapay"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
@@ -433,14 +414,14 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "رقم محفظة فودافون كاش / أورانج / إتصالات" : "Vodafone Cash / Mobile Wallet"}
               </label>
               <input
                 type="text"
                 value={form.vodafoneCashNumber}
                 onChange={(e) => setForm({ ...form, vodafoneCashNumber: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="+20 100 293 8471"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
@@ -449,7 +430,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "اسم البنك" : "Bank Name"}
               </label>
               <input
@@ -462,27 +443,27 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "رقم الحساب البنكي" : "Bank Account Number"}
               </label>
               <input
                 type="text"
                 value={form.accountNumber}
                 onChange={(e) => setForm({ ...form, accountNumber: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="1000 4829 3847"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "رقم الآيبان (IBAN)" : "International Bank Account Number (IBAN)"}
               </label>
               <input
                 type="text"
                 value={form.iban}
                 onChange={(e) => setForm({ ...form, iban: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="EG38 0010 0004 8293 8472 9104 29"
               />
             </div>
@@ -493,20 +474,20 @@ export const SettingsTab: React.FC = () => {
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <DollarSign className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-bold text-white font-mono">
+            <h3 className="text-sm font-bold text-white">
               {isAr ? "العملة الافتراضية والضرائب" : "Currency & Tax Preferences"}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "العملة الافتراضية للفواتير" : "Default Billing Currency"}
               </label>
               <select
                 value={form.defaultCurrency}
                 onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value as CurrencyCode })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"
               >
                 <option value="EGP">EGP (ج.م - الجنيه المصري)</option>
                 <option value="SAR">SAR (ر.س - الريال السعودي)</option>
@@ -517,7 +498,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "نسبة ضريبة القيمة المضافة الافتراضية (%)" : "Default VAT Rate (%)"}
               </label>
               <input
@@ -526,7 +507,7 @@ export const SettingsTab: React.FC = () => {
                 max="100"
                 value={form.defaultVatRate}
                 onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"
               />
               <span className="text-[10px] text-white/60 mt-1 block">
                 {isAr ? "14% هي النسبة المعتمدة لمصلحة الضرائب المصرية" : "Standard Egyptian VAT rate is 14%"}
@@ -539,39 +520,39 @@ export const SettingsTab: React.FC = () => {
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <User className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-bold text-white font-mono">
+            <h3 className="text-sm font-bold text-white">
               {isAr ? "معلومات الحساب والتواصل" : "Account Authentication & Contact"}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "بريد الحساب (للعرض فقط)" : "Account Email (read-only)"}
               </label>
               <input
                 type="text"
                 value={user?.email || ""}
                 disabled
-                className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/60 font-mono cursor-not-allowed"
+                className="w-full bg-[#050505]/60 border border-white/5 rounded-2xl px-3.5 py-2.5 text-xs text-white/60 cursor-not-allowed"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "رقم هاتف التواصل والواتساب" : "Contact Phone / WhatsApp"}
               </label>
               <input
                 type="text"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white font-mono placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-emerald-500 transition-colors"
                 placeholder="+20 100 000 0000"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-medium text-white/65 block mb-1.5 font-mono">
+              <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "العنوان التجاري" : "Business Address"}
               </label>
               <input
@@ -590,7 +571,7 @@ export const SettingsTab: React.FC = () => {
           <button
             type="submit"
             disabled={isSaving}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all font-mono"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all"
           >
             {isSaving ? (
               <>
@@ -607,80 +588,14 @@ export const SettingsTab: React.FC = () => {
         </div>
       </form>
 
-      {/* SECTION 5: Sign-in methods — link/unlink Google (only when the
-          Google provider is actually enabled on the project) */}
-      {googleAuthEnabled && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 shadow-xl space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
-            <ShieldCheck className="w-4 h-4 text-brand-teal" />
-            <h3 className="text-sm font-bold text-white font-mono">
-              {isAr ? "طرق تسجيل الدخول" : "Sign-in Methods"}
-            </h3>
-          </div>
-
-          {googleError && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{googleError}</span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#050505] border border-white/10">
-            <div className="flex items-center gap-3 min-w-0">
-              <img src="/google_icon.png" alt="" className="w-6 h-6 shrink-0" draggable={false} />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white">Google</p>
-                <p className="text-[11px] text-white/65 truncate">
-                  {isGoogleLinked
-                    ? isAr ? "مربوط — يمكنك الدخول عبر Google" : "Connected — you can sign in with Google"
-                    : isAr ? "غير مربوط" : "Not connected"}
-                </p>
-              </div>
-            </div>
-            {isGoogleLinked ? (
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden sm:flex items-center gap-1 text-[11px] text-emerald-400 font-mono">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {isAr ? "مربوط" : "Linked"}
-                </span>
-                <button
-                  onClick={handleLinkGoogle}
-                  disabled={googleBusy}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 border border-white/10 text-[11px] font-bold font-mono transition-all disabled:opacity-60"
-                >
-                  <Unlink className="w-3.5 h-3.5" />
-                  <span>{isAr ? "إلغاء الربط" : "Unlink"}</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={handleLinkGoogle}
-                disabled={googleBusy}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-[11px] font-bold font-mono transition-all disabled:opacity-60 shrink-0"
-              >
-                {googleBusy ? (
-                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <Link2 className="w-3.5 h-3.5" />
-                )}
-                <span>{isAr ? "ربط Google" : "Connect Google"}</span>
-              </button>
-            )}
-          </div>
-          <p className="text-[10px] text-white/60 leading-relaxed">
-            {isAr
-              ? "بعد الربط، يمكنك تسجيل الدخول بضغطة واحدة عبر Google بالإضافة إلى بريدك وكلمة المرور."
-              : "Once connected, you can sign in with one tap via Google in addition to your email & password."}
-          </p>
-        </div>
-      )}
+      {/* Sign-in methods (email, Google) live on Settings › Security & Access. */}
 
       {/* SECTION 6: Danger Zone — permanent account deletion */}
       {(
         <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-rose-500/20 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-white/5">
             <AlertTriangle className="w-4 h-4 text-rose-400" />
-            <h3 className="text-sm font-bold text-white font-mono">
+            <h3 className="text-sm font-bold text-white">
               {isAr ? "منطقة الخطر" : "Danger Zone"}
             </h3>
           </div>
@@ -697,7 +612,7 @@ export const SettingsTab: React.FC = () => {
             </div>
             <button
               onClick={() => { setShowDeleteConfirm(true); setDeleteError(null); }}
-              className="self-start shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold font-mono transition-all"
+              className="self-start shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition-all"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{isAr ? "حذف الحساب" : "Delete Account"}</span>
@@ -708,7 +623,7 @@ export const SettingsTab: React.FC = () => {
 
       {/* Confirmation dialog — the second "are you sure?" ask */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div className="rq-scrim fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
           <div className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-white relative">
             <button
               onClick={() => !isDeleting && setShowDeleteConfirm(false)}
@@ -733,7 +648,7 @@ export const SettingsTab: React.FC = () => {
             </div>
 
             {deleteError && (
-              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{deleteError}</span>
               </div>
@@ -743,14 +658,14 @@ export const SettingsTab: React.FC = () => {
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
-                className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 text-xs font-bold font-mono transition-all disabled:opacity-60"
+                className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 border border-white/10 text-xs font-bold transition-all disabled:opacity-60"
               >
                 {isAr ? "إلغاء" : "Cancel"}
               </button>
               <button
                 onClick={handleDeleteAccount}
                 disabled={isDeleting}
-                className="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isDeleting ? (
                   <>
