@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Clock, Globe, LogOut, Moon, Sun, Wallet, X } from "lucide-react";
 import { GlassCard } from "../../../components/v2/ui";
+import { CompanyMark } from "../../../components/CompanyMark";
 import { useApp } from "../../../context/AppContext";
 import { osApi, PosShift } from "../../../lib/osApi";
 import { ActionError, Field, GhostButton, Modal, inputCls, useAccess, useAction, useLang } from "../shared";
@@ -37,7 +38,7 @@ export const CashierScreen: React.FC<{ canExit: boolean; onExit: () => void }> =
   return (
     <div className="rq-app min-h-screen flex flex-col">
       <header className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-3 border-b border-white/10 rqx-glass !rounded-none">
-        <img src="/icon-192.png" alt="" className="w-8 h-8 rounded-lg" />
+        <CompanyMark name={business} logoUrl={ctx?.business.logoUrl} className="size-9" />
         <div className="min-w-0 me-auto">
           <p className="font-bold rqx-strong truncate">{business} · {t("Cashier screen", "شاشة الكاشير")}</p>
           <p className="rqx-sub text-xs truncate">
