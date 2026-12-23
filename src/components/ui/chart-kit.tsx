@@ -2,6 +2,8 @@ import * as React from "react";
 
 /** Brand chart colours, in the order series should use them. */
 export const CHART = { blue: "#2680EB", teal: "#1FA6C9", green: "#10B981", amber: "#F59E0B", rose: "#F43F5E", violet: "#8B5CF6" } as const;
+/** Money in and money out: a pair colour-blind readers can tell apart, on black and on white. */
+export const FLOW = { in: "#2680EB", out: "#D97706", balance: "#1FA6C9" } as const;
 export const SERIES = [CHART.blue, CHART.teal, CHART.green, CHART.violet, CHART.amber, CHART.rose];
 export const axisTick = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
 export const chartCursor = { fill: "var(--muted-foreground)", fillOpacity: 0.08 } as const;

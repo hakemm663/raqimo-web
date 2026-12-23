@@ -94,7 +94,7 @@ export const PublicTrackingPage: React.FC<{ token: string }> = ({ token }) => {
   const headline = arrived ? t("Your courier has arrived", "المندوب وصل") : (title[data?.status ?? ""] ?? [data?.status ?? "", data?.status ?? ""])[isAr ? 1 : 0];
 
   return (
-    <main dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#050505] text-white flex items-start justify-center p-4 sm:p-10">
+    <main dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-canvas text-white flex items-start justify-center p-4 sm:p-10">
       <div className="w-full max-w-xl space-y-4">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-white/70 font-semibold tracking-wide">{data?.businessName ?? "Raqimo"}</p>

@@ -75,7 +75,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
 
   return (
     <>
-    <div className={`p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 ${className}`}>
+    <div className={`p-5 rounded-3xl rq-panel border border-white/5 space-y-4 ${className}`}>
       {locationCard}
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2"><LogIn className="w-4 h-4 text-cyan-400" />{t("My attendance today", "حضوري اليوم")}</h3>
@@ -95,10 +95,10 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
       {day && !running && (
         <>
           {day.workMode === "hybrid" && (
-            <div role="radiogroup" aria-label={t("Where are you working?", "من أين تعمل؟")} className="grid grid-cols-2 gap-1 rounded-2xl bg-white/5 p-1">
+            <div role="radiogroup" aria-label={t("Where are you working?", "من أين تعمل؟")} className="rqx-seg is-fill">
               {(["onsite", "remote"] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                  className={`${btn} ${mode === m ? "bg-cyan-500/20 text-cyan-300" : "text-white/60 hover:text-white"}`}>
+                  className={mode === m ? "is-on" : ""}>
                   {m === "onsite" ? <Building2 className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}{label(MODE_LABEL[m])}
                 </button>
               ))}

@@ -1,28 +1,22 @@
 import React, { useMemo, useState } from "react";
+import { Chips, PageHeader } from "../../../components/v2/ui";
 import {
   BookOpen,
   Search,
   Rocket,
   ShieldCheck,
   Layers,
-  Cpu,
   MessageSquare,
-  Database,
   ArrowUpRight,
-  CheckCircle2,
-  AlertTriangle,
   Users,
   ShoppingBag,
   BarChart3,
   Briefcase,
   Sparkles,
-  Server,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { DOCS as SITE_DOCS, DOC_CATS as SITE_DOC_CATS } from "../../../site/v2";
 import { NavSectionId } from "../../types/shared";
-import { META_CHANNEL_SPECS, META_WEBHOOK_SPEC, NESTJS_POSTGRES_CONTRACT } from "../../services/metaIntegrationContract";
-import { AI_PROVIDER_DESCRIPTORS, DEFAULT_AI_RETRY_POLICY } from "../../services/aiProviderContracts";
 
 type DocsCategory = "all" | "quickstart" | "modules" | "admin" | "transparency" | "architecture";
 
@@ -113,70 +107,18 @@ export const RaqimoDocsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-14">
-      {/* Odoo-Docs style Hero Banner with live search */}
-      <section className="p-6 sm:p-8 rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-lg space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {isAr ? "توثيق رقيمو الرسمي (Raqimo Docs)" : "Raqimo Documentation & Architecture"}
-              </h1>
-              <p className="text-xs text-white/60 mt-0.5">
-                {isAr
-                  ? "أدلة التشغيل للمستخدمين، قواعد المالية والمخزون، جاهزية Meta، وبوابة الذكاء متعددة المزودين"
-                  : "Operator playbooks, financial integrity rules, Meta Cloud API readiness, and NestJS + PostgreSQL backend contracts"}
-              </p>
-            </div>
-          </div>
-
-          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold font-mono">
-            {isAr ? "مرجع النظام التفاعلي v2" : "Interactive OS Reference v2"}
-          </span>
-        </div>
-
-        {/* Search Input */}
-        <div className="relative">
+    <div className="space-y-6 pb-14">
+      <PageHeader breadcrumb={isAr ? "المساعدة" : "Help"} title={isAr ? "أدلة رقيمو" : "Raqimo guides"} icon={<BookOpen />}
+        subtitle={isAr ? "خطوات قصيرة لكل ما تريد إنجازه: الفواتير والعملاء والطلبات والفريق." : "Short steps for everything you want to get done: invoices, customers, orders and your team."} />
+      <div className="flex flex-wrap items-center gap-3 justify-between">
+        <Chips value={category} onChange={(v) => setCategory(v as typeof category)} label={isAr ? "نوع الدليل" : "Guide type"} items={categories.map((c) => ({ id: c.id, label: isAr ? c.ar : c.en }))} />
+        <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              isAr
-                ? "ابحث في الأدلة: واتساب، الفواتير، الطلبات، الإجازات، RBAC، PostgreSQL..."
-                : "Search documentation: WhatsApp 24h window, orders, stock reservations, RBAC, NestJS, OpenAI..."
-            }
-            aria-label={isAr ? "بحث في توثيق رقيمو" : "Search Raqimo Docs"}
-            className="w-full ps-10 pe-4 py-3 rounded-2xl bg-[#0A0A0A] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50"
-          />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={isAr ? "بحث في الأدلة" : "Search guides"}
+            placeholder={isAr ? "ابحث: واتساب، فاتورة، إجازة…" : "Search: WhatsApp, invoice, leave…"}
+            className="w-full ps-10 pe-4 py-2.5 rounded-2xl rq-inset border border-white/10 text-sm text-white placeholder:text-white/40 focus:outline-none" />
         </div>
-
-        {/* Category Filter Tabs */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {categories.map((cat) => {
-            const active = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                  active
-                    ? "bg-cyan-500/20 border-cyan-500/40 text-cyan-400"
-                    : "bg-white/5 border-white/10 text-white/70 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                {cat.icon}
-                <span>{isAr ? cat.ar : cat.en}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      </div>
 
       {/* Quick Module Deep-Links */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -185,7 +127,7 @@ export const RaqimoDocsPage: React.FC = () => {
             key={m.id}
             type="button"
             onClick={() => setActiveSection(m.id)}
-            className="p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/10 hover:border-cyan-500/40 text-start flex items-center justify-between gap-2 transition-colors cursor-pointer group"
+            className="p-3.5 rounded-2xl rq-panel border border-white/10 hover:border-cyan-500/40 text-start flex items-center justify-between gap-2 transition-colors cursor-pointer group"
           >
             <div className="flex items-center gap-2 min-w-0">
               {m.icon}
@@ -201,23 +143,23 @@ export const RaqimoDocsPage: React.FC = () => {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-black text-white">
-              {isAr ? "أدلة التشغيل والعمليات خطوة بخطوة" : "Operator & Admin Playbooks"}
+              {isAr ? "خطوة بخطوة" : "Step by step"}
             </h2>
             <span className="text-[11px] font-mono text-white/50">
-              {filteredArticles.length} {isAr ? "موضوع" : "guide(s)"}
+              {filteredArticles.length} {isAr ? "دليل" : "guides"}
             </span>
           </div>
 
           {filteredArticles.length === 0 ? (
-            <div className="p-8 rounded-3xl bg-[#0F0F0F] border border-white/10 text-center text-xs text-white/50">
-              {isAr ? "لا توجد نتائج مطابقة لبحثك." : "No matching documentation articles for your search."}
+            <div className="p-8 rounded-3xl rq-panel border border-white/10 text-center text-xs text-white/50">
+              {isAr ? "لا نتائج لبحثك. جرّب كلمة أخرى." : "Nothing found. Try another word."}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredArticles.map((art) => (
                 <article
                   key={art.id}
-                  className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 flex flex-col justify-between gap-4"
+                  className="p-5 rounded-3xl rq-panel border border-white/10 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -246,9 +188,9 @@ export const RaqimoDocsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setActiveSection(art.targetSection!)}
-                        className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-xs font-bold text-cyan-400 flex items-center gap-1.5 cursor-pointer"
+                        className="rqx-chip"
                       >
-                        <span>{isAr ? "فتح الوحدة" : "Open Module"}</span>
+                        <span>{isAr ? "افتح الصفحة" : "Open page"}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -260,163 +202,6 @@ export const RaqimoDocsPage: React.FC = () => {
         </section>
       )}
 
-      {/* Demo vs. Production Transparency Matrix */}
-      {category === "transparency" && (
-        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
-            <div>
-              <h2 className="text-base font-black text-white">
-                {isAr ? "حدود البيانات الحية مقابل التكاملات المحاكاة" : "Live Workspace Persistence vs. Sandbox Integration Boundaries"}
-              </h2>
-              <p className="text-xs text-white/60">
-                {isAr
-                  ? "توضيح شفاف لما يعمل بالكامل في المتصفح وما يتطلب خادم NestJS وPostgreSQL في الإنتاج."
-                  : "Honest engineering disclosure of what runs end-to-end locally vs. what requires server-side credentials in production."}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-emerald-500/20 space-y-2">
-              <div className="font-bold text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isAr ? "يعمل بالكامل ويُحفظ محلياً (Persistent State)" : "Fully Functional & Reload-Persistent"}</span>
-              </div>
-              <ul className="space-y-1.5 text-white/75 list-disc ps-4">
-                <li>{isAr ? "CRM بالكامل (العملاء، الجهات، الصفقات، المتابعات المرتبطة بالمهام)" : "Full CRM pipeline, duplicate detection, lead conversion & synced Tasks"}</li>
-                <li>{isAr ? "حجز المخزون، انتقال حالات الطلبات، الفواتير، السداد، وتحديث التقارير فوراً" : "Inventory reservations, order transitions, invoice payments & live Reports recalculation"}</li>
-                <li>{isAr ? "الموارد البشرية، الحضور والانصراف، الإجازات، وكشف تعارض المهام" : "HR profiles, geofence math, leave balances & task leave conflict warnings"}</li>
-                <li>{isAr ? "صلاحيات RBAC وسجل التدقيق غير القابل للتعديل" : "RBAC permission enforcement in mutations & append-only audit trail"}</li>
-              </ul>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-amber-500/20 space-y-2">
-              <div className="font-bold text-amber-400 flex items-center gap-1.5">
-                <Server className="w-4 h-4" />
-                <span>{isAr ? "يتطلب خادم خلفي ومفاتيح سرية في الإنتاج" : "Requires Server-Side Secrets & Webhooks in Production"}</span>
-              </div>
-              <ul className="space-y-1.5 text-white/75 list-disc ps-4">
-                <li>{isAr ? "مفاتيح Meta Cloud API وتوقيع HMAC للـ Webhook (WhatsApp/IG/Messenger)" : "Meta Graph API access tokens, App Review scopes & HMAC X-Hub-Signature-256 verification"}</li>
-                <li>{isAr ? "مفاتيح OpenAI وAnthropic وGemini (لا تُخزن أبداً في المتصفح)" : "OpenAI, Anthropic Claude, and Google Gemini API keys (never stored in browser storage)"}</li>
-                <li>{isAr ? "بوابات الدفع الإلكتروني وقاعدة بيانات PostgreSQL متعددة المستأجرين" : "Live payment gateway settlement & multi-tenant PostgreSQL persistence via NestJS"}</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Developer & Production Architecture: Meta, AI Gateway & NestJS + PostgreSQL */}
-      {category === "architecture" && (
-        <section className="space-y-4">
-          {/* Meta Cloud API Readiness */}
-          <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <MessageSquare className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div>
-                <h2 className="text-base font-black text-white">
-                  {isAr ? "جاهزية تكامل Meta (واتساب / إنستغرام / مسنجر)" : "Meta Platform Integration Readiness"}
-                </h2>
-                <p className="text-xs text-white/60">
-                  Webhook: <span className="font-mono text-cyan-400">{META_WEBHOOK_SPEC.signatureHeader}</span> ({META_WEBHOOK_SPEC.signatureAlgorithm}) ·{" "}
-                  Idempotency: <span className="font-mono text-white/80">{META_WEBHOOK_SPEC.idempotencyKeyPath}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {Object.values(META_CHANNEL_SPECS).map((spec) => (
-                <div key={spec.channel} className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-white">{spec.productName}</span>
-                    <span className="text-[10px] font-mono text-cyan-400">{spec.apiVersion}</span>
-                  </div>
-                  <p className="text-white/65 leading-relaxed">
-                    {isAr ? spec.messagingPolicyAr : spec.messagingPolicyEn}
-                  </p>
-                  <div className="text-[10px] font-mono text-white/50">
-                    Scopes: {spec.requiredPermissions.slice(0, 2).join(", ")}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Multi-Provider AI Gateway */}
-          <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Cpu className="w-5 h-5 text-cyan-400 shrink-0" />
-              <div>
-                <h2 className="text-base font-black text-white">
-                  {isAr ? "بوابة الذكاء الاصطناعي المستقلة عن المزود" : "Provider-Independent AI Gateway Contract"}
-                </h2>
-                <p className="text-xs text-white/60">
-                  Retry policy: {DEFAULT_AI_RETRY_POLICY.maxAttempts} attempts · {DEFAULT_AI_RETRY_POLICY.initialDelayMs}ms exponential backoff · Strict JSON Schema tool validation
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {Object.values(AI_PROVIDER_DESCRIPTORS).map((prov) => (
-                <div key={prov.providerId} className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-white">{prov.displayName}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/5 text-[10px] font-mono text-cyan-400 shrink-0">
-                      {prov.serverEnvSecretName}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-white/65">
-                    Models: <span className="font-mono text-white/80">{prov.supportedModels.join(", ")}</span>
-                  </div>
-                  <div className="text-[10px] text-white/50">
-                    Endpoint: <span className="font-mono">{prov.endpointHint}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* NestJS + PostgreSQL Backend Contract */}
-          <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Database className="w-5 h-5 text-blue-400 shrink-0" />
-              <div>
-                <h2 className="text-base font-black text-white">
-                  {isAr ? "معمارية الخادم: NestJS + PostgreSQL" : "Production Backend Contract: NestJS + PostgreSQL"}
-                </h2>
-                <p className="text-xs text-white/60">
-                  {isAr
-                    ? "وحدات NestJS المقابلة والجداول الأساسية مع ضمان التكافؤ متعدد المستأجرين"
-                    : "Mapped NestJS modules and normalized PostgreSQL schema with tenant_id isolation & ACID stock locking"}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2">
-                <div className="font-bold text-cyan-400">NestJS Modules</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {NESTJS_POSTGRES_CONTRACT.map((mod) => (
-                    <span key={mod.moduleName} className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-white/80">
-                      {mod.moduleName} ({mod.nestControllerPrefix})
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2">
-                <div className="font-bold text-emerald-400">PostgreSQL Core Tables</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {Array.from(new Set(NESTJS_POSTGRES_CONTRACT.flatMap((m) => m.postgresTables))).map((tbl) => (
-                    <span key={tbl} className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-white/80">
-                      {tbl}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 };

@@ -150,7 +150,7 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
 
   return (
     <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="scan-title" onClick={() => !saving && onClose()}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#0D0D0D] rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg max-h-[92vh] overflow-y-auto rq-panel rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
         <button onClick={onClose} disabled={saving} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <div>
           <h3 id="scan-title" className="text-lg font-black">{isAr ? "مسح إيصال" : "Scan a receipt"}</h3>
@@ -200,24 +200,24 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
               <div>
                 <label htmlFor="scan-amount" className="block text-[11px] font-bold text-white/60">{isAr ? "المبلغ" : "Amount"} ({currency})</label>
                 <input id="scan-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                  className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono font-bold focus:outline-none focus:border-emerald-500" />
+                  className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono font-bold focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
                 <label htmlFor="scan-date" className="block text-[11px] font-bold text-white/60">{isAr ? "التاريخ" : "Date"}</label>
                 <DateField id="scan-date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
-                  className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+                  className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
               </div>
             </div>
             <div>
               <label htmlFor="scan-cat" className="block text-[11px] font-bold text-white/60">{isAr ? "التصنيف" : "Category"}</label>
               <input id="scan-cat" list="scan-cats" value={category} maxLength={60} onChange={(e) => setCategory(e.target.value)}
-                className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+                className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
               <datalist id="scan-cats">{SUGGESTED_EXPENSE_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
             </div>
             <div>
               <label htmlFor="scan-title" className="block text-[11px] font-bold text-white/60">{isAr ? "الوصف" : "Description"}</label>
               <input id="scan-title" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)}
-                className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+                className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
             </div>
           </div>
         )}

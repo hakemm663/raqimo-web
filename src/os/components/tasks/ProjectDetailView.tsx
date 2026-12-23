@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/v2/Avatar";
 import { DateField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
@@ -84,9 +85,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
   };
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       {/* Header */}
-      <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4">
+      <div className="p-5 rounded-3xl rq-panel border border-white/5 space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="space-y-1">
             <button
@@ -105,7 +106,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
               value={project.status}
               onChange={(e) => updateProject(project.id, { status: e.target.value as ProjectStatus })}
               aria-label="Project status"
-              className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs font-bold text-white"
+              className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs font-bold text-white"
             >
               <option value="Planning">Planning</option>
               <option value="Active">Active</option>
@@ -191,14 +192,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       {/* Tab Contents */}
       {tab === "summary" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+          <div className="lg:col-span-7 p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
             <h3 className="text-sm font-bold text-white">{isAr ? "مهام المشروع" : "Project Tasks"}</h3>
             <div className="space-y-2">
               {projectTasks.map((t) => (
                 <div
                   key={t.id}
                   onClick={() => setSelectedTaskId(t.id)}
-                  className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                  className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 flex items-center justify-between gap-2 text-xs cursor-pointer"
                 >
                   <span className="font-bold text-white truncate">{t.title}</span>
                   <span className="text-cyan-400 shrink-0">{taskLabel(t.status, isAr)}</span>
@@ -207,7 +208,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             </div>
           </div>
 
-          <div className="lg:col-span-5 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+          <div className="lg:col-span-5 p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
               <Flag className="w-4 h-4 text-emerald-400" />
               <span>{isAr ? "المراحل الرئيسية (Milestones)" : "Milestones"}</span>
@@ -217,7 +218,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 <button
                   key={ms.id}
                   onClick={() => toggleMilestoneStatus(ms.id)}
-                  className="w-full text-start p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                  className="w-full text-start p-3 rounded-2xl rq-inset border border-white/5 flex items-center justify-between gap-2 text-xs cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {ms.status === "completed" ? (
@@ -244,12 +245,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 value={msTitle}
                 onChange={(e) => setMsTitle(e.target.value)}
                 placeholder={isAr ? "عنوان المرحلة..." : "New milestone title..."}
-                className="flex-1 px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+                className="flex-1 px-3 py-1.5 rounded-xl rq-inset border border-white/10 text-xs text-white"
               />
               <DateField
                 value={msDate}
                 onChange={(e) => setMsDate(e.target.value)}
-                className="px-2 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+                className="px-2 py-1.5 rounded-xl rq-inset border border-white/10 text-xs text-white"
               />
               <button
                 type="submit"
@@ -273,7 +274,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       {tab === "timeline" && <TimelinePage embedded projectIdScope={project.id} />}
 
       {tab === "activity" && (
-        <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2.5">
+        <div className="p-5 rounded-3xl rq-panel border border-white/5 space-y-2.5">
           <h3 className="text-sm font-bold text-white">
             {isAr ? "تحديثات المهام والتعليقات" : "Recent Project Task Comments"}
           </h3>
@@ -283,7 +284,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
               const author = data.team.find((m) => m.id === c.authorId);
               const task = projectTasks.find((t) => t.id === c.taskId);
               return (
-                <div key={c.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-xs">
+                <div key={c.id} className="p-3 rounded-2xl rq-inset border border-white/5 text-xs">
                   <div className="flex items-center justify-between text-[11px] text-white/50">
                     <span className="font-bold text-white">
                       {author ? (isAr ? author.nameAr : author.name) : "Member"} → {task?.title}
@@ -304,14 +305,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             if (!m) return null;
             const assigned = projectTasks.filter((t) => t.assigneeId === m.id);
             return (
-              <div key={m.id} className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5 space-y-2">
+              <div key={m.id} className="p-4 rounded-2xl rq-panel border border-white/5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div
-                    className="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center border border-white/10"
-                    style={{ backgroundColor: `${m.color}22`, color: m.color }}
-                  >
-                    {m.initials}
-                  </div>
+                  <Avatar kind="person" name={m.name} size={32} />
                   <div>
                     <p className="text-xs font-bold text-white">{isAr ? m.nameAr : m.name}</p>
                     <p className="text-[10px] text-white/50">{isAr ? m.roleAr : m.role}</p>
@@ -329,7 +325,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       {tab === "finances" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form
-            className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3"
+            className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               const n = Number(budgetDraft);
@@ -354,7 +350,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 onChange={(e) => setBudgetDraft(e.target.value)}
                 placeholder={isAr ? "مثال: 15000" : "e.g. 15000"}
                 aria-label={isAr ? "الميزانية المخططة" : "Planned budget"}
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
               />
               <button
                 type="submit"
@@ -366,7 +362,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             </div>
           </form>
 
-          <div className="lg:col-span-2 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2">
+          <div className="lg:col-span-2 p-5 rounded-3xl rq-panel border border-white/5 space-y-2">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Receipt className="w-3.5 h-3.5 text-emerald-400" />
               {isAr ? "ما كسبه المشروع وما صرفه" : "What this project earned and spent"}

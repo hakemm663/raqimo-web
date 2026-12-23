@@ -106,7 +106,7 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
 
 export const crmApi = {
   overview: () => ok(apiRequest<CrmOverview>("/crm/overview")),
-  members: async () => { const r = await apiRequest<any>("/team"); return r.success && Array.isArray(r.data) ? (r.data as Member[]) : []; },
+  members: async () => { const r = await apiRequest<any>("/team"); return r.success && Array.isArray(r.data) ? r.data.map((m: any): Member => ({ ...m, name: m.fullName || m.name })) : []; },
 
   contacts: async (q: { stages?: string; stage?: Lifecycle; leadStatus?: LeadStatus; source?: string; companyId?: string; ownerUserId?: string; search?: string; sort?: "name" | "recent" | "value"; limit?: number; offset?: number }) =>
     page<Contact>(await apiRequest(`/customers${qs({ limit: 100, ...q })}`)),

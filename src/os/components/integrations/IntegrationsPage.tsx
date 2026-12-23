@@ -63,14 +63,14 @@ export const IntegrationsPage: React.FC<{ subView: SubView }> = ({ subView }) =>
     const TabIcon = tab.icon;
     const on = subView === tab.key;
     return (
-      <button key={tab.id} role="tab" aria-selected={on} onClick={() => setActiveSection(tab.id)} className={on ? btnPrimary : btnGhost}>
+      <button key={tab.id} role="tab" aria-selected={on} onClick={() => setActiveSection(tab.id)} className={`rqx-chip ${on ? "is-on" : ""}`}>
         <TabIcon className="w-3.5 h-3.5" /><span>{t(tab.en, tab.ar)}</span>
       </button>
     );
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader
         icon={<Icon className="w-5 h-5" />}
         breadcrumb={t("Connections & Integrations", "التكاملات والربط")}
@@ -208,7 +208,7 @@ const Webhooks: React.FC = () => {
       <div className={`${card} space-y-3`}>
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm font-bold text-white">{t("Delivery log", "سجل الاستلام")}</h4>
-          <button className={btnGhost} onClick={() => void log.reload()}><RefreshCw className={`w-3.5 h-3.5 ${log.loading ? "animate-spin" : ""}`} />{t("Refresh", "تحديث")}</button>
+          <button className={btnGhost} onClick={() => void log.reload()}><RefreshCw className={`w-3.5 h-3.5 ${log.loading || log.refreshing ? "animate-spin" : ""}`} />{t("Refresh", "تحديث")}</button>
         </div>
         {!log.data?.events.length ? (
           <Empty icon={<Webhook className="w-5 h-5" />} title={t("No webhook deliveries yet", "لا توجد أحداث بعد")}
@@ -420,7 +420,7 @@ const RuleEditor: React.FC<{ rule: AssignmentRule | null; members: Member[]; can
         <div className="flex flex-wrap gap-1.5">
           {eligible.length ? eligible.map((m) => (
             <button key={m.userId} type="button" disabled={!canEdit} onClick={() => toggleMember(m.userId)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${form.memberIds.includes(m.userId) ? "bg-cyan-500/15 text-cyan-400" : "bg-white/5 text-white/60"}`} dir="auto">
+              className={`rqx-chip ${form.memberIds.includes(m.userId) ? "is-on" : ""}`} dir="auto">
               {m.name || m.email || m.userId.slice(0, 8)}
             </button>
           )) : <span className="text-xs text-white/50">{t("Invite owners, admins or sales people in Team first.", "ادعُ مالكين أو مسؤولين أو مبيعات من صفحة الفريق أولًا.")}</span>}

@@ -78,18 +78,18 @@
 
 :root,
 :root[data-theme="dark"] {
-  --background: #04070c;
+  --background: #050506;
   --foreground: #eef3f8;
-  --card: #0b1118;
+  --card: #111214;
   --card-foreground: #eef3f8;
-  --popover: #0b1118;
+  --popover: #131417;
   --popover-foreground: #eef3f8;
   --primary: #1c6fd0;            /* brand blue: white text passes WCAG AA */
   --primary-foreground: #ffffff;
-  --secondary: #16202b;
+  --secondary: #1c1d20;
   --secondary-foreground: #eef3f8;
-  --muted: #141c26;
-  --muted-foreground: #9aa8b8;
+  --muted: #18191c;
+  --muted-foreground: #a3a8af;
   --accent: #10b9811f;
   --accent-foreground: #6ee7b7;
   --destructive: #f43f5e;
@@ -98,13 +98,13 @@
   --ring: #1fa6c9;
   /* Workspace sidebar (src/os/components/Sidebar.tsx): deep space glass, brand-blue primary,
      teal focus ring. The active item's blue→green gradient lives in src/os/future.css. */
-  --sidebar: #070c14eb;
+  --sidebar: #0a0b0ceb;
   --sidebar-foreground: #eef3f8;
   --sidebar-primary: #1c6fd0;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff0f;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #7dd3fc14;
+  --sidebar-border: #ffffff12;
   --sidebar-ring: #1fa6c9;
 }
 
@@ -196,10 +196,7 @@ html[lang="ar"] body {
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="light"] body { background-color: #F4F6F8; color: #0B1220; }
 
-/* Surfaces */
-:root[data-theme="light"] :is(.bg-\[\#0F0F0F\], .bg-\[\#0D0D0D\], .bg-\[\#0C0C0C\], .bg-\[\#121814\]) { background-color: #FFFFFF !important; }
-:root[data-theme="light"] :is(.bg-\[\#050505\], .bg-\[\#080808\], .bg-\[\#060606\]) { background-color: #F4F6F8 !important; }
-:root[data-theme="light"] :is(.bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#121212\], .bg-\[\#1A1A1A\], .bg-\[\#0B0B0B\], .bg-\[\#101010\]) { background-color: #EEF1F4 !important; }
+/* Surfaces: .rq-panel / .rq-inset / .rq-canvas in src/os/future.css. */
 
 /* Text — every opacity in use must be remapped, or it stays white (invisible). */
 :root[data-theme="light"] :is(.text-white, .text-\[\#F0F0F0\], .text-\[\#f0f0f0\]) { color: #0B1220 !important; }
@@ -306,7 +303,7 @@ html[lang="ar"] body {
 }
 
 /* App shell: solid base colour + soft brand-tinted ambient light. */
-.rq-app { background-color: #050505; background-image: var(--rq-ambient); background-repeat: no-repeat; }
+.rq-app { background-color: #050506; background-image: var(--rq-ambient); background-repeat: no-repeat; }
 :root[data-theme="light"] .rq-app { background-color: #F4F6F8; }
 
 /* Glass chrome ----------------------------------------------------------- */
@@ -445,11 +442,11 @@ html {
    rq-scrim: the dimmed page behind a modal/drawer. A light wash in light mode — a black
    scrim over a light page reads as dirty grey. rq-sheet: the drawer/modal panel itself,
    always opaque (the glass remaps made panels see-through, letting the header bleed in). */
-.rq-scrim { background-color: rgba(2,6,12,.62) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rq-scrim { background-color: rgba(0,0,0,.66) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 :root[data-theme="light"] .rq-scrim { background-color: rgba(15,23,42,.18) !important; -webkit-backdrop-filter: blur(4px) saturate(120%); backdrop-filter: blur(4px) saturate(120%); }
-.rq-sheet { background: linear-gradient(180deg, #0c1422 0%, #080d16 100%); border-color: rgba(125,211,252,.12) !important; box-shadow: -32px 0 80px -40px rgba(0,0,0,.9), inset 1px 0 0 rgba(255,255,255,.04); }
+.rq-sheet { background: linear-gradient(180deg, #131417 0%, #0c0d0f 100%); border-color: rgba(255,255,255,.1) !important; box-shadow: -32px 0 80px -40px rgba(0,0,0,.9), inset 1px 0 0 rgba(255,255,255,.04); }
 :root[data-theme="light"] .rq-sheet { background: #ffffff; border-color: rgba(11,18,32,.08) !important; box-shadow: -32px 0 80px -40px rgba(11,18,32,.28); }
-.rq-sheet-bar { background: rgba(12,20,34,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.rq-sheet-bar { background: rgba(19,20,23,.94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 :root[data-theme="light"] .rq-sheet-bar { background: rgba(255,255,255,.92); }
 
 /* ── Gantt bars (TimelinePage): one tone per state, readable in both themes ── */
@@ -478,7 +475,7 @@ html {
 :root[data-theme="light"] .rq-crash button { color: #fff; }
 
 /* Location card and map pins */
-.rq-loc-card { background: linear-gradient(180deg, #0e1b30, #0a1220 55%) !important; border: 1px solid rgb(38 128 235 / .35); box-shadow: 0 30px 80px -20px rgb(38 128 235 / .45) !important; }
+.rq-loc-card { background: linear-gradient(180deg, #17191d, #0d0e10 55%) !important; border: 1px solid rgb(38 128 235 / .35); box-shadow: 0 30px 80px -20px rgb(38 128 235 / .45) !important; }
 .rq-loc-head { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); position: relative; height: 9.5rem; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 60%, rgb(34 211 238 / .22), transparent 62%); }
 .rq-loc-head i { position: absolute; border-radius: 999px; border: 1px solid rgb(34 211 238 / .28); width: 6rem; aspect-ratio: 1; }
 .rq-loc-head i:nth-child(2) { width: 10rem; opacity: .6; }

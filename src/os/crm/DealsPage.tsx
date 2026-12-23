@@ -90,7 +90,7 @@ const DealDrawer: React.FC<{ deal: Deal; onClose: () => void; onChanged: () => v
           [t("Weighted value", "القيمة المرجحة"), money(Number(deal.value) * deal.probability / 100, deal.currency_code)],
           [t("Owner", "المسؤول"), nameOf(deal.owner_user_id)],
           [t("Source", "المصدر"), deal.source || "—"],
-        ].map(([k, v], i) => <div key={i} className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5"><dt className="text-white/40">{k}</dt><dd className="mt-0.5 font-bold text-white">{v}</dd></div>)}
+        ].map(([k, v], i) => <div key={i} className="p-3 rounded-2xl rq-panel border border-white/5"><dt className="text-white/40">{k}</dt><dd className="mt-0.5 font-bold text-white">{v}</dd></div>)}
       </dl>
 
       <section className="space-y-2"><h3 className="text-xs font-black text-white">{t("History", "السجل")}</h3>{acts.loading && !acts.data ? <Loading /> : <Timeline items={acts.data ?? []} onToggle={canWrite ? toggle : undefined} />}</section>
@@ -141,7 +141,7 @@ export const DealsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 pb-12 max-w-[1400px] mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<Handshake className="w-5 h-5" />} breadcrumb={t("Sales / Deals", "المبيعات / الصفقات")}
         title={t("Deals & Pipeline", "الصفقات وخط المبيعات")}
         subtitle={t("Every sale you're working on, by stage. Drag a card when it moves forward; won deals turn into invoices.", "كل بيعة تعمل عليها حسب المرحلة. اسحب البطاقة عند تقدمها؛ الصفقات الرابحة تتحول إلى فواتير.")}
@@ -169,7 +169,7 @@ export const DealsPage: React.FC = () => {
           {columns.map((s) => {
             const items = rows.filter((d) => d.stage === s);
             return (
-              <div key={s} className={`flex-1 min-w-[220px] snap-start rounded-3xl bg-[#0B0B0B] border p-3 space-y-2 ${drag ? "border-cyan-500/30" : "border-white/5"}`}
+              <div key={s} className={`flex-1 min-w-[220px] snap-start rounded-3xl rq-panel border p-3 space-y-2 ${drag ? "border-cyan-500/30" : "border-white/5"}`}
                 onDragOver={(e) => canWrite && e.preventDefault()}
                 onDrop={() => { const d = all.find((x) => x.id === drag); setDrag(null); if (d) void moveTo(d, s); }}>
                 <div className="flex items-center justify-between px-1">
@@ -181,7 +181,7 @@ export const DealsPage: React.FC = () => {
                   const late = OPEN.includes(d.stage) && d.expected_close && d.expected_close < today;
                   return (
                     <div key={d.id} draggable={canWrite} onDragStart={() => setDrag(d.id)} onDragEnd={() => setDrag(null)} onClick={() => setOpenId(d.id)}
-                      className="p-3 rounded-2xl bg-[#121212] border border-white/5 hover:border-white/15 cursor-pointer space-y-1.5">
+                      className="p-3 rounded-2xl rq-panel border border-white/5 hover:border-white/15 cursor-pointer space-y-1.5">
                       <p className="text-xs font-bold text-white leading-snug">{d.title}</p>
                       <p className="text-[11px] text-white/50 truncate">{[d.customer?.name, d.company?.name].filter(Boolean).join(" · ") || "—"}</p>
                       <div className="flex items-center justify-between text-[11px]">

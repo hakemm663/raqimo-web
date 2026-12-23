@@ -93,7 +93,7 @@ export const SecurityPage: React.FC = () => {
 
   const h3 = "text-sm font-bold text-white flex items-center gap-2";
   return (
-    <div className="space-y-6 pb-12 max-w-3xl">
+    <div className="space-y-6 pb-12 max-w-5xl">
       <PageHeader
         icon={<Lock className="w-5 h-5" />}
         breadcrumb={t("Settings", "الإعدادات")}

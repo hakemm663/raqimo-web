@@ -29,7 +29,7 @@ export const QuickActionModal: React.FC = () => {
     <>
       {quickActionOpen && (
         <div className="rq-scrim fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="qa-title" onClick={() => setQuickActionOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 border border-white/10 text-white">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-inset rounded-3xl p-6 border border-white/10 text-white">
             <div className="flex items-center justify-between pb-4 border-b border-white/5">
               <h3 id="qa-title" className="font-bold text-base">{isAr ? "ماذا تريد أن تفعل؟" : "What would you like to do?"}</h3>
               <button onClick={() => setQuickActionOpen(false)} aria-label={isAr ? "إغلاق" : "Close"} className="p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>

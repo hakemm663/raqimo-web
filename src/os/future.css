@@ -7,11 +7,8 @@
  */
 
 /* ── Canvas ──────────────────────────────────────────────────────────────── */
-.rq-app { position: relative; isolation: isolate; background-color: #04070c; color: #eef3f8;
-  background-image:
-    radial-gradient(1100px 620px at 88% -12%, rgba(38,128,235,.17), transparent 62%),
-    radial-gradient(900px 560px at -12% 108%, rgba(16,185,129,.11), transparent 60%),
-    radial-gradient(700px 420px at 50% 120%, rgba(31,166,201,.08), transparent 60%);
+.rq-app { position: relative; isolation: isolate; background-color: #050506; color: #f2f4f6;
+  background-image: radial-gradient(900px 420px at 90% -14%, rgba(38,128,235,.10), transparent 62%), radial-gradient(760px 420px at -14% 110%, rgba(16,185,129,.06), transparent 60%);
   background-attachment: fixed; }
 .rq-app::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
@@ -21,8 +18,8 @@
     radial-gradient(1px 1px at 86% 48%, rgba(255,255,255,.45), transparent 60%),
     radial-gradient(1px 1px at 22% 86%, rgba(255,255,255,.3), transparent 60%),
     radial-gradient(1px 1px at 58% 32%, rgba(255,255,255,.35), transparent 60%),
-    linear-gradient(rgba(125,211,252,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125,211,252,.035) 1px, transparent 1px);
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
   background-size: 640px 640px, 640px 640px, 640px 640px, 640px 640px, 640px 640px, 640px 640px, 96px 96px, 96px 96px;
   -webkit-mask: radial-gradient(ellipse at 60% 30%, #000 20%, transparent 85%); mask: radial-gradient(ellipse at 60% 30%, #000 20%, transparent 85%); }
 :root[data-theme="light"] .rq-app { background-color: #eef3f8 !important; color: #0b1220;
@@ -31,8 +28,8 @@
 
 /* ── Floating glass top bar (matches the landing header) ─────────────────── */
 .rq-topbar { top: 12px; margin: 12px 12px 0; border-radius: 22px;
-  background: linear-gradient(180deg, rgba(14,22,34,.72), rgba(6,10,16,.62));
-  border: 1px solid rgba(125,211,252,.12); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  background: linear-gradient(180deg, rgba(20,21,24,.78), rgba(10,11,13,.7));
+  border: 1px solid rgba(255,255,255,.09); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 50px -24px rgba(0,0,0,.8); }
 .rq-topbar::after { content: ""; position: absolute; inset-inline: 18%; bottom: -1px; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(31,166,201,.75), rgba(16,185,129,.6), transparent); }
@@ -61,34 +58,42 @@
 :root[data-theme="light"][dir="rtl"] .rq-sidebar [data-sidebar="menu-button"][data-active] { background: linear-gradient(270deg, rgba(38,128,235,.14), rgba(31,166,201,.08) 55%, rgba(16,185,129,.05)); }
 :root[data-theme="light"] .rq-sidebar [data-sidebar="menu-button"][data-active] > svg { color: #1c6fd0; }
 
-/* ── Glass surfaces (every card/panel in pages, drawers and modals) ───────── */
-.rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {
-  background-color: rgba(10,17,28,.58);
+/* ── Surfaces: the only card colours in the app ─────────────────────────────
+   rq-panel  a card, panel or menu      rq-inset  a tile or field inside one
+   rq-canvas   the page itself
+   Neutral black and charcoal, so the brand gradient is what stands out. Solid (menus and pop-ups float over content), glass on
+   the page and in drawers. Never write a hex background in a component:
+   test/unit/design-system.test.ts fails the build. */
+.rq-canvas { background-color: #050506; }
+.rq-panel { background-color: #111214; background-image: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); border-color: rgba(255,255,255,.09); }
+.rq-inset { background-color: rgba(255,255,255,.035); border-color: rgba(255,255,255,.08); }
+.rq-app main .rq-panel {
+  background-color: rgba(17,18,20,.72);
   background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(31,166,201,.13), transparent 42%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
-  border-color: rgba(125,211,252,.10);
   -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-  transition: border-color .25s, box-shadow .25s; }
-.rq-app main :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\])[class*="rounded-"][class*="border"]:is(:hover, :active) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: border-color .25s, box-shadow .25s; }
+.rq-sheet .rq-panel { background-color: rgba(255,255,255,.035); background-image: none; border-color: rgba(255,255,255,.08); }
+.rq-app main .rq-panel[class*="rounded-"][class*="border"]:is(:hover, :active) {
   border-color: rgba(31,166,201,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(31,166,201,.10), 0 18px 40px -24px rgba(31,166,201,.55); }
-.rq-drawer > aside:not(.rq-sheet), .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"]:not(.rq-sheet) { background-color: rgba(6,10,16,.96) !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-color: rgba(125,211,252,.12) !important; }
-:root[data-theme="light"] .rq-app :is(main, .rq-drawer, [role="dialog"]) :is(.bg-\[\#0F0F0F\], .bg-\[\#0A0A0A\], .bg-\[\#141414\], .bg-\[\#060606\], .bg-\[\#0B0B0B\], .bg-\[\#0B0B0B\]\/95, .bg-\[\#111111\], .bg-\[\#161616\]) {
-  background-color: rgba(255,255,255,.72) !important; border-color: rgba(11,18,32,.07);
-  background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(38,128,235,.08), transparent 42%) !important;
+:root[data-theme="light"] .rq-canvas { background-color: #f4f6f8; }
+:root[data-theme="light"] .rq-panel { background-color: #fff; background-image: none; border-color: rgba(11,18,32,.09); }
+:root[data-theme="light"] .rq-inset { background-color: #f1f5f9; border-color: rgba(11,18,32,.08); }
+:root[data-theme="light"] .rq-app main .rq-panel { background-color: rgba(255,255,255,.78);
+  background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(38,128,235,.08), transparent 42%);
   box-shadow: inset 0 1px 0 #fff, 0 10px 30px -22px rgba(11,18,32,.3); }
-:root[data-theme="light"] .rq-drawer > aside:not(.rq-sheet), :root[data-theme="light"] .rq-app [role="dialog"] > :is(aside, div)[class*="bg-[#0"]:not(.rq-sheet) { background-color: #f8fafc !important; }
+:root[data-theme="light"] .rq-sheet .rq-panel { background-color: #f6f9fc; }
 
 /* ── Brand gradient on primary actions ───────────────────────────────────── */
-.rq-app :is(button, a).bg-emerald-500, .rq-app :is(button, a).bg-cyan-500, .rq-app :is(button, a)[class*="bg-gradient-to-r"][class*="from-cyan"] {
+:is(.rq-app, .rq-sheet, [role="dialog"], [role="alertdialog"]) :is(button, a):is(.bg-emerald-500, .bg-cyan-500, [class*="bg-gradient-to-r"][class*="from-cyan"]) {
   background-image: linear-gradient(135deg, #2680eb 0%, #1fa6c9 55%, #10b981 100%); color: #fff !important; border-color: transparent;
   box-shadow: 0 10px 26px -12px rgba(31,166,201,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: filter .2s, transform .2s, box-shadow .2s; }
-.rq-app :is(button, a).bg-emerald-500:hover:not(:disabled), .rq-app :is(button, a).bg-cyan-500:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(31,166,201,.9), inset 0 1px 0 rgba(255,255,255,.3); }
-.rq-app :is(button, a).bg-emerald-500 :is(svg, span) { color: inherit; }
+:is(.rq-app, .rq-sheet, [role="dialog"], [role="alertdialog"]) :is(button, a):is(.bg-emerald-500, .bg-cyan-500):hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(31,166,201,.9), inset 0 1px 0 rgba(255,255,255,.3); }
+:is(.rq-app, .rq-sheet, [role="dialog"]) :is(button, a):is(.bg-emerald-500, .bg-cyan-500) :is(svg, span) { color: inherit; }
 
 /* ── Inputs (a shadcn Input Group paints its own surface: its control is excluded so the group reads as one) ──────────────────────────────────────────────────────────────── */
-.rq-app main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([data-slot="input-group-control"], .rq-bare) { background-color: rgba(3,6,11,.55); border-color: rgba(125,211,252,.12); transition: border-color .2s, box-shadow .2s; }
-.rq-app main :is(input, select, textarea):not([data-slot="input-group-control"], .rq-bare):focus { border-color: rgba(31,166,201,.7) !important; box-shadow: 0 0 0 4px rgba(31,166,201,.14); outline: none; }
-:root[data-theme="light"] .rq-app main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-slot="input-group-control"], .rq-bare) { background-color: rgba(255,255,255,.9) !important; }
+.rq-app :is(main, .rq-sheet, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([data-slot="input-group-control"], .rq-bare) { background-color: rgba(0,0,0,.35); border-color: rgba(255,255,255,.11); transition: border-color .2s, box-shadow .2s; }
+.rq-app :is(main, .rq-sheet, [role="dialog"]) :is(input, select, textarea):not([data-slot="input-group-control"], .rq-bare):focus { border-color: rgba(31,166,201,.7) !important; box-shadow: 0 0 0 4px rgba(31,166,201,.14); outline: none; }
+:root[data-theme="light"] .rq-app :is(main, .rq-sheet, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-slot="input-group-control"], .rq-bare) { background-color: rgba(255,255,255,.9) !important; }
 
 /* ── Page entrance ───────────────────────────────────────────────────────── */
 .rq-view > * > * { animation: rq-rise .55s cubic-bezier(.2,.8,.2,1) both; }
@@ -105,7 +110,7 @@
 .rq-ai-fab svg { width: 26px; height: 26px; }
 @keyframes rq-fab-pulse { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.25); } }
 .rq-ai-dock { position: fixed; inset-inline-end: 22px; bottom: 96px; z-index: 56; width: min(440px, calc(100vw - 24px)); height: min(680px, calc(100vh - 130px)); border-radius: 28px; overflow: hidden;
-  border: 1px solid rgba(125,211,252,.16); background: rgba(5,9,15,.9); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(125,211,252,.16); background: rgba(12,13,15,.94); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
   box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.04) inset, 0 0 60px -20px rgba(31,166,201,.45);
   transform-origin: bottom right; animation: rq-dock-in .38s cubic-bezier(.2,.9,.2,1.1); }
 [dir="rtl"] .rq-ai-dock { transform-origin: bottom left; }
@@ -121,8 +126,8 @@
 }
 
 /* ── v2 UI kit (src/components/v2/ui.tsx) — prefix rqx-, collision-checked ── */
-.rqx-glass { position: relative; border-radius: 24px; border: 1px solid rgba(125,211,252,.12);
-  background-color: rgba(10,17,28,.58);
+.rqx-glass { position: relative; border-radius: 24px; border: 1px solid rgba(255,255,255,.08);
+  background-color: rgba(17,18,20,.72);
   background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(31,166,201,.13), transparent 42%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
   -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: border-color .25s, box-shadow .25s, transform .25s; }
@@ -130,7 +135,7 @@
 :root[data-theme="light"] .rqx-glass { background-color: rgba(255,255,255,.75); border-color: rgba(11,18,32,.07);
   background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(38,128,235,.08), transparent 42%); box-shadow: inset 0 1px 0 #fff, 0 10px 30px -22px rgba(11,18,32,.3); }
 /* Solid pop-over surface (dropdowns over busy panels must not show through). */
-.rqx-menu { background-color: #0b1220; border: 1px solid rgba(125,211,252,.16); border-radius: 12px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.75); }
+.rqx-menu { background-color: #131417; border: 1px solid rgba(255,255,255,.11); border-radius: 12px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.75); }
 :root[data-theme="light"] .rqx-menu { background-color: #fff; border-color: rgba(11,18,32,.1); box-shadow: 0 18px 40px -20px rgba(11,18,32,.35); }
 .rqx-icon-tile { display: grid; place-items: center; border-radius: 16px; color: #fff;
   background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 45%), linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981);
@@ -145,7 +150,7 @@
 .rqx-sub { font-size: 13px; line-height: 1.6; color: rgba(238,243,248,.62); }
 .rqx-label { font-size: 12px; font-weight: 600; color: rgba(238,243,248,.62); }
 .rqx-strong { color: #f1f5f9; }
-.rqx-value { font: 800 clamp(1.3rem, 2.2vw, 1.75rem)/1.1 var(--font-mono, ui-monospace, monospace); color: #f1f5f9; letter-spacing: -.01em; }
+.rqx-value { font-size: clamp(1.3rem, 2.2vw, 1.75rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: #f1f5f9; letter-spacing: -.01em; }
 :root[data-theme="light"] :is(.rqx-title, .rqx-value, .rqx-strong) { color: #0b1220; }
 :root[data-theme="light"] :is(.rqx-sub, .rqx-label) { color: rgba(11,18,32,.62); }
 .rqx-positive { color: #34d399 !important; } .rqx-negative { color: #fb7185 !important; } .rqx-warning { color: #fbbf24 !important; } .rqx-info { color: #38bdf8 !important; } .rqx-muted { color: rgba(148,163,184,.9) !important; }
@@ -156,18 +161,40 @@
   background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); box-shadow: 0 10px 26px -12px rgba(31,166,201,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: filter .2s, transform .2s; }
 .rqx-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); } .rqx-btn:disabled { opacity: .45; cursor: not-allowed; }
 .rqx-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
-  color: rgba(238,243,248,.75); background: rgba(255,255,255,.03); border: 1px solid rgba(125,211,252,.12); transition: all .2s; }
+  color: rgba(238,243,248,.75); background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); transition: all .2s; }
 .rqx-chip:hover { border-color: rgba(31,166,201,.45); color: #fff; }
 .rqx-chip.is-on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); box-shadow: 0 8px 20px -10px rgba(31,166,201,.8); }
 :root[data-theme="light"] .rqx-chip { color: rgba(11,18,32,.7); background: rgba(255,255,255,.8); border-color: rgba(11,18,32,.08); }
 :root[data-theme="light"] .rqx-chip.is-on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); }
-.rqx-count { font: 600 11px var(--font-mono, monospace); opacity: .7; }
+.rqx-count { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
+.rqx-chip.is-sm { height: 32px; padding: 0 12px; font-size: 12px; }
+.rqx-chip:disabled { cursor: default; } .rqx-chip.flex-1 { justify-content: center; }
+/* Views of the same data (list / board / calendar). Filters are chips; both share one "on" look. */
+.rqx-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); }
+.rqx-seg.is-fill { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.rqx-seg > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 12px; font-size: 12px; font-weight: 700; text-transform: capitalize; cursor: pointer; color: rgba(238,243,248,.7); transition: color .2s, background .2s; }
+.rqx-seg.is-fill > button { min-height: 44px; }
+.rqx-seg > button:hover { color: #fff; background: rgba(255,255,255,.05); }
+.rqx-seg > button.is-on { color: #fff; background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); box-shadow: 0 8px 20px -10px rgba(31,166,201,.8); }
+:root[data-theme="light"] .rqx-seg { background: rgba(255,255,255,.8); border-color: rgba(11,18,32,.09); }
+:root[data-theme="light"] .rqx-seg > button:not(.is-on) { color: rgba(11,18,32,.7); }
+.rqx-chip:focus-visible, .rqx-seg > button:focus-visible, .rqx-btn:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+/* One avatar for people and companies (components/v2/Avatar.tsx): a steady tint from the brand range. */
+.rqx-avatar { display: grid; place-items: center; flex-shrink: 0; border-radius: 34%; font-weight: 800; color: #fff; letter-spacing: -.02em; user-select: none;
+  background: radial-gradient(circle at 28% 18%, rgba(255,255,255,.32), transparent 46%), linear-gradient(135deg, hsl(var(--h) 72% 50%), hsl(calc(var(--h) - 34) 68% 36%)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.rqx-avatar.is-person { border-radius: 999px; }
+/* Small print stays readable: 11px at least, and never fainter than 4.5:1. */
+:is(.rq-app, .rq-sheet) :is(.text-\[10px\], .text-\[9px\]) { font-size: 11px; }
+:root:not([data-theme="light"]) :is(.rq-app, .rq-sheet, [role="dialog"]) :is(.text-white\/30, .text-white\/40, .text-white\/45, .text-white\/50) { color: rgba(226,236,247,.62); }
+:root[data-theme="light"] :is(.rq-app, .rq-sheet, [role="dialog"]) :is(.text-white\/30, .text-white\/40, .text-white\/45, .text-white\/50) { color: rgba(11,18,32,.64) !important; }
+/* Figures use the interface font with even digits; code keeps monospace. */
+.rq-app .font-mono:not(code, pre, kbd) { font-family: inherit; font-variant-numeric: tabular-nums; }
 .rqx-badge { align-self: flex-start; width: fit-content; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: currentColor; }
 .rqx-badge { background: color-mix(in srgb, currentColor 14%, transparent); border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .rqx-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 
 /* Dialogs sit on a dimmed page: give them a solid surface so text stays crisp. */
-.rqx-modal { background-color: rgba(10,15,24,.97) !important; }
+.rqx-modal { background-color: #111214 !important; }
 :root[data-theme="light"] .rqx-modal { background-color: #FFFFFF !important; }
 
 /* A modal or drawer is open: the floating AI launcher steps back so it never covers its buttons. */
@@ -176,3 +203,42 @@ body:has(.rq-scrim, [data-slot="alert-dialog-overlay"], [data-slot="sheet-overla
 
 /* Room at the end of every page so the floating AI button never sits on the last row or field. */
 .rq-app main::after { content: ""; display: block; height: 88px; pointer-events: none; }
+
+/* ── One size and one shape for every control ─────────────────────────────── */
+.rqx-btn { height: 38px; padding: 0 16px; font-size: 13px; border-radius: 12px; }
+:is(.rq-app main, .rq-sheet, [role="dialog"]) :is(button, a):is(.px-3, .px-3\.5, .px-4, .px-5):is(.py-1\.5, .py-2, .py-2\.5):not(.rqx-chip, .w-full, [role="menuitem"]) { min-height: 38px; font-size: 13px; border-radius: 12px; }
+@media (pointer: coarse) { .rqx-btn, .rqx-chip:not(.is-sm) { height: 42px; } }
+/* shadcn tabs (components/ui/tabs.tsx) wear the same "on" look as .rqx-seg. */
+:is(.rq-app, .rq-sheet) [data-slot="tabs-list"]:not([data-variant="line"]) { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); height: auto; gap: 4px; border-radius: 16px; }
+:is(.rq-app, .rq-sheet) [data-variant="default"] > [data-slot="tabs-trigger"] { min-height: 32px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+:is(.rq-app, .rq-sheet) [data-variant="default"] > [data-slot="tabs-trigger"][data-active] { color: #fff; background: linear-gradient(135deg, #2680eb, #1fa6c9 55%, #10b981); box-shadow: 0 8px 20px -10px rgba(31,166,201,.8); }
+:root[data-theme="light"] :is(.rq-app, .rq-sheet) [data-slot="tabs-list"]:not([data-variant="line"]) { background: rgba(255,255,255,.8); border-color: rgba(11,18,32,.09); }
+/* Check boxes, radios and sliders. */
+:is(.rq-app, .rq-sheet, [role="dialog"]) input:is([type="checkbox"], [type="radio"]) { appearance: none; width: 18px; height: 18px; flex-shrink: 0; margin: 0; border: 1.5px solid rgba(148,163,184,.55); border-radius: 6px; background: transparent center / 12px no-repeat; cursor: pointer; transition: background-color .15s, border-color .15s; }
+:is(.rq-app, .rq-sheet, [role="dialog"]) input[type="radio"] { border-radius: 50%; }
+:is(.rq-app, .rq-sheet, [role="dialog"]) input:is([type="checkbox"], [type="radio"]):checked { border-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5 4.8 9 10 3.2'/%3E%3C/svg%3E"), linear-gradient(135deg, #2680eb, #1fa6c9); background-size: 12px, cover; }
+:is(.rq-app, .rq-sheet, [role="dialog"]) input:is([type="checkbox"], [type="radio"]):focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+:is(.rq-app, .rq-sheet, [role="dialog"]) input:is([type="checkbox"], [type="radio"]):disabled { opacity: .45; cursor: default; }
+:is(.rq-app, .rq-sheet) input[type="range"] { appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; accent-color: #1fa6c9; }
+:is(.rq-app, .rq-sheet) input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #2680eb, #1fa6c9) 0 / var(--fill, 0%) 100% no-repeat, rgba(148,163,184,.25); }
+:is(.rq-app, .rq-sheet) input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #2680eb, #1fa6c9) 0 / var(--fill, 0%) 100% no-repeat, rgba(148,163,184,.25); }
+:is(.rq-app, .rq-sheet) input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #fff; border: 4px solid #1fa6c9; }
+:is(.rq-app, .rq-sheet) input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 4px solid #1fa6c9; }
+:root[dir="rtl"] input[type="range"]::-webkit-slider-runnable-track { background-position: 100% 0, 0 0; }
+.rqx-eyebrow { font-family: inherit; letter-spacing: .1em; }
+
+/* ── Motion: figures that change say so, bars grow, loading breathes ─────── */
+.rqx-tick { animation: rqx-tick .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes rqx-tick { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rqx-grow { transform-origin: left; animation: rqx-grow .7s cubic-bezier(.2,.8,.2,1); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+:root[dir="rtl"] .rqx-grow { transform-origin: right; }
+@keyframes rqx-grow { from { transform: scaleX(0); } }
+:is(.rq-app, .rq-sheet) .animate-pulse:is([class*="h-"], .rqx-glass) { animation: rqx-shimmer 1.4s linear infinite; background-image: linear-gradient(100deg, transparent 30%, rgba(148,163,184,.14) 50%, transparent 70%); background-size: 220% 100%; }
+@keyframes rqx-shimmer { from { background-position: 130% 0; } to { background-position: -90% 0; } }
+@media (prefers-reduced-motion: reduce) { .rqx-tick, .rqx-grow, :is(.rq-app, .rq-sheet) .animate-pulse { animation: none !important; } }
+/* Every card answers the pointer with the same soft light. */
+.rqx-glass:hover { border-color: rgba(31,166,201,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(31,166,201,.10), 0 18px 40px -24px rgba(31,166,201,.55); }
+.rq-app main .rq-inset[class*="rounded-"]:is(button, a, [role="button"], .cursor-pointer):hover { border-color: rgba(31,166,201,.45); background-color: rgba(31,166,201,.08); }
+@media (max-width: 640px) { .rq-ai-fab { width: 50px; height: 50px; border-radius: 18px; bottom: 16px; inset-inline-end: 14px; } }
+:root[data-theme="light"] .rqx-muted { color: #526077 !important; }

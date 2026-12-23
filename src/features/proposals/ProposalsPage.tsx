@@ -230,7 +230,7 @@ export const ProposalsPage: React.FC = () => {
   const onSaved = (p: Proposal) => { setEditing(null); setOpen(p); void list.reload(); };
 
   return (
-    <div className="space-y-6 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<FileSignature className="w-5 h-5" />} breadcrumb={t("Proposals", "عروض الأسعار")} title={t("Proposals", "عروض الأسعار")}
         subtitle={t("Quote the work, track the client’s answer, and turn an accepted proposal into an invoice in one click.", "سعّر العمل، وتابع رد العميل، وحوّل العرض المقبول إلى فاتورة بضغطة واحدة.")}
         actions={canWrite ? <button className={btnPrimary} onClick={() => setEditing("new")}><Plus className="w-3.5 h-3.5" />{t("New proposal", "عرض سعر جديد")}</button> : undefined} />
@@ -239,7 +239,7 @@ export const ProposalsPage: React.FC = () => {
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Filter by status", "تصفية حسب الحالة")}>
           {FILTERS.map((s) => (
             <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${filter === s ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}>
+              className={`rqx-chip ${filter === s ? "is-on" : ""}`}>
               {s === "all" ? t("All", "الكل") : t(STATUS[s].en, STATUS[s].ar)}
             </button>
           ))}

@@ -71,7 +71,7 @@ export const OnboardingTemplatesPage: React.FC = () => {
 
   if (edit) {
     return (
-      <div className="space-y-5 pb-12 max-w-4xl mx-auto">
+      <div className="space-y-5 pb-12 max-w-5xl">
         {header}
         <Editor form={edit.form} isNew={!edit.id} t={t} pair={pair} isAr={isAr} problem={problem} busy={busy === "save"}
           onChange={(form) => { setEdit({ ...edit, form }); setProblem(null); }} onSave={() => void save()} onCancel={() => { setEdit(null); setProblem(null); }} />
@@ -81,7 +81,7 @@ export const OnboardingTemplatesPage: React.FC = () => {
 
   const rows = list.data ?? [];
   return (
-    <div className="space-y-5 pb-12 max-w-4xl mx-auto">
+    <div className="space-y-5 pb-12 max-w-5xl">
       {header}
       {!canEdit && <p className={`${tile} text-[11px] text-white/60`}>{t("Only the business owner or a manager can change these checklists.", "صاحب النشاط أو المدير فقط يمكنه تعديل هذه القوائم.")}</p>}
       {canEdit && (

@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/v2/Avatar";
 import React, { useMemo } from "react";
 import { Users, AlertTriangle, Clock } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -20,7 +21,7 @@ export const WorkloadPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         breadcrumb={isAr ? "مساحة العمل / عبء العمل" : "Workspace / Workload"}
         title={isAr ? "حِمل العمل على الفريق" : "Team workload"}
@@ -61,19 +62,11 @@ export const WorkloadPage: React.FC = () => {
           return (
             <div
               key={row.member.id}
-              className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 flex flex-col"
+              className="p-5 rounded-3xl rq-panel border border-white/5 space-y-4 flex flex-col"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center border border-white/10 shrink-0"
-                    style={{
-                      backgroundColor: `${row.member.color}22`,
-                      color: row.member.color,
-                    }}
-                  >
-                    {row.member.initials}
-                  </div>
+                  <Avatar kind="person" name={row.member.name} />
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-white truncate">
                       {isAr ? row.member.nameAr : row.member.name}
@@ -84,7 +77,7 @@ export const WorkloadPage: React.FC = () => {
                   </div>
                 </div>
                 <span className={`text-[11px] font-bold uppercase ${statusColor}`}>
-                  {row.status}
+                  {isAr ? { overloaded: "فوق طاقته", high: "مشغول", balanced: "متوازن", light: "متاح" }[row.status] : { overloaded: "Overloaded", high: "Busy", balanced: "Balanced", light: "Available" }[row.status]}
                 </span>
               </div>
 
@@ -133,13 +126,13 @@ export const WorkloadPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                <div className="p-2 rounded-xl bg-[#0A0A0A] border border-white/5">
+                <div className="p-2 rounded-xl rq-inset border border-white/5">
                   <span className="text-[10px] text-white/50 block">
                     {isAr ? "مهام نشطة" : "Active"}
                   </span>
                   <span className="font-mono font-bold text-white">{row.activeCount}</span>
                 </div>
-                <div className="p-2 rounded-xl bg-[#0A0A0A] border border-white/5">
+                <div className="p-2 rounded-xl rq-inset border border-white/5">
                   <span className="text-[10px] text-white/50 block">
                     {isAr ? "متأخرة" : "Overdue"}
                   </span>
@@ -164,7 +157,7 @@ export const WorkloadPage: React.FC = () => {
                       setSelectedTaskId(t.id);
                       setActiveSection("tasks-my");
                     }}
-                    className="w-full text-start p-2 rounded-xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 text-[11px] text-white truncate block cursor-pointer"
+                    className="w-full text-start p-2 rounded-xl rq-inset border border-white/5 hover:border-white/20 text-[11px] text-white truncate block cursor-pointer"
                   >
                     {t.title}
                   </button>
@@ -176,7 +169,7 @@ export const WorkloadPage: React.FC = () => {
       </div>
 
       {/* Summary Table */}
-      <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden">
+      <div className="rounded-3xl rq-panel border border-white/5 overflow-hidden">
         <div className="p-4 border-b border-white/5 flex items-center gap-2">
           <Users className="w-4 h-4 text-cyan-400" />
           <h3 className="text-sm font-bold text-white">

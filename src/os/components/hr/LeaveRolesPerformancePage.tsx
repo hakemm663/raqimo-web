@@ -1,4 +1,5 @@
 import { DateField } from "@/src/components/ui/date-field";
+import { Avatar } from "../../../components/v2/Avatar";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
@@ -35,7 +36,7 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
   const team = useLoad(() => hrApi.employees("active"), [], roleKnown && isManager && !approvalsOnly);
   const showForm = !approvalsOnly && (isManager ? (team.data ?? []).length > 0 : !!me.data && me.data.status === "active");
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={approvalsOnly ? <CheckSquare className="w-5 h-5" /> : <CalendarRange className="w-5 h-5" />}
         breadcrumb={approvalsOnly ? t("Team / HR approvals", "الفريق / الموافقات") : t("Team / Leave", "الفريق / الإجازات")}
         title={approvalsOnly ? t("HR Approvals", "موافقات الموارد البشرية") : t("Leave Requests", "طلبات الإجازة")}
@@ -55,9 +56,9 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white">{isManager ? t("Team requests", "طلبات الفريق") : t("My requests", "طلباتي")}</h3>
             {!approvalsOnly && (
-              <div className="flex flex-wrap rounded-xl bg-white/5 p-1 text-[11px] font-bold">
+              <div className="rqx-seg">
                 {(["all", "pending", "approved", "rejected", "cancelled"] as const).map((s) => (
-                  <button key={s} onClick={() => setFilter(s)} className={`px-2.5 py-1 rounded-lg cursor-pointer ${filter === s ? "bg-white/10 text-white" : "text-white/50"}`}>
+                  <button key={s} onClick={() => setFilter(s)} className={filter === s ? "is-on" : ""}>
                     {s === "all" ? t("All", "الكل") : isAr ? STATUS_LABEL[s].ar : STATUS_LABEL[s].en}
                   </button>
                 ))}
@@ -72,7 +73,7 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
             return (
               <div key={r.id} className={`${tile} flex flex-wrap items-start justify-between gap-3 text-xs`}>
                 <div className="min-w-0 space-y-1">
-                  {isManager && <p className="font-bold text-white">{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="font-mono text-[10px] text-white/40">{r.employee?.employeeCode}</span></p>}
+                  {isManager && <p className="font-bold text-white flex items-center gap-2"><Avatar kind="person" name={r.employee?.fullName ?? "?"} size={26} />{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="font-mono text-[10px] text-white/40">{r.employee?.employeeCode}</span></p>}
                   <p className="text-cyan-400 font-mono">{isAr ? LEAVE_LABEL[r.kind].ar : LEAVE_LABEL[r.kind].en} · {fmtDate(r.start_date, isAr)} → {fmtDate(r.end_date, isAr)} ({days}{t("d", "ي")})</p>
                   {r.reason && <p className="text-white/60">{r.reason}</p>}
                 </div>
@@ -184,7 +185,7 @@ export const RolesPermissionsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<ShieldCheck className="w-5 h-5" />} breadcrumb={t("Team / Roles & permissions", "الفريق / الأدوار والصلاحيات")}
         title={t("Roles & Permissions", "الأدوار والصلاحيات")}
         subtitle={t("What each role can open and change. The Raqimo server enforces this on every request — on web, mobile and Raqimo AI.", "ما يمكن لكل دور فتحه وتعديله. خادم رقيمو يطبّق ذلك على كل طلب — في الويب والجوال وذكاء رقيمو.")} />
@@ -223,7 +224,7 @@ export const RolesPermissionsPage: React.FC = () => {
           {emps.loading && !emps.data ? <Loading /> : (emps.data ?? []).length === 0 ? <p className="text-xs text-white/50">{t("No employees yet.", "لا يوجد موظفون بعد.")}</p> :
             (emps.data ?? []).map((e) => (
               <div key={e.id} className={`${tile} flex flex-wrap items-center justify-between gap-2 text-xs`}>
-                <div><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{e.email}</p></div>
+                <div className="flex items-center gap-3 min-w-0"><Avatar kind="person" name={e.fullName} size={32} /><div className="min-w-0"><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50 truncate">{e.email}</p></div></div>
                 <SelectField disabled={saving === e.id || !e.hasLogin} value={e.accessRole} onChange={(ev) => void changeRole(e, ev.target.value)} className={`${input} w-auto min-w-[200px]`}>
                   {ASSIGNABLE.map((r) => <option key={r} value={r}>{label(r)}</option>)}
                 </SelectField>
@@ -252,7 +253,7 @@ export const PerformancePage: React.FC = () => {
   })), [people, goals.data, reviews.data]);
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<Award className="w-5 h-5" />} breadcrumb={t("Team / Performance & goals", "الفريق / الأداء والأهداف")}
         title={t("Performance & Goals", "الأداء والأهداف")}
         subtitle={isManager ? t("Set goals, follow progress and record reviews for each person.", "حدّد الأهداف وتابع التقدم وسجّل التقييمات لكل موظف.") : t("Your goals and reviews. Update your progress as you go.", "أهدافك وتقييماتك. حدّث تقدمك أولًا بأول.")} />
@@ -267,7 +268,7 @@ export const PerformancePage: React.FC = () => {
                 const s = stats.get(p.id);
                 return (
                   <button key={p.id} onClick={() => setSelected(p.id)} className={`w-full ${card} text-start space-y-2 cursor-pointer ${current?.id === p.id ? "border-cyan-500/40" : "hover:border-white/20"}`}>
-                    <div className="flex items-center justify-between"><p className="text-sm font-bold text-white">{p.fullName}</p>{s?.rating && <span className="text-xs text-amber-400 font-bold flex items-center gap-0.5"><Star className="w-3 h-3 fill-current" />{s.rating}</span>}</div>
+                    <div className="flex items-center justify-between"><p className="text-sm font-bold text-white flex items-center gap-2.5"><Avatar kind="person" name={p.fullName} size={30} />{p.fullName}</p>{s?.rating && <span className="text-xs text-amber-400 font-bold flex items-center gap-0.5"><Star className="w-3 h-3 fill-current" />{s.rating}</span>}</div>
                     <p className="text-[11px] text-white/50">{p.jobTitle || p.employeeCode}</p>
                     <div className="flex items-center justify-between text-[11px]"><span className="text-white/60">{t(`${s?.goals ?? 0} goals`, `${s?.goals ?? 0} أهداف`)}</span><span className="font-mono font-bold text-emerald-400">{s?.avg != null ? `${s.avg}%` : "—"}</span></div>
                     <div className="h-1.5 rounded-full bg-white/5"><div className="h-1.5 rounded-full bg-brand-gradient" style={{ width: `${s?.avg ?? 0}%` }} /></div>
@@ -326,7 +327,7 @@ const GoalsPanel: React.FC<{ emp: Employee; goals: Goal[]; canManage: boolean; o
           </div>
           {g.status !== "cancelled" && (
             <div className="flex items-center gap-3">
-              <input type="range" min={0} max={100} step={5} defaultValue={g.progress} disabled={busy === g.id} className="flex-1 accent-cyan-400"
+              <input type="range" style={{ "--fill": `${g.progress}%` } as React.CSSProperties} min={0} max={100} step={5} defaultValue={g.progress} disabled={busy === g.id} className="flex-1 accent-cyan-400"
                 onMouseUp={(e) => { const v = Number((e.target as HTMLInputElement).value); if (v !== g.progress) void run(g.id, async () => onChange(await hrApi.goalProgress(g.id, v))); }}
                 onKeyUp={(e) => { const v = Number((e.target as HTMLInputElement).value); if (v !== g.progress) void run(g.id, async () => onChange(await hrApi.goalProgress(g.id, v))); }}
                 onTouchEnd={(e) => { const v = Number((e.target as HTMLInputElement).value); if (v !== g.progress) void run(g.id, async () => onChange(await hrApi.goalProgress(g.id, v))); }} />

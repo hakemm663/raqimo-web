@@ -3,7 +3,7 @@ import { BarChart3 } from "lucide-react";
 import { Chips, PageHeader } from "../../../components/v2/ui";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
-const InsightsTab = lazy(() => import("../../../components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
+const FinanceReport = lazy(() => import("../../reports/FinanceReport").then((m) => ({ default: m.FinanceReport })));
 const OperationsReport = lazy(() => import("../../overview/OperationsReport").then((m) => ({ default: m.OperationsReport })));
 
 /**
@@ -22,19 +22,19 @@ export const ReportsHub: React.FC = () => {
         icon={<BarChart3 />}
         breadcrumb={isAr ? "التقارير" : "Reports"}
         title={isAr ? "التقارير" : "Reports"}
-        subtitle={isAr ? "كل أرقام عملك في مكان واحد — المالية والمبيعات والفريق والعمليات." : "Every number in your business in one place — money, sales, team and operations."}
+        subtitle={isAr ? "ما يحتاج قرارك، ولماذا، وما أثره بالجنيه." : "What needs your decision, why, and what it is worth."}
       />
       <Chips
         value={tab}
         onChange={setTab}
         label={isAr ? "نوع التقرير" : "Report type"}
         items={[
-          { id: "finance", label: isAr ? "المالية (مباشر)" : "Finance (live)" },
+          { id: "finance", label: isAr ? "المال والأرباح" : "Money & profit" },
           { id: "os", label: isAr ? "المبيعات والفريق والعمليات" : "Sales, team & operations" },
         ]}
       />
       <Suspense fallback={<div className="rqx-glass h-40 animate-pulse" />}>
-        {tab === "finance" ? <InsightsTab /> : <OperationsReport />}
+        {tab === "finance" ? <FinanceReport /> : <OperationsReport />}
       </Suspense>
     </div>
   );

@@ -119,7 +119,7 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const tool = "grid size-9 place-items-center rounded-xl bg-white text-[#0B1220] shadow-md cursor-pointer hover:bg-slate-100";
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl ${onPick ? "[&_.maplibregl-canvas]:!cursor-crosshair" : ""} ${isDark ? "bg-[#0d1626]" : "bg-[#eef2f6]"} ${className}`} role="region" aria-label={t("Map", "خريطة")}>
+    <div className={`relative w-full overflow-hidden rounded-2xl ${onPick ? "[&_.maplibregl-canvas]:!cursor-crosshair" : ""} rq-panel ${className}`} role="region" aria-label={t("Map", "خريطة")}>
       <div ref={box} className="!absolute inset-0" dir="ltr" />
       {/* Our own credit line: the library's control renders HTML sent by the map server (see CVE-2026-85061). */}
       <p dir="ltr" className="absolute bottom-0 right-0 rounded-tl-lg bg-white/85 px-2 py-0.5 text-[10px] leading-4 text-[#0B1220]">

@@ -10,6 +10,8 @@
  */
 import { supabase } from './supabase';
 
+import { noteRead, noteWrite } from './live';
+import type { DecisionsReport } from '../os/reports/model';
 export const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ||
   // A production build must never silently talk to a developer's laptop.
@@ -228,6 +230,8 @@ export async function apiAuthHeaders(): Promise<Record<string, string>> {
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (method === 'GET') noteRead(endpoint);
   const token = await currentToken();
   const businessId = await resolveBusinessId();
 
@@ -239,8 +243,11 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   };
   // Several screens ask for the same list at the same moment (shell + page);
   // share one in-flight GET instead of hitting the API several times.
-  const method = (options.method ?? 'GET').toUpperCase();
-  if (method !== 'GET') return send<T>(endpoint, { ...options, headers });
+  if (method !== 'GET') {
+    const res = await send<T>(endpoint, { ...options, headers });
+    if (res.success) noteWrite(endpoint);
+    return res;
+  }
   const key = `${businessId ?? '-'}|${endpoint}`;
   const pending = inflightGets.get(key) as Promise<ApiResponse<T>> | undefined;
   if (pending) return pending;
@@ -867,6 +874,10 @@ export const raqimoApi = {
   },
 
   // --- CFO reports ---
+  /** Ranked problems for the period, products with profit, and the 90-day cash view. */
+  async getDecisions(period: string) {
+    return request<DecisionsReport>(`/reports/decisions?period=${period}`);
+  },
   async getCashFlowForecast(days = 90) {
     return request<{ expected_total: number; overdue_amount: number; from_installments: number; from_open_invoices: number }>(
       `/reports/cash-flow-forecast?days=${days}`);

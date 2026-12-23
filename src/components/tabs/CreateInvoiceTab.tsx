@@ -163,7 +163,7 @@ export const CreateInvoiceTab: React.FC = () => {
         icon={<FilePlus2 className="w-5 h-5" />}
         actions={
           <button type="button" onClick={() => setActiveTab("ai")} className="rqx-chip">
-            <Sparkles className="w-4 h-4 text-emerald-400" aria-hidden="true" /> {isAr ? "اطلبها من رقيمو AI" : "Ask Raqimo AI to draft it"}
+            <Sparkles className="w-4 h-4 text-cyan-400" aria-hidden="true" /> {isAr ? "اطلبها من رقيمو AI" : "Ask Raqimo AI to draft it"}
           </button>
         }
       />
@@ -180,12 +180,12 @@ export const CreateInvoiceTab: React.FC = () => {
       )}
 
       {/* Customer */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+      <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
         <label htmlFor="inv-customer" className="text-[11px] font-bold text-white/60">{isAr ? "العميل" : "Customer"}</label>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <SelectField id="inv-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
-              className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              className="w-full appearance-none rq-inset border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
               <option value="">{isAr ? "— بدون عميل —" : "— No customer —"}</option>
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
             </SelectField>
@@ -197,10 +197,10 @@ export const CreateInvoiceTab: React.FC = () => {
         {addingCustomer && (
           <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-2">
             <input aria-label={isAr ? "اسم العميل" : "Customer name"} placeholder={isAr ? "اسم العميل" : "Customer name"} value={newCustName} onChange={(e) => setNewCustName(e.target.value)}
-              className="bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
             <input aria-label={isAr ? "رقم الهاتف" : "Phone"} placeholder={isAr ? "رقم الهاتف (لواتساب)" : "Phone (for WhatsApp)"} value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} dir="ltr"
-              className="bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
-            <button type="button" onClick={quickAddCustomer} disabled={custBusy || !newCustName.trim()} className="px-4 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-black disabled:opacity-50">
+              className="rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
+            <button type="button" onClick={quickAddCustomer} disabled={custBusy || !newCustName.trim()} className="px-4 py-2.5 rounded-xl bg-cyan-500 text-black text-xs font-black disabled:opacity-50">
               {custBusy ? "…" : isAr ? "إضافة" : "Add"}
             </button>
           </div>
@@ -208,7 +208,7 @@ export const CreateInvoiceTab: React.FC = () => {
       </section>
 
       {/* Items — two ways to add: a free "Add Line Item" form, or pick a saved product. */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+      <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
         <h2 className="text-[11px] font-bold text-white/60">{isAr ? "البنود" : "Items"}</h2>
         <datalist id="product-names">{products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.name} />)}</datalist>
 
@@ -218,7 +218,7 @@ export const CreateInvoiceTab: React.FC = () => {
             {lines.map((l) => {
               const lineTotal = (Number(l.quantity) || 0) * (Number(l.price) || 0);
               return (
-                <div key={l.key} className="flex items-center gap-3 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 transition-all hover:border-white/20">
+                <div key={l.key} className="flex items-center gap-3 rq-inset border border-white/10 rounded-xl px-3 py-2.5 transition-all hover:border-white/20">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold truncate">{l.name || (isAr ? "بند" : "Item")}</div>
                     <div className="text-[11px] text-white/60 font-mono">{Number(l.quantity) || 0} × {money(Number(l.price) || 0)}{Number(l.cost) ? ` · ${isAr ? "تكلفة" : "cost"} ${money(Number(l.cost))}` : ""}</div>
@@ -237,47 +237,47 @@ export const CreateInvoiceTab: React.FC = () => {
         {!showAddForm ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button type="button" onClick={() => setShowAddForm(true)}
-              className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold hover:bg-emerald-500/20 active:scale-[0.98] transition-all">
+              className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold hover:bg-cyan-500/20 active:scale-[0.98] transition-all">
               <Plus className="w-4 h-4" /> {isAr ? "إضافة بند جديد" : "Add Line Item"}
             </button>
             <div className="relative">
               <SelectField value="" onChange={(e) => { const v = e.target.value; if (v) { pickSavedProduct(v); e.target.value = ""; } }}
                 aria-label={isAr ? "اختر منتجًا محفوظًا" : "Pick a saved product"} disabled={products.length === 0}
-                className="w-full appearance-none p-3 pe-9 rounded-2xl bg-[#141414] border border-white/10 text-xs font-bold text-white/80 focus:outline-none focus:border-emerald-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                className="w-full appearance-none p-3 pe-9 rounded-2xl rq-inset border border-white/10 text-xs font-bold text-white/80 focus:outline-none focus:border-cyan-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                 <option value="">{products.length ? (isAr ? "ماذا بعت؟ — اختر محفوظًا" : "What did you sell? — pick saved") : (isAr ? "لا منتجات محفوظة بعد" : "No saved products yet")}</option>
                 {products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.id}>{p.name}{p.unit_price != null ? ` · ${money(Number(p.unit_price))}` : ""}</option>)}
               </SelectField>
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-2xl bg-[#141414] border border-emerald-500/30 space-y-3">
+          <div className="p-4 rounded-2xl rq-inset border border-cyan-500/30 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-300">{isAr ? "إضافة بند" : "Add Line Item"}</span>
+              <span className="text-xs font-bold text-cyan-300">{isAr ? "إضافة بند" : "Add Line Item"}</span>
               <button type="button" onClick={() => { setShowAddForm(false); setNewItem({ name: "", quantity: "1", price: "", cost: "" }); }} aria-label={isAr ? "إغلاق" : "Close"} className="p-1 rounded-lg text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
             <input list="product-names" autoFocus value={newItem.name} maxLength={300} onChange={(e) => setNewItem((s) => ({ ...s, name: e.target.value }))}
               placeholder={isAr ? "اسم المنتج أو الخدمة…" : "Item or service name…"}
-              className="w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="w-full rq-panel border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="text-[10.5px] text-white/60">{isAr ? "الكمية" : "Qty"}</label>
                 <input inputMode="decimal" value={newItem.quantity} onChange={(e) => setNewItem((s) => ({ ...s, quantity: e.target.value.replace(/[^0-9.]/g, "") }))}
-                  className="mt-1 w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+                  className="mt-1 w-full rq-panel border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
                 <label className="text-[10.5px] text-white/60">{isAr ? `سعر الوحدة (${cur})` : `Unit Price (${cur})`}</label>
                 <input inputMode="decimal" value={newItem.price} onChange={(e) => setNewItem((s) => ({ ...s, price: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="0"
-                  className="mt-1 w-full bg-[#0F0F0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+                  className="mt-1 w-full rq-panel border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500" />
               </div>
             </div>
             <div>
               <label className="text-[10.5px] text-brand flex items-center gap-1"><Lock className="w-3 h-3" />{isAr ? "تكلفتك / سعر الشراء — خاصة" : "Your cost / buying price — private"}</label>
               <input inputMode="decimal" value={newItem.cost} onChange={(e) => setNewItem((s) => ({ ...s, cost: e.target.value.replace(/[^0-9.]/g, "") }))}
                 placeholder={isAr ? "اختياري — يساعد رقيمو على تتبع ربحك" : "Optional — helps Raqimo track your real profit"}
-                className="mt-1 w-full bg-[#0F0F0F] border border-brand/30 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-brand" />
+                className="mt-1 w-full rq-panel border border-brand/30 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-brand" />
             </div>
             <button type="button" onClick={confirmNewItem} disabled={!newItem.name.trim()}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold disabled:opacity-40 transition-colors">
+              className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-sm font-bold disabled:opacity-40 transition-colors">
               {isAr ? "تأكيد البند" : "Confirm Line Item"}
             </button>
           </div>
@@ -285,16 +285,16 @@ export const CreateInvoiceTab: React.FC = () => {
       </section>
 
       {/* Terms */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 grid sm:grid-cols-2 gap-4">
+      <section className="p-5 rounded-3xl rq-panel border border-white/5 grid sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="inv-issue" className="text-[11px] font-bold text-white/60">{isAr ? "تاريخ الإصدار" : "Issue date"}</label>
           <DateField id="inv-issue" max={today} value={issueDate} onChange={(e) => setIssueDate(e.target.value)}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
         <div>
           <label htmlFor="inv-due" className="text-[11px] font-bold text-white/60">{isAr ? "تاريخ الاستحقاق" : "Due date"}</label>
           <DateField id="inv-due" min={issueDate} value={dueDate} onChange={(e) => setDueDate(e.target.value)}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
           <div className="flex flex-wrap gap-1.5 mt-2">
             {[0, 7, 15, 30].map((n) => (
               <button type="button" key={n} onClick={() => setDueDate(addDays(issueDate, n))} className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-white/5 border border-white/10 hover:bg-white/10">
@@ -310,20 +310,20 @@ export const CreateInvoiceTab: React.FC = () => {
           <label htmlFor="inv-vat" className="text-[11px] font-bold text-white/60">{isAr ? "ضريبة القيمة المضافة %" : "VAT %"}</label>
           <div className="flex gap-2 mt-1.5">
             <input id="inv-vat" inputMode="decimal" value={vatRate} onChange={(e) => setVatRate(e.target.value.replace(/[^0-9.]/g, ""))}
-              className="w-24 bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+              className="w-24 rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500" />
             <button type="button" onClick={() => setVatRate("0")} className="px-3 rounded-xl bg-white/5 border border-white/10 text-[11px] font-bold hover:bg-white/10">{isAr ? "بدون ضريبة" : "No VAT"}</button>
           </div>
         </div>
         <div>
           <label htmlFor="inv-disc" className="text-[11px] font-bold text-white/60">{isAr ? "خصم (مبلغ)" : "Discount (amount)"}</label>
           <input id="inv-disc" inputMode="decimal" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value.replace(/[^0-9.]/g, ""))}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500" />
         </div>
         <div>
           <label htmlFor="inv-cur" className="text-[11px] font-bold text-white/60">{isAr ? "العملة" : "Currency"}</label>
           <div className="relative mt-1.5">
             <SelectField id="inv-cur" value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}
-              className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              className="w-full appearance-none rq-inset border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
               {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </SelectField>
           </div>
@@ -331,12 +331,12 @@ export const CreateInvoiceTab: React.FC = () => {
         <div className="sm:col-span-2">
           <label htmlFor="inv-notes" className="text-[11px] font-bold text-white/60">{isAr ? "ملاحظة للعميل (اختياري)" : "Note to customer (optional)"}</label>
           <textarea id="inv-notes" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
       </section>
 
       {/* Summary + actions */}
-      <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-1.5 font-mono text-sm">
+      <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-1.5 font-mono text-sm">
         <div className="flex justify-between text-white/60"><span>{isAr ? "المجموع" : "Subtotal"}</span><span>{money(subtotal)}</span></div>
         {disc > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? "الخصم" : "Discount"}</span><span>−{money(disc)}</span></div>}
         {rate > 0 && <div className="flex justify-between text-white/60"><span>{isAr ? `الضريبة ${rate}%` : `VAT ${rate}%`}</span><span>{money(vat)}</span></div>}
@@ -348,7 +348,7 @@ export const CreateInvoiceTab: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row gap-3">
         <button onClick={() => submit("send")} disabled={!!busy || !!quotaOut}
-          className="flex-1 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+          className="flex-1 py-3.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2">
           {busy === "send" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           {isAr ? "إنشاء ومشاركة" : "Create & share"}
         </button>
@@ -359,7 +359,7 @@ export const CreateInvoiceTab: React.FC = () => {
         </button>
       </div>
       {quotaOut && (
-        <button onClick={() => setActiveTab("settings")} className="text-xs text-emerald-400 font-bold underline">{isAr ? "عرض الخطط" : "See plans"}</button>
+        <button onClick={() => setActiveTab("settings")} className="text-xs text-cyan-400 font-bold underline">{isAr ? "عرض الخطط" : "See plans"}</button>
       )}
     </div>
   );

@@ -28,7 +28,7 @@ type Mode = "signin" | "signup";
 type ResetStep = "email" | "otp" | "reset";
 
 const inputCls =
-  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl bg-[#141414] border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-brand transition-colors";
+  "w-full pl-10 pr-4 rtl:pr-10 rtl:pl-4 py-2.5 rounded-2xl rq-inset border border-white/10 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-brand transition-colors";
 const iconCls =
   "w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3.5";
 const labelCls =
@@ -239,7 +239,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
   const spinner = <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />;
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white flex font-sans antialiased relative overflow-hidden">
+    <div className="min-h-screen rq-canvas text-white flex font-sans antialiased relative overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 -start-32 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(38,128,235,0.45),transparent_65%)] blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute bottom-[-180px] end-[-120px] w-[480px] h-[480px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.32),transparent_65%)] blur-3xl" />
       {/* Left brand panel (desktop) */}

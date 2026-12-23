@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/v2/Avatar";
 import React, { useMemo } from "react";
 import {
   CheckSquare,
@@ -72,10 +73,10 @@ export const TasksOverview: React.FC = () => {
 
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         breadcrumb={isAr ? "رقيمو Workspace / نظرة عامة" : "Raqimo Workspace / Overview"}
-        title={isAr ? "نظرة عامة على المهام والمشاريع" : "Tasks overview"}
+        title={isAr ? "نظرة عامة على المهام" : "Tasks overview"}
         subtitle={
           isAr
             ? "متابعة الإنتاجية اليومية، المواعيد النهائية، تقدم المشاريع، وتوزيع أعباء الفريق."
@@ -151,7 +152,7 @@ export const TasksOverview: React.FC = () => {
           <button
             key={i}
             onClick={kpi.onClick}
-            className="p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/5 hover:border-white/20 text-start transition-all cursor-pointer"
+            className="p-3.5 rounded-2xl rq-panel border border-white/5 hover:border-white/20 text-start transition-all cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-white/60 truncate">{kpi.label}</span>
@@ -170,19 +171,20 @@ export const TasksOverview: React.FC = () => {
 
       {/* Main Grid: My Work + Priority Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <section className="lg:col-span-7 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <section className="lg:col-span-7 p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white">
-              {isAr ? "قائمة عملي (My Work)" : "My Work Queue"}
+              {isAr ? "مهامي" : "My tasks"}
             </h3>
             <button
               onClick={() => setActiveSection("tasks-work")}
               className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>{isAr ? "عرض الكل" : "Open My Work"}</span>
+              <span>{isAr ? "عرض الكل" : "See all"}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
+          {!myOpenTasks.length && <p className="py-10 text-center text-sm text-white/60">{isAr ? "لا مهام مفتوحة لديك الآن." : "You have no open tasks right now."}</p>}
           <div className="space-y-2">
             {myOpenTasks.map((t) => {
               const proj = data.projects.find((p) => p.id === t.projectId);
@@ -194,7 +196,7 @@ export const TasksOverview: React.FC = () => {
                     setSelectedTaskId(t.id);
                     setActiveSection("tasks-my");
                   }}
-                  className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer"
+                  className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">{t.title}</p>
@@ -215,7 +217,7 @@ export const TasksOverview: React.FC = () => {
           </div>
         </section>
 
-        <section className="lg:col-span-5 p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <section className="lg:col-span-5 p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white">
               {isAr ? "المهام عالية الأولوية" : "Priority Tasks"}
@@ -237,7 +239,7 @@ export const TasksOverview: React.FC = () => {
                     setSelectedTaskId(t.id);
                     setActiveSection("tasks-my");
                   }}
-                  className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                  className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 flex items-center justify-between gap-2 text-xs cursor-pointer"
                 >
                   <div className="min-w-0">
                     <span
@@ -250,9 +252,7 @@ export const TasksOverview: React.FC = () => {
                     <p className="font-bold text-white truncate">{t.title}</p>
                   </div>
                   {assignee && (
-                    <span className="text-[11px] text-white/60 shrink-0">
-                      {assignee.initials}
-                    </span>
+                    <Avatar kind="person" name={assignee.name} size={26} />
                   )}
                 </div>
               );
@@ -263,7 +263,7 @@ export const TasksOverview: React.FC = () => {
 
       {/* Bottom Grid: Project Progress, Team Workload, AI Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white">
               {isAr ? "تقدم المشاريع" : "Project Progress"}
@@ -291,7 +291,7 @@ export const TasksOverview: React.FC = () => {
                     setSelectedProjectId(p.id);
                     setActiveSection("tasks-projects");
                   }}
-                  className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 space-y-2 cursor-pointer"
+                  className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 space-y-2 cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-white truncate">{p.name}</span>
@@ -312,7 +312,7 @@ export const TasksOverview: React.FC = () => {
           </div>
         </section>
 
-        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white">
               {isAr ? "توزيع عبء الفريق" : "Team Workload"}
@@ -326,7 +326,7 @@ export const TasksOverview: React.FC = () => {
           </div>
           <div className="space-y-2.5">
             {workload.map((w) => (
-              <div key={w.member.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-1.5 text-xs">
+              <div key={w.member.id} className="p-3 rounded-2xl rq-inset border border-white/5 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white">
                     {isAr ? w.member.nameAr : w.member.name}
@@ -352,7 +352,7 @@ export const TasksOverview: React.FC = () => {
           </div>
         </section>
 
-        <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <section className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-cyan-400" />
             <h3 className="text-sm font-bold text-white">

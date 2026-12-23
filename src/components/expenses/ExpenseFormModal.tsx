@@ -75,14 +75,14 @@ export const ExpenseFormModal: React.FC<{
   const presets = SUGGESTED_EXPENSE_CATEGORIES as readonly string[];
   return (
     <div className="rq-scrim fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="exp-title" onClick={() => !busy && onClose()}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0D0D0D] rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-panel rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
         <button type="button" onClick={onClose} disabled={busy} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <h3 id="exp-title" className="text-lg font-black">{expense ? (isAr ? "تعديل المصروف" : "Edit expense") : isAr ? "مصروف جديد" : "New expense"}</h3>
 
         <div>
           <label htmlFor="exp-amount" className="block text-[11px] font-bold text-white/60">{isAr ? "المبلغ" : "Amount"} ({expense?.currency ?? currency})</label>
           <input id="exp-amount" inputMode="decimal" required autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-4 py-3 text-lg font-mono font-bold focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-4 py-3 text-lg font-mono font-bold focus:outline-none focus:border-cyan-500" />
         </div>
 
         <div>
@@ -90,27 +90,27 @@ export const ExpenseFormModal: React.FC<{
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {presets.map((c) => (
               <button type="button" key={c} onClick={() => setCategory(c)} aria-pressed={category === c}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${category === c ? "bg-emerald-500 text-black border-emerald-500" : "bg-white/5 text-white/65 border-white/10 hover:text-white"}`}>
+                className={`rqx-chip ${category === c ? "is-on" : ""}`}>
                 {isAr ? AR_CATEGORY[c] ?? c : c}
               </button>
             ))}
           </div>
           {!presets.includes(category) && (
             <input aria-label={isAr ? "تصنيف مخصص" : "Custom category"} value={category} maxLength={60} onChange={(e) => setCategory(e.target.value)}
-              className="mt-2 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+              className="mt-2 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
           )}
         </div>
 
         <div>
           <label htmlFor="exp-desc" className="block text-[11px] font-bold text-white/60">{isAr ? "الوصف (اختياري)" : "Description (optional)"}</label>
           <input id="exp-desc" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} placeholder={isAr ? "مثال: اشتراك الإنترنت" : "e.g. Internet subscription"}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
 
         <div>
           <label htmlFor="exp-date" className="block text-[11px] font-bold text-white/60">{isAr ? "التاريخ" : "Date"}</label>
           <DateField id="exp-date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
-            className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
 
         {error && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}

@@ -73,7 +73,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     : null;
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       {!embedded && (
         <PageHeader
           breadcrumb={isAr ? "مساحة العمل / الخط الزمني" : "Workspace / Timeline"}
@@ -85,15 +85,13 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
           }
           actions={
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
+              <div className="rqx-seg">
                 {(["day", "week", "month"] as const).map((sc) => (
                   <button
                     key={sc}
                     onClick={() => setScale(sc)}
                     aria-pressed={scale === sc}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize cursor-pointer ${
-                      scale === sc ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
-                    }`}
+                    className={scale === sc ? "is-on" : ""}
                   >
                     {isAr ? { day: "يوم", week: "أسبوع", month: "شهر" }[sc] : sc}
                   </button>
@@ -111,7 +109,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         />
       )}
 
-      <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden">
+      <div className="rounded-3xl rq-panel border border-white/5 overflow-hidden">
         {!hasRows ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-white/5 text-white/60" aria-hidden="true"><GanttChart className="w-5 h-5" /></span>
@@ -123,7 +121,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
             </button>
           </div>
         ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" dir="ltr">
           <div className="min-w-[880px]" dir="ltr">
             {/* Scale: ticks placed by date, today as a pill */}
             <div className="grid grid-cols-12 border-b border-white/10 text-[11px] text-white/60">

@@ -1,3 +1,4 @@
+import { Avatar } from "../../components/v2/Avatar";
 import { DateField } from "@/src/components/ui/date-field";
 import React, { useState } from "react";
 import { ArrowRightCircle, CalendarClock, Check, Edit3, Handshake, PhoneCall, Trash2 } from "lucide-react";
@@ -58,6 +59,7 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
   if (c.loading && !c.data) return <Drawer title="…" onClose={onClose}><Loading /></Drawer>;
   if (c.error || !c.data) return <Drawer title={t("Contact", "جهة اتصال")} onClose={onClose}><ErrorBox message={c.error ?? ""} onRetry={c.reload} /></Drawer>;
   const p = c.data;
+  const company = p.company_ref?.name || p.company;
   const isLead = p.lifecycle_stage === "lead";
   const setStatus = async (s: LeadStatus) => {
     try { await crmApi.updateContact(p.id, { leadStatus: s }); refresh(); } catch (e) { fail(e); }
@@ -71,7 +73,8 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
   return (
     <Drawer
       title={p.name}
-      subtitle={<span className="flex flex-wrap items-center gap-2"><LifecycleBadge s={p.lifecycle_stage} />{isLead && <LeadStatusBadge s={p.lead_status} />}{p.job_title && <span>{p.job_title}</span>}{(p.company_ref?.name || p.company) && <span>· {p.company_ref?.name || p.company}</span>}</span>}
+      avatar={<Avatar name={p.name} size={48} />}
+      subtitle={<span className="flex flex-wrap items-center gap-2"><LifecycleBadge s={p.lifecycle_stage} />{isLead && <LeadStatusBadge s={p.lead_status} />}{p.job_title && <span>{p.job_title}</span>}{company && company !== p.name && <span>{company}</span>}</span>}
       onClose={onClose}
       actions={canWrite ? <>
         <button className={btnPrimary} onClick={() => setModal("log")}><PhoneCall className="w-3.5 h-3.5" />{t("Log call / message", "تسجيل تواصل")}</button>
@@ -95,7 +98,7 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
           <p className="text-[11px] text-white/50 font-semibold">{t("Lead status", "حالة العميل المحتمل")}</p>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(LEAD_STATUS) as LeadStatus[]).map((s) => (
-              <button key={s} onClick={() => setStatus(s)} className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${p.lead_status === s ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}>{isAr ? LEAD_STATUS[s].ar : LEAD_STATUS[s].en}</button>
+              <button key={s} onClick={() => setStatus(s)} className={`rqx-chip is-sm ${p.lead_status === s ? "is-on" : ""}`}>{isAr ? LEAD_STATUS[s].ar : LEAD_STATUS[s].en}</button>
             ))}
           </div>
         </div>
@@ -107,15 +110,15 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
           [t("Source", "المصدر"), srcLabel(p.source, isAr)], [t("Owner", "المسؤول"), nameOf(p.owner_user_id)],
           [t("Last contacted", "آخر تواصل"), relDay(p.last_contacted_at, isAr)],
           [t("Potential value", "القيمة المتوقعة"), p.estimated_value != null ? money(p.estimated_value) : "—"],
-        ].map(([k, v]) => <div key={k} className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5"><dt className="text-white/40">{k}</dt><dd className="mt-0.5 font-bold text-white break-words" dir="auto">{v}</dd></div>)}
+        ].map(([k, v]) => <div key={k} className="p-3 rounded-2xl rq-panel border border-white/5"><dt className="text-white/40">{k}</dt><dd className="mt-0.5 font-bold text-white break-words" dir="auto">{v}</dd></div>)}
       </dl>
-      {p.notes && <p className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white/70 whitespace-pre-wrap">{p.notes}</p>}
+      {p.notes && <p className="p-3 rounded-2xl rq-panel border border-white/5 text-xs text-white/70 whitespace-pre-wrap">{p.notes}</p>}
 
       {stmt.data && (
         <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5"><p className="text-white/40">{t("Invoiced", "فواتير")}</p><p className="font-black text-white">{money(stmt.data.totals.invoiced)}</p></div>
-          <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5"><p className="text-white/40">{t("Paid", "مدفوع")}</p><p className="font-black text-emerald-400">{money(stmt.data.totals.collected)}</p></div>
-          <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5"><p className="text-white/40">{t("Owes you", "مستحق")}</p><p className={`font-black ${stmt.data.totals.outstanding > 0 ? "text-amber-400" : "text-white"}`}>{money(stmt.data.totals.outstanding)}</p></div>
+          <div className="p-3 rounded-2xl rq-panel border border-white/5"><p className="text-white/40">{t("Invoiced", "فواتير")}</p><p className="font-black text-white">{money(stmt.data.totals.invoiced)}</p></div>
+          <div className="p-3 rounded-2xl rq-panel border border-white/5"><p className="text-white/40">{t("Paid", "مدفوع")}</p><p className="font-black text-emerald-400">{money(stmt.data.totals.collected)}</p></div>
+          <div className="p-3 rounded-2xl rq-panel border border-white/5"><p className="text-white/40">{t("Owes you", "مستحق")}</p><p className={`font-black ${stmt.data.totals.outstanding > 0 ? "text-amber-400" : "text-white"}`}>{money(stmt.data.totals.outstanding)}</p></div>
         </div>
       )}
 
@@ -123,7 +126,7 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
         <h3 className="text-xs font-black text-white">{t("Deals", "الصفقات")}</h3>
         {(deals.data ?? []).length === 0 ? <p className="text-xs text-white/40">{t("No deals yet.", "لا توجد صفقات.")}</p> : (
           <ul className="space-y-1.5">{(deals.data ?? []).map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs">
+            <li key={d.id} className="flex items-center justify-between gap-2 p-3 rounded-2xl rq-panel border border-white/5 text-xs">
               <span className="font-bold text-white truncate">{d.title}</span>
               <span className="flex items-center gap-2 shrink-0"><span className="text-white/70">{money(d.value, d.currency_code)}</span><StageBadge s={d.stage} /></span>
             </li>

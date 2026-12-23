@@ -45,7 +45,7 @@ export const ProjectsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         breadcrumb={isAr ? "مساحة العمل / المشاريع" : "Workspace / Projects"}
         title={isAr ? "المشاريع ومساحات التسليم" : "Projects & Client Workspaces"}
@@ -65,14 +65,14 @@ export const ProjectsPage: React.FC = () => {
         }
       />
 
-      <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-3 flex-wrap">
+      <div className="p-4 rounded-3xl rq-panel border border-white/5 flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={isAr ? "ابحث في المشاريع..." : "Search projects..."}
-            className="w-full ps-9 pe-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+            className="w-full ps-9 pe-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white"
           />
         </div>
 
@@ -80,7 +80,7 @@ export const ProjectsPage: React.FC = () => {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as any)}
           aria-label="Filter projects by status"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white"
         >
           <option value="All">{isAr ? "كل الحالات" : "All Statuses"}</option>
           <option value="Planning">Planning</option>
@@ -108,7 +108,7 @@ export const ProjectsPage: React.FC = () => {
               <div
                 key={proj.id}
                 onClick={() => setSelectedProjectId(proj.id)}
-                className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 hover:border-white/20 transition-all cursor-pointer space-y-4 flex flex-col justify-between"
+                className="p-5 rounded-3xl rq-panel border border-white/5 hover:border-white/20 transition-all cursor-pointer space-y-4 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px]">

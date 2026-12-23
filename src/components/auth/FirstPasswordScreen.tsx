@@ -31,8 +31,8 @@ export const FirstPasswordScreen: React.FC = () => {
 
   const field = "w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-500/60";
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#050505] flex items-center justify-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm p-7 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4">
+    <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-canvas flex items-center justify-center p-6">
+      <form onSubmit={submit} className="w-full max-w-sm p-7 rounded-3xl rq-panel border border-white/10 space-y-4">
         <div className="text-center space-y-2">
           <img src="/raqimo_logo.png" alt="Raqimo" className="w-12 h-12 rounded-xl mx-auto" />
           <h1 className="text-lg font-black text-white">{t("Choose your password", "اختر كلمة مرورك")}</h1>

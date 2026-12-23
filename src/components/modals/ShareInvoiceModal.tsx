@@ -70,7 +70,7 @@ export const ShareInvoiceModal: React.FC = () => {
   return (
     <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="share-title"
       onClick={() => setShareModalInvoice(null)}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-inset rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5">
         <div className="flex items-center justify-between pb-4 border-b border-white/5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
@@ -94,7 +94,7 @@ export const ShareInvoiceModal: React.FC = () => {
 
         <div className="space-y-2">
           <label className="text-[11px] font-bold text-white/65" htmlFor="share-link">{isAr ? "رابط الفاتورة لعميلك" : "Invoice link for your customer"}</label>
-          <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10">
+          <div className="flex items-center gap-2 p-2.5 rounded-2xl rq-panel border border-white/10">
             <Globe className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
             {url ? (
               <input id="share-link" type="text" readOnly value={url} onFocus={(e) => e.currentTarget.select()} dir="ltr"

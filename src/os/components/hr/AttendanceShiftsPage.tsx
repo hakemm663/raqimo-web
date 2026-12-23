@@ -1,4 +1,5 @@
 import { DateField } from "@/src/components/ui/date-field";
+import { Avatar } from "../../../components/v2/Avatar";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
@@ -21,7 +22,7 @@ export const AttendancePage: React.FC = () => {
   const refresh = () => { void log.reload(); if (isManager) void ov.reload(); };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<MapPin className="w-5 h-5" />}
         breadcrumb={t("Team / Attendance", "الفريق / الحضور")}
         title={t("Attendance", "الحضور والانصراف")}
@@ -49,7 +50,7 @@ export const AttendancePage: React.FC = () => {
               <tbody>
                 {(log.data ?? []).map((r) => (
                   <tr key={r.id} className="border-b border-white/5">
-                    <td className="py-2.5 px-2 text-white font-semibold">{isManager ? <>{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="text-[10px] font-mono text-white/40">{r.employee?.employeeCode}</span></> : fmtDate(r.work_date, isAr)}</td>
+                    <td className="py-2.5 px-2 text-white font-semibold">{isManager ? <><span className="inline-block align-middle me-2"><Avatar kind="person" name={r.employee?.fullName ?? t("Team member", "عضو فريق")} size={26} /></span>{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="text-[10px] font-mono text-white/40">{r.employee?.employeeCode}</span></> : fmtDate(r.work_date, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{fmtTime(r.clock_in_at, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{r.clock_out_at ? fmtTime(r.clock_out_at, isAr) : r.missingCheckOut ? <Badge tone="rose">{t("No check-out", "لم يسجّل الانصراف")}</Badge> : r.breaks?.some((b) => !b.endedAt) ? <Badge tone="amber">{t("On a break", "في استراحة")}</Badge> : <Badge tone="green">{t("On shift", "في الوردية")}</Badge>}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{r.breakMinutes ? workedText(r.breakMinutes, isAr) : "—"}</td>
@@ -109,7 +110,7 @@ export const ShiftsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<CalendarDays className="w-5 h-5" />} breadcrumb={t("Team / Shifts & schedule", "الفريق / الورديات")}
         title={t("Shifts & Schedule", "الورديات والجدول")}
         subtitle={t("Define working hours once, assign them to people. Late arrivals are measured against the shift start plus the grace period.", "حدّد ساعات العمل مرة واحدة وعيّنها للموظفين. يُحسب التأخير من بداية الوردية بعد فترة السماح.")}
@@ -161,7 +162,7 @@ export const ShiftsPage: React.FC = () => {
               <div className="space-y-2">
                 {(emps.data ?? []).map((e) => (
                   <div key={e.id} className={`${tile} flex flex-wrap items-center justify-between gap-2 text-xs`}>
-                    <div><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{e.department || "—"}</p></div>
+                    <div className="flex items-center gap-3 min-w-0"><Avatar kind="person" name={e.fullName} size={32} /><div className="min-w-0"><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{e.department || "—"}</p></div></div>
                     <SelectField disabled={savingId === e.id} value={e.shiftId ?? ""} onChange={(ev) => void assign(e.id, ev.target.value)} className={`${input} w-auto min-w-[220px]`}>
                       <option value="">{t("No shift", "بدون وردية")}</option>
                       {(shifts.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.startTime}–{s.endTime})</option>)}

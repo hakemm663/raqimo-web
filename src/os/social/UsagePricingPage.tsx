@@ -36,11 +36,11 @@ export const UsagePricingPage: React.FC = () => {
   const label = (c: string) => ({ marketing: t("Marketing", "تسويق"), utility: t("Utility", "خدمات"), authentication: t("Authentication", "تحقق"), service: t("Service (replies)", "خدمة (ردود)") } as Record<string, string>)[c] ?? c;
 
   return (
-    <div className="space-y-5 pb-12 max-w-5xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<Receipt className="w-5 h-5" />} breadcrumb={t("Sales & Social / Usage & pricing", "المبيعات / الاستخدام والأسعار")}
         title={t("Usage & pricing", "الاستخدام والأسعار")}
         subtitle={t("Exactly what WhatsApp messages and AI replies cost you this month — from Meta's delivery reports and the AI's token counts.", "تكلفة رسائل واتساب وردود الذكاء الاصطناعي هذا الشهر — من تقارير Meta وعدد التوكنز.")}
-        actions={<MonthField className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} />} />
+        actions={<MonthField className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} />} />
       {u.error ? <ErrorBox message={u.error} onRetry={u.reload} /> : !u.data ? <Loading /> : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -65,7 +65,6 @@ export const UsagePricingPage: React.FC = () => {
               <table className="w-full text-xs"><thead><tr className="text-white/40">{[t("Action", "الإجراء"), t("Count", "العدد"), t("Tokens in / out", "التوكنز دخول / خروج"), t("Cost", "التكلفة")].map((h) => <th key={h} className="py-1.5 text-start font-semibold">{h}</th>)}</tr></thead>
                 <tbody>{ai.map((r) => <tr key={r.kind} className="border-t border-white/5"><td className="py-2 text-white">{aiLabel(r.kind)}</td><td className="text-white/70">{r.count}</td><td className="text-white/60" dir="ltr">{r.inputTokens.toLocaleString()} / {r.outputTokens.toLocaleString()}</td><td className="font-bold text-white">{usd(r.costUsd, 4)}</td></tr>)}</tbody></table>
             )}
-            <p className="text-[11px] text-white/40">{u.data.ai.provider} · {u.data.ai.model} · ${u.data.ai.usdPerMInput} / 1M {t("input tokens", "توكن دخول")} · ${u.data.ai.usdPerMOutput} / 1M {t("output tokens", "توكن خروج")}</p>
           </section>
 
           <section className={card + " space-y-3"}>

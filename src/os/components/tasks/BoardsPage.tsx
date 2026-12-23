@@ -60,7 +60,7 @@ export const BoardsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         breadcrumb={isAr ? "مساحة العمل / اللوحات" : "Workspace / Boards"}
         title={isAr ? "لوحات العمل والقوالب" : "Boards"}
@@ -97,7 +97,7 @@ export const BoardsPage: React.FC = () => {
               className={`p-3 rounded-2xl border text-start transition-all cursor-pointer ${
                 active
                   ? "bg-white/10 border-cyan-500/40 text-white"
-                  : "bg-[#0F0F0F] border-white/5 text-white/70 hover:text-white"
+                  : "rq-panel border-white/5 text-white/70 hover:text-white"
               }`}
             >
               <div className="flex items-center gap-1.5 text-xs font-bold">
@@ -113,14 +113,14 @@ export const BoardsPage: React.FC = () => {
       </div>
 
       {/* Controls */}
-      <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-3 flex-wrap">
+      <div className="p-4 rounded-3xl rq-panel border border-white/5 flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={isAr ? "ابحث في البطاقات..." : "Search board cards..."}
-            className="w-full ps-9 pe-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+            className="w-full ps-9 pe-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white"
           />
         </div>
 
@@ -128,7 +128,7 @@ export const BoardsPage: React.FC = () => {
           value={selectedProjId}
           onChange={(e) => setSelectedProjId(e.target.value)}
           aria-label="Filter board by project"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white"
         >
           <option value="all">{isAr ? "كل المشاريع" : "All Projects"}</option>
           {data.projects.map((p) => (
@@ -142,7 +142,7 @@ export const BoardsPage: React.FC = () => {
           value={groupBy}
           onChange={(e) => setGroupBy(e.target.value as any)}
           aria-label="Group board by"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white"
         >
           <option value="status">{isAr ? "تجميع: الحالة" : "Group: Status"}</option>
           <option value="priority">{isAr ? "تجميع: الأولوية" : "Group: Priority"}</option>
