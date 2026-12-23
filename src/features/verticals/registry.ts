@@ -143,7 +143,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
     id: "operations", en: "Operations & Stock", ar: "العمليات والمخزون", defaultOpen: true,
     items: ["products", "ops-inventory", "ops-orders", "ops-deliveries"],
   },
-  { ...teamGroup(), id: "hr", en: "Team & HRMS", ar: "الفريق والموارد البشرية" },
+  { ...teamGroup(), id: "hr", en: "Team", ar: "الفريق" },
   {
     id: "finance", en: "Finance & Analytics", ar: "المالية والتحليلات", defaultOpen: true,
     items: ["invoices", "new-invoice", "expenses", "customers", "reports"],

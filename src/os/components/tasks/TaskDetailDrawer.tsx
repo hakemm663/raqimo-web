@@ -322,7 +322,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold">
-                    {isAr ? "تعارض مع إجازة معتمدة للموظف" : "HR Leave Conflict Detected"}
+                    {isAr ? "تعارض مع إجازة معتمدة للموظف" : "Away on this date"}
                   </p>
                   <p className="text-[11px] text-white/75 mt-0.5">
                     {isAr ? leaveConflict.reasonAr : leaveConflict.reasonEn}
@@ -364,7 +364,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
               </div>
 
               <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex flex-col justify-between">
-                <span className="text-[10px] text-white/50">{isAr ? "الارتباط بـ CRM" : "CRM Link"}</span>
+                <span className="text-[10px] text-white/50">{isAr ? "الارتباط بـ CRM" : "Linked to"}</span>
                 {task.relatedEntityType && task.relatedEntityId && relatedLabel ? (
                   <button
                     onClick={() => openEntity(task.relatedEntityType!, task.relatedEntityId!)}
@@ -389,7 +389,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 value={descDraft}
                 onChange={(e) => setDescDraft(e.target.value)}
                 onBlur={() => updateTask(task.id, { description: descDraft })}
-                placeholder={isAr ? "أضف وصفاً واضحاً للمهمة..." : "Add task acceptance criteria or notes..."}
+                placeholder={isAr ? "أضف وصفاً واضحاً للمهمة..." : "What needs to be done?"}
                 className="w-full p-3 rounded-2xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
               />
             </div>
@@ -471,7 +471,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
             <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Link2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAr ? "الاعتماديات (مهام يجب إكمالها أولاً)" : "Dependencies (Blocked By)"}</span>
+                <span>{isAr ? "الاعتماديات (مهام يجب إكمالها أولاً)" : "Waiting for"}</span>
               </h3>
 
               {task.dependencyIds.length > 0 && (

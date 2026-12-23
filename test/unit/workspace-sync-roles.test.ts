@@ -1,5 +1,7 @@
 /**
- * G2 — the legacy workspace store only saves the collections the caller's role may write,
+ * The workspace store shares only the settings that have no table of their own. CRM, stock, orders,
+ * deliveries, HR and work have real endpoints, so a second copy must never be written.
+ * It also respects the caller's role,
  * and a 403 from the server is handled quietly (no retry storm, no error surfaced).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -27,34 +29,18 @@ const puts = () => calls.filter((c) => c.method === 'PUT').map((c) => decodeURIC
 beforeEach(() => { calls.length = 0; answer = () => ({ success: true, data: { version: 1 } }); });
 
 describe('canSaveCollection', () => {
-  it('owner/admin save everything; employees only their modules; unknown role saves nothing', () => {
-    expect(canSaveCollection('team', 'owner')).toBe(true);
-    expect(canSaveCollection('auditEvents', 'admin')).toBe(true);
-    expect(canSaveCollection('leads', 'sales')).toBe(true);
-    expect(canSaveCollection('team', 'sales')).toBe(false);
-    expect(canSaveCollection('businessProfile', 'sales')).toBe(false);
-    expect(canSaveCollection('catalog', 'cashier')).toBe(true);
-    expect(canSaveCollection('leads', 'staff')).toBe(false);
-    expect(canSaveCollection('deliveries', 'courier')).toBe(true);
-    expect(canSaveCollection('catalog', 'courier')).toBe(false);
-    expect(canSaveCollection('leads', 'viewer')).toBe(false);
-    expect(canSaveCollection('leads', 'accountant')).toBe(false);
-    expect(canSaveCollection('leads', null)).toBe(false);
-    expect(canSaveCollection('toString', 'sales')).toBe(false);
+  it('only the owner and admins save shared settings; an unknown role saves nothing', () => {
+    expect(canSaveCollection('owner')).toBe(true);
+    expect(canSaveCollection('admin')).toBe(true);
+    for (const role of ['sales', 'staff', 'cashier', 'courier', 'viewer', 'accountant', null]) expect(canSaveCollection(role)).toBe(false);
   });
 });
 
-describe('workspaceSync.push role filter', () => {
-  it('a salesperson sends CRM + operations, never team/HR/audit/profile', async () => {
+describe('workspaceSync.push', () => {
+  it('employees never write shared settings', async () => {
     await workspaceSync.pull('biz-sales');
     await workspaceSync.push('biz-sales', snapshot(), 'sales');
-    expect(puts()).toEqual(['catalog', 'deliveries', 'leads']);
-  });
-
-  it('staff sends operations only', async () => {
-    await workspaceSync.pull('biz-staff');
-    await workspaceSync.push('biz-staff', snapshot(), 'staff');
-    expect(puts()).toEqual(['catalog', 'deliveries']);
+    expect(puts()).toEqual([]);
   });
 
   it('nothing is sent before the role is known', async () => {
@@ -63,20 +49,20 @@ describe('workspaceSync.push role filter', () => {
     expect(puts()).toEqual([]);
   });
 
-  it('the owner still saves every changed collection (finance and work keys excluded)', async () => {
+  it('the owner saves the profile and never a second copy of CRM, stock or HR records', async () => {
     await workspaceSync.pull('biz-owner');
     await workspaceSync.push('biz-owner', snapshot(), 'owner');
-    expect(puts()).toEqual(['auditEvents', 'businessProfile', 'catalog', 'deliveries', 'employees', 'leads', 'team']);
+    expect(puts()).toEqual(['businessProfile']);
   });
 
   it('a 403 is quiet: no conflict pull, and that collection is not retried', async () => {
     await workspaceSync.pull('biz-403');
     calls.length = 0;
-    answer = (endpoint) => (endpoint.endsWith('/leads') ? { success: false, status: 403 } : { success: true, data: { version: 1 } });
-    await expect(workspaceSync.push('biz-403', snapshot(), 'sales')).resolves.toBeNull();
+    answer = (endpoint) => (endpoint.endsWith('/businessProfile') ? { success: false, status: 403 } : { success: true, data: { version: 1 } });
+    await expect(workspaceSync.push('biz-403', snapshot(), 'owner')).resolves.toBeNull();
     expect(calls.some((c) => c.endpoint === '/workspace/state')).toBe(false);
     calls.length = 0;
-    await workspaceSync.push('biz-403', snapshot({ leads: [{ id: 'l1' }, { id: 'l2' }] }), 'sales');
+    await workspaceSync.push('biz-403', snapshot({ businessProfile: { name: 'Y' } }), 'owner');
     expect(puts()).toEqual([]);
   });
 });

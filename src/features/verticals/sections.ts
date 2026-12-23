@@ -80,7 +80,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
 
   S("hr-overview", "Team Overview", "نظرة عامة الفريق", UsersRound, { module: "attendance" }),
   S("hr-employees", "Employees", "الموظفون", UserCheck, { module: "attendance" }),
-  S("hr-attendance", "Geofenced Attendance", "الحضور الجغرافي", MapPin, { module: "attendance" }),
+  S("hr-attendance", "Attendance", "الحضور والانصراف", MapPin, { module: "attendance" }),
   S("hr-shifts", "Shifts & Schedule", "الورديات والجدول", Clock, { module: "attendance" }),
   S("hr-leave", "Leave Requests", "الإجازات", CalendarRange, { module: "attendance" }),
   S("hr-approvals", "HR Approvals", "اعتمادات الفريق", CheckSquare, { module: "attendance", managerOnly: true }),

@@ -81,7 +81,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       for (const act of data.activities) {
         if (act.type !== "Follow-up" && act.type !== "Meeting") continue;
         if (assigneeFilter !== "all" && act.ownerId !== assigneeFilter) continue;
-        const d = (act.dueAt || act.occurredAt || "").slice(0, 10);
+        const d = act.date.slice(0, 10);
         if (!d) continue;
         items.push({
           id: `ev_act_${act.id}`,
@@ -89,7 +89,6 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           title: act.title,
           kind: act.type === "Meeting" ? "meeting" : "followup",
           assigneeId: act.ownerId,
-          taskId: act.taskId,
           dealId: act.dealId,
           contactId: act.contactId,
           statusLabel: act.status,
@@ -138,11 +137,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       {!embedded && (
         <PageHeader
           breadcrumb={isAr ? "مساحة العمل / التقويم" : "Workspace / Calendar"}
-          title={isAr ? "تقويم العمل والمتابعات" : "Unified Calendar"}
+          title={isAr ? "تقويم العمل والمتابعات" : "Calendar"}
           subtitle={
             isAr
               ? "عرض موحد للمهام، المراحل الرئيسية، اجتماعات العملاء، ومتابعات CRM."
-              : "Unified schedule combining Tasks, Milestones, CRM Follow-ups, and Client Meetings."
+              : "Your tasks, follow-ups and meetings on one calendar."
           }
           actions={
             <button

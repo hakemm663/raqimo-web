@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Check, Mail, MessageCircle, Phone, StickyNote, Users, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { formatMoney } from "../utils/reportsMetrics";

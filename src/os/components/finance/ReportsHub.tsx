@@ -21,7 +21,7 @@ export const ReportsHub: React.FC = () => {
       <PageHeader
         icon={<BarChart3 />}
         breadcrumb={isAr ? "التقارير" : "Reports"}
-        title={isAr ? "تقارير وذكاء الأعمال" : "Reports & Intelligence"}
+        title={isAr ? "التقارير" : "Reports"}
         subtitle={isAr ? "كل أرقام عملك في مكان واحد — المالية والمبيعات والفريق والعمليات." : "Every number in your business in one place — money, sales, team and operations."}
       />
       <Chips

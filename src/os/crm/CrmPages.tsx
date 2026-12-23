@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Building2, CalendarClock, Check, Clock, Edit3, Handshake, PhoneCall, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
-import { useWorkspace } from "../context/WorkspaceContext";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
 import { ActivityKind, Company, CompanyInput, Contact, crmApi, LeadStatus, Lifecycle } from "./crmApi";
 import { ContactDrawer, ConvertLeadModal } from "./ContactDrawer";

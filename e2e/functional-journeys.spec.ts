@@ -125,9 +125,8 @@ test.describe('@functional @critical invoice money journey', () => {
     // could not launch in invoice-pdf.service.ts). It is NOT reproduced on the local stack (PDF renders), so
     // this is a plain assertion: it passes locally and fails — correctly — wherever the PDF service is broken.
     const item = `QA – e2e pdf ${Date.now()}`;
-    let id = '';
     {
-      id = await sentInvoiceOpenInUi(page, item);
+      await sentInvoiceOpenInUi(page, item);
       const download = page.waitForEvent('download', { timeout: 20_000 });
       await drawerOf(page).getByRole('button', { name: 'PDF', exact: true }).click();
       const file = await download;

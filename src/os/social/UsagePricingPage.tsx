@@ -11,7 +11,7 @@ const thisMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cai
 
 /** What WhatsApp messages and Raqimo AI cost this business, plus the published price list. */
 export const UsagePricingPage: React.FC = () => {
-  const { t, isAr } = useCrm();
+  const { t } = useCrm();
   const [month, setMonth] = useState(thisMonth());
   const u = useLoad(() => socialApi.usage(month), [month]);
   const rows = u.data?.summary.rows ?? [];

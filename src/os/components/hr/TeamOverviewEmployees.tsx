@@ -31,8 +31,8 @@ export const TeamOverviewPage: React.FC = () => {
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <PageHeader
         icon={<UsersRound className="w-5 h-5" />}
-        breadcrumb={t("Team & HRMS / Overview", "الفريق / نظرة عامة")}
-        title={t("Team & HRMS Overview", "نظرة عامة على الفريق")}
+        breadcrumb={t("Team / Overview", "الفريق / نظرة عامة")}
+        title={t("Team overview", "نظرة عامة على الفريق")}
         subtitle={t("Who is in today, who is late or on leave, and what needs your approval.", "من حضر اليوم، من تأخر أو في إجازة، وما يحتاج موافقتك.")}
         actions={
           <div className="flex gap-2">
@@ -105,11 +105,11 @@ const MyHrHome: React.FC = () => {
   const e = me.data;
   return (
     <div className="space-y-6 pb-12 max-w-5xl mx-auto">
-      <PageHeader icon={<UsersRound className="w-5 h-5" />} breadcrumb={t("Team & HRMS / My HR", "الفريق / شؤوني")}
+      <PageHeader icon={<UsersRound className="w-5 h-5" />} breadcrumb={t("Team / My HR", "الفريق / شؤوني")}
         title={e ? t(`Hi, ${e.fullName.split(" ")[0]}`, `أهلًا ${e.fullName.split(" ")[0]}`) : t("My HR", "شؤوني الوظيفية")}
         subtitle={t("Your attendance, leave balance and profile.", "حضورك ورصيد إجازاتك وملفك.")} />
       {me.loading ? <Loading /> : me.error ? <ErrorBox message={me.error} onRetry={me.reload} /> : !e ? (
-        <div className={card}><Empty title={t("Your employee profile isn't set up yet", "لم يتم إعداد ملفك الوظيفي بعد")} hint={t("Ask your manager to add you in Team & HRMS.", "اطلب من مديرك إضافتك في الفريق والموارد البشرية.")} /></div>
+        <div className={card}><Empty title={t("Your employee profile isn't set up yet", "لم يتم إعداد ملفك الوظيفي بعد")} hint={t("Ask your manager to add you to the team.", "اطلب من مديرك إضافتك في الفريق.")} /></div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button onClick={() => setActiveSection("hr-attendance")} className={`${card} text-start space-y-2 hover:border-white/20 cursor-pointer`}>
@@ -165,10 +165,10 @@ export const EmployeesPage: React.FC = () => {
   if (roleKnown && !isManager) {
     return (
       <div className="space-y-6 pb-12 max-w-4xl mx-auto">
-        <PageHeader icon={<UsersRound className="w-5 h-5" />} breadcrumb={t("Team & HRMS / My profile", "الفريق / ملفي")}
+        <PageHeader icon={<UsersRound className="w-5 h-5" />} breadcrumb={t("Team / My profile", "الفريق / ملفي")}
           title={t("My employee profile", "ملفي الوظيفي")} subtitle={t("Your details and documents. Ask your manager to change anything.", "بياناتك ومستنداتك. اطلب من مديرك تعديل أي شيء.")} />
         {me.loading ? <Loading /> : me.error ? <ErrorBox message={me.error} onRetry={me.reload} /> : !me.data
-          ? <div className={card}><Empty title={t("Your employee profile isn't set up yet", "لم يتم إعداد ملفك الوظيفي بعد")} hint={t("Ask your manager to add you in Team & HRMS.", "اطلب من مديرك إضافتك.")} /></div>
+          ? <div className={card}><Empty title={t("Your employee profile isn't set up yet", "لم يتم إعداد ملفك الوظيفي بعد")} hint={t("Ask your manager to add you to the team.", "اطلب من مديرك إضافتك.")} /></div>
           : <div className={card}><EmployeeDetail emp={me.data} canManage={false} onChanged={() => me.reload()} /></div>}
       </div>
     );
@@ -178,7 +178,7 @@ export const EmployeesPage: React.FC = () => {
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <PageHeader
         icon={<UsersRound className="w-5 h-5" />}
-        breadcrumb={t("Team & HRMS / Employees", "الفريق / الموظفون")}
+        breadcrumb={t("Team / Employees", "الفريق / الموظفون")}
         title={t("Employees", "الموظفون")}
         subtitle={t("Add people, give them a login and a role, keep their documents and leave balances.", "أضف الموظفين، امنحهم حسابًا ودورًا، واحفظ مستنداتهم وأرصدة إجازاتهم.")}
         actions={<button onClick={() => setForm({ mode: "create" })} className={btnPrimary}><UserPlus className="w-3.5 h-3.5" />{t("Add employee", "إضافة موظف")}</button>}

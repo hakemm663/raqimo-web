@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { CalendarClock, Check, Edit3, FileText, Handshake, PhoneCall, Plus, Search, Trash2, Trophy, XCircle, ArrowRight } from "lucide-react";
+import { CalendarClock, Edit3, FileText, Handshake, PhoneCall, Plus, Search, Trash2, Trophy, XCircle, ArrowRight } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { btnDanger, btnGhost, btnPrimary, cairoToday, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";

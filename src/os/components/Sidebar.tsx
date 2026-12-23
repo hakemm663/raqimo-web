@@ -72,14 +72,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   const bizInitials = (bizName || "R").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   // Account menus open towards the page; on the icon rail, beside it.
   const menuSide = isMobile ? ("top" as const) : compact ? ("inline-end" as const) : ("top" as const);
-  const firstName = (me?.name || "").split(" ")[0];
-
-  const activeOrdersCount = data.orders.filter((o) => !["Delivered", "Cancelled", "Returned"].includes(o.status)).length;
 
   // Navigation for this business type, its switched-on modules and this role.
   const { groups, vertical, loading, error, retry } = useVerticalNav({
     invoices: invoiceCount || undefined,
-    "ops-orders": activeOrdersCount || undefined,
   });
 
   // Open state per group id; groups not toggled yet use their default.
