@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
   const vertical = verticalFor(businessType);
   const identityBits = [
     role ? (isAr ? role.ar : role.en) : null,
-    vertical ? (isAr ? vertical.name.ar : vertical.name.en) : null,
+    vertical && vertical.id !== "other" ? (isAr ? vertical.name.ar : vertical.name.en) : null,
   ].filter(Boolean) as string[];
 
   const go = (s: Parameters<typeof setActiveSection>[0]) => {
