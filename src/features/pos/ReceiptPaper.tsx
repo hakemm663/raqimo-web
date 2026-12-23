@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { renderReceipt, type ReceiptDoc } from "./printReceipt";
 
 export interface ReceiptPaperHandle { print: () => void }

@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   computeProjectMetrics,
@@ -8,9 +8,9 @@ import {
   getBlockingTasks,
   isTaskEffectivelyBlocked,
   wouldCreateCycle,
-} from "./taskMetrics";
-import { Project, Task } from "../types/tasks";
-import { DemoExpense, DemoInvoice, TeamMember } from "../types/shared";
+} from "../../src/os/utils/taskMetrics";
+import { Project, Task } from "../../src/os/types/tasks";
+import { DemoExpense, DemoInvoice, TeamMember } from "../../src/os/types/shared";
 
 const sampleTasks: Task[] = [
   {

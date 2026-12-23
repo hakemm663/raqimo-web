@@ -1,15 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import { ConfirmHost } from "./components/ConfirmHost";
 import { AppProvider, useApp } from "./context/AppContext";
-import { Header } from "./components/Header";
-import { Sidebar } from "./components/Sidebar";
-import { InvoicesTab } from "./components/tabs/InvoicesTab";
-import { QuickActionModal } from "./components/QuickActionModal";
-import { ShareInvoiceModal } from "./components/modals/ShareInvoiceModal";
-import { InvoiceDetailDrawer } from "./components/invoices/InvoiceDetailDrawer";
 import { currentPath } from "./lib/navigation";
-import { PageTransition } from "./components/ui/PageTransition";
-import { X } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { CookieConsent, useConsent } from "./components/CookieConsent";
@@ -18,15 +10,6 @@ import { captureSignupIntent } from "./features/billing/signupIntent";
 // Screens load on demand so the first paint only downloads what it needs.
 const PublicTrackingPage = lazy(() => import("./os/v2/pages/PublicTrackingPage").then((m) => ({ default: m.PublicTrackingPage })));
 const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").then((m) => ({ default: m.PublicInvoiceView })));
-const CreateInvoiceTab = lazy(() => import("./components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
-const InsightsTab = lazy(() => import("./components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
-const CustomersTab = lazy(() => import("./components/tabs/CustomersTab").then((m) => ({ default: m.CustomersTab })));
-const ProductsTab = lazy(() => import("./components/tabs/ProductsTab").then((m) => ({ default: m.ProductsTab })));
-const AiAccountantTab = lazy(() => import("./components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
-// Lazy so the AI chat + its markdown renderer stay out of the initial bundle.
-const AiCopilotPanel = lazy(() => import("./components/AiCopilotPanel").then((m) => ({ default: m.AiCopilotPanel })));
-const NotificationsTab = lazy(() => import("./components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
-const SettingsTab = lazy(() => import("./components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
 const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
 const FirstPasswordScreen = lazy(() => import("./components/auth/FirstPasswordScreen").then((m) => ({ default: m.FirstPasswordScreen })));
 const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
@@ -35,11 +18,7 @@ const BILLING_RETURN_KEY = "raqimo.billing.return";
 // A sign-up link that names a plan/add-on (`/auth?mode=signup&plan=pro&addon=social_setup`):
 // remember it before any redirect so the plans page can pre-select it later.
 if (typeof window !== "undefined") captureSignupIntent();
-const ReceiptScanModal = lazy(() => import("./components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
-const MobileAppModal = lazy(() => import("./components/modals/MobileAppModal").then((m) => ({ default: m.MobileAppModal })));
 const OsApp = lazy(() => import("./os/OsApp").then((m) => ({ default: m.OsApp })));
-const CrmPage = lazy(() =>  import("./modernization/pages/CrmPage").then((m) => ({  default: m.CrmPage,  })));
-const TasksPage = lazy(() =>  import("./modernization/pages/TasksPage").then((m) => ({  default: m.TasksPage,  })));
 
 const ScreenFallback: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-live="polite">
@@ -98,24 +77,10 @@ const MainApp: React.FC = () => {
   const {
     user,
     language,
-    activeTab,
     isLoadingAuth,
-    showLandingPage,
-    setShowLandingPage,
-    isSubscriptionModalOpen,
-    setIsSubscriptionModalOpen,
-    isReceiptScanModalOpen,
-    setIsReceiptScanModalOpen,
-    business,
   } = useApp();
-  const [showMobileAppModal, setShowMobileAppModal] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [publicToken, setPublicToken] = useState<string | null>(getPublicTokenFromUrl());
   const [path, setPath] = useState<string>(currentPath());
-
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
-
 
   useEffect(() => {
     const handleHashOrPop = () => {
@@ -129,37 +94,6 @@ const MainApp: React.FC = () => {
       window.removeEventListener("hashchange", handleHashOrPop);
     };
   }, []);
-
-
-// Restore the user's sidebar preference when the app loads.
-useEffect(() => {
-  try {
-    const saved = localStorage.getItem("raqimo-sidebar-collapsed");
-
-    if (saved === "true" || saved === "false") {
-      setSidebarCollapsed(saved === "true");
-    }
-  } catch {
-    // localStorage may be unavailable.
-  } finally {
-    setSidebarPreferenceLoaded(true);
-  }
-}, []);
-
-// Save the preference whenever the sidebar changes.
-useEffect(() => {
-  if (!sidebarPreferenceLoaded) return;
-
-  try {
-    localStorage.setItem(
-      "raqimo-sidebar-collapsed",
-      String(sidebarCollapsed)
-    );
-  } catch {
-    // Ignore storage errors without breaking navigation.
-  }
-}, [sidebarCollapsed, sidebarPreferenceLoaded]);
-
 
   // Back from Paymob checkout (PAYMOB_REDIRECT_URL …?billing=done, plus the
   // parameters Paymob appends): keep them for the subscription page, which

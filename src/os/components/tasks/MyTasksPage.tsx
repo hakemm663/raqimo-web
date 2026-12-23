@@ -112,7 +112,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
               : "My Work Focus Queue"
             : isAr
             ? "المهام وسير العمل"
-            : "Tasks & Action Center"
+            : "Tasks"
         }
         subtitle={
           myWorkOnly
@@ -121,7 +121,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
               : "Focused queue of tasks currently assigned to you across all active projects and CRM follow-ups."
             : isAr
             ? "عرض مرن للمهام بصيغة القائمة، اللوحة، التقويم، أو الخط الزمني مع تتبع التبعيات."
-            : "Switch seamlessly between List, Board, Calendar, and Timeline views with full subtask and dependency tracking."
+            : "See your work as a list, board, calendar or timeline."
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">

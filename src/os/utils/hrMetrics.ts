@@ -1,114 +1,14 @@
-import {
-  ActionPermission,
-  AttendanceRecord,
-  EmployeeProfile,
-  GeofenceConfig,
-  LeaveRequest,
-  ModuleKey,
-  RoleDefinition,
-} from "../types/hr";
+import type { EmployeeProfile, LeaveRequest } from "../types/hr";
 import { Task } from "../types/tasks";
 
-/**
- * Haversine distance in meters between two lat/lng points.
- */
-export function calculateDistanceMeters(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c);
-}
-
-export function evaluateGeofence(
-  employeeLat: number,
-  employeeLng: number,
-  config: GeofenceConfig
-): { allowed: boolean; distanceMeters: number } {
-  const distanceMeters = calculateDistanceMeters(
-    employeeLat,
-    employeeLng,
-    config.officeLat,
-    config.officeLng
-  );
-  return {
-    allowed: distanceMeters <= config.permittedRadiusMeters,
-    distanceMeters,
-  };
-}
-
-export function hasRolePermission(
-  role: RoleDefinition | undefined,
-  module: ModuleKey,
-  action: ActionPermission
-): boolean {
-  if (!role) return false;
-  const list = role.permissions[module] || [];
-  return list.includes(action);
-}
-
-export function calculateLeaveDaysInclusive(startISO: string, endISO: string): number {
-  if (!startISO || !endISO) return 0;
-  const startMs = Date.parse(`${startISO}T12:00:00Z`);
-  const endMs = Date.parse(`${endISO}T12:00:00Z`);
-  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return 0;
-  return Math.floor((endMs - startMs) / (1000 * 60 * 60 * 24)) + 1;
-}
-
-export function computeHRMetrics(
-  employees: EmployeeProfile[],
-  attendance: AttendanceRecord[],
-  leaveRequests: LeaveRequest[],
-  todayISO: string
-) {
-  const activeEmployees = employees.filter((e) => e.employmentStatus !== "Archived");
-  const todayAttendance = attendance.filter((a) => a.date === todayISO);
-
-  const presentToday = todayAttendance.filter(
-    (a) => a.status === "present" || a.status === "late"
-  ).length;
-  const lateArrivals = todayAttendance.filter((a) => a.status === "late").length;
-  const absentToday = todayAttendance.filter((a) => a.status === "absent").length;
-  const onLeaveToday = activeEmployees.filter(
-    (e) =>
-      e.employmentStatus === "On Leave" ||
-      todayAttendance.some((a) => a.employeeId === e.id && a.status === "on_leave") ||
-      isEmployeeOnApprovedLeave(e.id, todayISO, leaveRequests)
-  ).length;
-  const pendingLeaveApprovals = leaveRequests.filter((l) => l.status === "pending").length;
-
-  const departments: Record<string, number> = {};
-  for (const emp of activeEmployees) {
-    departments[emp.department] = (departments[emp.department] || 0) + 1;
-  }
-
-  return {
-    totalEmployees: activeEmployees.length,
-    presentToday,
-    lateArrivals,
-    absentToday,
-    onLeaveToday,
-    pendingLeaveApprovals,
-    departments,
-  };
-}
+/** The few fields the leave checks read, so callers can pass the live API records. */
+type LeaveCheckEmployee = Pick<EmployeeProfile, "id" | "teamMemberId" | "name" | "nameAr"> & { employmentStatus?: EmployeeProfile["employmentStatus"] };
+type LeaveCheckRequest = Pick<LeaveRequest, "employeeId" | "status" | "startDate" | "endDate">;
 
 export function isEmployeeOnApprovedLeave(
   employeeId: string,
   dateISO: string,
-  leaveRequests: LeaveRequest[]
+  leaveRequests: LeaveCheckRequest[]
 ): boolean {
   return leaveRequests.some(
     (l) =>
@@ -136,8 +36,8 @@ export interface LeaveConflictInfo {
 export function getEmployeeLeaveConflict(
   teamMemberId: string | undefined,
   targetDateISO: string | undefined,
-  employees: EmployeeProfile[],
-  leaveRequests: LeaveRequest[],
+  employees: LeaveCheckEmployee[],
+  leaveRequests: LeaveCheckRequest[],
   todayISO: string
 ): LeaveConflictInfo {
   if (!teamMemberId) return { hasConflict: false };
@@ -160,8 +60,8 @@ export function getEmployeeLeaveConflict(
       employeeName: emp.name,
       leaveStart: matchingLeave.startDate,
       leaveEnd: matchingLeave.endDate,
-      reasonEn: `${emp.name} is on approved ${matchingLeave.type} leave (${matchingLeave.startDate} → ${matchingLeave.endDate}).`,
-      reasonAr: `${emp.nameAr} في إجازة ${matchingLeave.type} معتمدة (${matchingLeave.startDate} → ${matchingLeave.endDate}).`,
+      reasonEn: `${emp.name} is on approved leave (${matchingLeave.startDate} → ${matchingLeave.endDate}).`,
+      reasonAr: `${emp.nameAr} في إجازة معتمدة (${matchingLeave.startDate} → ${matchingLeave.endDate}).`,
     };
   }
 
@@ -190,8 +90,8 @@ export interface TaskLeaveConflictItem {
 
 export function findTaskAssignmentLeaveConflicts(
   tasks: Task[],
-  employees: EmployeeProfile[],
-  leaveRequests: LeaveRequest[],
+  employees: LeaveCheckEmployee[],
+  leaveRequests: LeaveCheckRequest[],
   todayISO: string
 ): TaskLeaveConflictItem[] {
   const results: TaskLeaveConflictItem[] = [];

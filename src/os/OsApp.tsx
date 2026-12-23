@@ -6,6 +6,7 @@ import { useApp, type NavTab } from "../context/AppContext";
 import { shouldOfferSetup, viewerName } from "../lib/viewer";
 import type { Invoice, Expense, Customer } from "../types";
 import type { Contact } from "./types/crm";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { CURRENT_USER_ID } from "./services/workspaceSeed";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
@@ -75,9 +76,7 @@ const RaqimoDocsPage = lazy(() => import("./components/docs/RaqimoDocsPage").the
 // ── existing, API-backed Raqimo screens (finance + account) ──────────────────
 const InvoicesTab = lazy(() => import("../components/tabs/InvoicesTab").then((m) => ({ default: m.InvoicesTab })));
 const CreateInvoiceTab = lazy(() => import("../components/tabs/CreateInvoiceTab").then((m) => ({ default: m.CreateInvoiceTab })));
-const InsightsTab = lazy(() => import("../components/tabs/InsightsTab").then((m) => ({ default: m.InsightsTab })));
 const CustomersTab = lazy(() => import("../components/tabs/CustomersTab").then((m) => ({ default: m.CustomersTab })));
-const ProductsTab = lazy(() => import("../components/tabs/ProductsTab").then((m) => ({ default: m.ProductsTab })));
 const AiAccountantTab = lazy(() => import("../components/tabs/AiAccountantTab").then((m) => ({ default: m.AiAccountantTab })));
 const NotificationsTab = lazy(() => import("../components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
 const SettingsTab = lazy(() => import("../components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
@@ -396,14 +395,16 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-28 lg:pb-28 overflow-y-auto" data-tour="main">
           <div key={section} className="rq-view max-w-[1600px] mx-auto">
             <PlanLockBanner section={section} planModules={planModules} isAr={app.language === "ar"} onUpgrade={() => go("settings-plan")} />
-            <Suspense fallback={<Fallback />}>{render()}</Suspense>
+            <ErrorBoundary key={section} language={app.language}>
+              <Suspense fallback={<Fallback />}>{render()}</Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
       <GlobalCommandPalette />
       <GlobalQuickCreate />
       <ToastHost />
-      <FloatingAIAssistant />
+      <ErrorBoundary language={app.language}><FloatingAIAssistant /></ErrorBoundary>
       <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
       <Suspense fallback={null}>
         {isManager && !app.viewer.invited && wizardOpen && (

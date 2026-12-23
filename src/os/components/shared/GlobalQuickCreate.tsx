@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { X, CheckSquare, FolderKanban, UserPlus, Users, Handshake, CalendarClock, AlertTriangle } from "lucide-react";
 import { QuickCreateMode, useWorkspace } from "../../context/WorkspaceContext";
-import { DealPriority, DealStage, LeadSource } from "../../types/crm";
+import { LeadSource } from "../../types/crm";
 import { BoardTemplateId, TaskPriority } from "../../types/tasks";
 import { getEmployeeLeaveConflict } from "../../utils/hrMetrics";
 import { ActivityForm, ContactForm, DealForm } from "../../crm/shared";

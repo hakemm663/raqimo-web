@@ -202,6 +202,7 @@ html[lang="ar"] body {
 :root[data-theme="light"] :is(.text-white, .text-\[\#F0F0F0\], .text-\[\#f0f0f0\]) { color: #0B1220 !important; }
 :root[data-theme="light"] .text-white\/90 { color: rgba(11,18,32,.92) !important; }
 :root[data-theme="light"] .text-white\/80 { color: rgba(11,18,32,.82) !important; }
+:root[data-theme="light"] .text-white\/85 { color: rgba(11,18,32,.86) !important; }
 :root[data-theme="light"] .text-white\/75 { color: rgba(11,18,32,.78) !important; }
 :root[data-theme="light"] .text-white\/70 { color: rgba(11,18,32,.72) !important; }
 :root[data-theme="light"] .text-white\/65 { color: rgba(11,18,32,.68) !important; }
@@ -452,3 +453,15 @@ html {
 /* Arabic has no monospace face: Latin mono fonts with wide tracking break the letters apart.
    In RTL, monospace text uses the UI font, joined letters and tabular figures. */
 [dir="rtl"] .font-mono, [dir="rtl"] .font-mono * { font-family: inherit !important; letter-spacing: normal !important; font-variant-numeric: tabular-nums; }
+
+/* ── Page crash screen (components/ErrorBoundary.tsx) ─────────────────── */
+.rq-crash { max-width: 440px; margin: 12vh auto; padding: 28px; border-radius: 20px; text-align: center; color: #e8eef5; background: #0d1520; border: 1px solid #223246; }
+.rq-crash-full { margin-top: 24vh; }
+.rq-crash h1 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+.rq-crash p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #a9b8c8; }
+.rq-crash div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.rq-crash button, .rq-crash a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #35506d; font-weight: 700; font-size: 14px; color: inherit; text-decoration: none; cursor: pointer; }
+.rq-crash button { background: linear-gradient(95deg, #1f62c9, #0f7f86); border-color: transparent; color: #fff; }
+:root[data-theme="light"] .rq-crash { color: #0f1b2a; background: #fff; border-color: #d5dee8; }
+:root[data-theme="light"] .rq-crash p { color: #4a5b6e; }
+:root[data-theme="light"] .rq-crash button { color: #fff; }

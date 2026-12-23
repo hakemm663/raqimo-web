@@ -26,8 +26,8 @@ export const AttendancePage: React.FC = () => {
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <PageHeader icon={<MapPin className="w-5 h-5" />}
-        breadcrumb={t("Team & HRMS / Geofenced attendance", "الفريق / الحضور الجغرافي")}
-        title={t("Geofenced Attendance", "الحضور الجغرافي")}
+        breadcrumb={t("Team / Attendance", "الفريق / الحضور")}
+        title={t("Attendance", "الحضور والانصراف")}
         subtitle={isManager
           ? t("Set your workplace on the map. Staff check in from the app; Raqimo only accepts check-ins inside the area and marks late arrivals by their shift.", "حدّد مكان العمل على الخريطة. يسجّل الموظفون الحضور من التطبيق، ويقبل رقيمو التسجيل داخل النطاق فقط ويحسب التأخير حسب الوردية.")
           : t("Check in when you arrive and check out when you leave. Your location is checked against the workplace.", "سجّل حضورك عند الوصول وانصرافك عند المغادرة. يتم التحقق من موقعك مقارنة بمكان العمل.")} />
@@ -111,7 +111,7 @@ export const ShiftsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      <PageHeader icon={<CalendarDays className="w-5 h-5" />} breadcrumb={t("Team & HRMS / Shifts & schedule", "الفريق / الورديات")}
+      <PageHeader icon={<CalendarDays className="w-5 h-5" />} breadcrumb={t("Team / Shifts & schedule", "الفريق / الورديات")}
         title={t("Shifts & Schedule", "الورديات والجدول")}
         subtitle={t("Define working hours once, assign them to people. Late arrivals are measured against the shift start plus the grace period.", "حدّد ساعات العمل مرة واحدة وعيّنها للموظفين. يُحسب التأخير من بداية الوردية بعد فترة السماح.")}
         actions={isManager ? <button onClick={() => setEdit("new")} className={btnPrimary}><Plus className="w-3.5 h-3.5" />{t("New shift", "وردية جديدة")}</button> : undefined} />
