@@ -21,7 +21,7 @@ export interface Review { id: string; employeeId: string; period: string; rating
 export interface EmployeeRef { id: string; fullName: string; employeeCode: string; department: string | null }
 export interface AttendanceRow {
   id: string; user_id: string; work_date: string; clock_in_at: string; clock_out_at: string | null;
-  within_geofence: boolean | null; distance_m: number | null; late_minutes: number; work_mode?: WorkMode; workedMinutes?: number; breakMinutes?: number; missingCheckOut?: boolean; breaks?: BreakRow[]; employee: EmployeeRef | null;
+  within_geofence: boolean | null; distance_m: number | null; late_minutes: number; work_mode?: WorkMode; workedMinutes?: number; breakMinutes?: number; missingCheckOut?: boolean; activeMinutes?: number | null; breaks?: BreakRow[]; employee: EmployeeRef | null;
 }
 export interface LeaveRow {
   id: string; user_id: string; kind: "annual" | "sick" | "unpaid" | "other"; start_date: string; end_date: string;

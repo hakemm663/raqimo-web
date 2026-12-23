@@ -966,6 +966,12 @@ export const raqimoApi = {
   async startBreak(kind: 'lunch' | 'prayer' | 'short' | 'other') {
     return request<any>('/hr/attendance/break', { method: 'POST', body: JSON.stringify({ kind }) });
   },
+  async attendancePing() {
+    return request<{ counted: boolean }>('/hr/attendance/ping', { method: 'POST' });
+  },
+  async logAway(kind: 'lunch' | 'prayer' | 'short' | 'other') {
+    return request<any>('/hr/attendance/away', { method: 'POST', body: JSON.stringify({ kind }) });
+  },
   async endBreak() {
     return request<any>('/hr/attendance/break/end', { method: 'POST' });
   },

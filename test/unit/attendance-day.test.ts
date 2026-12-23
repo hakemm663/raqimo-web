@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockText, liveSeconds } from "../../src/os/hr/attendance";
+import { clockText, dayTimeline, liveSeconds, minuteText } from "../../src/os/hr/attendance";
 
 const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 23, h, m)).toISOString();
 const record = (out: string | null) => ({ clock_in_at: at(7), clock_out_at: out, within_geofence: null, work_mode: "remote" as const });
@@ -13,4 +13,19 @@ describe("live working time", () => {
     expect(liveSeconds({ record: record(at(15)), breaks: [] }, Date.parse(at(20))).worked).toBe(8 * 3600);
   });
   it("shows hours, minutes and seconds", () => expect(clockText(3725, false)).toBe("01:02:05"));
+});
+
+describe("the day as one bar", () => {
+  const shift = { name: "Day", startTime: "09:00", endTime: "17:00", workDays: [0] };
+  it("fills the shift with work and breaks up to now", () => {
+    const line = dayTimeline({ record: record(null), shift, breaks: [{ kind: "lunch", startedAt: at(11), endedAt: at(12) }] }, Date.parse(at(13)))!;
+    expect(line.window).toEqual({ from: 540, to: 1020 }); // 07:00 UTC is 09:00 in Cairo
+    expect(line.segments).toEqual([
+      { from: 540, to: 780, kind: "work", live: false }, { from: 780, to: 840, kind: "lunch", live: false }, { from: 840, to: 900, kind: "work", live: true }]);
+  });
+  it("keeps a night shift in one piece", () => {
+    const night = { record: { ...record(null), clock_in_at: at(20) }, breaks: [], shift: { ...shift, startTime: "22:00", endTime: "06:00" } };
+    expect(dayTimeline(night, Date.parse(at(20)) + 4 * 3_600_000)!.window).toEqual({ from: 1320, to: 1800 });
+    expect(minuteText(1800, false)).toBe("06:00");
+  });
 });

@@ -18,6 +18,7 @@ import type { WorkspaceSeed } from "./services/workspaceSeed";
 import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
+import { AttendancePresence } from "./components/hr/AttendancePresence";
 import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
 import { ToastHost } from "./components/shared/ToastHost";
 import { ProductTour } from "./components/tour/ProductTour";
@@ -402,6 +403,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
         </main>
       </div>
       <GlobalCommandPalette />
+      {serverModules?.includes("attendance") && <AttendancePresence isAr={app.language === "ar"} />}
       <GlobalQuickCreate />
       <ToastHost />
       <ErrorBoundary language={app.language}><FloatingAIAssistant /></ErrorBoundary>

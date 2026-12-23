@@ -32,7 +32,7 @@ export const MyDay: React.FC = () => {
   const modules = serverModules ?? [];
   const tiles = tilesFor(today.data, modules);
   return (
-    <section aria-label={isAr ? "يومي" : "My day"} className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
+    <section aria-label={isAr ? "يومي" : "My day"} className="space-y-4">
       {modules.includes("attendance") && <LocationAttendancePanel isAr={isAr} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
         {tiles.map(({ key, en, ar, icon: Icon, go, alert }) => {

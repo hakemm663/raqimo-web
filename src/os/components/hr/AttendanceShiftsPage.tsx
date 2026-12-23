@@ -53,7 +53,7 @@ export const AttendancePage: React.FC = () => {
                     <td className="py-2.5 px-2 font-mono text-white/80">{fmtTime(r.clock_in_at, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{r.clock_out_at ? fmtTime(r.clock_out_at, isAr) : r.missingCheckOut ? <Badge tone="rose">{t("No check-out", "لم يسجّل الانصراف")}</Badge> : r.breaks?.some((b) => !b.endedAt) ? <Badge tone="amber">{t("On a break", "في استراحة")}</Badge> : <Badge tone="green">{t("On shift", "في الوردية")}</Badge>}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{r.breakMinutes ? workedText(r.breakMinutes, isAr) : "—"}</td>
-                    <td className="py-2.5 px-2 font-mono text-white/80">{r.missingCheckOut ? "—" : workedText(r.workedMinutes ?? 0, isAr)}</td>
+                    <td className="py-2.5 px-2 font-mono text-white/80">{r.missingCheckOut ? "—" : workedText(r.workedMinutes ?? 0, isAr)}{r.activeMinutes != null && <span className="block text-[10px] text-white/50">{t("Active in Raqimo", "نشط في رقيمو")} {workedText(r.activeMinutes, isAr)}</span>}</td>
                     <td className="py-2.5 px-2 space-x-1 rtl:space-x-reverse">
                       {r.late_minutes > 0 ? <Badge tone="amber">{t(`Late ${r.late_minutes}m`, `متأخر ${r.late_minutes} د`)}</Badge> : <Badge tone="green">{t("On time", "في الموعد")}</Badge>}
                       {r.work_mode && r.work_mode !== "onsite" && <Badge tone="cyan">{isAr ? MODE_LABEL[r.work_mode].ar : MODE_LABEL[r.work_mode].en}</Badge>}

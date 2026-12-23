@@ -4,7 +4,7 @@ import { raqimoApi } from "../../../lib/api";
 import { metersBetween, type Fix } from "../../../lib/location";
 import { useLocationCard } from "../../../components/location/LocationCard";
 import { Badge, fmtTime } from "../../hr/ui";
-import { BREAK_LABEL, clockText, liveSeconds, minutesText, MODE_LABEL, type AttendanceDay, type BreakKind, type SessionMode } from "../../hr/attendance";
+import { ATTENDANCE_CHANGED, AWAY_ANSWERED, BREAK_LABEL, clockText, liveSeconds, minutesText, MODE_LABEL, type AttendanceDay, type BreakKind, type SessionMode } from "../../hr/attendance";
 
 const btn = "min-h-11 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 const BREAKS: { kind: BreakKind; Icon: typeof Coffee }[] = [{ kind: "lunch", Icon: Utensils }, { kind: "prayer", Icon: MoonStar }, { kind: "short", Icon: Coffee }, { kind: "other", Icon: Timer }];
@@ -13,7 +13,10 @@ const BREAKS: { kind: BreakKind; Icon: typeof Coffee }[] = [{ kind: "lunch", Ico
  * One person's working day. On-site check-ins need the workplace; remote ones never ask
  * for a location; hybrid people choose each time. The server decides all of it.
  */
-export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onChange?: () => void }> = ({ isAr, className = "", onChange }) => {
+export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onChange?: () => void;
+  /** What stands beside the card: the workplace map, or the remote-day tracker. */
+  side?: (day: AttendanceDay, now: number, mode: SessionMode) => React.ReactNode;
+}> = ({ isAr, className = "", onChange, side }) => {
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const [day, setDay] = useState<AttendanceDay | null>(null);
   const [mode, setMode] = useState<SessionMode>("onsite");
@@ -35,7 +38,8 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
   useEffect(() => {
     const again = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", again);
-    return () => document.removeEventListener("visibilitychange", again);
+    window.addEventListener(AWAY_ANSWERED, again);
+    return () => { window.removeEventListener(AWAY_ANSWERED, again); document.removeEventListener("visibilitychange", again); };
   }, [load]);
   const running = day?.state === "on_shift";
   useEffect(() => {
@@ -47,7 +51,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
   const send = async (call: () => Promise<{ success: boolean; error?: string; status?: number }>, done: string) => {
     setBusy(true); setMsg(null);
     const r = await call();
-    if (r.success) { setMsg({ ok: true, text: done }); await load(); onChange?.(); }
+    if (r.success) { setMsg({ ok: true, text: done }); await load(); window.dispatchEvent(new Event(ATTENDANCE_CHANGED)); onChange?.(); }
     setBusy(false);
     return r;
   };
@@ -70,6 +74,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
   const label = (l: { en: string; ar: string }) => (isAr ? l.ar : l.en);
 
   return (
+    <>
     <div className={`p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 ${className}`}>
       {locationCard}
       <div className="flex items-center justify-between gap-2">
@@ -128,5 +133,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
       )}
       {msg && <p role="status" className={`text-[11px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
     </div>
+    {day && side?.(day, now, day.record && running ? (day.record.work_mode === "onsite" ? "onsite" : "remote") : mode)}
+    </>
   );
 };

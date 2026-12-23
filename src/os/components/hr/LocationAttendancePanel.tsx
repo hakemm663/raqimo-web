@@ -5,6 +5,7 @@ import { useApp } from "../../../context/AppContext";
 import { useLocationCard } from "../../../components/location/LocationCard";
 import { PLACE_SEARCH_URL } from "../../../components/maps/mapHosts";
 import { RaqimoMap, type MapPin as Pin } from "../../../components/maps/RaqimoMap";
+import { DayTracker, WorkplaceMap } from "./DayTracker";
 import { MyAttendanceCard } from "./MyAttendanceCard";
 
 type Geo = { lat: number; lng: number; radiusM: number };
@@ -86,12 +87,17 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
   };
 
   return (
-    <div className={`grid grid-cols-1 ${manager ? "lg:grid-cols-12 items-start" : ""} gap-5`}>
+    <div className={`grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:[&:has(>.rq-side)>.rq-company]:col-span-12`}>
       {locationCard}
-      <MyAttendanceCard isAr={isAr} className={manager ? "lg:col-span-4" : ""} onChange={() => { if (manager) void loadTeam(); onAttendanceChange?.(); }} />
+      <MyAttendanceCard isAr={isAr} className="lg:col-span-4" onChange={() => { if (manager) void loadTeam(); onAttendanceChange?.(); }}
+        side={(day, now, mode) => {
+          const tracker = mode === "remote" || !day.geofence;
+          if (manager && (!tracker || !day.record)) return null;
+          return <div className="rq-side lg:col-span-8">{tracker ? <DayTracker isAr={isAr} day={day} now={now} /> : <WorkplaceMap isAr={isAr} isDark={isDark} day={day} />}</div>;
+        }} />
 
       {manager && (
-        <div className={`${card} lg:col-span-8`}>
+        <div className={`${card} rq-company lg:col-span-8`}>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-cyan-400" />{t("Company location & live team map", "موقع الشركة وخريطة الفريق المباشرة")}</h3>
             <button onClick={() => void loadTeam()} className={`${btn} bg-white/5 text-white/70 hover:bg-white/10`}><RefreshCw className="w-3.5 h-3.5" /></button>

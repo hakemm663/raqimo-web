@@ -7,9 +7,17 @@ export type BreakRow = { kind: BreakKind | "away"; startedAt: string; endedAt: s
 export type Geofence = { lat: number; lng: number; radiusM: number };
 export type AttendanceDay = {
   state: "not_started" | "on_shift" | "done";
-  record: { clock_in_at: string; clock_out_at: string | null; within_geofence: boolean | null; work_mode: WorkMode } | null;
+  record: { clock_in_at: string; clock_out_at: string | null; within_geofence: boolean | null; work_mode: WorkMode; lat?: number | null; lng?: number | null; distance_m?: number | null } | null;
   workMode: WorkMode; breaks: BreakRow[]; currentBreak: BreakRow | null; geofence: Geofence | null;
+  presence?: { activeMinutes: number; lastSeenAt: string } | null;
+  shift?: { name: string; startTime: string; endTime: string; workDays: number[] } | null;
+  tasks?: { open: number; doneToday: number; now: { id: string; title: string; status: string; dueDate: string | null }[] };
 };
+/** Sent on `window` after any attendance change, so every part of the app follows the same day. */
+export const ATTENDANCE_CHANGED = "raqimo:attendance";
+/** Sent when someone back from being away has said what it was. */
+export const AWAY_ANSWERED = "raqimo:attendance-away";
+
 
 type Label = { en: string; ar: string };
 export const MODE_LABEL: Record<WorkMode, Label> = {
@@ -33,3 +41,44 @@ export function clockText(seconds: number, isAr: boolean) {
   return `${f(Math.floor(seconds / 3600))}:${f(Math.floor(seconds / 60) % 60)}:${f(seconds % 60)}`;
 }
 export const minutesText = (seconds: number, isAr: boolean) => workedText(Math.floor(seconds / 60), isAr);
+
+const cairoMinutes = (iso: string) => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).split(":").map(Number);
+  return p[0] * 60 + p[1];
+};
+const hm = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+export type Segment = { from: number; to: number; kind: "work" | BreakRow["kind"]; live: boolean };
+
+/**
+ * The day as one bar, in minutes of the Cairo clock: the shift, stretched to fit what
+ * really happened. Counting on from check-in keeps a night shift in one piece.
+ */
+export function dayTimeline(day: Pick<AttendanceDay, "record" | "breaks" | "shift">, now: number) {
+  if (!day.record) return null;
+  const inAt = ms(day.record.clock_in_at), start = cairoMinutes(day.record.clock_in_at);
+  const at = (t: number) => start + (t - inAt) / 60_000;
+  const open = !day.record.clock_out_at, end = at(open ? now : ms(day.record.clock_out_at!));
+  const segments: Segment[] = [];
+  let cursor = start;
+  for (const b of day.breaks) {
+    const from = at(ms(b.startedAt)), to = b.endedAt ? at(ms(b.endedAt)) : end;
+    if (from > cursor) segments.push({ from: cursor, to: from, kind: "work", live: false });
+    segments.push({ from, to, kind: b.kind, live: open && !b.endedAt });
+    cursor = to;
+  }
+  if (end > cursor || !segments.length) segments.push({ from: cursor, to: end, kind: "work", live: open });
+  let shift: { from: number; to: number } | null = null;
+  if (day.shift) {
+    let from = hm(day.shift.startTime);
+    if (from - start > 720) from -= 1440; else if (start - from > 720) from += 1440;
+    shift = { from, to: from + ((hm(day.shift.endTime) - hm(day.shift.startTime) + 1440) % 1440 || 1440) };
+  }
+  const window = { from: Math.min(start, shift?.from ?? start), to: Math.max(end, shift?.to ?? start + 60) };
+  return { segments, shift, window, now: end, live: open };
+}
+/** Minutes of the clock → 14:05, also past midnight. */
+export const minuteText = (m: number, isAr: boolean) => {
+  const f = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumIntegerDigits: 2 });
+  const x = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${f(Math.floor(x / 60))}:${f(x % 60)}`;
+};
