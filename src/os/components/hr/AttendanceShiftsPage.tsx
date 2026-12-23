@@ -4,17 +4,12 @@ import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
 import { CalendarDays, Clock, MapPin, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { PageHeader } from "../shared/PageHeader";
+import { MODE_LABEL } from "../../hr/attendance";
 import { LocationAttendancePanel } from "./LocationAttendancePanel";
-import { AttendanceRow, Shift, hrApi } from "../../hr/hrApi";
+import { Shift, hrApi } from "../../hr/hrApi";
 import {
   Badge, DAYS, Empty, ErrorBox, Field, Loading, Modal, btnGhost, btnPrimary, cairoToday, card, fmtDate, fmtTime, input, tile, useHrContext, useLoad, workedText,
 } from "../../hr/ui";
-
-const worked = (r: AttendanceRow, isAr: boolean) => {
-  const end = r.clock_out_at ? Date.parse(r.clock_out_at) : Date.now();
-  const m = Math.max(0, Math.round((end - Date.parse(r.clock_in_at)) / 60000));
-  return workedText(m, isAr);
-};
 
 // ── Attendance ───────────────────────────────────────────────────────────────
 export const AttendancePage: React.FC = () => {
@@ -31,8 +26,8 @@ export const AttendancePage: React.FC = () => {
         breadcrumb={t("Team / Attendance", "الفريق / الحضور")}
         title={t("Attendance", "الحضور والانصراف")}
         subtitle={isManager
-          ? t("Set your workplace on the map. Staff check in from the app; Raqimo only accepts check-ins inside the area and marks late arrivals by their shift.", "حدّد مكان العمل على الخريطة. يسجّل الموظفون الحضور من التطبيق، ويقبل رقيمو التسجيل داخل النطاق فقط ويحسب التأخير حسب الوردية.")
-          : t("Check in when you arrive and check out when you leave. Your location is checked against the workplace.", "سجّل حضورك عند الوصول وانصرافك عند المغادرة. يتم التحقق من موقعك مقارنة بمكان العمل.")} />
+          ? t("Set your workplace on the map and each person's work mode in Employees. On-site check-ins must be inside the area, remote ones need no location, and hybrid staff choose each day.", "حدّد مكان العمل على الخريطة ونظام عمل كل موظف من صفحة الموظفين. الحضور من المقر يكون داخل النطاق، وعن بُعد بدون موقع، والهجين يختار كل يوم.")
+          : t("Check in when you start, record your breaks, and check out when you finish.", "سجّل حضورك عند البدء، واستراحاتك، وانصرافك عند الانتهاء.")} />
 
       <LocationAttendancePanel isAr={isAr} onAttendanceChange={refresh} />
 
@@ -49,19 +44,21 @@ export const AttendancePage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="text-white/50 text-start border-b border-white/10">
-                {[isManager ? t("Employee", "الموظف") : t("Date", "التاريخ"), t("In", "دخول"), t("Out", "خروج"), t("Worked", "مدة العمل"), t("Status", "الحالة")].map((h) => <th key={h} className="py-2 px-2 text-start font-semibold">{h}</th>)}
+                {[isManager ? t("Employee", "الموظف") : t("Date", "التاريخ"), t("In", "دخول"), t("Out", "خروج"), t("Breaks", "الاستراحات"), t("Worked", "مدة العمل"), t("Status", "الحالة")].map((h) => <th key={h} className="py-2 px-2 text-start font-semibold">{h}</th>)}
               </tr></thead>
               <tbody>
                 {(log.data ?? []).map((r) => (
                   <tr key={r.id} className="border-b border-white/5">
                     <td className="py-2.5 px-2 text-white font-semibold">{isManager ? <>{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="text-[10px] font-mono text-white/40">{r.employee?.employeeCode}</span></> : fmtDate(r.work_date, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{fmtTime(r.clock_in_at, isAr)}</td>
-                    <td className="py-2.5 px-2 font-mono text-white/80">{r.clock_out_at ? fmtTime(r.clock_out_at, isAr) : <Badge tone="green">{t("On shift", "في الوردية")}</Badge>}</td>
-                    <td className="py-2.5 px-2 font-mono text-white/80">{worked(r, isAr)}</td>
+                    <td className="py-2.5 px-2 font-mono text-white/80">{r.clock_out_at ? fmtTime(r.clock_out_at, isAr) : r.missingCheckOut ? <Badge tone="rose">{t("No check-out", "لم يسجّل الانصراف")}</Badge> : r.breaks?.some((b) => !b.endedAt) ? <Badge tone="amber">{t("On a break", "في استراحة")}</Badge> : <Badge tone="green">{t("On shift", "في الوردية")}</Badge>}</td>
+                    <td className="py-2.5 px-2 font-mono text-white/80">{r.breakMinutes ? workedText(r.breakMinutes, isAr) : "—"}</td>
+                    <td className="py-2.5 px-2 font-mono text-white/80">{r.missingCheckOut ? "—" : workedText(r.workedMinutes ?? 0, isAr)}{r.activeMinutes != null && <span className="block text-[10px] text-white/50">{t("Active in Raqimo", "نشط في رقيمو")} {workedText(r.activeMinutes, isAr)}</span>}</td>
                     <td className="py-2.5 px-2 space-x-1 rtl:space-x-reverse">
                       {r.late_minutes > 0 ? <Badge tone="amber">{t(`Late ${r.late_minutes}m`, `متأخر ${r.late_minutes} د`)}</Badge> : <Badge tone="green">{t("On time", "في الموعد")}</Badge>}
+                      {r.work_mode && r.work_mode !== "onsite" && <Badge tone="cyan">{isAr ? MODE_LABEL[r.work_mode].ar : MODE_LABEL[r.work_mode].en}</Badge>}
                       {r.within_geofence === true ? <Badge tone="cyan">{t(`Inside area${r.distance_m != null ? ` · ${r.distance_m}m` : ""}`, `داخل النطاق${r.distance_m != null ? ` · ${r.distance_m}م` : ""}`)}</Badge>
-                        : r.within_geofence === null ? <Badge>{t("No workplace set", "مكان العمل غير محدد")}</Badge> : null}
+                        : r.within_geofence === null && r.work_mode !== "remote" ? <Badge>{t("No workplace set", "مكان العمل غير محدد")}</Badge> : null}
                     </td>
                   </tr>
                 ))}

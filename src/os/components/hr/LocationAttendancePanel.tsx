@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { MapPin, Navigation, Search, Save, LogIn, LogOut, Users, RefreshCw } from "lucide-react";
+import { MapPin, Navigation, Search, Save, Users, RefreshCw } from "lucide-react";
 import { raqimoApi } from "../../../lib/api";
 import { useApp } from "../../../context/AppContext";
-import { metersBetween, type Fix } from "../../../lib/location";
 import { useLocationCard } from "../../../components/location/LocationCard";
 import { PLACE_SEARCH_URL } from "../../../components/maps/mapHosts";
 import { RaqimoMap, type MapPin as Pin } from "../../../components/maps/RaqimoMap";
-
-import { workedText } from "../../hr/ui";
+import { DayTracker, WorkplaceMap } from "./DayTracker";
+import { MyAttendanceCard } from "./MyAttendanceCard";
 
 type Geo = { lat: number; lng: number; radiusM: number };
 type TeamPin = { userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null };
@@ -23,18 +22,13 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
   const [team, setTeam] = useState<TeamPin[]>([]);
-  const [today, setToday] = useState<{ state: string; workedMinutes: number; record?: { within_geofence?: boolean | null } | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { isDark } = useApp();
-  const { ask, tooFar, card: locationCard } = useLocationCard(isAr);
+  const { ask, card: locationCard } = useLocationCard(isAr);
   const manager = role === "owner" || role === "admin";
   const t = (en: string, ar: string) => (isAr ? ar : en);
 
-  const loadToday = useCallback(async () => {
-    const r = await raqimoApi.attendanceToday();
-    if (r.success && r.data) setToday(r.data);
-  }, []);
   const loadTeam = useCallback(async () => {
     const r = await raqimoApi.teamLocations();
     if (r.success && Array.isArray(r.data)) setTeam(r.data);
@@ -47,8 +41,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
       setRole(ctx.data.me.role);
       if (ctx.data.business.geofence) { setGeo(ctx.data.business.geofence); setDraft(ctx.data.business.geofence); }
     })();
-    void loadToday();
-  }, [loadToday]);
+  }, []);
 
   useEffect(() => {
     if (!manager) return;
@@ -93,49 +86,18 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
     setMsg({ ok: true, text: t("Company location saved. Check-ins are now verified against it.", "تم حفظ موقع الشركة. يتم التحقق من الحضور بناءً عليه.") });
   };
 
-  const checkIn = async () => {
-    setMsg(null);
-    let fix: Fix | null = null;
-    if (geo) { fix = await ask("check_in"); if (!fix) return; }
-    setBusy(true);
-    const r = await raqimoApi.clockIn(fix?.lat, fix?.lng);
-    setBusy(false);
-    // The server decides; the card only explains its answer.
-    if (!r.success && geo && fix && r.status === 403) tooFar(metersBetween(fix, geo), geo.radiusM, fix.accuracyM);
-    else if (!r.success) setMsg({ ok: false, text: r.error || t("Could not record attendance.", "تعذّر تسجيل الحضور.") });
-    else await recorded(t("Checked in.", "تم تسجيل الحضور."));
-  };
-  const checkOut = async () => {
-    setBusy(true); setMsg(null);
-    const r = await raqimoApi.clockOut();
-    setBusy(false);
-    if (!r.success) setMsg({ ok: false, text: r.error || t("Could not record attendance.", "تعذّر تسجيل الحضور.") });
-    else await recorded(t("Checked out.", "تم تسجيل الانصراف."));
-  };
-  const recorded = async (text: string) => {
-    setMsg({ ok: true, text });
-    await loadToday(); if (manager) await loadTeam();
-    onAttendanceChange?.();
-  };
-
-  const state = today?.state ?? "not_started";
   return (
-    <div className={`grid grid-cols-1 ${manager ? "lg:grid-cols-12 items-start" : ""} gap-5`}>
+    <div className={`grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:[&:has(>.rq-side)>.rq-company]:col-span-12`}>
       {locationCard}
-      <div className={`${card} ${manager ? "lg:col-span-4" : ""}`}>
-        <h3 className="text-sm font-bold text-white flex items-center gap-2"><LogIn className="w-4 h-4 text-cyan-400" />{t("My attendance today", "حضوري اليوم")}</h3>
-        <p className="text-xs text-white/60">
-          {state === "not_started" ? t("You have not checked in yet.", "لم تسجّل حضورك بعد.")
-            : state === "on_shift" ? `${t("On shift", "في الوردية")} · ${workedText(today?.workedMinutes ?? 0, isAr)}${today?.record?.within_geofence === false ? ` · ${t("outside the company area", "خارج نطاق الشركة")}` : ""}`
-            : t("Shift finished for today.", "انتهت ورديتك اليوم.")}
-        </p>
-        {state === "not_started" && <button disabled={busy} onClick={() => void checkIn()} className={`${btn} w-full bg-cyan-500 text-black hover:bg-cyan-400`}><LogIn className="w-3.5 h-3.5" />{t("Check in", "تسجيل الحضور")}</button>}
-        {state === "on_shift" && <button disabled={busy} onClick={() => void checkOut()} className={`${btn} w-full bg-white/10 text-white hover:bg-white/15`}><LogOut className="w-3.5 h-3.5" />{t("Check out", "تسجيل الانصراف")}</button>}
-        {msg && <p className={`text-[11px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
-      </div>
+      <MyAttendanceCard isAr={isAr} className="lg:col-span-4" onChange={() => { if (manager) void loadTeam(); onAttendanceChange?.(); }}
+        side={(day, now, mode) => {
+          const tracker = mode === "remote" || !day.geofence;
+          if (manager && (!tracker || !day.record)) return null;
+          return <div className="rq-side lg:col-span-8">{tracker ? <DayTracker isAr={isAr} day={day} now={now} /> : <WorkplaceMap isAr={isAr} isDark={isDark} day={day} />}</div>;
+        }} />
 
       {manager && (
-        <div className={`${card} lg:col-span-8`}>
+        <div className={`${card} rq-company lg:col-span-8`}>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2"><MapPin className="w-4 h-4 text-cyan-400" />{t("Company location & live team map", "موقع الشركة وخريطة الفريق المباشرة")}</h3>
             <button onClick={() => void loadTeam()} className={`${btn} bg-white/5 text-white/70 hover:bg-white/10`}><RefreshCw className="w-3.5 h-3.5" /></button>
@@ -162,6 +124,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
             <input type="range" min={30} max={1000} step={10} value={draft.radiusM} onChange={(e) => setDraft((d) => ({ ...d, radiusM: Number(e.target.value) }))} className="flex-1 accent-cyan-400" />
             <button disabled={busy} onClick={() => void save()} className={`${btn} bg-cyan-500 text-black hover:bg-cyan-400`}><Save className="w-3.5 h-3.5" />{t("Save as company location", "حفظ كموقع الشركة")}</button>
           </div>
+          {msg && <p role="status" className={`text-[11px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
           <p className="text-[11px] text-white/50 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />
             {team.length
               ? t(`${team.length} checked in today · green = inside the area, amber = outside, grey = checked out. Positions are where each person checked in.`, `${team.length} سجّلوا اليوم · الأخضر داخل النطاق، البرتقالي خارجه، الرمادي انصرف. المواقع هي أماكن تسجيل الحضور.`)

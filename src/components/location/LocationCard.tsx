@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, Loader2, MapPin, MapPinOff, Route, ShieldCheck } from "lucide-react";
+import { Check, ExternalLink, House, Loader2, MapPin, MapPinOff, Route, ShieldCheck } from "lucide-react";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/src/components/ui/alert-dialog";
 import { currentPlatform, deviceSteps, distanceText, geoPermission, locate, LocationError, siteSteps, type Fix, type LocationFailure } from "../../lib/location";
 
@@ -7,7 +7,7 @@ type Reason = "check_in" | "company";
 type Stage =
   | { is: "ask" } | { is: "locating" }
   | { is: "blocked"; why: LocationFailure }
-  | { is: "far"; meters: number; allowedM: number; accuracyM: number };
+  | { is: "far"; meters: number; allowedM: number; accuracyM: number; onRemote?: () => void };
 
 /**
  * Raqimo's own card around the browser's location prompt.
@@ -44,7 +44,7 @@ export function useLocationCard(isAr: boolean) {
     });
   }), [run]);
 
-  const tooFar = useCallback((meters: number, allowedM: number, accuracyM: number) => setStage({ is: "far", meters, allowedM, accuracyM }), []);
+  const tooFar = useCallback((meters: number, allowedM: number, accuracyM: number, onRemote?: () => void) => setStage({ is: "far", meters, allowedM, accuracyM, onRemote }), []);
 
   // Carry on by itself: the permission changed, or the person came back from the settings.
   const blocked = stage?.is === "blocked" ? stage.why : null;
@@ -131,6 +131,7 @@ const LocationCard: React.FC<{ isAr: boolean; stage: Stage | null; reason: Reaso
               {t(`This device only knows your place to within ${distanceText(s.accuracyM, isAr)}. If you are at work, check in from your phone.`, `هذا الجهاز يعرف مكانك بدقة ${distanceText(s.accuracyM, isAr)} فقط. إذا كنت في العمل سجّل حضورك من هاتفك.`)}
             </p>
           )}
+          {s.is === "far" && !s.onRemote && <p className="text-center text-xs leading-5 text-white/60">{t("Working from home? Ask your manager to set you to hybrid or remote.", "تعمل من المنزل؟ اطلب من مديرك ضبطك على هجين أو عن بُعد.")}</p>}
           {device && <Steps items={device.steps} heading={site ? t("First, on your device", "أولًا، على جهازك") : undefined} />}
           {site && <Steps items={site} heading={device ? t("Then, for Raqimo", "ثم، لرقيمو") : undefined} />}
           <div className="flex flex-col gap-2">
@@ -138,6 +139,7 @@ const LocationCard: React.FC<{ isAr: boolean; stage: Stage | null; reason: Reaso
             {s.is === "locating" && <button type="button" disabled className="rq-loc-btn"><Loader2 className="size-4 animate-spin" />{t("Locating…", "جارٍ التحديد…")}</button>}
             {device?.settingsUrl && <a href={device.settingsUrl} className="rq-loc-btn"><ExternalLink className="size-4" />{t("Open location settings", "فتح إعدادات الموقع")}</a>}
             {(s.is === "blocked" && why !== "unsupported") && <button type="button" onClick={onAllow} className={device?.settingsUrl ? "rq-loc-btn is-quiet" : "rq-loc-btn"}>{t("Try again", "حاول مرة أخرى")}</button>}
+            {s.is === "far" && s.onRemote && <button type="button" onClick={() => { const go = s.onRemote; onClose(); go?.(); }} className="rq-loc-btn"><House className="size-4" />{t("Check in as remote", "تسجيل الحضور عن بُعد")}</button>}
             <button type="button" onClick={onClose} className="rq-loc-btn is-quiet">{s.is === "far" || why === "unsupported" ? t("Got it", "فهمت") : t("Not now", "ليس الآن")}</button>
           </div>
         </div>
