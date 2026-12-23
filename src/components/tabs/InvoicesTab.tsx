@@ -1,3 +1,4 @@
+import { useCrm } from "../../os/crm/shared";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { PageHeader, LoadError } from "../v2/ui";
@@ -7,7 +8,8 @@ import {
 import { formatCurrency, formatDate, getStatusBadge, exportInvoicesToCsv, exportExpensesToCsv } from "../../utils/formatters";
 import { Expense, InvoiceStatus } from "../../types";
 import { ReceiptViewerModal } from "../modals/ReceiptViewerModal";
-import { ExpenseFormModal } from "../expenses/ExpenseFormModal";
+import { FixedCosts } from "../../features/finance/FixedCosts";
+import { AR_CATEGORY, ExpenseFormModal } from "../expenses/ExpenseFormModal";
 
 type InvoiceFilter = "all" | "open" | InvoiceStatus;
 
@@ -24,9 +26,11 @@ const INVOICE_FILTERS: Array<{ id: InvoiceFilter; en: string; ar: string }> = [
 export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode = "invoices" }) => {
   const {
     invoices, expenses, business, language, listTotals, isDataLoading, dataError, retryDataLoad,
-    setActiveTab, setDetailInvoiceId, setIsReceiptScanModalOpen, deleteExpense,
+    setActiveTab, setDetailInvoiceId, setIsReceiptScanModalOpen, deleteExpense, refreshData,
   } = useApp();
   const isAr = language === "ar";
+  const { role } = useCrm();
+  const canRecord = role === "owner" || role === "admin" || role === "accountant"; // others may read, never change
   const [filter, setFilter] = useState<InvoiceFilter>("all");
   const [addingExpense, setAddingExpense] = useState(false);
   const [query, setQuery] = useState("");
@@ -52,6 +56,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
     return okStatus && okQuery;
   }), [invoices, filter, q, query]);
 
+  const catLabel = (c: string) => (isAr ? AR_CATEGORY[c] ?? c : c);
   const categories = useMemo(() => Array.from(new Set(expenses.map((e) => e.category))).sort(), [expenses]);
   const filteredExpenses = useMemo(() => expenses.filter((e) =>
     (category === "all" || e.category === category) &&
@@ -97,21 +102,23 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           >
             <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> CSV
           </button>
-          {mode === "expenses" && (
+          {canRecord && mode === "expenses" && (
             <button onClick={() => setIsReceiptScanModalOpen(true)}
               className="rqx-chip h-11">
               <Scan className="w-4 h-4" aria-hidden="true" /> {isAr ? "مسح إيصال" : "Scan receipt"}
             </button>
           )}
-          <button
+          {canRecord && <button
             onClick={() => (mode === "invoices" ? setActiveTab("create") : setAddingExpense(true))}
             className="rqx-btn"
           >
             <Plus className="w-4 h-4" aria-hidden="true" /> {mode === "invoices" ? (isAr ? "فاتورة جديدة" : "New invoice") : isAr ? "مصروف جديد" : "New expense"}
-          </button>
+          </button>}
         </div>
         }
       />
+
+      {mode === "expenses" && <FixedCosts onChanged={refreshData} />}
 
       <div className="relative">
         <Search className="w-4 h-4 text-white/60 absolute start-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -209,7 +216,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
               {["all", ...categories].map((c) => (
                 <button key={c} role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
                   className={`rqx-chip ${category === c ? "is-on" : ""}`}>
-                  {c === "all" ? (isAr ? "الكل" : "All") : c}
+                  {c === "all" ? (isAr ? "الكل" : "All") : catLabel(c)}
                 </button>
               ))}
             </div>
@@ -249,7 +256,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-white truncate">{exp.title}</div>
                       <div className="flex items-center gap-2 text-[11px] text-white/45 mt-1">
-                        <span className="px-2 py-0.5 rounded-md bg-white/5 text-white/70">{exp.category}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-white/5 text-white/70">{catLabel(exp.category)}</span>
                         <span>{formatDate(exp.date, isAr)}</span>
                       </div>
                     </div>
@@ -261,7 +268,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                       className={`p-2 rounded-xl hover:bg-white/5 ${exp.hasReceipt ? "text-emerald-400" : "text-white/60 hover:text-white"}`}>
                       <Paperclip className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
+                    {canRecord && <><button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
                       <Pencil className="w-4 h-4" />
                     </button>
                     {confirmDelete === exp.id ? (
@@ -275,7 +282,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                       <button onClick={() => setConfirmDelete(exp.id)} aria-label={isAr ? "حذف" : "Delete"} className="p-2 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10">
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    )}
+                    )}</>}
                   </div>
                 </li>
               ))}

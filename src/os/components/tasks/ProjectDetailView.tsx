@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { Project, ProjectStatus } from "../../types/tasks";
-import { computeProjectMetrics } from "../../utils/taskMetrics";
+import { computeProjectMetrics, taskLabel } from "../../utils/taskMetrics";
 import { formatDisplayDate } from "../../utils/dateUtils";
 import { TaskBoardView } from "./TaskBoardView";
 import { TimelinePage } from "./TimelinePage";
@@ -201,7 +201,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                   className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between gap-2 text-xs cursor-pointer"
                 >
                   <span className="font-bold text-white truncate">{t.title}</span>
-                  <span className="text-cyan-400 shrink-0">{t.status}</span>
+                  <span className="text-cyan-400 shrink-0">{taskLabel(t.status, isAr)}</span>
                 </div>
               ))}
             </div>

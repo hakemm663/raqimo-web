@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { Task, TaskPriority, TaskStatus } from "../../types/tasks";
-import { computeSubtaskProgress, getBlockingTasks, TASK_STATUSES } from "../../utils/taskMetrics";
+import { computeSubtaskProgress, getBlockingTasks, TASK_STATUSES, taskLabel } from "../../utils/taskMetrics";
 import { getEmployeeLeaveConflict } from "../../utils/hrMetrics";
 import { formatDisplayDate } from "../../utils/dateUtils";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
@@ -275,7 +275,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 >
                   {TASK_STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {taskLabel(s, isAr)}
                     </option>
                   ))}
                 </SelectField>
@@ -287,10 +287,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   onChange={(e) => updateTask(task.id, { priority: e.target.value as TaskPriority })}
                   className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
                 >
-                  <option value="Urgent">Urgent</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="Urgent">{taskLabel("Urgent", isAr)}</option>
+                  <option value="High">{taskLabel("High", isAr)}</option>
+                  <option value="Medium">{taskLabel("Medium", isAr)}</option>
+                  <option value="Low">{taskLabel("Low", isAr)}</option>
                 </SelectField>
               </div>
               <div>
@@ -517,7 +517,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   <option value="">{isAr ? "اختر مهمة مُعيقة..." : "Select blocking task..."}</option>
                   {availableBlockers.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.title} ({t.status})
+                      {t.title} ({taskLabel(t.status, isAr)})
                     </option>
                   ))}
                 </SelectField>

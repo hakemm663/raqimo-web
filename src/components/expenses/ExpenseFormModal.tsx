@@ -5,7 +5,7 @@ import { useApp } from "../../context/AppContext";
 import { businessToday } from "../../utils/formatters";
 import { Expense, SUGGESTED_EXPENSE_CATEGORIES } from "../../types";
 
-const AR_CATEGORY: Record<string, string> = {
+export const AR_CATEGORY: Record<string, string> = {
   Rent: "إيجار", Salaries: "رواتب", Utilities: "مرافق (كهرباء/إنترنت)", Supplies: "مستلزمات", Software: "برامج واشتراكات",
   Marketing: "تسويق", Transport: "مواصلات", Maintenance: "صيانة", Other: "أخرى",
 };

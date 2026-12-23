@@ -55,6 +55,7 @@ export const BusinessOverviewPage: React.FC = () => {
   const app = useApp();
   const [period, setPeriod] = useState<Period>("month");
   const finance = isFinanceRole(role);
+  const canRecord = finance && role !== "viewer"; // a viewer reads the numbers and changes nothing
   const manager = isManagerRole(role);
   const crmRole = role === "owner" || role === "admin" || role === "sales" || role === "accountant" || role === "viewer";
   const has = (...k: Parameters<typeof hasModule>[1][]) => hasModule(serverModules, ...k);
@@ -115,8 +116,8 @@ export const BusinessOverviewPage: React.FC = () => {
         title={t(title.en, title.ar)}
         subtitle={t("Your money, what needs you today and how the business is doing — live from your Raqimo data.", "أموالك، وما يحتاجك اليوم، وأداء نشاطك — مباشرة من بيانات رقيمو.")}
         actions={<div className="flex flex-wrap gap-2">
-          {finance && <button className={btnGhost} onClick={() => go("expenses")}><Receipt className="w-3.5 h-3.5" />{t("Add expense", "إضافة مصروف")}</button>}
-          {finance && <button className={btnPrimary} onClick={() => go("new-invoice")}><Plus className="w-3.5 h-3.5" />{t("New invoice", "فاتورة جديدة")}</button>}
+          {canRecord && <button className={btnGhost} onClick={() => go("expenses")}><Receipt className="w-3.5 h-3.5" />{t("Add expense", "إضافة مصروف")}</button>}
+          {canRecord && <button className={btnPrimary} onClick={() => go("new-invoice")}><Plus className="w-3.5 h-3.5" />{t("New invoice", "فاتورة جديدة")}</button>}
           {!finance && has("crm") && openQuickCreate && <button className={btnPrimary} onClick={() => openQuickCreate({ mode: "lead" })}><Plus className="w-3.5 h-3.5" />{t("Add lead", "إضافة عميل محتمل")}</button>}
         </div>} />
 

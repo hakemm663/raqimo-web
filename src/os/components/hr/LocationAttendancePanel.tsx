@@ -4,6 +4,8 @@ import "leaflet/dist/leaflet.css";
 import { MapPin, Navigation, Search, Save, LogIn, LogOut, Users, RefreshCw } from "lucide-react";
 import { raqimoApi } from "../../../lib/api";
 
+import { workedText } from "../../hr/ui";
+
 type Geo = { lat: number; lng: number; radiusM: number };
 type TeamPin = { userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null };
 const CAIRO: Geo = { lat: 30.0444, lng: 31.2357, radiusM: 150 };
@@ -169,7 +171,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
         <h3 className="text-sm font-bold text-white flex items-center gap-2"><LogIn className="w-4 h-4 text-cyan-400" />{t("My attendance today", "حضوري اليوم")}</h3>
         <p className="text-xs text-white/60">
           {state === "not_started" ? t("You have not checked in yet.", "لم تسجّل حضورك بعد.")
-            : state === "on_shift" ? `${t("On shift", "في الوردية")} · ${Math.floor((today?.workedMinutes ?? 0) / 60)}h ${(today?.workedMinutes ?? 0) % 60}m${today?.record?.within_geofence === false ? ` · ${t("outside the company area", "خارج نطاق الشركة")}` : ""}`
+            : state === "on_shift" ? `${t("On shift", "في الوردية")} · ${workedText(today?.workedMinutes ?? 0, isAr)}${today?.record?.within_geofence === false ? ` · ${t("outside the company area", "خارج نطاق الشركة")}` : ""}`
             : t("Shift finished for today.", "انتهت ورديتك اليوم.")}
         </p>
         {state === "not_started" && <button disabled={busy} onClick={() => void check("in")} className={`${btn} w-full bg-cyan-500 text-black hover:bg-cyan-400`}><LogIn className="w-3.5 h-3.5" />{t("Check in", "تسجيل الحضور")}</button>}
