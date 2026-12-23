@@ -3,7 +3,7 @@ import { Bike, Store, MapPin, Plus, Minus, LocateFixed } from "lucide-react";
 
 /**
  * Raqimo's built-in map: raster tiles (OpenStreetMap by default) drawn with
- * plain DOM — no map SDK, no key. Used whenever no Google Maps key is set.
+ * plain DOM — no map SDK, no key. The fallback for devices without WebGL.
  *
  * Shows typed pins (shop, courier, drop-off), geofence circles and a route
  * line; markers glide between positions so a courier moves smoothly as GPS
@@ -12,11 +12,12 @@ import { Bike, Store, MapPin, Plus, Minus, LocateFixed } from "lucide-react";
  * Tiles: VITE_MAP_TILES_URL ("{z}/{x}/{y}" template) + VITE_MAP_TILES_ATTRIBUTION.
  * The OSM default is fine for low traffic; use a tile provider in production.
  */
+export type MapTone = "hub" | "ok" | "late" | "warn" | "muted";
 export type TilePin = {
   id: string; lat: number; lng: number; label?: string;
-  tone?: "hub" | "ok" | "late"; kind?: "shop" | "courier" | "dest";
+  tone?: MapTone; kind?: "shop" | "courier" | "dest";
 };
-export type TileCircle = { id: string; lat: number; lng: number; radiusM: number; tone?: "hub" | "ok" | "late" };
+export type TileCircle = { id: string; lat: number; lng: number; radiusM: number; tone?: MapTone };
 type LatLng = { lat: number; lng: number };
 
 const TILE = 256;
@@ -24,7 +25,20 @@ const env = (import.meta as any).env ?? {};
 const TILES_URL: string = env.VITE_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION: string = env.VITE_MAP_TILES_ATTRIBUTION || "© OpenStreetMap contributors";
 const CAIRO: LatLng = { lat: 30.0444, lng: 31.2357 };
-const COLOR = { hub: "#2680eb", ok: "#10b981", late: "#f43f5e" } as const;
+export const MAP_COLOR = { hub: "#2680eb", ok: "#10b981", late: "#f43f5e", warn: "#f59e0b", muted: "#94a3b8" } as const;
+const COLOR = MAP_COLOR;
+export type MapProps = {
+  pins: TilePin[];
+  /** Areas, e.g. the workplace or the drop-off arrival zone. */
+  circles?: TileCircle[];
+  /** Drawn as a line through these points (shop → courier → drop-off). */
+  route?: LatLng[];
+  isAr: boolean;
+  isDark?: boolean;
+  className?: string;
+  /** Tap the map to choose a place. */
+  onPick?: (p: LatLng) => void;
+};
 
 export function project(p: LatLng, z: number) {
   const s = TILE * 2 ** z;
@@ -58,15 +72,7 @@ export function fit(points: LatLng[], circles: TileCircle[], w: number, h: numbe
   return { center: points[0] ?? circles[0], zoom: 3 };
 }
 
-export const TileMap: React.FC<{
-  pins: TilePin[];
-  circles?: TileCircle[];
-  route?: LatLng[];
-  isAr: boolean;
-  isDark?: boolean;
-  className?: string;
-  onPick?: (p: LatLng) => void;
-}> = ({ pins, circles = [], route = [], isAr, isDark = true, className = "h-72", onPick }) => {
+export const TileMap: React.FC<MapProps> = ({ pins, circles = [], route = [], isAr, isDark = true, className = "h-72", onPick }) => {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 640, h: 288 });
   const [view, setView] = useState<{ center: LatLng; zoom: number }>({ center: CAIRO, zoom: 11 });
