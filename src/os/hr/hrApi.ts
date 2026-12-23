@@ -3,6 +3,8 @@ import { apiRequest, ApiResponse } from "../../lib/api";
 // Real Team & HRMS data from the Raqimo backend (RLS: managers see the team,
 // employees see only their own records).
 
+import type { BreakRow, WorkMode } from "./attendance";
+
 export type AccessRole = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff" | "cashier";
 export type EmploymentType = "full_time" | "part_time" | "contract" | "intern";
 
@@ -10,7 +12,7 @@ export interface Shift { id: string; name: string; startTime: string; endTime: s
 export interface Employee {
   id: string; userId: string | null; employeeCode: string; fullName: string; email: string; phone: string | null;
   jobTitle: string | null; department: string | null; employmentType: EmploymentType; startDate: string | null;
-  status: "active" | "archived"; accessRole: Exclude<AccessRole, "owner">; shiftId: string | null; shift: Shift | null;
+  status: "active" | "archived"; accessRole: Exclude<AccessRole, "owner">; shiftId: string | null; workMode: WorkMode; shift: Shift | null;
   managerUserId: string | null; annualLeaveDays: number; sickLeaveDays: number; baseSalary: number | null; hasLogin: boolean; createdAt: string;
 }
 export interface HrDocument { id: string; employeeId: string; title: string; category: "contract" | "id" | "certificate" | "other"; storagePath: string; expiresOn: string | null; createdAt: string }
@@ -19,7 +21,7 @@ export interface Review { id: string; employeeId: string; period: string; rating
 export interface EmployeeRef { id: string; fullName: string; employeeCode: string; department: string | null }
 export interface AttendanceRow {
   id: string; user_id: string; work_date: string; clock_in_at: string; clock_out_at: string | null;
-  within_geofence: boolean | null; distance_m: number | null; late_minutes: number; employee: EmployeeRef | null;
+  within_geofence: boolean | null; distance_m: number | null; late_minutes: number; work_mode?: WorkMode; workedMinutes?: number; breakMinutes?: number; missingCheckOut?: boolean; breaks?: BreakRow[]; employee: EmployeeRef | null;
 }
 export interface LeaveRow {
   id: string; user_id: string; kind: "annual" | "sick" | "unpaid" | "other"; start_date: string; end_date: string;
@@ -32,7 +34,7 @@ export interface Overview {
 }
 export type EmployeeInput = Partial<{
   fullName: string; email: string; phone: string; jobTitle: string; department: string; employmentType: EmploymentType;
-  startDate: string; accessRole: string; shiftId: string | null; annualLeaveDays: number; sickLeaveDays: number; baseSalary: number; payCycle: "monthly";
+  startDate: string; accessRole: string; shiftId: string | null; workMode: WorkMode; annualLeaveDays: number; sickLeaveDays: number; baseSalary: number; payCycle: "monthly";
 }>;
 
 /** Unwraps list endpoints that return { data, pagination } as well as plain arrays. */

@@ -1,3 +1,4 @@
+import { MODE_LABEL } from "../../hr/attendance";
 import { CompanyCard } from "../../../components/CompanyMark";
 import { DateField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
@@ -386,7 +387,7 @@ const EmployeeForm: React.FC<{
   const [f, setF] = useState<EmployeeInput & { email: string; fullName: string; accessRole: string }>(() => ({
     fullName: emp?.fullName ?? "", email: emp?.email ?? "", phone: emp?.phone ?? "", jobTitle: emp?.jobTitle ?? "", department: emp?.department ?? "",
     employmentType: emp?.employmentType ?? "full_time", startDate: emp?.startDate ?? "", accessRole: emp?.accessRole ?? "staff",
-    shiftId: emp?.shiftId ?? (shifts[0]?.id ?? null), annualLeaveDays: emp?.annualLeaveDays ?? 21, sickLeaveDays: emp?.sickLeaveDays ?? 7,
+    workMode: emp?.workMode ?? "onsite", shiftId: emp?.shiftId ?? (shifts[0]?.id ?? null), annualLeaveDays: emp?.annualLeaveDays ?? 21, sickLeaveDays: emp?.sickLeaveDays ?? 7,
   }));
   const [salary, setSalary] = useState(emp?.baseSalary != null ? String(emp.baseSalary) : "");
   const [busy, setBusy] = useState(false);
@@ -402,7 +403,7 @@ const EmployeeForm: React.FC<{
     setBusy(true); setErr(null);
     const body: EmployeeInput = {
       fullName: f.fullName.trim(), phone: f.phone?.trim() || "", jobTitle: f.jobTitle?.trim() || "", department: f.department?.trim() || "",
-      employmentType: f.employmentType, startDate: f.startDate || undefined, accessRole: f.accessRole, shiftId: f.shiftId || null,
+      employmentType: f.employmentType, startDate: f.startDate || undefined, accessRole: f.accessRole, shiftId: f.shiftId || null, workMode: f.workMode,
       annualLeaveDays: Number(f.annualLeaveDays), sickLeaveDays: Number(f.sickLeaveDays),
       ...(salary !== "" ? { baseSalary: Math.max(0, Number(salary)), payCycle: "monthly" as const } : {}),
     };
@@ -445,6 +446,11 @@ const EmployeeForm: React.FC<{
           </Field>
           <Field label={t("Monthly salary", "الراتب الشهري")} hint={t("Only owners and managers see it. Used when you record salaries in Expenses.", "يراه صاحب النشاط والمديرون فقط. يُستخدم عند تسجيل الرواتب في المصروفات.")}>
             <input type="number" min={0} step="0.01" inputMode="decimal" className={input} value={salary} onChange={(e) => setSalary(e.target.value)} />
+          </Field>
+          <Field label={t("Work mode", "نظام العمل")} hint={f.workMode === "remote" ? t("Checks in from anywhere. No location is asked for.", "يسجّل حضوره من أي مكان بدون موقع.") : f.workMode === "hybrid" ? t("Chooses on-site or remote at each check-in.", "يختار من المقر أو عن بُعد عند كل حضور.") : t("Must be inside the workplace area to check in.", "يجب أن يكون داخل نطاق العمل لتسجيل الحضور.")}>
+            <SelectField className={input} value={f.workMode} onChange={(e) => set("workMode", e.target.value)}>
+              {(["onsite", "remote", "hybrid"] as const).map((m) => <option key={m} value={m}>{isAr ? MODE_LABEL[m].ar : MODE_LABEL[m].en}</option>)}
+            </SelectField>
           </Field>
           <Field label={t("Shift", "الوردية")} hint={shifts.length ? undefined : t("Create shifts in Shifts & Schedule.", "أنشئ الورديات من صفحة الورديات.")}>
             <SelectField className={input} value={f.shiftId ?? ""} onChange={(e) => set("shiftId", e.target.value || null)}>

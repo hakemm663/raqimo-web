@@ -960,8 +960,14 @@ export const raqimoApi = {
   async attendanceToday() {
     return request<any>('/hr/attendance/today');
   },
-  async clockIn(lat?: number, lng?: number) {
-    return request<any>('/hr/attendance/clock-in', { method: 'POST', body: JSON.stringify({ lat, lng }) });
+  async clockIn(body: { mode: 'onsite' | 'remote'; lat?: number; lng?: number }) {
+    return request<any>('/hr/attendance/clock-in', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async startBreak(kind: 'lunch' | 'prayer' | 'short' | 'other') {
+    return request<any>('/hr/attendance/break', { method: 'POST', body: JSON.stringify({ kind }) });
+  },
+  async endBreak() {
+    return request<any>('/hr/attendance/break/end', { method: 'POST' });
   },
   async clockOut() {
     return request<any>('/hr/attendance/clock-out', { method: 'POST' });
