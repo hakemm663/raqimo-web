@@ -13,6 +13,7 @@ import { brandStyle } from "./mapStyle";
  * VITE_MAP_STYLE_URL points it at another MapLibre style if that ever changes.
  */
 const STYLE_URL: string = (import.meta as any).env?.VITE_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty";
+const CREDITS = [["OpenFreeMap", "https://openfreemap.org"], ["© OpenMapTiles", "https://www.openmaptiles.org/"], ["© OpenStreetMap", "https://www.openstreetmap.org/copyright"]];
 const CAIRO: [number, number] = [31.2357, 30.0444];
 let source: Promise<StyleSpecification> | null = null;
 const loadStyle = () => (source ??= fetch(STYLE_URL).then((r) => { if (!r.ok) throw new Error("style"); return r.json(); }).catch((e) => { source = null; throw e; }));
@@ -65,7 +66,6 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
         container: box.current, style: brandStyle(style, { dark: isDark, lang: isAr ? "ar" : "en" }),
         center: CAIRO, zoom: 11, maxPitch: 60, attributionControl: false,
       });
-      m.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
       m.on("load", () => {
         if (gone || !m) return;
         m.addSource("rq-area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -116,6 +116,10 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
   return (
     <div className={`relative w-full overflow-hidden rounded-2xl ${onPick ? "[&_.maplibregl-canvas]:!cursor-crosshair" : ""} ${isDark ? "bg-[#0d1626]" : "bg-[#eef2f6]"} ${className}`} role="region" aria-label={t("Map", "خريطة")}>
       <div ref={box} className="!absolute inset-0" dir="ltr" />
+      {/* Our own credit line: the library's control renders HTML sent by the map server (see CVE-2026-85061). */}
+      <p dir="ltr" className="absolute bottom-0 right-0 rounded-tl-lg bg-white/85 px-2 py-0.5 text-[10px] leading-4 text-[#0B1220]">
+        {CREDITS.map(([name, url], i) => <React.Fragment key={name}>{i > 0 && " · "}<a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">{name}</a></React.Fragment>)}
+      </p>
       <div className="absolute top-3 end-3 flex flex-col gap-1.5">
         <button type="button" className={tool} aria-label={t("Zoom in", "تكبير")} onClick={() => { touched.current = true; map.current?.zoomIn(); }}><Plus className="size-4" /></button>
         <button type="button" className={tool} aria-label={t("Zoom out", "تصغير")} onClick={() => { touched.current = true; map.current?.zoomOut(); }}><Minus className="size-4" /></button>
