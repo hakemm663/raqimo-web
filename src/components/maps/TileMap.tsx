@@ -1,3 +1,4 @@
+import { TILE_URL } from "./mapHosts";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bike, Store, MapPin, Plus, Minus, LocateFixed } from "lucide-react";
 
@@ -22,7 +23,7 @@ type LatLng = { lat: number; lng: number };
 
 const TILE = 256;
 const env = (import.meta as any).env ?? {};
-const TILES_URL: string = env.VITE_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILES_URL: string = env.VITE_MAP_TILES_URL || TILE_URL;
 const ATTRIBUTION: string = env.VITE_MAP_TILES_ATTRIBUTION || "© OpenStreetMap contributors";
 const CAIRO: LatLng = { lat: 30.0444, lng: 31.2357 };
 export const MAP_COLOR = { hub: "#2680eb", ok: "#10b981", late: "#f43f5e", warn: "#f59e0b", muted: "#94a3b8" } as const;

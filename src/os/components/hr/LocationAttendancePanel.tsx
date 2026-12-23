@@ -3,6 +3,7 @@ import { MapPin, Navigation, Search, Save, Users, RefreshCw } from "lucide-react
 import { raqimoApi } from "../../../lib/api";
 import { useApp } from "../../../context/AppContext";
 import { useLocationCard } from "../../../components/location/LocationCard";
+import { PLACE_SEARCH_URL } from "../../../components/maps/mapHosts";
 import { RaqimoMap, type MapPin as Pin } from "../../../components/maps/RaqimoMap";
 import { MyAttendanceCard } from "./MyAttendanceCard";
 
@@ -64,7 +65,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
     if (q.length < 3) return;
     setBusy(true);
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=eg&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": isAr ? "ar" : "en" } });
+      const res = await fetch(`${PLACE_SEARCH_URL}?format=json&limit=5&countrycodes=eg&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": isAr ? "ar" : "en" } });
       const rows = res.ok ? await res.json() : [];
       setResults(Array.isArray(rows) ? rows : []);
       if (!rows.length) setMsg({ ok: false, text: t("No places found. Try another name or click on the map.", "لا توجد نتائج. جرّب اسمًا آخر أو اضغط على الخريطة.") });

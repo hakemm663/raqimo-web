@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import maplibregl, { type LngLatBoundsLike, type Map as GlMap, type Marker, type StyleSpecification } from "maplibre-gl";
+// The CSP build: its worker is a file on our own site, not a blob, so `worker-src 'self'` stays strict.
+import maplibregl from "maplibre-gl/dist/maplibre-gl-csp";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url";
+import type { GeoJSONSource, LngLatBoundsLike, Map as GlMap, Marker, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // By path: the package hides its browser file from normal imports.
 import rtlPlugin from "../../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url";
 import { Box, LocateFixed, Minus, Plus } from "lucide-react";
 import { MAP_COLOR, type MapProps, type TileCircle, type TilePin } from "./TileMap";
+import { MAP_STYLE_URL } from "./mapHosts";
 import { brandStyle } from "./mapStyle";
 
 /**
@@ -12,12 +16,13 @@ import { brandStyle } from "./mapStyle";
  * OpenFreeMap serves OpenStreetMap data free, with no key and no usage bill.
  * VITE_MAP_STYLE_URL points it at another MapLibre style if that ever changes.
  */
-const STYLE_URL: string = (import.meta as any).env?.VITE_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty";
+const STYLE_URL: string = (import.meta as any).env?.VITE_MAP_STYLE_URL || MAP_STYLE_URL;
 const CREDITS = [["OpenFreeMap", "https://openfreemap.org"], ["© OpenMapTiles", "https://www.openmaptiles.org/"], ["© OpenStreetMap", "https://www.openstreetmap.org/copyright"]];
 const CAIRO: [number, number] = [31.2357, 30.0444];
 let source: Promise<StyleSpecification> | null = null;
 const loadStyle = () => (source ??= fetch(STYLE_URL).then((r) => { if (!r.ok) throw new Error("style"); return r.json(); }).catch((e) => { source = null; throw e; }));
 
+maplibregl.setWorkerUrl(workerUrl);
 if (maplibregl.getRTLTextPluginStatus() === "unavailable") void maplibregl.setRTLTextPlugin(rtlPlugin, true).catch(() => undefined);
 
 function ring(c: TileCircle): [number, number][] {
@@ -93,8 +98,8 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
     const m = map.current;
     if (!m) return;
     const fc = (features: any[]) => ({ type: "FeatureCollection" as const, features });
-    (m.getSource("rq-area") as maplibregl.GeoJSONSource).setData(fc(circles.map((c) => ({ type: "Feature", properties: { color: MAP_COLOR[c.tone ?? "hub"] }, geometry: { type: "Polygon", coordinates: [ring(c)] } }))));
-    (m.getSource("rq-route") as maplibregl.GeoJSONSource).setData(fc(route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } }] : []));
+    (m.getSource("rq-area") as GeoJSONSource).setData(fc(circles.map((c) => ({ type: "Feature", properties: { color: MAP_COLOR[c.tone ?? "hub"] }, geometry: { type: "Polygon", coordinates: [ring(c)] } }))));
+    (m.getSource("rq-route") as GeoJSONSource).setData(fc(route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } }] : []));
     const seen = new Set<string>();
     for (const p of pins) {
       seen.add(p.id);
