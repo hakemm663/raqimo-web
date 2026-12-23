@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState } from "react";
 import { AlertOctagon, Calendar, GripVertical, MessageSquare, CheckSquare } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -314,7 +315,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
 
       {onMoveStatus && (
         <div onClick={(e) => e.stopPropagation()} className="pt-1 border-t border-white/5 flex justify-end">
-          <select
+          <SelectField
             value={task.status}
             onChange={(e) => onMoveStatus(e.target.value as TaskStatus)}
             aria-label={`Change status for ${task.title}`}
@@ -327,7 +328,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
             <option value="Blocked">Blocked</option>
             <option value="Done">Done</option>
             <option value="Cancelled">Cancelled</option>
-          </select>
+          </SelectField>
         </div>
       )}
     </div>

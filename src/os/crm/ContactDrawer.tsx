@@ -1,3 +1,4 @@
+import { DateField } from "@/src/components/ui/date-field";
 import React, { useState } from "react";
 import { ArrowRightCircle, CalendarClock, Check, Edit3, Handshake, PhoneCall, Trash2 } from "lucide-react";
 import { btnDanger, btnGhost, btnPrimary, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
@@ -35,7 +36,7 @@ export const ConvertLeadModal: React.FC<{ lead: Contact; onClose: () => void; on
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label={t("Deal name *", "اسم الصفقة *")}><input className={input} value={f.dealTitle} onChange={(e) => setF({ ...f, dealTitle: e.target.value })} autoFocus /></Field>
           <Field label={t(`Value (${currency})`, `القيمة (${currency})`)}><input className={input} type="number" min={0} value={f.dealValue} onChange={(e) => setF({ ...f, dealValue: e.target.value })} /></Field>
-          <Field label={t("Expected to close", "الإغلاق المتوقع")}><input className={input} type="date" value={f.expectedClose} onChange={(e) => setF({ ...f, expectedClose: e.target.value })} /></Field>
+          <Field label={t("Expected to close", "الإغلاق المتوقع")}><DateField className={input} value={f.expectedClose} onChange={(e) => setF({ ...f, expectedClose: e.target.value })} /></Field>
         </div>
       )}
       <div className="flex justify-end gap-2"><button className={btnGhost} onClick={onClose}>{t("Cancel", "إلغاء")}</button><button className={btnPrimary} disabled={busy} onClick={save}><Check className="w-3.5 h-3.5" />{t("Qualify", "تأهيل")}</button></div>

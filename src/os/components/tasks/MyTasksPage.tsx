@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import {
   Search,
@@ -169,7 +170,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
       {/* Filter Bar */}
       <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-2.5 flex-wrap text-xs">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-white/40 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -178,7 +179,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           />
         </div>
 
-        <select
+        <SelectField
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as any)}
           aria-label="Filter tasks by status"
@@ -191,9 +192,9 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
               {s}
             </option>
           ))}
-        </select>
+        </SelectField>
 
-        <select
+        <SelectField
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value as any)}
           aria-label="Filter tasks by priority"
@@ -204,9 +205,9 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           <option value="High">High</option>
           <option value="Medium">Medium</option>
           <option value="Low">Low</option>
-        </select>
+        </SelectField>
 
-        <select
+        <SelectField
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
           aria-label="Filter tasks by project"
@@ -218,9 +219,9 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
               {p.name}
             </option>
           ))}
-        </select>
+        </SelectField>
 
-        <select
+        <SelectField
           value={assigneeFilter}
           onChange={(e) => setAssigneeFilter(e.target.value)}
           aria-label="Filter tasks by assignee"
@@ -233,7 +234,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
               {isAr ? m.nameAr : m.name}
             </option>
           ))}
-        </select>
+        </SelectField>
 
         <button
           onClick={() => setOnlyOverdue((v) => !v)}
@@ -351,7 +352,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                         </td>
                         <td className="py-3 px-3 text-white/70">{project?.name || "—"}</td>
                         <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
-                          <select
+                          <SelectField
                             value={task.status}
                             onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
                             className="px-2 py-1 rounded-lg bg-[#0A0A0A] border border-white/10 text-[11px] text-white"
@@ -361,7 +362,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                                 {s}
                               </option>
                             ))}
-                          </select>
+                          </SelectField>
                         </td>
                         <td className="py-3 px-3">
                           <span

@@ -1,3 +1,4 @@
+import { DateField } from "@/src/components/ui/date-field";
 import React, { useEffect, useState } from "react";
 import { X, Banknote, Smartphone, Landmark, CreditCard, Wallet, CalendarClock, FileCheck2, CircleEllipsis } from "lucide-react";
 import { useApp } from "../../context/AppContext";
@@ -132,7 +133,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
         <div className="grid grid-cols-2 gap-3 mt-5">
           <div>
             <label className="block text-[11px] font-bold text-white/60" htmlFor="pay-date">{isAr ? "تاريخ الدفع" : "Date paid"}</label>
-            <input id="pay-date" type="date" max={businessToday()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)}
+            <DateField id="pay-date" max={businessToday()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)}
               className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
@@ -148,7 +149,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
               <CalendarClock className="w-4 h-4 text-amber-300" aria-hidden="true" />
               {isAr ? `سيتبقى ${money(remaining)}. متى سيُدفع الباقي؟` : `${money(remaining)} will remain. When will the rest be paid?`}
             </div>
-            <input type="date" min={businessToday()} value={remainderDate} onChange={(e) => setRemainderDate(e.target.value)}
+            <DateField min={businessToday()} value={remainderDate} onChange={(e) => setRemainderDate(e.target.value)}
               aria-label={isAr ? "تاريخ دفع الباقي" : "Date for the remaining balance"}
               className="mt-2 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
             <p className="text-[10.5px] text-white/60 mt-1.5">{isAr ? "اختياري — سنذكّرك قبل الموعد." : "Optional — we'll remind you before that date."}</p>

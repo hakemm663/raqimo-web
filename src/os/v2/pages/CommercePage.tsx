@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState } from "react";
 import { ShoppingBag, Boxes, Receipt, PackagePlus } from "lucide-react";
 import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState, StatCard } from "../../../components/v2/ui";
@@ -106,9 +107,9 @@ const CheckoutModal: React.FC<{ order: Order | null; onClose: () => void; onDone
     </>}>
       <p className="text-2xl font-extrabold rqx-strong">{order ? money(order.total, order.currency_code) : ""}</p>
       <Field label={t("If paid now — how?", "إذا دُفع الآن — كيف؟")}>
-        <select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value)}>
+        <SelectField className={inputCls} value={method} onChange={(e) => setMethod(e.target.value)}>
           {[["cash", "Cash", "نقدي"], ["card", "Card", "بطاقة"], ["instapay", "InstaPay", "إنستاباي"], ["mobile_wallet", "Wallet", "محفظة"], ["bank_transfer", "Bank transfer", "تحويل بنكي"]].map(([v, en, ar]) => <option key={v} value={v}>{isAr ? ar : en}</option>)}
-        </select>
+        </SelectField>
       </Field>
       <ActionError error={act.error} />
     </Modal>
@@ -146,18 +147,18 @@ const Stock: React.FC = () => {
       {writable && (
         <GlassCard className="grid sm:grid-cols-[1fr_120px_160px_1fr_auto] gap-2 items-end">
           <Field label={t("Product", "المنتج")}>
-            <select className={inputCls} value={f.productId} onChange={(e) => setF({ ...f, productId: e.target.value })}>
+            <SelectField className={inputCls} value={f.productId} onChange={(e) => setF({ ...f, productId: e.target.value })}>
               <option value="">—</option>
               {(prods.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}{p.variant_label ? ` · ${p.variant_label}` : ""}{p.track_stock ? ` (${p.stock_qty})` : ""}</option>)}
-            </select>
+            </SelectField>
           </Field>
           <Field label={t("Quantity", "الكمية")}><input className={inputCls} inputMode="decimal" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/[^\d.-]/g, "") })} /></Field>
           <Field label={t("Reason", "السبب")}>
-            <select className={inputCls} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })}>
+            <SelectField className={inputCls} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })}>
               <option value="purchase">{t("Received stock", "استلام بضاعة")}</option>
               <option value="return">{t("Customer return", "مرتجع")}</option>
               <option value="adjustment">{t("Count correction (±)", "تصحيح جرد (±)")}</option>
-            </select>
+            </SelectField>
           </Field>
           <Field label={t("Note", "ملاحظة")}><input className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
           <button className="rqx-btn" disabled={!f.productId || !Number(f.qty) || act.busy} onClick={save}><PackagePlus className="w-4 h-4" />{t("Record", "تسجيل")}</button>

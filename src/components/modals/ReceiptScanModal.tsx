@@ -1,3 +1,4 @@
+import { DateField } from "@/src/components/ui/date-field";
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { X, UploadCloud, Camera, Loader2, Sparkles, AlertCircle, FileText } from "lucide-react";
@@ -203,7 +204,7 @@ export const ReceiptScanModal: React.FC<{ isOpen: boolean; onClose: () => void }
               </div>
               <div>
                 <label htmlFor="scan-date" className="block text-[11px] font-bold text-white/60">{isAr ? "التاريخ" : "Date"}</label>
-                <input id="scan-date" type="date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
+                <DateField id="scan-date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
                   className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
               </div>
             </div>

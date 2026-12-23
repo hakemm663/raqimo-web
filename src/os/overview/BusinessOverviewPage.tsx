@@ -1,3 +1,4 @@
+import { chartCursor, ChartTip } from "../../components/ui/chart-kit";
 import React, { useState } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, FileText, Handshake, LayoutDashboard, PackageCheck, Plus, Receipt, UserPlus, Users } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -163,7 +164,7 @@ export const BusinessOverviewPage: React.FC = () => {
                           <XAxis dataKey="label" tick={{ fill: "rgba(148,163,184,0.9)", fontSize: 10 }} tickLine={false} axisLine={false} minTickGap={12} />
                           <YAxis tick={{ fill: "rgba(148,163,184,0.9)", fontSize: 10 }} tickLine={false} axisLine={false} width={56}
                             tickFormatter={(v: number) => compactMoney(v, h.currency_code, false).replace(/^[A-Z]{3} /, "")} />
-                          <Tooltip cursor={{ fill: "rgba(148,163,184,0.08)" }} contentStyle={{ background: "#0F0F0F", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 12 }} formatter={(v: any) => money(Number(v), h.currency_code)} />
+                          <Tooltip cursor={chartCursor} content={<ChartTip format={(v) => money(v, h.currency_code)} />} />
                           <Bar dataKey="income" name={t("Collected", "المحصّل")} fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={28} />
                           <Bar dataKey="expenses" name={t("Expenses", "المصروفات")} fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={28} />
                         </BarChart>
