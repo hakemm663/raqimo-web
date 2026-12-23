@@ -67,7 +67,7 @@ export function getStatusBadge(status: InvoiceStatus, isArabic: boolean = false)
     case "paid":
       return { label: isArabic ? "مدفوعة" : "Paid", bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", dot: "bg-emerald-400" };
     case "partial":
-      return { label: isArabic ? "مدفوعة جزئيًا" : "Partly paid", bg: "bg-sky-500/10 text-sky-300 border-sky-500/20", dot: "bg-sky-400" };
+      return { label: isArabic ? "مدفوعة جزئيًا" : "Partly paid", bg: "bg-sky-500/10 rqx-info border-sky-500/20", dot: "bg-sky-400" };
     case "sent":
       return { label: isArabic ? "بانتظار الدفع" : "Awaiting payment", bg: "bg-amber-500/10 text-amber-400 border-amber-500/20", dot: "bg-amber-400" };
     case "overdue":
