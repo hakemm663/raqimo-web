@@ -1,3 +1,4 @@
+import { taskLabel } from "../../utils/taskMetrics";
 import { DateField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useState } from "react";
@@ -458,10 +459,10 @@ export const GlobalQuickCreate: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
                   <option value="No Priority">No Priority</option>
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
+                  <option value="Low">{taskLabel("Low", isAr)}</option>
+                  <option value="Medium">{taskLabel("Medium", isAr)}</option>
+                  <option value="High">{taskLabel("High", isAr)}</option>
+                  <option value="Urgent">{taskLabel("Urgent", isAr)}</option>
                 </SelectField>
               </div>
               <div>

@@ -139,3 +139,9 @@ export const fmtDate = (iso: string | null | undefined, isAr: boolean) =>
   iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 /** Today in Africa/Cairo as YYYY-MM-DD. */
 export const cairoToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+
+/** Minutes at work: "7h 05m", or "٧ س ٠٥ د" in Arabic. */
+export const workedText = (minutes: number, isAr: boolean) => {
+  const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return isAr ? `${h.toLocaleString("ar-EG")} س ${m.toLocaleString("ar-EG", { minimumIntegerDigits: 2 })} د` : `${h}h ${String(m).padStart(2, "0")}m`;
+};

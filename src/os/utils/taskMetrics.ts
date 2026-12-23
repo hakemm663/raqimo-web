@@ -219,3 +219,10 @@ export function computeTeamWorkload(
     };
   });
 }
+
+const AR_TASK: Record<string, string> = {
+  Backlog: "قائمة الانتظار", "To Do": "للتنفيذ", "In Progress": "قيد التنفيذ", "In Review": "قيد المراجعة", Blocked: "متوقفة", Done: "منجزة", Cancelled: "ملغاة",
+  "No Priority": "بدون أولوية", Low: "منخفضة", Medium: "متوسطة", High: "عالية", Urgent: "عاجلة",
+};
+/** A task status or priority in the reader's language. The stored value never changes. */
+export const taskLabel = (value: string, isAr: boolean) => (isAr ? AR_TASK[value] ?? value : value);

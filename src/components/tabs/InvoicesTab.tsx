@@ -1,3 +1,4 @@
+import { useCrm } from "../../os/crm/shared";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { PageHeader, LoadError } from "../v2/ui";
@@ -28,6 +29,8 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
     setActiveTab, setDetailInvoiceId, setIsReceiptScanModalOpen, deleteExpense, refreshData,
   } = useApp();
   const isAr = language === "ar";
+  const { role } = useCrm();
+  const canRecord = role === "owner" || role === "admin" || role === "accountant"; // others may read, never change
   const [filter, setFilter] = useState<InvoiceFilter>("all");
   const [addingExpense, setAddingExpense] = useState(false);
   const [query, setQuery] = useState("");
@@ -99,18 +102,18 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           >
             <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> CSV
           </button>
-          {mode === "expenses" && (
+          {canRecord && mode === "expenses" && (
             <button onClick={() => setIsReceiptScanModalOpen(true)}
               className="rqx-chip h-11">
               <Scan className="w-4 h-4" aria-hidden="true" /> {isAr ? "مسح إيصال" : "Scan receipt"}
             </button>
           )}
-          <button
+          {canRecord && <button
             onClick={() => (mode === "invoices" ? setActiveTab("create") : setAddingExpense(true))}
             className="rqx-btn"
           >
             <Plus className="w-4 h-4" aria-hidden="true" /> {mode === "invoices" ? (isAr ? "فاتورة جديدة" : "New invoice") : isAr ? "مصروف جديد" : "New expense"}
-          </button>
+          </button>}
         </div>
         }
       />
@@ -265,7 +268,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                       className={`p-2 rounded-xl hover:bg-white/5 ${exp.hasReceipt ? "text-emerald-400" : "text-white/60 hover:text-white"}`}>
                       <Paperclip className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
+                    {canRecord && <><button onClick={() => setEditing(exp)} aria-label={isAr ? "تعديل" : "Edit"} className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5">
                       <Pencil className="w-4 h-4" />
                     </button>
                     {confirmDelete === exp.id ? (
@@ -279,7 +282,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                       <button onClick={() => setConfirmDelete(exp.id)} aria-label={isAr ? "حذف" : "Delete"} className="p-2 rounded-xl text-white/60 hover:text-rose-300 hover:bg-rose-500/10">
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    )}
+                    )}</>}
                   </div>
                 </li>
               ))}

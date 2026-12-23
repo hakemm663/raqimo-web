@@ -373,7 +373,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden lg:inline">{isAr ? "توثيق رقيمو" : "Raqimo Docs"}</span>
           </button>
 
-          <button
+          {(serverRole === "owner" || serverRole === "admin") && <button
             type="button"
             onClick={() => go("settings-plan")}
             data-tour="plans"
@@ -382,7 +382,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <CreditCard className="w-3.5 h-3.5" />
             <span>{isAr ? "الخطط" : "Plans"}</span>
-          </button>
+          </button>}
 
           <button
             type="button"

@@ -13,9 +13,11 @@ import {
   AlertTriangle,
   CheckSquare,
 } from "lucide-react";
+import { MyDay } from "../../../features/work/MyDay";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { TaskPriority, TaskStatus } from "../../types/tasks";
 import {
+  taskLabel,
   computeSubtaskProgress,
   getBlockingTasks,
   isTaskClosed,
@@ -100,8 +102,8 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
         breadcrumb={
           myWorkOnly
             ? isAr
-              ? "مساحة العمل / عملي"
-              : "Workspace / My Work"
+              ? "مساحة العمل / يومي"
+              : "Workspace / My day"
             : isAr
             ? "مساحة العمل / المهام"
             : "Workspace / My Tasks"
@@ -109,8 +111,8 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
         title={
           myWorkOnly
             ? isAr
-              ? "قائمة عملي الشخصية"
-              : "My Work Focus Queue"
+              ? "يومي"
+              : "My day"
             : isAr
             ? "المهام وسير العمل"
             : "Tasks"
@@ -118,8 +120,8 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
         subtitle={
           myWorkOnly
             ? isAr
-              ? "المهام المسندة إليك حالياً مع المتابعات والأولويات المستحقة."
-              : "Focused queue of tasks currently assigned to you across all active projects and CRM follow-ups."
+              ? "سجّل حضورك، ثم ابدأ بما ينتظرك."
+              : "Check in, then start with what is waiting for you."
             : isAr
             ? "عرض مرن للمهام بصيغة القائمة، اللوحة، التقويم، أو الخط الزمني مع تتبع التبعيات."
             : "See your work as a list, board, calendar or timeline."
@@ -167,6 +169,8 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
         }
       />
 
+      {myWorkOnly && <MyDay />}
+
       {/* Filter Bar */}
       <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-2.5 flex-wrap text-xs">
         <div className="relative flex-1 min-w-[200px]">
@@ -189,7 +193,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           <option value="Open">{isAr ? "المفتوحة فقط" : "Open Only"}</option>
           {TASK_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {taskLabel(s, isAr)}
             </option>
           ))}
         </SelectField>
@@ -201,10 +205,10 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
         >
           <option value="All">{isAr ? "كل الأولويات" : "All Priorities"}</option>
-          <option value="Urgent">Urgent</option>
-          <option value="High">High</option>
-          <option value="Medium">Medium</option>
-          <option value="Low">Low</option>
+          <option value="Urgent">{taskLabel("Urgent", isAr)}</option>
+          <option value="High">{taskLabel("High", isAr)}</option>
+          <option value="Medium">{taskLabel("Medium", isAr)}</option>
+          <option value="Low">{taskLabel("Low", isAr)}</option>
         </SelectField>
 
         <SelectField
@@ -359,7 +363,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                           >
                             {TASK_STATUSES.map((s) => (
                               <option key={s} value={s}>
-                                {s}
+                                {taskLabel(s, isAr)}
                               </option>
                             ))}
                           </SelectField>
@@ -376,7 +380,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                                 : "text-white/50"
                             }`}
                           >
-                            {task.priority}
+                            {taskLabel(task.priority, isAr)}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-white/70 whitespace-nowrap">
