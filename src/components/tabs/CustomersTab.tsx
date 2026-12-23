@@ -6,7 +6,7 @@ import { PageHeader, LoadError } from "../v2/ui";
 import {
   Search, UserPlus, Building2, Phone, Mail, Send, Plus, X, Pencil, Trash2, AlertCircle, Loader2, Users, MapPin,
 } from "lucide-react";
-import { formatCurrency, formatDate, generateWhatsAppLink, getStatusBadge } from "../../utils/formatters";
+import { formatCurrency, formatDate, getStatusBadge } from "../../utils/formatters";
 import { Customer } from "../../types";
 
 type SortKey = "owed" | "invoiced" | "name" | "recent";

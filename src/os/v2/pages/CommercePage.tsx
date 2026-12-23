@@ -116,7 +116,7 @@ const CheckoutModal: React.FC<{ order: Order | null; onClose: () => void; onDone
 };
 
 const Stock: React.FC = () => {
-  const { t, isAr, date } = useLang();
+  const { t, date } = useLang();
   const { canWrite, ctx } = useAccess();
   const writable = canWrite("inventory");
   const [batchKey, setBatchKey] = useState(0);

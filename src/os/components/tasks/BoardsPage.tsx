@@ -62,7 +62,7 @@ export const BoardsPage: React.FC = () => {
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
       <PageHeader
         breadcrumb={isAr ? "مساحة العمل / اللوحات" : "Workspace / Boards"}
-        title={isAr ? "لوحات العمل والقوالب" : "Configurable Task Boards"}
+        title={isAr ? "لوحات العمل والقوالب" : "Boards"}
         subtitle={
           isAr
             ? "بدّل بين قوالب الأعمال الجاهزة، اسحب المهام بين المراحل، أو جمّعها حسب الأولوية أو المسؤول."

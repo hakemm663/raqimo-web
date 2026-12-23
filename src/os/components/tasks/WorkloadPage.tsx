@@ -23,11 +23,11 @@ export const WorkloadPage: React.FC = () => {
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
       <PageHeader
         breadcrumb={isAr ? "مساحة العمل / عبء العمل" : "Workspace / Workload"}
-        title={isAr ? "توزيع عبء العمل والسعة" : "Team Workload & Capacity"}
+        title={isAr ? "حِمل العمل على الفريق" : "Team workload"}
         subtitle={
           isAr
             ? "تحليل توزيع المهام النشطة، الساعات المقدرة، والمهام المتأخرة لكل عضو في الفريق."
-            : "Monitor active task allocation, estimated weekly hours, and overdue bottlenecks across the team."
+            : "See who has too much on their plate, who has room, and who is away."
         }
       />
 
@@ -180,7 +180,7 @@ export const WorkloadPage: React.FC = () => {
         <div className="p-4 border-b border-white/5 flex items-center gap-2">
           <Users className="w-4 h-4 text-cyan-400" />
           <h3 className="text-sm font-bold text-white">
-            {isAr ? "مقارنة السعة الأسبوعية" : "Weekly Capacity Breakdown"}
+            {isAr ? "مقارنة السعة الأسبوعية" : "This week, person by person"}
           </h3>
         </div>
         <div className="overflow-x-auto">

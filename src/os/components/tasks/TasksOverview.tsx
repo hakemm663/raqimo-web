@@ -33,7 +33,6 @@ export const TasksOverview: React.FC = () => {
     setSelectedTaskId,
     setSelectedProjectId,
     setActiveSection,
-    openEntity,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -75,11 +74,11 @@ export const TasksOverview: React.FC = () => {
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
       <PageHeader
         breadcrumb={isAr ? "رقيمو Workspace / نظرة عامة" : "Raqimo Workspace / Overview"}
-        title={isAr ? "نظرة عامة على المهام والمشاريع" : "Tasks & Workspace Overview"}
+        title={isAr ? "نظرة عامة على المهام والمشاريع" : "Tasks overview"}
         subtitle={
           isAr
             ? "متابعة الإنتاجية اليومية، المواعيد النهائية، تقدم المشاريع، وتوزيع أعباء الفريق."
-            : "Monitor personal priorities, upcoming deadlines, project milestones, and team capacity."
+            : "What's due, what's late and who is working on it."
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">

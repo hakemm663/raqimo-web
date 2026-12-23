@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { confirmDialog } from "../ConfirmHost";
 import { useApp } from "../../context/AppContext";
-import {
-  X,
-  Download,
-  Trash2,
-  UploadCloud,
-  Lock,
-  RefreshCw,
-  FileImage,
-  AlertCircle,
-  CheckCircle2,
-  ShieldCheck,
-} from "lucide-react";
+import { X, Download, Trash2, UploadCloud, Lock, RefreshCw, FileImage, AlertCircle, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Expense } from "../../types";
 import { formatCurrency } from "../../utils/formatters";

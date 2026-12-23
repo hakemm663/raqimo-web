@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown,
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Handshake, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle,
-  Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download,
-} from "lucide-react";
+import { ArrowDown, AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle, Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download } from "lucide-react";
 import { useInboxLive } from "./live";
 import { PageHeader } from "../components/shared/PageHeader";
 import { btnGhost, btnPrimary, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";

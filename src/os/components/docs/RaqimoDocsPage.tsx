@@ -107,7 +107,7 @@ export const RaqimoDocsPage: React.FC = () => {
     { id: "social-inbox", en: "Social Inbox", ar: "صندوق الرسائل", icon: <MessageSquare className="w-4 h-4 text-emerald-400" /> },
     { id: "crm-leads", en: "CRM Leads & Deals", ar: "العملاء والصفقات", icon: <Users className="w-4 h-4 text-cyan-400" /> },
     { id: "ops-orders", en: "Orders & Fulfillment", ar: "الطلبات والشحن", icon: <ShoppingBag className="w-4 h-4 text-blue-400" /> },
-    { id: "hr-employees", en: "Team & HRMS", ar: "الفريق والموارد", icon: <Briefcase className="w-4 h-4 text-amber-400" /> },
+    { id: "hr-employees", en: "Team", ar: "الفريق والموارد", icon: <Briefcase className="w-4 h-4 text-amber-400" /> },
     { id: "reports", en: "Live Reports", ar: "التقارير المالية", icon: <BarChart3 className="w-4 h-4 text-emerald-400" /> },
     { id: "ai", en: "Intelligence Hub", ar: "مركز الذكاء", icon: <Sparkles className="w-4 h-4 text-cyan-400" /> },
   ];
@@ -286,7 +286,7 @@ export const RaqimoDocsPage: React.FC = () => {
               <ul className="space-y-1.5 text-white/75 list-disc ps-4">
                 <li>{isAr ? "CRM بالكامل (العملاء، الجهات، الصفقات، المتابعات المرتبطة بالمهام)" : "Full CRM pipeline, duplicate detection, lead conversion & synced Tasks"}</li>
                 <li>{isAr ? "حجز المخزون، انتقال حالات الطلبات، الفواتير، السداد، وتحديث التقارير فوراً" : "Inventory reservations, order transitions, invoice payments & live Reports recalculation"}</li>
-                <li>{isAr ? "الموارد البشرية، الحضور الجغرافي، الإجازات، وكشف تعارض المهام" : "HR profiles, geofence math, leave balances & task leave conflict warnings"}</li>
+                <li>{isAr ? "الموارد البشرية، الحضور والانصراف، الإجازات، وكشف تعارض المهام" : "HR profiles, geofence math, leave balances & task leave conflict warnings"}</li>
                 <li>{isAr ? "صلاحيات RBAC وسجل التدقيق غير القابل للتعديل" : "RBAC permission enforcement in mutations & append-only audit trail"}</li>
               </ul>
             </div>

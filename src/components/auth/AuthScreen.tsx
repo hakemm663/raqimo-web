@@ -45,7 +45,6 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
     updatePassword,
     isSupabaseOnline,
     googleAuthEnabled,
-    setShowLandingPage,
   } = useApp();
   const isAr = language === "ar";
 
@@ -258,7 +257,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
               ? "العملاء والرسائل والفواتير والمخزون والتوصيل والفريق — مترابطة، مع مساعد ذكي يخبرك بخطوتك التالية."
               : "Customers, messages, invoices, stock, deliveries and your team — connected, with an AI assistant that tells you what to do next."}
           </p>
-          <ul className="space-y-2.5 text-sm text-white/85">
+          <ul className="space-y-2.5 text-sm text-white/80">
             {[
               [Users, isAr ? "إدارة العملاء ومراحل البيع" : "CRM, leads & deals pipeline"],
               [MessageSquare, isAr ? "واتساب وإنستجرام وماسنجر في صندوق واحد" : "WhatsApp, Instagram & Messenger inbox"],
@@ -269,7 +268,7 @@ export const AuthScreen: React.FC<{ initialMode?: Mode }> = ({ initialMode = "si
               return (
                 <li key={label as string} className="flex items-center gap-2.5">
                   <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-                    <I className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                    <I className="w-4 h-4 text-cyan-600 dark:text-cyan-300" aria-hidden="true" />
                   </span>
                   {label as string}
                 </li>

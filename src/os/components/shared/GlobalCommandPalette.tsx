@@ -1,18 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Search,
-  X,
-  Plus,
-  UserPlus,
-  Handshake,
-  CheckSquare,
-  ArrowRight,
-  MessageSquare,
-  ShoppingBag,
-  Truck,
-  UserCheck,
-  Sparkles,
-} from "lucide-react";
+import { Search, X, Plus, UserPlus, Handshake, CheckSquare, ArrowRight, MessageSquare, Sparkles } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useVerticalNav } from "../../../features/verticals/useVerticalNav";
 import { SECTION_BY_ID } from "../../../features/verticals/sections";

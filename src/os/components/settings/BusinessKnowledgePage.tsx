@@ -12,7 +12,7 @@ import {
 } from "@/src/components/ui/message-scroller";
 import { actionLabel } from "../../ai/agentApi";
 import { QualificationCard } from "../../ai/QualificationCard";
-import { crawlErrorText, isMissing, isUnavailable, knowledgeApi, learnErrorMessage, questionKey, type Autonomy, type BusinessProfile, type KnowledgeItem, type Qualification, type SimAction, type SimTurn, simHistory } from "../../ai/knowledgeApi";
+import { crawlErrorText, isMissing, knowledgeApi, learnErrorMessage, questionKey, type Autonomy, type BusinessProfile, type KnowledgeItem, type Qualification, type SimAction, type SimTurn, simHistory } from "../../ai/knowledgeApi";
 
 const AUTONOMY: { id: Autonomy; icon: React.ElementType; en: string; ar: string; hintEn: string; hintAr: string }[] = [
   { id: "suggest", icon: Hand, en: "Suggest only", ar: "اقتراح فقط",

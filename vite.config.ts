@@ -45,6 +45,8 @@ function contentSecurityPolicy(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
+    // Names the release in error reports (src/lib/errorReporting.ts).
+    define: { __APP_RELEASE__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev').slice(0, 7)) },
     plugins: [raqimoSiteDev(env.VITE_API_URL), react(), tailwindcss(), contentSecurityPolicy(env)],
     resolve: {
       alias: {

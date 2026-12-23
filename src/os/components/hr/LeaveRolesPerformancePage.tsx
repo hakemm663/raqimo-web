@@ -35,7 +35,7 @@ export const LeaveApprovalsPage: React.FC<{ approvalsOnly?: boolean }> = ({ appr
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <PageHeader icon={approvalsOnly ? <CheckSquare className="w-5 h-5" /> : <CalendarRange className="w-5 h-5" />}
-        breadcrumb={approvalsOnly ? t("Team & HRMS / HR approvals", "الفريق / الموافقات") : t("Team & HRMS / Leave", "الفريق / الإجازات")}
+        breadcrumb={approvalsOnly ? t("Team / HR approvals", "الفريق / الموافقات") : t("Team / Leave", "الفريق / الإجازات")}
         title={approvalsOnly ? t("HR Approvals", "موافقات الموارد البشرية") : t("Leave Requests", "طلبات الإجازة")}
         subtitle={approvalsOnly
           ? (isManager ? t("Leave requests waiting for your decision. Approving deducts the days from the employee's balance.", "طلبات تنتظر قرارك. الموافقة تخصم الأيام من رصيد الموظف.") : t("Your requests waiting for a manager's decision.", "طلباتك التي تنتظر قرار المدير."))
@@ -158,7 +158,7 @@ const MODULE_LABEL: Record<string, { en: string; ar: string }> = {
   customers: { en: "Customers", ar: "العملاء" }, products: { en: "Products", ar: "المنتجات" }, crm: { en: "CRM", ar: "إدارة العملاء" },
   orders: { en: "Orders", ar: "الطلبات" }, pos: { en: "Point of sale", ar: "نقطة البيع" }, inventory: { en: "Inventory", ar: "المخزون" },
   deliveries: { en: "Deliveries", ar: "التوصيل" }, proposals: { en: "Proposals", ar: "عروض الأسعار" }, team: { en: "Team", ar: "الفريق" }, projects: { en: "Projects", ar: "المشاريع" }, tasks: { en: "Tasks", ar: "المهام" },
-  attendance: { en: "Attendance & leave", ar: "الحضور والإجازات" }, hr: { en: "Team & HR", ar: "الفريق والموارد البشرية" },
+  attendance: { en: "Attendance & leave", ar: "الحضور والإجازات" }, hr: { en: "Team & HR", ar: "الفريق" },
   reports: { en: "Reports", ar: "التقارير" }, ai: { en: "Raqimo AI", ar: "ذكاء رقيمو" }, social: { en: "Social", ar: "التواصل" }, settings: { en: "Settings", ar: "الإعدادات" },
 };
 const ROLE_ORDER = ["owner", "admin", "accountant", "viewer", "sales", "staff", "cashier", "courier"];
@@ -183,7 +183,7 @@ export const RolesPermissionsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      <PageHeader icon={<ShieldCheck className="w-5 h-5" />} breadcrumb={t("Team & HRMS / Roles & permissions", "الفريق / الأدوار والصلاحيات")}
+      <PageHeader icon={<ShieldCheck className="w-5 h-5" />} breadcrumb={t("Team / Roles & permissions", "الفريق / الأدوار والصلاحيات")}
         title={t("Roles & Permissions", "الأدوار والصلاحيات")}
         subtitle={t("What each role can open and change. The Raqimo server enforces this on every request — on web, mobile and Raqimo AI.", "ما يمكن لكل دور فتحه وتعديله. خادم رقيمو يطبّق ذلك على كل طلب — في الويب والجوال وذكاء رقيمو.")} />
       {(presets.error || err) && <ErrorBox message={(presets.error || err)!} onRetry={presets.error ? presets.reload : undefined} />}
@@ -251,7 +251,7 @@ export const PerformancePage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      <PageHeader icon={<Award className="w-5 h-5" />} breadcrumb={t("Team & HRMS / Performance & goals", "الفريق / الأداء والأهداف")}
+      <PageHeader icon={<Award className="w-5 h-5" />} breadcrumb={t("Team / Performance & goals", "الفريق / الأداء والأهداف")}
         title={t("Performance & Goals", "الأداء والأهداف")}
         subtitle={isManager ? t("Set goals, follow progress and record reviews for each person.", "حدّد الأهداف وتابع التقدم وسجّل التقييمات لكل موظف.") : t("Your goals and reviews. Update your progress as you go.", "أهدافك وتقييماتك. حدّث تقدمك أولًا بأول.")} />
       {(goals.error || reviews.error) && <ErrorBox message={(goals.error || reviews.error)!} onRetry={() => { void goals.reload(); void reviews.reload(); }} />}
