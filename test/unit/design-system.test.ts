@@ -31,6 +31,7 @@ describe("tidyText", () => {
     expect(tidyText("58000.00 EGP waiting: Onion container.")).toBe("EGP 58,000 waiting: Onion container.");
     expect(tidyText("EGP 1200.50 due")).toBe("EGP 1,200.50 due");
     expect(tidyText("The earliest starts 2027-01-04.")).toBe("The earliest starts 4 Jan 2027.");
+    expect(tidyText("owes EGP 82,000, 1 day late")).toBe("owes EGP 82,000, 1 day late");
     expect(tidyText("New order ORD-2026-0002")).toBe("New order ORD-2026-0002");
   });
 });

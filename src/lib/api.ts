@@ -292,7 +292,11 @@ async function send<T>(endpoint: string, options: RequestInit): Promise<ApiRespo
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, signal: controller.signal });
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options, signal: controller.signal,
+        // Business data is private and always current: never answer from a copy the browser kept.
+        cache: 'no-store',
+      });
     } catch (e) {
       const aborted = (e as Error).name === 'AbortError';
       last = {

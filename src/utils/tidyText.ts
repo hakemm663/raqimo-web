@@ -6,7 +6,7 @@ export function tidyText(text: string | null | undefined, isAr = false): string 
   if (!text) return "";
   const n = (v: string) => Number(v.replace(/,/g, "")).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: /\.(?!0+$)\d+$/.test(v) ? 2 : 0, maximumFractionDigits: 2 });
   return text
-    .replace(/(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*(EGP|USD|SAR|AED|EUR)\b|\b(EGP|USD|SAR|AED|EUR)\s*(\d[\d,]*(?:\.\d+)?)/g, (_, v1, c1, c2, v2) => {
+    .replace(/(?<![\d.,])(\d+(?:,\d{3})*(?:\.\d+)?)\s*(EGP|USD|SAR|AED|EUR)\b|\b(EGP|USD|SAR|AED|EUR)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/g, (_, v1, c1, c2, v2) => {
       const c = c1 ?? c2, v = n(v1 ?? v2);
       return isAr && c === "EGP" ? `${v} ج.م` : `${c} ${v}`;
     })
