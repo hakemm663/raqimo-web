@@ -212,7 +212,7 @@ export const GlobalCommandPalette: React.FC = () => {
       }}
     >
       <div
-        className="w-full max-w-xl rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-3xl rq-panel border border-white/10 shadow-2xl overflow-hidden"
         onKeyDown={handleKeyDown}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">

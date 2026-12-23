@@ -330,7 +330,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
 
   // Pointer / touch glow on glass surfaces (same feel as the landing page).
   useEffect(() => {
-    const SEL = ".rqx-glass, .bg-\\[\\#0F0F0F\\], .bg-\\[\\#0A0A0A\\], .bg-\\[\\#141414\\]";
+    const SEL = ".rqx-glass, .rq-panel";
     let raf = 0;
     let last: HTMLElement | null = null;
     const onMove = (e: PointerEvent) => {

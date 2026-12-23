@@ -1,4 +1,6 @@
 import { roleDataAccess } from "../lib/roleData";
+import { announce } from "../lib/live";
+import { useLive } from "../lib/useLive";
 import React, {
   createContext,
   useContext,
@@ -512,7 +514,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const channel = supabase
       .channel(`notif-${user.id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => setNotifications((prev) => [payload.new as InboxNotification, ...prev.filter((n) => n.id !== (payload.new as any).id)]))
+        (payload) => {
+          setNotifications((prev) => [payload.new as InboxNotification, ...prev.filter((n) => n.id !== (payload.new as any).id)]);
+          announce("all", true); // someone did something: refresh what is on screen
+        })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
         (payload) => setNotifications((prev) => prev.map((n) => (n.id === (payload.new as any).id ? (payload.new as InboxNotification) : n))))
       .subscribe();
@@ -681,24 +686,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [homePeriod, loadHome]);
 
   /** After a write: reload lists + home numbers so every screen agrees. */
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const afterWrite = useCallback(async () => {
+    clearTimeout(liveTimer.current);
     bump();
     await Promise.all([loadLists(), loadHome(homePeriodRef.current)]);
   }, [loadLists, loadHome]);
 
-  // Keep data fresh when the owner comes back to the tab (e.g. after a
-  // customer paid, or after using the mobile app).
-  useEffect(() => {
-    let last = Date.now();
-    const onFocus = () => {
-      if (!loadedForUserRef.current || document.visibilityState !== "visible") return;
-      if (Date.now() - last < 60_000) return;
-      last = Date.now();
-      afterWrite();
-    };
-    document.addEventListener("visibilitychange", onFocus);
-    return () => document.removeEventListener("visibilitychange", onFocus);
-  }, [afterWrite]);
+  // Money lists and home numbers follow every change: an order, a payment on another tab, a
+  // teammate's work, or coming back after a while. A write made here already refreshed them,
+  // so the short wait lets afterWrite() win and nothing loads twice.
+  useLive(["invoices", "customers", "expenses", "reports"], () => {
+    if (!loadedForUserRef.current) return;
+    clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(() => { void afterWrite(); }, 300);
+  });
 
   // Learn which sign-in providers are actually enabled on the project, so the
   // UI only offers ones that work (no dead "Continue with Google" button).

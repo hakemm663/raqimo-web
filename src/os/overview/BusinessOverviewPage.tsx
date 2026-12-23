@@ -111,7 +111,7 @@ export const BusinessOverviewPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<LayoutDashboard className="w-5 h-5" />} breadcrumb={t(title.en, title.ar)}
         title={t(title.en, title.ar)}
         subtitle={t("Your money, what needs you today and how the business is doing — live from your Raqimo data.", "أموالك، وما يحتاجك اليوم، وأداء نشاطك — مباشرة من بيانات رقيمو.")}
@@ -141,7 +141,7 @@ export const BusinessOverviewPage: React.FC = () => {
         <>
           <div className="flex flex-wrap gap-1.5">
             {(["month", "30d", "quarter", "ytd"] as Period[]).map((p) => (
-              <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p} className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${period === p ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}>
+              <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p} className={`rqx-chip ${period === p ? "is-on" : ""}`}>
                 {{ month: t("This month", "هذا الشهر"), "30d": t("Last 30 days", "آخر 30 يومًا"), quarter: t("This quarter", "هذا الربع"), ytd: t("This year", "هذا العام") }[p]}
               </button>
             ))}

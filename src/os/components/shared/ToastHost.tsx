@@ -28,7 +28,7 @@ export const ToastHost: React.FC = () => {
         return (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/10 shadow-2xl transition-all"
+            className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl rq-panel border border-white/10 shadow-2xl transition-all"
           >
             <div className="mt-0.5">{icon}</div>
             <div className="flex-1 min-w-0">

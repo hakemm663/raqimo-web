@@ -25,7 +25,7 @@ const Kpi: React.FC<{ icon: React.ReactNode; label: string; value: string; hint?
     <span className={`mt-1.5 block text-xl font-black tabular-nums ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : "text-white"}`}>{value}</span>
     {hint && <span className="mt-0.5 block text-[11px] text-white/45">{hint}</span>}
   </>;
-  const cls = "rq-card block rounded-3xl border border-white/5 bg-[#0F0F0F] p-4 text-start";
+  const cls = "rq-card block rounded-3xl border border-white/5 rq-panel p-4 text-start";
   return onClick ? <button type="button" onClick={onClick} className={`${cls} cursor-pointer hover:border-cyan-500/40`}>{body}</button> : <div className={cls}>{body}</div>;
 };
 

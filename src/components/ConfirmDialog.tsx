@@ -62,7 +62,7 @@ export const ConfirmDialog: React.FC<{
             aria-modal="true"
             aria-labelledby="confirm-dialog-title"
             aria-describedby={message ? "confirm-dialog-message" : undefined}
-            className="relative w-full max-w-sm rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl p-6"
+            className="relative w-full max-w-sm rounded-3xl rq-panel border border-white/10 shadow-2xl p-6"
             initial={{ scale: reduceMotion ? 1 : 0.96, opacity: 0, y: reduceMotion ? 0 : 8 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: reduceMotion ? 1 : 0.96, opacity: 0, y: reduceMotion ? 0 : 8 }}

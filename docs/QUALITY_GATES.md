@@ -59,3 +59,12 @@ Review in both themes, both languages, small (iPhone SE) and large screens.
    Reports/Analytics → Products → AI → everything else.
 4. After each page: audit that page (`AUDIT_ONLY=invoices,new-invoice`) and
    look at its screenshots before moving on.
+
+## 3. One design, live data
+
+- Surfaces are `rq-panel` (card), `rq-inset` (tile or field) and `rq-canvas` (page). Filters are `rqx-chip`, views are
+  `rqx-seg`, people and companies are `<Avatar>`. `test/unit/design-system.test.ts` fails the build on hand-made ones.
+- Colour has a job: brand gradient = primary action or active, amber = cost or warning, red = problem. Money in and out
+  in charts use `FLOW` (blue / amber), which colour-blind readers can tell apart.
+- Pages load through `useLiveLoad` (or `useLive`). Never call `location.reload()` to show new data: `src/lib/live.ts`
+  re-reads the parts a change touches, and quietly keeps the page when nothing changed.

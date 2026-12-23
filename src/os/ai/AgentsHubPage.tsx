@@ -45,7 +45,7 @@ export const AgentsHubPage: React.FC = () => {
   const when = (iso: string) => new Date(iso).toLocaleString(isAr ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <div className="space-y-5 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<Sparkles className="w-5 h-5" />} breadcrumb={t("Raqimo Intelligence / AI agent", "ذكاء رقيمو / الوكيل الذكي")}
         title={t("Raqimo AI agent", "وكيل رقيمو الذكي")}
         subtitle={t("One agent connected to your invoices, expenses, sales, team, stock and chats. It reads with your permissions and changes nothing until you confirm.",
@@ -67,7 +67,7 @@ export const AgentsHubPage: React.FC = () => {
             <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} disabled={!h.connected} maxLength={2000}
                 placeholder={t("Ask anything or give an instruction…", "اسأل أي سؤال أو اطلب أي إجراء…")}
-                className="flex-1 px-4 py-3 rounded-2xl bg-[#0A0A0A] border border-white/10 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50" />
+                className="flex-1 px-4 py-3 rounded-2xl rq-inset border border-white/10 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50" />
               <button type="submit" disabled={!h.connected || !q.trim()} className="px-4 rounded-2xl bg-brand-gradient text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
                 <Send className="w-4 h-4" />{t("Ask", "اسأل")}
               </button>
@@ -105,7 +105,7 @@ export const AgentsHubPage: React.FC = () => {
                   const tools = g.tools.filter((x) => h.allowedActions.includes(x));
                   const Icon = g.icon;
                   return (
-                    <div key={g.key} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+                    <div key={g.key} className="p-3 rounded-2xl rq-inset border border-white/5">
                       <p className="text-xs font-bold text-white flex items-center gap-1.5 mb-2"><Icon className="w-3.5 h-3.5 text-cyan-400" />{t(g.en, g.ar)}</p>
                       {tools.length === 0 ? <p className="text-[11px] text-white/40 flex items-center gap-1"><Lock className="w-3 h-3" />{t("Not available for your role", "غير متاح لدورك")}</p> : (
                         <ul className="space-y-1">{tools.map((x) => <li key={x} className="text-[11px] text-white/75 flex gap-1.5"><CheckCircle2 className="w-3 h-3 mt-0.5 text-emerald-400 shrink-0" />{actionLabel(x, isAr)}</li>)}</ul>

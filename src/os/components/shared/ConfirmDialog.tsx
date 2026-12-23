@@ -40,7 +40,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl space-y-4">
+      <div className="w-full max-w-md p-5 rounded-3xl rq-panel border border-white/10 shadow-2xl space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div

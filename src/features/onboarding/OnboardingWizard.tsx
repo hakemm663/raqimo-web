@@ -273,8 +273,8 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                     onClick={() => setType(v.id)}
                     className={`text-start p-4 rounded-2xl border transition-colors flex gap-3 min-h-[88px] ${
                       selected ? "bg-cyan-500/10 border-cyan-500/60 cursor-pointer"
-                        : locked ? "bg-[#0F0F0F] border-white/10 opacity-40 cursor-not-allowed"
-                        : "bg-[#0F0F0F] border-white/10 hover:border-white/25 cursor-pointer"
+                        : locked ? "rq-panel border-white/10 opacity-40 cursor-not-allowed"
+                        : "rq-panel border-white/10 hover:border-white/25 cursor-pointer"
                     }`}
                   >
                     <span className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">
@@ -354,7 +354,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               <label className="space-y-1.5">
                 <span className="rqx-label">{t("Currency", "العملة")}</span>
                 <SelectField className={INPUT} value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)}>
-                  {CURRENCIES.map((c) => <option key={c} value={c} className="bg-[#0F0F0F]">{c}</option>)}
+                  {CURRENCIES.map((c) => <option key={c} value={c} className="rq-panel">{c}</option>)}
                 </SelectField>
               </label>
             </GlassCard>
@@ -383,7 +383,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                     aria-checked={on}
                     onClick={() => setChosen((c) => (on ? c.filter((k) => k !== m.key) : [...c, m.key]))}
                     className={`text-start p-4 rounded-2xl border transition-colors cursor-pointer flex items-start gap-3 min-h-[72px] ${
-                      on ? "bg-cyan-500/10 border-cyan-500/50" : "bg-[#0F0F0F] border-white/10 hover:border-white/25"
+                      on ? "bg-cyan-500/10 border-cyan-500/50" : "rq-panel border-white/10 hover:border-white/25"
                     }`}
                   >
                     <span
@@ -492,7 +492,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                     const done = s.status === "completed";
                     const skipped = s.status === "skipped";
                     return (
-                      <li key={s.key} className="p-3.5 rounded-2xl bg-[#0F0F0F] border border-white/10 flex items-center gap-3">
+                      <li key={s.key} className="p-3.5 rounded-2xl rq-panel border border-white/10 flex items-center gap-3">
                         {done ? (
                           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" aria-label={t("Done", "تم")} />
                         ) : skipped ? (
@@ -560,8 +560,8 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t("Set up your business", "إعداد نشاطك")}>
-      <div className="bg-[#060606] h-full overflow-y-auto">
-        <header className="sticky top-0 z-10 bg-[#060606] border-b border-white/10 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="rq-canvas h-full overflow-y-auto">
+        <header className="sticky top-0 z-10 rq-canvas border-b border-white/10 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <RaqimoLogo className="w-9 h-9 shrink-0" />
             <div className="min-w-0 hidden sm:block">

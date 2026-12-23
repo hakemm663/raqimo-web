@@ -142,7 +142,7 @@ const MainApp: React.FC = () => {
   // 2. Show loading spinner during initial session lookup
   if (isLoadingAuth) {
     return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white font-mono">
+      <div className="min-h-screen rq-canvas flex items-center justify-center text-white font-mono">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs text-white/65">{language === "ar" ? "جارٍ فتح رقيمو…" : "Opening Raqimo…"}</p>
@@ -170,7 +170,7 @@ const MainApp: React.FC = () => {
       return null;
     }
     return (
-      <div className="min-h-screen bg-[#050505] text-white/70 flex items-center justify-center p-6 text-center text-sm">
+      <div className="min-h-screen rq-canvas text-white/70 flex items-center justify-center p-6 text-center text-sm">
         The Raqimo website is served as static pages. Restart the dev server (npm run dev) to load it.
       </div>
     );
@@ -217,7 +217,7 @@ function ConsentedAnalytics() {
 export default function App() {
   return (
     <AppProvider>
-      <Suspense fallback={<div className="min-h-screen bg-[#050505]"><ScreenFallback /></div>}>
+      <Suspense fallback={<div className="min-h-screen rq-canvas"><ScreenFallback /></div>}>
         <MainApp />
       </Suspense>
       <CookieConsent />

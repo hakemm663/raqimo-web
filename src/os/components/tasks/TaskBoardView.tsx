@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/v2/Avatar";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState } from "react";
 import { AlertOctagon, Calendar, GripVertical, MessageSquare, CheckSquare } from "lucide-react";
@@ -57,7 +58,7 @@ export const TaskBoardView: React.FC<TaskBoardViewProps> = ({
                 setDragTaskId(null);
                 setDragOverKey(null);
               }}
-              className={`w-72 shrink-0 rounded-3xl bg-[#0F0F0F] border p-3 flex flex-col gap-3 min-h-[380px] ${
+              className={`w-72 shrink-0 rounded-3xl rq-panel border p-3 flex flex-col gap-3 min-h-[380px] ${
                 dragOverKey === prio ? "border-cyan-400" : "border-white/5"
               }`}
             >
@@ -117,7 +118,7 @@ export const TaskBoardView: React.FC<TaskBoardViewProps> = ({
                 setDragTaskId(null);
                 setDragOverKey(null);
               }}
-              className={`w-72 shrink-0 rounded-3xl bg-[#0F0F0F] border p-3 flex flex-col gap-3 min-h-[380px] ${
+              className={`w-72 shrink-0 rounded-3xl rq-panel border p-3 flex flex-col gap-3 min-h-[380px] ${
                 dragOverKey === grp.id ? "border-cyan-400" : "border-white/5"
               }`}
             >
@@ -169,7 +170,7 @@ export const TaskBoardView: React.FC<TaskBoardViewProps> = ({
               setDragTaskId(null);
               setDragOverKey(null);
             }}
-            className={`w-72 shrink-0 rounded-3xl bg-[#0F0F0F] border p-3 flex flex-col gap-3 min-h-[420px] ${
+            className={`w-72 shrink-0 rounded-3xl rq-panel border p-3 flex flex-col gap-3 min-h-[420px] ${
               isOver ? "border-cyan-400 ring-1 ring-cyan-400/40" : "border-white/5"
             }`}
           >
@@ -248,7 +249,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
         e.dataTransfer.setData("text/plain", task.id);
       }}
       onClick={onClick}
-      className="p-3.5 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 transition-all cursor-pointer space-y-2.5 group"
+      className="p-3.5 rounded-2xl rq-inset border border-white/5 hover:border-white/20 transition-all cursor-pointer space-y-2.5 group"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -303,13 +304,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
         </div>
 
         {assignee && (
-          <span
-            className="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center border border-white/10 shrink-0"
-            style={{ backgroundColor: `${assignee.color}22`, color: assignee.color }}
-            title={assignee.name}
-          >
-            {assignee.initials}
-          </span>
+          <span title={isAr ? assignee.nameAr : assignee.name}><Avatar kind="person" name={assignee.name} size={26} /></span>
         )}
       </div>
 
@@ -319,7 +314,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
             value={task.status}
             onChange={(e) => onMoveStatus(e.target.value as TaskStatus)}
             aria-label={`Change status for ${task.title}`}
-            className="px-2 py-0.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-[10px] text-white/80 cursor-pointer"
+            className="px-2 py-0.5 rounded-lg rq-panel border border-white/10 text-[10px] text-white/80 cursor-pointer"
           >
             <option value="Backlog">{taskLabel("Backlog", isAr)}</option>
             <option value="To Do">{taskLabel("To Do", isAr)}</option>

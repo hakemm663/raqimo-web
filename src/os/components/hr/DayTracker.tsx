@@ -5,7 +5,7 @@ import { distanceText } from "../../../lib/location";
 import { Badge } from "../../hr/ui";
 import { BREAK_LABEL, dayTimeline, liveSeconds, minutesText, minuteText, type AttendanceDay } from "../../hr/attendance";
 
-const card = "p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-5";
+const card = "p-5 rounded-3xl rq-panel border border-white/5 space-y-5";
 const STATUS: Record<string, [string, string]> = {
   backlog: ["Backlog", "قائمة الانتظار"], todo: ["To do", "للتنفيذ"], in_progress: ["In progress", "قيد التنفيذ"], review: ["In review", "قيد المراجعة"], blocked: ["Blocked", "متوقفة"],
 };

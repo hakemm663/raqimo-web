@@ -16,7 +16,7 @@ export const QuickReplyMenu: React.FC<{ text: string; items: QuickReply[]; onPic
   const matches = useMemo(() => (q === null ? [] : items.filter((r) => r.shortcut.startsWith(q) || r.body.toLowerCase().includes(q)).slice(0, 6)), [q, items]);
   if (q === null) return null;
   return (
-    <div className="absolute bottom-full mb-2 inset-x-0 rounded-2xl bg-[#0F0F0F] border border-white/10 shadow-2xl p-1.5 z-10" role="listbox" aria-label={t("Saved replies", "الردود المحفوظة")}>
+    <div className="absolute bottom-full mb-2 inset-x-0 rounded-2xl rq-panel border border-white/10 shadow-2xl p-1.5 z-10" role="listbox" aria-label={t("Saved replies", "الردود المحفوظة")}>
       {matches.length === 0 ? (
         <p className="px-2 py-1.5 text-[11px] text-white/50">{items.length ? t("No saved reply matches.", "لا يوجد رد محفوظ مطابق.") : t("No saved replies yet — add them from the saved replies button.", "لا توجد ردود محفوظة بعد — أضفها من زر الردود المحفوظة.")}</p>
       ) : matches.map((r) => (
@@ -65,7 +65,7 @@ export const QuickRepliesModal: React.FC<{ items: QuickReply[]; canWrite: boolea
         <div className="space-y-2">
           {items.length === 0 && <p className="text-xs text-white/55">{t("Save the answers you send every day — prices, address, delivery times — and send them in one tap.", "احفظ الإجابات التي ترسلها يوميًا — الأسعار والعنوان ومواعيد التوصيل — وأرسلها بضغطة.")}</p>}
           {items.map((r) => (
-            <div key={r.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-start gap-2">
+            <div key={r.id} className="p-3 rounded-2xl rq-inset border border-white/5 flex items-start gap-2">
               <button type="button" className="flex-1 min-w-0 text-start cursor-pointer" onClick={() => { onPick(r.body); onClose(); }}>
                 <span className="text-[11px] font-bold text-cyan-400" dir="ltr">/{r.shortcut}</span>
                 <span className="block text-xs text-white/80 whitespace-pre-wrap" dir="auto">{r.body}</span>

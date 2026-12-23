@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLiveLoad } from "../../lib/useLive";
+import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Loader2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
@@ -16,7 +17,8 @@ export function useLang() {
   const money = (n: number | null | undefined, cur?: string) => {
     const v = Math.round(Number(n ?? 0) * 100) / 100;
     const dp = Number.isInteger(v) ? 0 : 2;
-    return `${cur ?? currency} ${v.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: dp, maximumFractionDigits: 2 })}`;
+    const text = v.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: dp, maximumFractionDigits: 2 });
+    return isAr && (cur ?? currency) === "EGP" ? `${text} ج.م` : `${cur ?? currency} ${text}`;
   };
   const date = (d: string | null | undefined) =>
     d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) : "—";
@@ -25,24 +27,9 @@ export function useLang() {
   return { isAr, money, date, time, t: (en: string, ar: string) => tr(isAr, en, ar) };
 }
 
-/** Load once, reload on demand. Errors are values, never silent empties. */
+/** Load once, stay up to date, reload on demand. Errors are values, never silent empties. */
 export function useLoad<T>(fn: () => Promise<ApiResponse<T>>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const seq = useRef(0);
-  const reload = useCallback(async () => {
-    const my = ++seq.current;
-    setLoading(true);
-    const res = await fn();
-    if (my !== seq.current) return;
-    if (res.success) { setData((res.data ?? null) as T | null); setError(null); }
-    else setError(res.error ?? "error");
-    setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => { void reload(); }, [reload]);
-  return { data, error, loading, reload, setData };
+  return useLiveLoad<T | null>(() => fn().then((res) => { if (res.success) return (res.data ?? null) as T | null; throw new Error(res.error ?? "error"); }), deps);
 }
 
 /** Shared states for a page body: spinner, error with retry, then children. */

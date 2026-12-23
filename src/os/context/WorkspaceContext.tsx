@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
+import { useLive } from "../../lib/useLive";
 import { BOARD_TEMPLATES, CURRENT_USER_ID, DEMO_TODAY, WorkspaceSeed, WorkspaceSnapshot, WorkspaceStore } from "../services/workspaceSeed";
 import { workspaceRepository, workspaceSync } from "../services/workspaceRepository";
 import { workApi } from "../../features/work/workApi";
@@ -446,10 +447,11 @@ export const WorkspaceProvider: React.FC<{
   useEffect(() => {
     if (workspaceStatus !== "ready" || !serverUserId) return;
     void loadWork(true);
-    const onFocus = () => { void loadWork(false); };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
   }, [businessId, workspaceStatus, serverUserId, serverRole, loadWork]);
+  // Task screens write through on their own, so only changes made elsewhere are read again.
+  useLive(["work", "team"], () => {
+    if (workspaceStatus === "ready" && serverUserId && !pendingTask.current.size && storeRef.current.tasks.every((x) => isServerId(x.id))) void loadWork(false);
+  });
 
   // Opening a task loads what the list leaves out: its dependencies and comments.
   useEffect(() => {

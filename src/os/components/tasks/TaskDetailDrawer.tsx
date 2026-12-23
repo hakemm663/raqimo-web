@@ -9,7 +9,6 @@ import {
   AlertTriangle,
   Plus,
   Trash2,
-  Paperclip,
   MessageSquare,
   Link2,
   ArrowUpRight,
@@ -47,7 +46,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
     toggleCommentReaction,
     openEntity,
     setSelectedTaskId,
-    pushToast,
   } = useWorkspace();
 
   const isAr = language === "ar";
@@ -58,7 +56,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
   const [depError, setDepError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
   const [replyToId, setReplyToId] = useState<string | undefined>(undefined);
-  const [attachmentName, setAttachmentName] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const project = useMemo(
@@ -153,23 +150,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
     setReplyToId(undefined);
   };
 
-  const handleAddAttachment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!attachmentName.trim()) return;
-    const next = [
-      ...(task.attachments || []),
-      {
-        id: `att_${Date.now()}`,
-        name: attachmentName.trim(),
-        size: "240 KB",
-        type: attachmentName.trim().split(".").pop()?.toUpperCase() || "FILE",
-        uploadedAt: todayISO,
-      },
-    ];
-    updateTask(task.id, { attachments: next });
-    setAttachmentName("");
-    pushToast(isAr ? "تم إرفاق الملف" : "Attachment added");
-  };
 
   const relatedLabel = useMemo(() => {
     if (!task.relatedEntityType || !task.relatedEntityId) return null;
@@ -271,7 +251,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 <SelectField
                   value={task.status}
                   onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                  className="w-full px-2.5 py-2 rounded-xl rq-inset border border-white/10 text-white"
                 >
                   {TASK_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -285,7 +265,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 <SelectField
                   value={task.priority}
                   onChange={(e) => updateTask(task.id, { priority: e.target.value as TaskPriority })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                  className="w-full px-2.5 py-2 rounded-xl rq-inset border border-white/10 text-white"
                 >
                   <option value="Urgent">{taskLabel("Urgent", isAr)}</option>
                   <option value="High">{taskLabel("High", isAr)}</option>
@@ -298,7 +278,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 <SelectField
                   value={task.assigneeId || ""}
                   onChange={(e) => updateTask(task.id, { assigneeId: e.target.value || undefined })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                  className="w-full px-2.5 py-2 rounded-xl rq-inset border border-white/10 text-white"
                 >
                   <option value="">{isAr ? "غير معين" : "Unassigned"}</option>
                   {data.team.map((m) => (
@@ -313,7 +293,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 <DateField
                   value={task.dueDate || ""}
                   onChange={(e) => updateTask(task.id, { dueDate: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                  className="w-full px-2.5 py-2 rounded-xl rq-inset border border-white/10 text-white"
                 />
               </div>
             </div>
@@ -334,13 +314,14 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
 
             {/* Project, Estimate & CRM Link */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+              <div className="p-3 rounded-2xl rq-inset border border-white/5">
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "المشروع" : "Project"}</label>
                 <SelectField
                   value={task.projectId}
                   onChange={(e) => updateTask(task.id, { projectId: e.target.value })}
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-white"
+                  className="w-full px-2.5 py-1.5 rounded-xl rq-panel border border-white/10 text-white"
                 >
+                  <option value="">{isAr ? "بدون مشروع" : "No project"}</option>
                   {data.projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -349,7 +330,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 </SelectField>
               </div>
 
-              <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+              <div className="p-3 rounded-2xl rq-inset border border-white/5">
                 <label className="text-[10px] text-white/50 flex items-center gap-1 mb-1">
                   <Clock className="w-3 h-3 text-cyan-400" />
                   <span>{isAr ? "التقدير (دقيقة)" : "Estimate (mins)"}</span>
@@ -360,11 +341,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   step={15}
                   value={task.estimatedMinutes ?? 0}
                   onChange={(e) => updateTask(task.id, { estimatedMinutes: Number(e.target.value || 0) })}
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 font-mono text-white"
+                  className="w-full px-2.5 py-1.5 rounded-xl rq-panel border border-white/10 font-mono text-white"
                 />
               </div>
 
-              <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex flex-col justify-between">
+              <div className="p-3 rounded-2xl rq-inset border border-white/5 flex flex-col justify-between">
                 <span className="text-[10px] text-white/50">{isAr ? "الارتباط بـ CRM" : "Linked to"}</span>
                 {task.relatedEntityType && task.relatedEntityId && relatedLabel ? (
                   <button
@@ -391,12 +372,12 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 onChange={(e) => setDescDraft(e.target.value)}
                 onBlur={() => updateTask(task.id, { description: descDraft })}
                 placeholder={isAr ? "أضف وصفاً واضحاً للمهمة..." : "What needs to be done?"}
-                className="w-full p-3 rounded-2xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="w-full p-3 rounded-2xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
               />
             </div>
 
             {/* Subtasks */}
-            <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-3">
+            <div className="p-4 rounded-2xl rq-inset border border-white/5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-white">
                   {isAr ? "المهام الفرعية" : "Subtasks"} ({subtaskStats.completed}/{subtaskStats.total})
@@ -419,7 +400,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                 {subtaskStats.subtasks.map((sub) => (
                   <div
                     key={sub.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#0F0F0F] border border-white/5 text-xs"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl rq-panel border border-white/5 text-xs"
                   >
                     <button
                       onClick={() =>
@@ -456,7 +437,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   value={subtaskTitle}
                   onChange={(e) => setSubtaskTitle(e.target.value)}
                   placeholder={isAr ? "أضف مهمة فرعية..." : "Add a subtask..."}
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-xs text-white"
+                  className="flex-1 px-3 py-1.5 rounded-xl rq-panel border border-white/10 text-xs text-white"
                 />
                 <button
                   type="submit"
@@ -469,7 +450,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
             </div>
 
             {/* Dependencies with Cycle Prevention */}
-            <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-3">
+            <div className="p-4 rounded-2xl rq-inset border border-white/5 space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Link2 className="w-3.5 h-3.5 text-cyan-400" />
                 <span>{isAr ? "الاعتماديات (مهام يجب إكمالها أولاً)" : "Waiting for"}</span>
@@ -483,7 +464,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                     return (
                       <div
                         key={dep.id}
-                        className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#0F0F0F] border border-white/5 text-xs"
+                        className="flex items-center justify-between gap-2 p-2 rounded-xl rq-panel border border-white/5 text-xs"
                       >
                         <button
                           onClick={() => setSelectedTaskId(dep.id)}
@@ -512,7 +493,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                     setDepError(null);
                   }}
                   aria-label="Select blocking task"
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-xs text-white"
+                  className="flex-1 px-3 py-1.5 rounded-xl rq-panel border border-white/10 text-xs text-white"
                 >
                   <option value="">{isAr ? "اختر مهمة مُعيقة..." : "Select blocking task..."}</option>
                   {availableBlockers.map((t) => (
@@ -532,48 +513,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
               {depError && <p className="text-[11px] text-rose-400 font-semibold">{depError}</p>}
             </div>
 
-            {/* Attachments UI */}
-            <div className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-2.5">
-              <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5 text-blue-400" />
-                <span>{isAr ? "المرفقات" : "Attachments"} ({(task.attachments || []).length})</span>
-              </h3>
-              {(task.attachments || []).map((att) => (
-                <div
-                  key={att.id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-[#0F0F0F] border border-white/5 text-xs"
-                >
-                  <span className="text-white font-medium truncate">
-                    {att.name} <span className="text-white/40">({att.size})</span>
-                  </span>
-                  <button
-                    onClick={() =>
-                      updateTask(task.id, {
-                        attachments: (task.attachments || []).filter((a) => a.id !== att.id),
-                      })
-                    }
-                    className="text-white/40 hover:text-rose-400 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-              <form onSubmit={handleAddAttachment} className="flex gap-2">
-                <input
-                  value={attachmentName}
-                  onChange={(e) => setAttachmentName(e.target.value)}
-                  placeholder={isAr ? "اسم الملف (مثال: brief-v2.pdf)" : "Attach file reference (e.g., spec-v2.pdf)"}
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-xs text-white"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
-                >
-                  {isAr ? "إرفاق" : "Attach"}
-                </button>
-              </form>
-            </div>
-
             {/* Comments & Mentions & Reactions */}
             <div className="space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -586,7 +525,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   const author = data.team.find((m) => m.id === c.authorId);
                   const replies = comments.filter((r) => r.parentCommentId === c.id);
                   return (
-                    <div key={c.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-2 text-xs">
+                    <div key={c.id} className="p-3 rounded-2xl rq-inset border border-white/5 space-y-2 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-white">
                           {author ? (isAr ? author.nameAr : author.name) : "Team Member"}
@@ -608,7 +547,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                                 className={`px-2 py-0.5 rounded-lg text-[11px] border cursor-pointer ${
                                   active
                                     ? "bg-cyan-500/15 border-cyan-500/40 text-white"
-                                    : "bg-[#0F0F0F] border-white/5 text-white/60 hover:text-white"
+                                    : "rq-panel border-white/5 text-white/60 hover:text-white"
                                 }`}
                               >
                                 {emoji} {count > 0 ? count : ""}
@@ -630,7 +569,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                           {replies.map((r) => {
                             const rAuthor = data.team.find((m) => m.id === r.authorId);
                             return (
-                              <div key={r.id} className="p-2 rounded-xl bg-[#0F0F0F] border border-white/5">
+                              <div key={r.id} className="p-2 rounded-xl rq-panel border border-white/5">
                                 <span className="font-bold text-white text-[11px]">
                                   {rAuthor ? (isAr ? rAuthor.nameAr : rAuthor.name) : "Member"}
                                 </span>
@@ -662,7 +601,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   <span className="text-[10px] text-white/40 flex items-center gap-1">
                     <AtSign className="w-3 h-3" /> {isAr ? "إشارة:" : "Mention:"}
                   </span>
-                  {data.team.map((m) => (
+                  {data.team.filter((m) => !data.team.some((x) => x.id !== m.id && x.name === m.name)).slice(0, 8).map((m) => (
                     <button
                       key={m.id}
                       type="button"
@@ -678,7 +617,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     placeholder={isAr ? "اكتب تعليقاً أو تحديثاً..." : "Write a comment or @mention a teammate..."}
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="flex-1 px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                   />
                   <button
                     type="submit"

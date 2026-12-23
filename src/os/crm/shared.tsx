@@ -96,7 +96,7 @@ export const tomorrowAt10 = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`;
 };
 
-export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode }> = ({ title, subtitle, onClose, children, actions }) => {
+export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNode; avatar?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode }> = ({ title, subtitle, avatar, onClose, children, actions }) => {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -106,10 +106,11 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
   return createPortal(
     <div className="rq-scrim fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex justify-end" onClick={onClose}>
       <aside role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl h-full overflow-y-auto rq-sheet border-s border-white/10 p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0"><h2 className="text-lg font-black text-white truncate">{title}</h2>{subtitle && <div className="mt-1 text-xs text-white/50">{subtitle}</div>}</div>
-          <button aria-label="Close" onClick={onClose} className="p-1.5 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
+        className="w-full max-w-xl h-full overflow-y-auto rq-sheet border-s border-white/10 px-4 pb-6 sm:px-6 space-y-5">
+        <div className="rq-sheet-bar sticky top-0 z-10 -mx-4 flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:-mx-6 sm:px-6">
+          {avatar}
+          <div className="min-w-0 flex-1"><h2 className="text-lg font-black text-white truncate">{title}</h2>{subtitle && <div className="mt-1 text-xs text-white/50">{subtitle}</div>}</div>
+          <button aria-label="Close" onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/5 text-white/70 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         {children}
@@ -126,7 +127,7 @@ export const webLink = (v: string): string | null => {
 };
 
 export const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "rose" | "amber" | "green" }> = ({ label, value, hint, tone }) => (
-  <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
+  <div className="p-4 rounded-2xl rq-panel border border-white/5">
     <p className="text-[11px] text-white/50 font-semibold">{label}</p>
     <p title={typeof value === "string" ? value : undefined} className={`mt-1 text-[clamp(.9rem,1.35vw,1.2rem)] leading-tight font-black break-words tabular-nums ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : tone === "green" ? "text-emerald-400" : "text-white"}`}>{value}</p>
     {hint && <p className="mt-0.5 text-[11px] text-white/40">{hint}</p>}
@@ -322,7 +323,7 @@ export const ActivityForm: React.FC<{
     <Modal title={(mode === "log" ? t("Log activity", "تسجيل نشاط") : t("Schedule follow-up", "جدولة متابعة")) + (link?.label ? ` · ${link.label}` : "")} onClose={onClose}>
       <div className="flex flex-wrap gap-1.5">
         {kinds.map((k) => { const I = KIND[k].icon; return (
-          <button key={k} onClick={() => setF({ ...f, kind: k })} className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer border ${f.kind === k ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}><I className="w-3.5 h-3.5" />{isAr ? KIND[k].ar : KIND[k].en}</button>
+          <button key={k} onClick={() => setF({ ...f, kind: k })} className={`rqx-chip is-sm ${f.kind === k ? "is-on" : ""}`}><I className="w-3.5 h-3.5" />{isAr ? KIND[k].ar : KIND[k].en}</button>
         ); })}
       </div>
       {contacts.length > 0 && (
@@ -361,7 +362,7 @@ export const Timeline: React.FC<{ items: { id: string; kind: ActivityKind; title
   return (
     <ul className="space-y-2">
       {items.map((a) => { const I = KIND[a.kind]?.icon ?? StickyNote; const late = !a.done_at && isOverdue(a.due_at); return (
-        <li key={a.id} className="flex gap-3 p-3 rounded-2xl bg-[#0F0F0F] border border-white/5">
+        <li key={a.id} className="flex gap-3 p-3 rounded-2xl rq-panel border border-white/5">
           <div className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center ${a.done_at ? "bg-emerald-500/10 text-emerald-400" : late ? "bg-rose-500/10 text-rose-400" : "bg-cyan-500/10 text-cyan-400"}`}><I className="w-4 h-4" /></div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white">{a.title}</p>

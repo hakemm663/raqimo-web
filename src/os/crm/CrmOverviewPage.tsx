@@ -19,7 +19,7 @@ export const CrmOverviewPage: React.FC = () => {
   const ov = useLoad(() => crmApi.overview(), []);
   const open = useLoad(() => crmApi.activities({ state: "open", limit: 5 }).then((r) => r.data), []);
   const done = useLoad(() => crmApi.activities({ state: "done", limit: 6 }).then((r) => r.data), []);
-  if (ov.error) return <div className="max-w-7xl mx-auto"><ErrorBox message={ov.error} onRetry={ov.reload} /></div>;
+  if (ov.error) return <div className=""><ErrorBox message={ov.error} onRetry={ov.reload} /></div>;
   if (!ov.data) return <Loading />;
   const o = ov.data;
   const go = (s: string) => setActiveSection(s as Parameters<typeof setActiveSection>[0]);
@@ -39,7 +39,7 @@ export const CrmOverviewPage: React.FC = () => {
   const empty = o.leads.open === 0 && o.pipeline.openCount === 0 && o.pipeline.wonThisMonth === 0;
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<LayoutDashboard className="w-5 h-5" />} breadcrumb={t("Sales / Overview", "المبيعات / نظرة عامة")}
         title={t("Sales Overview", "نظرة عامة على المبيعات")}
         subtitle={t("What to do today to close more sales, and how your pipeline is doing — all from your real leads and deals.", "ما يجب فعله اليوم لإغلاق مبيعات أكثر، وحالة خط المبيعات — من بياناتك الحقيقية.")}
@@ -133,7 +133,7 @@ export const CrmOverviewPage: React.FC = () => {
           {!open.data ? <Loading /> : open.data.length === 0 ? <p className="text-xs text-emerald-400">{t("Nothing scheduled. Plan the next call for each open deal.", "لا شيء مجدول. خطط للمكالمة التالية لكل صفقة.")}</p> : open.data.map((a) => {
             const late = !!a.due_at && Date.parse(a.due_at) < Date.now();
             return (
-              <button key={a.id} onClick={() => go("crm-followups")} className="w-full text-start p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 cursor-pointer">
+              <button key={a.id} onClick={() => go("crm-followups")} className="w-full text-start p-3 rounded-2xl rq-inset border border-white/5 cursor-pointer">
                 <p className="text-xs font-bold text-white truncate">{a.title}</p>
                 <p className="text-[11px] text-white/50 truncate">{[a.customer?.name, a.deal?.title].filter(Boolean).join(" · ") || "—"}</p>
                 <p className={`text-[11px] font-bold ${late ? "text-rose-400" : "text-amber-400"}`}>{late ? t("Overdue · ", "متأخرة · ") : ""}{relDay(a.due_at, isAr)}</p>
@@ -145,7 +145,7 @@ export const CrmOverviewPage: React.FC = () => {
         <section className={card + " lg:col-span-3 space-y-3"}>
           <h2 className="text-sm font-black text-white">{t("Biggest open deals", "أكبر الصفقات المفتوحة")}</h2>
           {o.topDeals.length === 0 ? <p className="text-xs text-white/40">{t("No open deals.", "لا توجد صفقات مفتوحة.")}</p> : o.topDeals.map((d) => (
-            <button key={d.id} onClick={() => go("crm-deals")} className="w-full flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-xs text-start cursor-pointer">
+            <button key={d.id} onClick={() => go("crm-deals")} className="w-full flex items-center justify-between gap-2 p-3 rounded-2xl rq-inset border border-white/5 text-xs text-start cursor-pointer">
               <span className="min-w-0"><b className="text-white block truncate">{d.title}</b><span className="text-white/40">{d.customer_name ?? "—"} · {d.probability}% · {d.expected_close ? fmtDate(d.expected_close, isAr) : t("no close date", "بدون تاريخ")}</span></span>
               <span className="flex items-center gap-2 shrink-0"><span className="font-black text-white">{money(d.value, d.currency_code)}</span><StageBadge s={d.stage} /></span>
             </button>

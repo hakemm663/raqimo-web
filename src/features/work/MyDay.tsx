@@ -38,7 +38,7 @@ export const MyDay: React.FC = () => {
         {tiles.map(({ key, en, ar, icon: Icon, go, alert }) => {
           const n = Number(today.data?.[key] ?? 0);
           return (
-            <button key={key} type="button" onClick={() => setActiveSection(go)} className="rq-card min-w-0 cursor-pointer rounded-3xl border border-white/5 bg-[#0F0F0F] p-4 text-start hover:border-cyan-500/40">
+            <button key={key} type="button" onClick={() => setActiveSection(go)} className="rq-card min-w-0 cursor-pointer rounded-3xl border border-white/5 rq-panel p-4 text-start hover:border-cyan-500/40">
               <Icon className={`size-4 ${alert && n > 0 ? "text-amber-400" : "text-cyan-400"}`} aria-hidden="true" />
               <b className={`mt-2 block text-2xl font-black tabular-nums ${alert && n > 0 ? "text-amber-400" : "text-white"}`}>{n.toLocaleString(isAr ? "ar-EG" : "en-US")}</b>
               <span className="text-[11px] text-white/60">{isAr ? ar : en}</span>

@@ -403,7 +403,7 @@ export const CatalogPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<Package className="w-5 h-5" />} breadcrumb={t(terms.products.en, terms.products.ar)} title={t(terms.products.en, terms.products.ar)}
         subtitle={isService
           ? t("The services you sell and their prices. Pick them on proposals and invoices instead of typing.", "الخدمات التي تبيعها وأسعارها. اخترها في العروض والفواتير بدل كتابتها.")
