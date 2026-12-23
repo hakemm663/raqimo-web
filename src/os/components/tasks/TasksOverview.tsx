@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import {
+  taskLabel,
   computeProjectMetrics,
   computeTaskKpis,
   computeTeamWorkload,
@@ -198,7 +199,7 @@ export const TasksOverview: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">{t.title}</p>
                     <p className="text-[11px] text-white/50 truncate mt-0.5">
-                      {proj?.name} · {t.status} · {t.priority}
+                      {proj?.name} · {taskLabel(t.status, isAr)} · {taskLabel(t.priority, isAr)}
                     </p>
                   </div>
                   <span
@@ -244,7 +245,7 @@ export const TasksOverview: React.FC = () => {
                         t.priority === "Urgent" ? "text-rose-400" : "text-amber-400"
                       }`}
                     >
-                      {t.priority}
+                      {taskLabel(t.priority, isAr)}
                     </span>
                     <p className="font-bold text-white truncate">{t.title}</p>
                   </div>

@@ -62,7 +62,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
 
   S("tasks-overview", "Tasks Overview", "نظرة عامة المهام", LayoutDashboard, { module: "tasks" }),
   S("tasks-my", "My Tasks", "المهام", CheckSquare, { module: "tasks" }),
-  S("tasks-work", "My Work", "عملي", Briefcase, { module: "tasks" }),
+  S("tasks-work", "My Day", "يومي", Briefcase, { module: "tasks" }),
   S("tasks-projects", "Projects", "المشاريع", FolderKanban, { module: "projects" }),
   S("tasks-boards", "Boards", "اللوحات", Kanban, { module: "tasks" }),
   S("tasks-calendar", "Calendar", "التقويم", CalendarDays, { module: "tasks" }),

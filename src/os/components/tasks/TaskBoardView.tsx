@@ -4,7 +4,7 @@ import { AlertOctagon, Calendar, GripVertical, MessageSquare, CheckSquare } from
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { BoardColumnConfig, Task, TaskStatus } from "../../types/tasks";
 import { BOARD_TEMPLATES } from "../../services/workspaceSeed";
-import { computeSubtaskProgress, getBlockingTasks } from "../../utils/taskMetrics";
+import { computeSubtaskProgress, getBlockingTasks, taskLabel } from "../../utils/taskMetrics";
 import { formatShortDate, isDateOverdue } from "../../utils/dateUtils";
 
 interface TaskBoardViewProps {
@@ -264,7 +264,7 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
                   : "text-white/50"
               }`}
             >
-              {task.priority}
+              {taskLabel(task.priority, isAr)}
             </span>
             {project && <span className="text-white/40 truncate">· {project.name}</span>}
           </div>
@@ -321,12 +321,12 @@ const BoardTaskCard: React.FC<BoardTaskCardProps> = ({
             aria-label={`Change status for ${task.title}`}
             className="px-2 py-0.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-[10px] text-white/80 cursor-pointer"
           >
-            <option value="Backlog">Backlog</option>
-            <option value="To Do">To Do</option>
-            <option value="In Progress">In Progress</option>
-            <option value="In Review">In Review</option>
-            <option value="Blocked">Blocked</option>
-            <option value="Done">Done</option>
+            <option value="Backlog">{taskLabel("Backlog", isAr)}</option>
+            <option value="To Do">{taskLabel("To Do", isAr)}</option>
+            <option value="In Progress">{taskLabel("In Progress", isAr)}</option>
+            <option value="In Review">{taskLabel("In Review", isAr)}</option>
+            <option value="Blocked">{taskLabel("Blocked", isAr)}</option>
+            <option value="Done">{taskLabel("Done", isAr)}</option>
             <option value="Cancelled">Cancelled</option>
           </SelectField>
         </div>

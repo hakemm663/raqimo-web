@@ -18,6 +18,7 @@ import { getEmployeeLeaveConflict } from "../utils/hrMetrics";
 
 /** Roles that see only the tasks assigned to them. */
 const FIELD_ROLES = new Set(["sales", "staff", "courier", "cashier"]);
+const NO_PROJECTS = new Set(["courier", "cashier"]);
 
 export type QuickCreateMode = "task" | "project" | "lead" | "contact" | "deal" | "followup";
 
@@ -391,7 +392,9 @@ export const WorkspaceProvider: React.FC<{
     // oversight roles (accountant, viewer) see the whole board. The database
     // already limits staff/courier/cashier to their own rows (RLS).
     const ownOnly = FIELD_ROLES.has(serverRoleRef.current ?? "");
-    const [p, t, team] = await Promise.all([workApi.projects(), workApi.tasks(ownOnly), apiRequest<any[]>("/team")]);
+    const [p, t, team] = await Promise.all([
+      // Couriers and cashiers have no projects: asking is refused, and that used to hide their tasks too.
+      NO_PROJECTS.has(serverRoleRef.current ?? "") ? { success: true as const, data: [] as any[] } : workApi.projects(), workApi.tasks(ownOnly), apiRequest<any[]>("/team")]);
     if (!p.success || !t.success) { setWorkStatus("error"); return; }
     let projects = p.data ?? [];
     let tasks = t.data ?? [];

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Flag, GanttChart, Link2, Plus } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { addDaysISO, daysBetween, formatShortDate } from "../../utils/dateUtils";
-import { getBlockingTasks } from "../../utils/taskMetrics";
+import { getBlockingTasks, taskLabel } from "../../utils/taskMetrics";
 import { PageHeader } from "../shared/PageHeader";
 import { TaskDetailDrawer } from "./TaskDetailDrawer";
 
@@ -66,7 +66,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
 
   const pct = (iso?: string) => (Math.max(0, Math.min(totalDays, daysBetween(windowStart, iso || todayISO))) / totalDays) * 100;
   const hasRows = projects.some((p) => p.id === "__none" || data.tasks.some((t) => t.projectId === p.id && !t.parentTaskId) || data.milestones.some((m) => m.projectId === p.id));
-  const statusLabel = (st: string) => (isAr ? ({ "To Do": "للتنفيذ", "In Progress": "قيد التنفيذ", Done: "منجزة", Blocked: "متوقفة" } as Record<string, string>)[st] ?? st : st);
+  const statusLabel = (st: string) => taskLabel(st, isAr);
 
   const selectedTask = selectedTaskId
     ? data.tasks.find((t) => t.id === selectedTaskId) || null

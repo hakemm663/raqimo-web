@@ -7,13 +7,13 @@ import { PageHeader } from "../shared/PageHeader";
 import { LocationAttendancePanel } from "./LocationAttendancePanel";
 import { AttendanceRow, Shift, hrApi } from "../../hr/hrApi";
 import {
-  Badge, DAYS, Empty, ErrorBox, Field, Loading, Modal, btnGhost, btnPrimary, cairoToday, card, fmtDate, fmtTime, input, tile, useHrContext, useLoad,
+  Badge, DAYS, Empty, ErrorBox, Field, Loading, Modal, btnGhost, btnPrimary, cairoToday, card, fmtDate, fmtTime, input, tile, useHrContext, useLoad, workedText,
 } from "../../hr/ui";
 
-const worked = (r: AttendanceRow) => {
+const worked = (r: AttendanceRow, isAr: boolean) => {
   const end = r.clock_out_at ? Date.parse(r.clock_out_at) : Date.now();
   const m = Math.max(0, Math.round((end - Date.parse(r.clock_in_at)) / 60000));
-  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+  return workedText(m, isAr);
 };
 
 // ── Attendance ───────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ export const AttendancePage: React.FC = () => {
                     <td className="py-2.5 px-2 text-white font-semibold">{isManager ? <>{r.employee?.fullName ?? t("Team member", "عضو فريق")} <span className="text-[10px] font-mono text-white/40">{r.employee?.employeeCode}</span></> : fmtDate(r.work_date, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{fmtTime(r.clock_in_at, isAr)}</td>
                     <td className="py-2.5 px-2 font-mono text-white/80">{r.clock_out_at ? fmtTime(r.clock_out_at, isAr) : <Badge tone="green">{t("On shift", "في الوردية")}</Badge>}</td>
-                    <td className="py-2.5 px-2 font-mono text-white/80">{worked(r)}</td>
+                    <td className="py-2.5 px-2 font-mono text-white/80">{worked(r, isAr)}</td>
                     <td className="py-2.5 px-2 space-x-1 rtl:space-x-reverse">
                       {r.late_minutes > 0 ? <Badge tone="amber">{t(`Late ${r.late_minutes}m`, `متأخر ${r.late_minutes} د`)}</Badge> : <Badge tone="green">{t("On time", "في الموعد")}</Badge>}
                       {r.within_geofence === true ? <Badge tone="cyan">{t(`Inside area${r.distance_m != null ? ` · ${r.distance_m}m` : ""}`, `داخل النطاق${r.distance_m != null ? ` · ${r.distance_m}م` : ""}`)}</Badge>

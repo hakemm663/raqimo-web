@@ -1,3 +1,4 @@
+import { taskLabel } from "../../utils/taskMetrics";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, Plus, UserPlus, Handshake, CheckSquare, ArrowRight, MessageSquare, Sparkles } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -129,7 +130,7 @@ export const GlobalCommandPalette: React.FC = () => {
         groupAr: "المهام والمشاريع",
         labelEn: t.title,
         labelAr: t.title,
-        meta: `${t.status} · ${t.priority}`,
+        meta: `${taskLabel(t.status, isAr)} · ${taskLabel(t.priority, isAr)}`,
         icon: <CheckSquare className="w-4 h-4 text-cyan-400" />,
         onSelect: () => {
           setActiveSection("tasks-my");
