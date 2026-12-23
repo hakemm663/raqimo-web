@@ -1,6 +1,8 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Info, X, ChevronDown, Lock, FilePlus2 } from "lucide-react";
+import { Plus, Trash2, Send, Save, Loader2, UserPlus, Sparkles, Info, X, Lock, FilePlus2 } from "lucide-react";
 import { PageHeader } from "../v2/ui";
 import { formatCurrency, businessToday } from "../../utils/formatters";
 import { CurrencyCode, InvoiceQuota } from "../../types";
@@ -182,12 +184,11 @@ export const CreateInvoiceTab: React.FC = () => {
         <label htmlFor="inv-customer" className="text-[11px] font-bold text-white/60">{isAr ? "العميل" : "Customer"}</label>
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <select id="inv-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
+            <SelectField id="inv-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
               className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
               <option value="">{isAr ? "— بدون عميل —" : "— No customer —"}</option>
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
-            </select>
-            <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+            </SelectField>
           </div>
           <button type="button" onClick={() => setAddingCustomer((v) => !v)} className="px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 hover:bg-white/10" aria-label={isAr ? "عميل جديد" : "New customer"} title={isAr ? "عميل جديد" : "New customer"}>
             <UserPlus className="w-4 h-4" />
@@ -240,13 +241,12 @@ export const CreateInvoiceTab: React.FC = () => {
               <Plus className="w-4 h-4" /> {isAr ? "إضافة بند جديد" : "Add Line Item"}
             </button>
             <div className="relative">
-              <select value="" onChange={(e) => { const v = e.target.value; if (v) { pickSavedProduct(v); e.target.value = ""; } }}
+              <SelectField value="" onChange={(e) => { const v = e.target.value; if (v) { pickSavedProduct(v); e.target.value = ""; } }}
                 aria-label={isAr ? "اختر منتجًا محفوظًا" : "Pick a saved product"} disabled={products.length === 0}
                 className="w-full appearance-none p-3 pe-9 rounded-2xl bg-[#141414] border border-white/10 text-xs font-bold text-white/80 focus:outline-none focus:border-emerald-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                 <option value="">{products.length ? (isAr ? "ماذا بعت؟ — اختر محفوظًا" : "What did you sell? — pick saved") : (isAr ? "لا منتجات محفوظة بعد" : "No saved products yet")}</option>
                 {products.filter((p) => p.is_active !== false).map((p) => <option key={p.id} value={p.id}>{p.name}{p.unit_price != null ? ` · ${money(Number(p.unit_price))}` : ""}</option>)}
-              </select>
-              <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+              </SelectField>
             </div>
           </div>
         ) : (
@@ -288,12 +288,12 @@ export const CreateInvoiceTab: React.FC = () => {
       <section className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 grid sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="inv-issue" className="text-[11px] font-bold text-white/60">{isAr ? "تاريخ الإصدار" : "Issue date"}</label>
-          <input id="inv-issue" type="date" max={today} value={issueDate} onChange={(e) => setIssueDate(e.target.value)}
+          <DateField id="inv-issue" max={today} value={issueDate} onChange={(e) => setIssueDate(e.target.value)}
             className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
           <label htmlFor="inv-due" className="text-[11px] font-bold text-white/60">{isAr ? "تاريخ الاستحقاق" : "Due date"}</label>
-          <input id="inv-due" type="date" min={issueDate} value={dueDate} onChange={(e) => setDueDate(e.target.value)}
+          <DateField id="inv-due" min={issueDate} value={dueDate} onChange={(e) => setDueDate(e.target.value)}
             className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           <div className="flex flex-wrap gap-1.5 mt-2">
             {[0, 7, 15, 30].map((n) => (
@@ -322,11 +322,10 @@ export const CreateInvoiceTab: React.FC = () => {
         <div>
           <label htmlFor="inv-cur" className="text-[11px] font-bold text-white/60">{isAr ? "العملة" : "Currency"}</label>
           <div className="relative mt-1.5">
-            <select id="inv-cur" value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}
+            <SelectField id="inv-cur" value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}
               className="w-full appearance-none bg-[#141414] border border-white/10 rounded-xl px-3 pe-9 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
               {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <ChevronDown className="w-4 h-4 text-white/60 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+            </SelectField>
           </div>
         </div>
         <div className="sm:col-span-2">

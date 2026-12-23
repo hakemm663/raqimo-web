@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
 import { CalendarDays, Clock, MapPin, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
@@ -37,7 +39,7 @@ export const AttendancePage: React.FC = () => {
       <div className={`${card} space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2"><Clock className="w-4 h-4 text-cyan-400" />{isManager ? t("Daily attendance log", "سجل الحضور اليومي") : t("My attendance history", "سجل حضوري")}</h3>
-          {isManager && <input type="date" value={date} max={cairoToday()} onChange={(e) => setDate(e.target.value || cairoToday())} className={`${input} w-auto`} />}
+          {isManager && <DateField value={date} max={cairoToday()} onChange={(e) => setDate(e.target.value || cairoToday())} className={`${input} w-auto`} />}
         </div>
         {log.error && <ErrorBox message={log.error} onRetry={log.reload} />}
         {log.loading && !log.data ? <Loading /> : (log.data ?? []).length === 0 ? (
@@ -163,10 +165,10 @@ export const ShiftsPage: React.FC = () => {
                 {(emps.data ?? []).map((e) => (
                   <div key={e.id} className={`${tile} flex flex-wrap items-center justify-between gap-2 text-xs`}>
                     <div><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{e.department || "—"}</p></div>
-                    <select disabled={savingId === e.id} value={e.shiftId ?? ""} onChange={(ev) => void assign(e.id, ev.target.value)} className={`${input} w-auto min-w-[220px]`}>
+                    <SelectField disabled={savingId === e.id} value={e.shiftId ?? ""} onChange={(ev) => void assign(e.id, ev.target.value)} className={`${input} w-auto min-w-[220px]`}>
                       <option value="">{t("No shift", "بدون وردية")}</option>
                       {(shifts.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.startTime}–{s.endTime})</option>)}
-                    </select>
+                    </SelectField>
                   </div>
                 ))}
               </div>

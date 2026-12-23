@@ -94,7 +94,7 @@ describe("reading a CSV sheet", () => {
   it("round-trips the template", () => {
     const rows = readCsv(templateCsv());
     const m = mapColumns(rows)!;
-    expect(Object.keys(m.columns).sort()).toEqual(["collection", "colour", "cost", "image", "name", "nameAr", "price", "size", "sku", "stock"]);
+    expect(Object.keys(m.columns).sort()).toEqual(["collection", "colour", "cost", "image", "name", "nameAr", "price", "size", "sku", "stock", "unit"]);
     expect(m.ignored).toEqual([]);
     expect(toImportRows(rows, m)).toHaveLength(3);
   });

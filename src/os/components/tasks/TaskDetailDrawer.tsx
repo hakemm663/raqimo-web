@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   X,
@@ -266,7 +268,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "الحالة" : "Status"}</label>
-                <select
+                <SelectField
                   value={task.status}
                   onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
                   className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
@@ -276,11 +278,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                       {s}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "الأولوية" : "Priority"}</label>
-                <select
+                <SelectField
                   value={task.priority}
                   onChange={(e) => updateTask(task.id, { priority: e.target.value as TaskPriority })}
                   className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
@@ -289,11 +291,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                   <option value="High">High</option>
                   <option value="Medium">Medium</option>
                   <option value="Low">Low</option>
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "المسؤول" : "Assignee"}</label>
-                <select
+                <SelectField
                   value={task.assigneeId || ""}
                   onChange={(e) => updateTask(task.id, { assigneeId: e.target.value || undefined })}
                   className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
@@ -304,12 +306,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                       {isAr ? m.nameAr : m.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "الاستحقاق" : "Due Date"}</label>
-                <input
-                  type="date"
+                <DateField
                   value={task.dueDate || ""}
                   onChange={(e) => updateTask(task.id, { dueDate: e.target.value })}
                   className="w-full px-2.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
@@ -335,7 +336,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
                 <label className="text-[10px] text-white/50 block mb-1">{isAr ? "المشروع" : "Project"}</label>
-                <select
+                <SelectField
                   value={task.projectId}
                   onChange={(e) => updateTask(task.id, { projectId: e.target.value })}
                   className="w-full px-2.5 py-1.5 rounded-xl bg-[#0F0F0F] border border-white/10 text-white"
@@ -345,7 +346,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
@@ -504,7 +505,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
               )}
 
               <div className="flex gap-2">
-                <select
+                <SelectField
                   value={blockerPick}
                   onChange={(e) => {
                     setBlockerPick(e.target.value);
@@ -519,7 +520,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({ task, onClos
                       {t.title} ({t.status})
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 <button
                   type="button"
                   onClick={handleAddDependency}

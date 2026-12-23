@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState } from "react";
 import { ArrowLeft, ListChecks, Pencil, Plus, Save, Sparkles, Trash2, X } from "lucide-react";
 import { PageHeader } from "../shared/PageHeader";
@@ -157,9 +158,9 @@ const Editor: React.FC<{
           </Field>
         </div>
         <Field label={t("Runs", "يعمل")}>
-          <select className={input} value={form.trigger} onChange={(e) => onChange({ ...form, trigger: e.target.value as TemplateForm["trigger"] })}>
+          <SelectField className={input} value={form.trigger} onChange={(e) => onChange({ ...form, trigger: e.target.value as TemplateForm["trigger"] })}>
             {TEMPLATE_TRIGGERS.map((x) => <option key={x} value={x}>{pair(TRIGGER_LABEL[x])}</option>)}
-          </select>
+          </SelectField>
         </Field>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold text-white cursor-pointer w-fit">
@@ -183,10 +184,10 @@ const Editor: React.FC<{
             </Field>
             <div className="grid sm:grid-cols-4 gap-3">
               <Field label={t("Who (role)", "مَن (الدور)")}>
-                <select className={input} value={s.role} onChange={(e) => setStep(i, { role: e.target.value })}>
+                <SelectField className={input} value={s.role} onChange={(e) => setStep(i, { role: e.target.value })}>
                   <option value="">{t("Anyone", "أي شخص")}</option>
                   {TEMPLATE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]?.[isAr ? "ar" : "en"] ?? r}</option>)}
-                </select>
+                </SelectField>
               </Field>
               <Field label={t("Job title (optional)", "المسمى (اختياري)")} hint={t("Matched to your team first", "يُطابق مع فريقك أولًا")}>
                 <input className={input} dir="auto" maxLength={LIMITS.jobTitle} value={s.jobTitle} onChange={(e) => setStep(i, { jobTitle: e.target.value })} placeholder={t("Designer", "مصمم")} />
@@ -195,9 +196,9 @@ const Editor: React.FC<{
                 <input className={input} type="number" min={0} max={LIMITS.dueDays} step={1} dir="ltr" value={s.dueDays} onChange={(e) => setStep(i, { dueDays: e.target.value })} />
               </Field>
               <Field label={t("Priority", "الأولوية")}>
-                <select className={input} value={s.priority} onChange={(e) => setStep(i, { priority: e.target.value as StepForm["priority"] })}>
+                <SelectField className={input} value={s.priority} onChange={(e) => setStep(i, { priority: e.target.value as StepForm["priority"] })}>
                   {TEMPLATE_PRIORITIES.map((p) => <option key={p} value={p}>{pair(PRIORITY_LABEL[p])}</option>)}
-                </select>
+                </SelectField>
               </Field>
             </div>
             <Field label={t("Details (optional)", "التفاصيل (اختياري)")}>

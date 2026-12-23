@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Globe, Loader2, Lock, MinusCircle, Moon, PartyPopper, Sparkles, Sun, X,
@@ -352,9 +353,9 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               </label>
               <label className="space-y-1.5">
                 <span className="rqx-label">{t("Currency", "العملة")}</span>
-                <select className={INPUT} value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)}>
+                <SelectField className={INPUT} value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)}>
                   {CURRENCIES.map((c) => <option key={c} value={c} className="bg-[#0F0F0F]">{c}</option>)}
-                </select>
+                </SelectField>
               </label>
             </GlassCard>
             {errorBox}

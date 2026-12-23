@@ -22,6 +22,9 @@
    <html data-theme="dark|light"> (AppContext), so `dark:` follows that attribute, not the OS setting.
    Only the shadcn components use these names (checked: no other app class used bg-primary & co. before). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Base UI writes data-orientation="…"; shadcn classes say data-horizontal / data-vertical. */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 @theme inline {
   --color-background: var(--background);
@@ -322,6 +325,14 @@ html[lang="ar"] body {
 }
 /* Phones: cheaper blur. */
 @media (max-width: 640px) { :root { --rq-glass-blur: 10px; } }
+
+/* The line between the sidebar and the page: one brand colour, the same in dark and light. */
+.rq-sidebar-edge::after {
+  content: ""; position: absolute; inset-block: 0; width: 2px; pointer-events: none;
+  background: linear-gradient(180deg, #2680EB 0%, #1FA6C9 50%, #10B981 100%); opacity: .7;
+}
+.rq-sidebar-edge[data-side="left"]::after { right: 0; }
+.rq-sidebar-edge[data-side="right"]::after { left: 0; }
 
 /* Cards: solid surface (readable numbers) + depth + hover lift ------------ */
 .rq-card {

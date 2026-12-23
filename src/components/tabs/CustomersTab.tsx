@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import { useTerms } from "../../features/verticals/useTerms";
 import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useEffect, useMemo, useState } from "react";
@@ -97,13 +98,13 @@ export const CustomersTab: React.FC = () => {
             placeholder={isAr ? "بحث بالاسم أو الهاتف أو البريد…" : "Search by name, phone or email…"}
             className="w-full ps-10 pe-4 py-2.5 rqx-glass text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-white/20" />
         </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={isAr ? "ترتيب" : "Sort"}
+        <SelectField value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={isAr ? "ترتيب" : "Sort"}
           className="px-3 py-2.5 rqx-glass text-xs text-white focus:outline-none">
           <option value="owed">{isAr ? "الأكثر مديونية" : "Owes the most"}</option>
           <option value="invoiced">{isAr ? "الأكثر مبيعات" : "Most invoiced"}</option>
           <option value="recent">{isAr ? "آخر فاتورة" : "Latest invoice"}</option>
           <option value="name">{isAr ? "الاسم" : "Name"}</option>
-        </select>
+        </SelectField>
       </div>
 
       {dataError && customers.length === 0 ? (

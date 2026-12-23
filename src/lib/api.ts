@@ -16,6 +16,22 @@ export const API_BASE_URL =
   (import.meta.env.PROD ? 'https://api.raqmio.com/api/v1' : 'http://localhost:3001/api/v1');
 
 /** One delivery of a product with its expiry date (pharmacy). */
+export interface ProductInsight {
+  id: string; name: string; name_ar: string | null; variant_label: string | null; unit_price: number; times_sold: number; total_qty: number;
+  total_revenue: number; last_sold_at: string | null; unit_margin: number | null; margin_pct: number | null;
+}
+export interface StockBrief { id: string; name: string; name_ar: string | null; variant_label: string | null; stock_qty: number; reorder_at: number }
+export interface ProductInsights {
+  totals: { products: number; sold: number; units: number; revenue: number };
+  bestSellers: ProductInsight[]; marginLeaders: ProductInsight[]; slowMovers: ProductInsight[]; missingCost: ProductInsight[];
+  stock: {
+    tracked: number; units: number; saleValue: number; costValue: number; withoutCost: number;
+    outCount: number; lowCount: number; okCount: number; out: StockBrief[]; low: StockBrief[];
+    byCollection: { collection: string | null; items: number; units: number; saleValue: number }[];
+  };
+  movement: { date: string; in: number; out: number }[];
+}
+
 export interface ProductBatch {
   id: string; product_id: string; batch_no: string | null; expiry_date: string; qty_received: number; qty_left: number;
   cost_price: number | null; created_at: string;
@@ -794,10 +810,7 @@ export const raqimoApi = {
 
   // --- Products intelligence ---
   async getProductInsights() {
-    return request<{
-      totals: { products: number; sold: number; revenue: number };
-      bestSellers: any[]; marginLeaders: any[]; slowMovers: any[]; missingCost: any[];
-    }>('/products/insights');
+    return request<ProductInsights>('/products/insights');
   },
   async listProducts(params: { search?: string; limit?: number } = {}) {
     const q = new URLSearchParams();
@@ -840,6 +853,10 @@ export const raqimoApi = {
   },
   async productImageComplete(id: string, storagePath: string) {
     return request<any>(`/products/${id}/image/complete`, { method: 'POST', body: JSON.stringify({ storagePath }) });
+  },
+  /** Copy a photo that lives on another website into Raqimo's storage, for every product carrying that link. */
+  async productImageFromLink(url: string) {
+    return request<{ image_url: string; products: number }>('/products/images/from-link', { method: 'POST', body: JSON.stringify({ url }) });
   },
   async removeProductImage(id: string) {
     return request<any>(`/products/${id}/image`, { method: 'DELETE' });

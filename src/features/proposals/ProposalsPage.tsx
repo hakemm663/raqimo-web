@@ -1,3 +1,4 @@
+import { DateField } from "@/src/components/ui/date-field";
 import React, { useEffect, useState } from "react";
 import { Check, Edit3, FileSignature, FileText, Plus, Search, Send, Trash2, X, XCircle } from "lucide-react";
 import { PageHeader } from "../../os/components/shared/PageHeader";
@@ -107,7 +108,7 @@ const ProposalForm: React.FC<{ initial?: Proposal | null; onClose: () => void; o
             {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
-        <Field label={t("Valid until", "صالح حتى")}><input className={input} type="date" value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></Field>
+        <Field label={t("Valid until", "صالح حتى")}><DateField className={input} value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></Field>
         <Field label={t(`Discount (${initial?.currency ?? currency})`, `الخصم (${initial?.currency ?? currency})`)}><input className={input} type="number" min={0} step="0.01" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} /></Field>
       </div>
 
@@ -244,7 +245,7 @@ export const ProposalsPage: React.FC = () => {
           ))}
         </div>
         <label className="relative sm:w-64">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute top-1/2 -translate-y-1/2 start-3" />
+          <Search className="w-3.5 h-3.5 text-muted-foreground z-10 pointer-events-none absolute top-1/2 -translate-y-1/2 start-3" />
           <input className={`${input} ps-8`} placeholder={t("Search by title", "ابحث بالعنوان")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search proposals", "ابحث في العروض")} />
         </label>
       </div>

@@ -1,3 +1,4 @@
+import { MonthField } from "@/src/components/ui/date-field";
 import React, { useState } from "react";
 import { Bot, ExternalLink, Receipt } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -39,7 +40,7 @@ export const UsagePricingPage: React.FC = () => {
       <PageHeader icon={<Receipt className="w-5 h-5" />} breadcrumb={t("Sales & Social / Usage & pricing", "المبيعات / الاستخدام والأسعار")}
         title={t("Usage & pricing", "الاستخدام والأسعار")}
         subtitle={t("Exactly what WhatsApp messages and AI replies cost you this month — from Meta's delivery reports and the AI's token counts.", "تكلفة رسائل واتساب وردود الذكاء الاصطناعي هذا الشهر — من تقارير Meta وعدد التوكنز.")}
-        actions={<input type="month" className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} />} />
+        actions={<MonthField className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white" value={month} max={thisMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} />} />
       {u.error ? <ErrorBox message={u.error} onRetry={u.reload} /> : !u.data ? <Loading /> : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

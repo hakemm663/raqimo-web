@@ -1,3 +1,5 @@
+import { DateField, DateTimeField } from "@/src/components/ui/date-field";
+import { SelectField, type SelectFieldProps } from "@/src/components/ui/select-field";
 import { createPortal } from "react-dom";
 import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useCallback, useEffect, useState } from "react";
@@ -117,15 +119,21 @@ export const Drawer: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNo
   );
 };
 
+/** A typed website → a safe link, or null when the text isn't an address ("need website"). */
+export const webLink = (v: string): string | null => {
+  const s = v.trim();
+  return /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}([/?#]\S*)?$/i.test(s) ? (/^https?:/i.test(s) ? s : `https://${s}`) : null;
+};
+
 export const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "rose" | "amber" | "green" }> = ({ label, value, hint, tone }) => (
   <div className="p-4 rounded-2xl bg-[#0F0F0F] border border-white/5">
     <p className="text-[11px] text-white/50 font-semibold">{label}</p>
-    <p title={typeof value === "string" ? value : undefined} className={`mt-1 text-[clamp(1rem,1.5vw,1.25rem)] font-black whitespace-nowrap truncate tabular-nums ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : tone === "green" ? "text-emerald-400" : "text-white"}`}>{value}</p>
+    <p title={typeof value === "string" ? value : undefined} className={`mt-1 text-[clamp(.9rem,1.35vw,1.2rem)] leading-tight font-black break-words tabular-nums ${tone === "rose" ? "text-rose-400" : tone === "amber" ? "text-amber-400" : tone === "green" ? "text-emerald-400" : "text-white"}`}>{value}</p>
     {hint && <p className="mt-0.5 text-[11px] text-white/40">{hint}</p>}
   </div>
 );
 
-export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (p) => <select {...p} className={`${input} ${p.className ?? ""}`} />;
+export const Select: React.FC<SelectFieldProps> = (p) => <SelectField {...p} className={`${input} ${p.className ?? ""}`} />;
 
 // ── Forms ──────────────────────────────────────────────────────────────────
 
@@ -266,7 +274,7 @@ export const DealForm: React.FC<{ initial?: Deal | null; preset?: { customerId?:
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
-        <Field label={t("Expected to close", "تاريخ الإغلاق المتوقع")}><input className={input} type="date" value={f.expectedClose} onChange={set("expectedClose")} /></Field>
+        <Field label={t("Expected to close", "تاريخ الإغلاق المتوقع")}><DateField className={input} value={f.expectedClose} onChange={set("expectedClose")} /></Field>
         <Field label={t("Chance to win (%)", "فرصة الفوز (%)")} hint={t("Leave empty to use the stage default.", "اتركه فارغًا لاستخدام نسبة المرحلة.")}><input className={input} type="number" min={0} max={100} value={f.probability} onChange={set("probability")} /></Field>
         <Field label={t("Owner", "المسؤول")}>
           <Select value={f.ownerUserId} onChange={set("ownerUserId")}>
@@ -332,7 +340,7 @@ export const ActivityForm: React.FC<{
       )}
       {(mode === "schedule" || f.next) && (
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label={t("When", "الموعد")}><input className={input} type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></Field>
+          <Field label={t("When", "الموعد")}><DateTimeField className={input} value={f.dueAt} onChange={set("dueAt")} /></Field>
           <Field label={t("Who does it", "المسؤول")}>
             <Select value={f.assigneeUserId} onChange={set("assigneeUserId")}>
               <option value="">{t("Unassigned", "بدون مسؤول")}</option>

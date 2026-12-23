@@ -1,3 +1,5 @@
+import { DateTimeField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useState } from "react";
 import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { raqimoApi } from "../../lib/api";
@@ -92,10 +94,10 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
           : services.length === 0 ? <p className="text-[11px] text-white/40">{t("Add your services in Products & Services so posts and the AI use your real prices.", "أضف خدماتك في المنتجات والخدمات لتستخدم المنشورات والمساعد أسعارك الحقيقية.")}</p>
           : (
             <div className="flex flex-col sm:flex-row gap-2">
-              <select className={input + " flex-1 min-h-11"} value={serviceId} onChange={(e) => setServiceId(e.target.value)} aria-label={t("Service", "الخدمة")}>
+              <SelectField className={input + " flex-1 min-h-11"} value={serviceId} onChange={(e) => setServiceId(e.target.value)} aria-label={t("Service", "الخدمة")}>
                 <option value="">{t("Pick a service…", "اختر خدمة…")}</option>
                 {services.map((x) => <option key={x.id} value={x.id}>{x.name}{x.price != null ? ` — ${money(x.price)}` : ""}</option>)}
-              </select>
+              </SelectField>
               <button type="button" className={btnGhost + " min-h-11"} disabled={!service} onClick={insertService}><Plus className="w-3.5 h-3.5" />{t("Insert details", "أدرج التفاصيل")}</button>
             </div>
           )}
@@ -113,7 +115,7 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label={t("Image URL (https)", "رابط الصورة (https)")} hint={needsImage ? t("Required for Instagram.", "مطلوب لإنستجرام.") : undefined}><input className={input} dir="ltr" value={f.mediaUrl} onChange={(e) => setF({ ...f, mediaUrl: e.target.value })} placeholder="https://…" /></Field>
         <Field label={t("Link (optional)", "رابط (اختياري)")}><input className={input} dir="ltr" value={f.linkUrl} onChange={(e) => setF({ ...f, linkUrl: e.target.value })} placeholder="https://…" /></Field>
-        {canPublish && <Field label={t("Schedule for", "جدولة في")}><input className={input} type="datetime-local" value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
+        {canPublish && <Field label={t("Schedule for", "جدولة في")}><DateTimeField className={input} value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
       </div>
       {f.mediaUrl.startsWith("https://") && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
       <div className="flex flex-wrap justify-end gap-2">

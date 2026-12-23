@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useState } from "react";
 import { BellRing, Bot, CheckCircle2, Clock, History, Mail, MessageCircle, Save, Sparkles, XCircle, Zap } from "lucide-react";
 import { apiRequest, ApiResponse } from "../../../lib/api";
@@ -149,9 +150,9 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
           </div>
         </Field>
         <Field label={t("Message language", "لغة الرسالة")}>
-          <select className={input} value={f.language} onChange={(e) => set({ language: e.target.value as "ar" | "en" })}>
+          <SelectField className={input} value={f.language} onChange={(e) => set({ language: e.target.value as "ar" | "en" })}>
             <option value="ar">العربية</option><option value="en">English</option>
-          </select>
+          </SelectField>
         </Field>
         <Field label={t("Only if the balance is at least", "فقط إذا كان المتبقي على الأقل")}>
           <input className={input} type="number" min={0} step="0.01" dir="ltr" value={f.min_balance ?? 0} onChange={(e) => set({ min_balance: e.target.value })} />
@@ -162,15 +163,15 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
         <div className={`${tile} grid sm:grid-cols-2 gap-3`}>
           <Field label={t("WhatsApp number", "رقم واتساب")}>
             {whatsapps.length ? (
-              <select className={input} value={f.whatsapp_channel_id ?? ""} onChange={(e) => set({ whatsapp_channel_id: e.target.value || null })}>
+              <SelectField className={input} value={f.whatsapp_channel_id ?? ""} onChange={(e) => set({ whatsapp_channel_id: e.target.value || null })}>
                 <option value="">{t("Choose…", "اختر…")}</option>
                 {whatsapps.map((c) => <option key={c.id} value={c.id}>{c.name}{c.handle ? ` · ${c.handle}` : ""}</option>)}
-              </select>
+              </SelectField>
             ) : <p className="text-[11px] text-amber-300">{t("Connect WhatsApp first in Sales & Social → Channels & AI.", "اربط واتساب أولًا من المبيعات ← القنوات والذكاء.")}</p>}
           </Field>
           {picks ? (
             <Field label={t("Approved template", "القالب المعتمد")} hint={t("Approved in WhatsApp Manager. Pick a utility template with 5 variables: name, invoice, amount, due date, link.", "معتمد في WhatsApp Manager. اختر قالب خدمات بخمسة متغيرات: الاسم، الفاتورة، المبلغ، تاريخ الاستحقاق، الرابط.")}>
-              <select className={input} dir="ltr" data-testid="reminder-template-picker"
+              <SelectField className={input} dir="ltr" data-testid="reminder-template-picker"
                 value={f.whatsapp_template ? `${f.whatsapp_template}|${picks.some((x) => x.name === f.whatsapp_template && x.language === f.whatsapp_language) ? f.whatsapp_language : picks.find((x) => x.name === f.whatsapp_template)?.language ?? ""}` : ""}
                 onChange={(e) => { const [name, language] = e.target.value.split("|"); set({ whatsapp_template: name || null, ...(language ? { whatsapp_language: language } : {}) }); }}>
                 <option value="">{t("Choose…", "اختر…")}</option>
@@ -180,7 +181,7 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
                     {x.name} · {x.language} · {x.params === REMINDER_PARAMS ? t("5 variables", "5 متغيرات") : t(`${x.params} variables — needs 5`, `${x.params} متغيرات — يلزم 5`)}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </Field>
           ) : (
             <Field label={t("Approved template name", "اسم القالب المعتمد")} hint={t("Type the name exactly as in WhatsApp Manager (lower-case, numbers, _). It must be an approved utility template with 5 variables: name, invoice, amount, due date, link.", "اكتب الاسم كما هو في WhatsApp Manager (حروف صغيرة وأرقام و _). يجب أن يكون قالب خدمات معتمدًا بخمسة متغيرات: الاسم، الفاتورة، المبلغ، تاريخ الاستحقاق، الرابط.")}>

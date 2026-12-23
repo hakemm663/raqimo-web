@@ -1,3 +1,4 @@
+import { chartCursor, ChartTip } from "../../components/ui/chart-kit";
 import React from "react";
 import { AlertTriangle, ArrowRight, CalendarClock, Handshake, LayoutDashboard, Plus, TrendingUp, UserPlus } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -84,8 +85,7 @@ export const CrmOverviewPage: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,.15)" vertical={false} />
                   <XAxis dataKey="name" interval={0} tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} width={64} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-                  <Tooltip cursor={{ fill: "rgba(148,163,184,.08)" }} contentStyle={{ borderRadius: 12, fontSize: 12 }}
-                    formatter={(v, _n, item) => [`${money(Number(v ?? 0))} · ${(item?.payload as { count?: number } | undefined)?.count ?? 0} ${t("deals", "صفقة")}`, t("Value", "القيمة")]} />
+                  <Tooltip cursor={chartCursor} content={<ChartTip nameOf={() => t("Value", "القيمة")} format={(v, i) => `${money(v)} · ${i.payload?.count ?? 0} ${t("deals", "صفقة")}`} />} />
                   <Bar dataKey="value" radius={[8, 8, 0, 0]} onClick={() => go("crm-deals")} className="cursor-pointer">
                     {o.stages.map((s) => <Cell key={s.stage} fill={STAGE_COLOR[s.stage]} />)}
                   </Bar>

@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useState } from "react";
 import { X, CheckSquare, FolderKanban, UserPlus, Users, Handshake, CalendarClock, AlertTriangle } from "lucide-react";
 import { QuickCreateMode, useWorkspace } from "../../context/WorkspaceContext";
@@ -288,7 +290,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {isAr ? "المصدر" : "Source"}
                 </label>
-                <select
+                <SelectField
                   value={source}
                   onChange={(e) => setSource(e.target.value as LeadSource)}
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -299,7 +301,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <option value="Direct">Direct</option>
                   <option value="Advertisement">Advertisement</option>
                   <option value="Other">Other</option>
-                </select>
+                </SelectField>
               </div>
             </div>
           )}
@@ -310,7 +312,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {isAr ? "الشركة" : "Company"}
                 </label>
-                <select
+                <SelectField
                   value={companyId}
                   onChange={(e) => setCompanyId(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -321,7 +323,7 @@ export const GlobalQuickCreate: React.FC = () => {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
@@ -363,7 +365,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <label className="block text-[11px] font-bold text-white/70 mb-1">
                     {isAr ? "قالب اللوحة" : "Board Template"}
                   </label>
-                  <select
+                  <SelectField
                     value={templateId}
                     onChange={(e) => setTemplateId(e.target.value as BoardTemplateId)}
                     className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -373,14 +375,14 @@ export const GlobalQuickCreate: React.FC = () => {
                     <option value="marketing">Marketing</option>
                     <option value="general">General Business</option>
                     <option value="personal">Personal Productivity</option>
-                  </select>
+                  </SelectField>
                 </div>
               ) : mode === "deal" ? (
                 <div>
                   <label className="block text-[11px] font-bold text-white/70 mb-1">
                     {isAr ? "جهة الاتصال" : "Contact"}
                   </label>
-                  <select
+                  <SelectField
                     value={contactId}
                     onChange={(e) => setContactId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -390,15 +392,14 @@ export const GlobalQuickCreate: React.FC = () => {
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
               ) : (
                 <div>
                   <label className="block text-[11px] font-bold text-white/70 mb-1">
                     {isAr ? "موعد المتابعة" : "Next Follow-up"}
                   </label>
-                  <input
-                    type="date"
+                  <DateField
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -414,7 +415,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {isAr ? "المشروع" : "Project"}
                 </label>
-                <select
+                <SelectField
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -424,13 +425,13 @@ export const GlobalQuickCreate: React.FC = () => {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {isAr ? "المسؤول" : "Assignee"}
                 </label>
-                <select
+                <SelectField
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -440,7 +441,7 @@ export const GlobalQuickCreate: React.FC = () => {
                       {isAr ? m.nameAr : m.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             </div>
           )}
@@ -451,7 +452,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
                   {isAr ? "الأولوية" : "Priority"}
                 </label>
-                <select
+                <SelectField
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as TaskPriority)}
                   className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -461,7 +462,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <option value="Medium">Medium</option>
                   <option value="High">High</option>
                   <option value="Urgent">Urgent</option>
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-white/70 mb-1">
@@ -473,8 +474,7 @@ export const GlobalQuickCreate: React.FC = () => {
                     ? "تاريخ الاستحقاق"
                     : "Due Date"}
                 </label>
-                <input
-                  type="date"
+                <DateField
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
