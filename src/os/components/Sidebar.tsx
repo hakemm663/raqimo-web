@@ -171,7 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                       {loading ? (
                         <Skeleton className="h-3 w-16 rounded" />
                       ) : (
-                        <span className="truncate">{vertical ? (isAr ? vertical.name.ar : vertical.name.en) : t("Workspace", "مساحة العمل")}</span>
+                        <span className="truncate">{vertical && vertical.id !== "other" ? (isAr ? vertical.name.ar : vertical.name.en) : t("Workspace", "مساحة العمل")}</span>
                       )}
                     </span>
                   </span>
