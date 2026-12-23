@@ -387,6 +387,7 @@ const EmployeeForm: React.FC<{
     employmentType: emp?.employmentType ?? "full_time", startDate: emp?.startDate ?? "", accessRole: emp?.accessRole ?? "staff",
     shiftId: emp?.shiftId ?? (shifts[0]?.id ?? null), annualLeaveDays: emp?.annualLeaveDays ?? 21, sickLeaveDays: emp?.sickLeaveDays ?? 7,
   }));
+  const [salary, setSalary] = useState(emp?.baseSalary != null ? String(emp.baseSalary) : "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // F-11: recording staff never creates a login unless the owner asks for one.
@@ -402,6 +403,7 @@ const EmployeeForm: React.FC<{
       fullName: f.fullName.trim(), phone: f.phone?.trim() || "", jobTitle: f.jobTitle?.trim() || "", department: f.department?.trim() || "",
       employmentType: f.employmentType, startDate: f.startDate || undefined, accessRole: f.accessRole, shiftId: f.shiftId || null,
       annualLeaveDays: Number(f.annualLeaveDays), sickLeaveDays: Number(f.sickLeaveDays),
+      ...(salary !== "" ? { baseSalary: Math.max(0, Number(salary)), payCycle: "monthly" as const } : {}),
     };
     try {
       if (mode === "create") {
@@ -439,6 +441,9 @@ const EmployeeForm: React.FC<{
             <SelectField className={input} value={f.accessRole} onChange={(e) => set("accessRole", e.target.value)}>
               {ASSIGNABLE.map((r) => <option key={r} value={r}>{isAr ? ROLE_LABEL[r].ar : ROLE_LABEL[r].en}</option>)}
             </SelectField>
+          </Field>
+          <Field label={t("Monthly salary", "الراتب الشهري")} hint={t("Only owners and managers see it. Used when you record salaries in Expenses.", "يراه صاحب النشاط والمديرون فقط. يُستخدم عند تسجيل الرواتب في المصروفات.")}>
+            <input type="number" min={0} step="0.01" inputMode="decimal" className={input} value={salary} onChange={(e) => setSalary(e.target.value)} />
           </Field>
           <Field label={t("Shift", "الوردية")} hint={shifts.length ? undefined : t("Create shifts in Shifts & Schedule.", "أنشئ الورديات من صفحة الورديات.")}>
             <SelectField className={input} value={f.shiftId ?? ""} onChange={(e) => set("shiftId", e.target.value || null)}>

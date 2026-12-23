@@ -11,7 +11,7 @@ export interface Employee {
   id: string; userId: string | null; employeeCode: string; fullName: string; email: string; phone: string | null;
   jobTitle: string | null; department: string | null; employmentType: EmploymentType; startDate: string | null;
   status: "active" | "archived"; accessRole: Exclude<AccessRole, "owner">; shiftId: string | null; shift: Shift | null;
-  managerUserId: string | null; annualLeaveDays: number; sickLeaveDays: number; hasLogin: boolean; createdAt: string;
+  managerUserId: string | null; annualLeaveDays: number; sickLeaveDays: number; baseSalary: number | null; hasLogin: boolean; createdAt: string;
 }
 export interface HrDocument { id: string; employeeId: string; title: string; category: "contract" | "id" | "certificate" | "other"; storagePath: string; expiresOn: string | null; createdAt: string }
 export interface Goal { id: string; employeeId: string; title: string; description: string | null; dueDate: string | null; progress: number; status: "active" | "done" | "cancelled"; updatedAt: string }
@@ -32,7 +32,7 @@ export interface Overview {
 }
 export type EmployeeInput = Partial<{
   fullName: string; email: string; phone: string; jobTitle: string; department: string; employmentType: EmploymentType;
-  startDate: string; accessRole: string; shiftId: string | null; annualLeaveDays: number; sickLeaveDays: number;
+  startDate: string; accessRole: string; shiftId: string | null; annualLeaveDays: number; sickLeaveDays: number; baseSalary: number; payCycle: "monthly";
 }>;
 
 /** Unwraps list endpoints that return { data, pagination } as well as plain arrays. */
