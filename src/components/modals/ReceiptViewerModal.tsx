@@ -166,7 +166,7 @@ export const ReceiptViewerModal: React.FC<{
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
           animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-          className="w-full max-w-xl bg-[#0D0D0D] rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/10 text-white relative font-mono"
+          className="w-full max-w-xl rq-panel rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/10 text-white relative font-mono"
         >
           {/* Close button */}
           <button
@@ -242,7 +242,7 @@ export const ReceiptViewerModal: React.FC<{
           </div>
 
           {/* Security & Tenant Metadata */}
-          <div className="p-3.5 rounded-2xl bg-[#141414] border border-white/5 text-[11px] text-white/60 space-y-1.5 mb-5 font-mono">
+          <div className="p-3.5 rounded-2xl rq-inset border border-white/5 text-[11px] text-white/60 space-y-1.5 mb-5 font-mono">
             <div className="flex items-center justify-between text-white/60 text-[10px] uppercase tracking-wider">
               <span className="flex items-center gap-1 text-emerald-400">
                 <ShieldCheck className="w-3 h-3" />

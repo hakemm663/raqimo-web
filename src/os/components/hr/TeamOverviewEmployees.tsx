@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/v2/Avatar";
 import { MODE_LABEL } from "../../hr/attendance";
 import { CompanyCard } from "../../../components/CompanyMark";
 import { DateField } from "@/src/components/ui/date-field";
@@ -16,7 +17,6 @@ import {
   card, fmtDate, input, tile, useHrContext, useLoad,
 } from "../../hr/ui";
 
-const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const TODAY_TONE = { present: "green", late: "amber", checked_out: "grey", on_leave: "cyan", not_in: "rose" } as const;
 const TODAY_LABEL = {
   present: { en: "Present", ar: "حاضر" }, late: { en: "Late", ar: "متأخر" }, checked_out: { en: "Checked out", ar: "انصرف" },
@@ -32,7 +32,7 @@ export const TeamOverviewPage: React.FC = () => {
   if (roleKnown && !isManager) return <MyHrHome />;
   const o = ov.data;
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader
         icon={<UsersRound className="w-5 h-5" />}
         breadcrumb={t("Team / Overview", "الفريق / نظرة عامة")}
@@ -86,7 +86,7 @@ export const TeamOverviewPage: React.FC = () => {
                 <div className="space-y-2 max-h-96 overflow-y-auto">
                   {o.directory.map((e) => (
                     <button key={e.id} onClick={() => setActiveSection("hr-employees")} className={`w-full ${tile} hover:border-white/20 flex items-center justify-between text-xs cursor-pointer`}>
-                      <div className="text-start"><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{[e.jobTitle, e.department].filter(Boolean).join(" · ") || e.employeeCode}</p></div>
+                      <Avatar kind="person" name={e.fullName} size={32} /><div className="text-start flex-1 min-w-0"><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{[e.jobTitle, e.department].filter(Boolean).join(" · ") || e.employeeCode}</p></div>
                       <Badge tone={TODAY_TONE[e.today]}>{isAr ? TODAY_LABEL[e.today].ar : TODAY_LABEL[e.today].en}</Badge>
                     </button>
                   ))}
@@ -108,7 +108,7 @@ const MyHrHome: React.FC = () => {
   const today = useLoad(() => hrApi.today(), []);
   const e = me.data;
   return (
-    <div className="space-y-6 pb-12 max-w-5xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader icon={<UsersRound className="w-5 h-5" />} breadcrumb={t("Team / My HR", "الفريق / شؤوني")}
         title={e ? t(`Hi, ${e.fullName.split(" ")[0]}`, `أهلًا ${e.fullName.split(" ")[0]}`) : t("My HR", "شؤوني الوظيفية")}
         subtitle={t("Your attendance, leave balance and profile.", "حضورك ورصيد إجازاتك وملفك.")} />
@@ -179,7 +179,7 @@ export const EmployeesPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-12">
       <PageHeader
         icon={<UsersRound className="w-5 h-5" />}
         breadcrumb={t("Team / Employees", "الفريق / الموظفون")}
@@ -196,9 +196,9 @@ export const EmployeesPage: React.FC = () => {
           <option value="all">{t("All departments", "كل الأقسام")}</option>
           {departments.map((d) => <option key={d} value={d}>{d}</option>)}
         </SelectField>
-        <div className="flex rounded-xl bg-white/5 p-1 text-xs font-bold">
+        <div className="rqx-seg">
           {(["active", "archived"] as const).map((s) => (
-            <button key={s} onClick={() => setStatus(s)} className={`px-3 py-1.5 rounded-lg cursor-pointer ${status === s ? "bg-white/10 text-white" : "text-white/50"}`}>
+            <button key={s} onClick={() => setStatus(s)} className={status === s ? "is-on" : ""}>
               {s === "active" ? t("Active", "نشط") : t("Archived", "مؤرشف")}
             </button>
           ))}
@@ -218,7 +218,7 @@ export const EmployeesPage: React.FC = () => {
           {filtered.map((e) => (
             <button key={e.id} onClick={() => setSelected(e)} className={`${card} text-start space-y-3 hover:border-white/20 cursor-pointer`}>
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-brand-gradient text-white text-xs font-black flex items-center justify-center shrink-0">{initials(e.fullName)}</div>
+                <Avatar kind="person" name={e.fullName} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-white truncate">{e.fullName}</p>
                   <p className="text-[11px] text-white/50 truncate">{[e.jobTitle, e.department].filter(Boolean).join(" · ") || e.email}</p>
@@ -282,7 +282,8 @@ const EmployeeDetail: React.FC<{ emp: Employee; canManage: boolean; onClose?: ()
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/10">
-        <div className="min-w-0">
+        <Avatar kind="person" name={emp.fullName} size={48} />
+        <div className="min-w-0 flex-1">
           <span className="text-xs font-mono text-cyan-400">{emp.employeeCode}</span>
           <h2 className="text-lg font-black text-white truncate">{emp.fullName}</h2>
           <p className="text-xs text-white/60">{[emp.jobTitle, emp.department].filter(Boolean).join(" · ") || "—"}</p>

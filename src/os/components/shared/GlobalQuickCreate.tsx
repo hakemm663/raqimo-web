@@ -63,7 +63,7 @@ export const GlobalQuickCreate: React.FC = () => {
     setEmail("");
     setPhone("");
     setCompanyName("");
-    setProjectId(quickCreateDefaults.projectId || data.projects[0]?.id || "");
+    setProjectId(quickCreateDefaults.projectId || "");
     setAssigneeId(currentUserId);
     setPriority("Medium");
     setDueDate(quickCreateDefaults.dueDate || todayISO);
@@ -120,7 +120,7 @@ export const GlobalQuickCreate: React.FC = () => {
         description: description.trim(),
         status: "To Do",
         priority,
-        projectId: projectId || data.projects[0]?.id || "",
+        projectId,
         assigneeId: assigneeId || currentUserId,
         reporterId: currentUserId,
         startDate: todayISO,
@@ -170,7 +170,7 @@ export const GlobalQuickCreate: React.FC = () => {
         if (e.target === e.currentTarget) closeQuickCreate();
       }}
     >
-      <div className="w-full max-w-lg rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg rounded-3xl rq-panel border border-white/10 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
           <h2 className="text-sm font-bold text-white">
             {isAr ? "إنشاء سجل جديد" : "Quick Create"}
@@ -194,11 +194,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 setMode(m.key);
                 setError(null);
               }}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                mode === m.key
-                  ? "bg-brand-gradient text-white shadow-sm"
-                  : "bg-white/5 text-white/70 hover:text-white hover:bg-white/10"
-              }`}
+              className={`rqx-chip is-sm whitespace-nowrap shrink-0 ${mode === m.key ? "is-on" : ""}`}
             >
               {m.icon}
               <span>{isAr ? m.ar : m.en}</span>
@@ -240,7 +236,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   ? "أدخل العنوان..."
                   : "Enter title..."
               }
-              className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+              className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
             />
           </div>
 
@@ -255,7 +251,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
@@ -267,7 +263,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+20 100 000 0000"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -284,7 +280,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder={isAr ? "شركة..." : "Company Ltd."}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
@@ -294,7 +290,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <SelectField
                   value={source}
                   onChange={(e) => setSource(e.target.value as LeadSource)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
                   <option value="Website">Website</option>
                   <option value="Referral">Referral</option>
@@ -316,7 +312,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <SelectField
                   value={companyId}
                   onChange={(e) => setCompanyId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
                   <option value="">{isAr ? "بدون شركة" : "No company"}</option>
                   {data.companies.map((c) => (
@@ -335,7 +331,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="CEO / Product Lead"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -358,7 +354,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   min={0}
                   value={valueAmount}
                   onChange={(e) => setValueAmount(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
                 />
               </div>
               {mode === "project" ? (
@@ -369,7 +365,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <SelectField
                     value={templateId}
                     onChange={(e) => setTemplateId(e.target.value as BoardTemplateId)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="client">Client Projects</option>
                     <option value="software">Software Development</option>
@@ -386,7 +382,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <SelectField
                     value={contactId}
                     onChange={(e) => setContactId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                   >
                     {data.contacts.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -403,7 +399,7 @@ export const GlobalQuickCreate: React.FC = () => {
                   <DateField
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                   />
                 </div>
               )}
@@ -419,8 +415,9 @@ export const GlobalQuickCreate: React.FC = () => {
                 <SelectField
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
+                  <option value="">{isAr ? "بدون مشروع" : "No project"}</option>
                   {data.projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -435,7 +432,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <SelectField
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
                   {data.team.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -456,7 +453,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <SelectField
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
                   <option value="No Priority">No Priority</option>
                   <option value="Low">{taskLabel("Low", isAr)}</option>
@@ -478,7 +475,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 <DateField
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -511,7 +508,7 @@ export const GlobalQuickCreate: React.FC = () => {
                 value={labelsInput}
                 onChange={(e) => setLabelsInput(e.target.value)}
                 placeholder="Design, Q4, Priority"
-                className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
               />
             </div>
           )}
@@ -525,7 +522,7 @@ export const GlobalQuickCreate: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={isAr ? "أضف تفاصيل إضافية..." : "Optional details..."}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"
+              className="w-full px-3.5 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"
             />
           </div>
 

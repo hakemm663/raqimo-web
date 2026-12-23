@@ -13,7 +13,7 @@ export function formatDisplayDate(iso: string | undefined, isAr: boolean = false
   try {
     const d = new Date(iso.includes("T") ? iso : `${iso}T12:00:00Z`);
     if (isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString(isAr ? "ar-EG" : "en-US", {
+    return d.toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -28,7 +28,7 @@ export function formatShortDate(iso: string | undefined, isAr: boolean = false):
   try {
     const d = new Date(iso.includes("T") ? iso : `${iso}T12:00:00Z`);
     if (isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString(isAr ? "ar-EG" : "en-US", {
+    return d.toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
       month: "short",
       day: "numeric",
     });

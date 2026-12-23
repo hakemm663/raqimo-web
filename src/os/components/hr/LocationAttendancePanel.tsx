@@ -11,7 +11,7 @@ import { MyAttendanceCard } from "./MyAttendanceCard";
 type Geo = { lat: number; lng: number; radiusM: number };
 type TeamPin = { userId: string; name: string | null; role: string | null; lat: number; lng: number; withinGeofence: boolean | null; clockInAt: string; clockOutAt: string | null };
 const CAIRO: Geo = { lat: 30.0444, lng: 31.2357, radiusM: 150 };
-const card = "p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3";
+const card = "p-5 rounded-3xl rq-panel border border-white/5 space-y-3";
 const btn = "px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 
 /** Real geofenced attendance: company location picker, live team map (owner/admin), and check-in for everyone. */
@@ -106,7 +106,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
             <div className="flex-1 min-w-[200px] flex gap-2">
               <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
                 placeholder={t("Search your company address…", "ابحث عن عنوان شركتك…")}
-                className="flex-1 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white" />
+                className="flex-1 px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white" />
               <button disabled={busy} onClick={() => void search()} className={`${btn} bg-white/5 text-white hover:bg-white/10`}><Search className="w-3.5 h-3.5" /></button>
             </div>
             <button disabled={busy} onClick={() => void useMine()} className={`${btn} bg-white/5 text-white hover:bg-white/10`}><Navigation className="w-3.5 h-3.5" />{t("Use my current location", "استخدم موقعي الحالي")}</button>
@@ -121,7 +121,7 @@ export const LocationAttendancePanel: React.FC<{ isAr: boolean; onGeofenceSaved?
           <RaqimoMap pins={pins} circles={area} isAr={isAr} isDark={isDark} className="h-96 border border-white/10" onPick={(p) => move(p.lat, p.lng)} />
           <div className="flex flex-wrap items-center gap-3 text-xs text-white/70">
             <span>{t("Allowed radius", "النطاق المسموح")}: <strong className="font-mono text-cyan-400">{draft.radiusM}m</strong></span>
-            <input type="range" min={30} max={1000} step={10} value={draft.radiusM} onChange={(e) => setDraft((d) => ({ ...d, radiusM: Number(e.target.value) }))} className="flex-1 accent-cyan-400" />
+            <input type="range" style={{ "--fill": `${((draft.radiusM - 30) / 970) * 100}%` } as React.CSSProperties} min={30} max={1000} step={10} value={draft.radiusM} onChange={(e) => setDraft((d) => ({ ...d, radiusM: Number(e.target.value) }))} className="flex-1 accent-cyan-400" />
             <button disabled={busy} onClick={() => void save()} className={`${btn} bg-cyan-500 text-black hover:bg-cyan-400`}><Save className="w-3.5 h-3.5" />{t("Save as company location", "حفظ كموقع الشركة")}</button>
           </div>
           {msg && <p role="status" className={`text-[11px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}

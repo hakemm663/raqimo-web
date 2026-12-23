@@ -1,3 +1,4 @@
+import { Avatar } from "../v2/Avatar";
 import { SelectField } from "@/src/components/ui/select-field";
 import { useTerms } from "../../features/verticals/useTerms";
 import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
@@ -131,9 +132,7 @@ export const CustomersTab: React.FC = () => {
                 <button onClick={() => setSelectedId(c.id)}
                   className="w-full p-4 rqx-glass flex items-center justify-between gap-3 rqx-interactive text-start">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 text-white flex items-center justify-center font-black shrink-0" aria-hidden="true">
-                      {(name(c) || "?").trim().charAt(0).toUpperCase()}
-                    </div>
+                    <Avatar name={name(c) || "?"} size={44} />
                     <div className="min-w-0">
                       <h4 className="font-bold text-xs text-white truncate">{name(c)}</h4>
                       <div className="flex items-center gap-2 text-[10px] text-white/60 mt-1 truncate">
@@ -241,7 +240,7 @@ const CustomerSheet: React.FC<{
 
   return (
     <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-title" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-inset rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-5 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-white/5 gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-emerald-600/80 flex items-center justify-center shrink-0" aria-hidden="true"><Building2 className="w-5 h-5" /></div>
@@ -397,12 +396,12 @@ const CustomerFormModal: React.FC<{
     if (err) setError(err);
   };
 
-  const field = "w-full px-3.5 py-2.5 rounded-2xl bg-[#0F0F0F] border border-white/10 text-white placeholder:text-white/60 focus:outline-none focus:border-emerald-500/50";
+  const field = "w-full px-3.5 py-2.5 rounded-2xl rq-panel border border-white/10 text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-500/50";
   const label = "block text-[11px] font-bold text-white/65 mb-1";
 
   return (
     <div className="rq-overlay rq-modal rq-scrim fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="cust-form-title" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-[#0A0A0A] rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-inset rounded-3xl p-6 shadow-2xl border border-white/10 text-white space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20"><UserPlus className="w-5 h-5" aria-hidden="true" /></div>

@@ -25,7 +25,7 @@ export const MetaSetupCard: React.FC<{ status: SocialStatus | null; onConnect?: 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex -space-x-2 rtl:space-x-reverse">
           {(["whatsapp", "messenger", "instagram", "facebook"] as Brand[]).map((b) => (
-            <span key={b} className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center ring-4 ring-[#0F0F0F]"><BrandIcon brand={b} size={22} /></span>
+            <span key={b} className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center ring-4 ring-card"><BrandIcon brand={b} size={22} /></span>
           ))}
         </div>
         <div className="min-w-0">
@@ -48,7 +48,6 @@ export const MetaSetupCard: React.FC<{ status: SocialStatus | null; onConnect?: 
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-2">
           <p className="text-xs font-bold text-amber-300 flex items-center gap-2"><Clock className="w-4 h-4" />{t("Waiting for the Meta app link on the server", "بانتظار ربط تطبيق Meta على الخادم")}</p>
           <p className="text-[11px] text-amber-200/80">{t("Everything is built. Once the Raqimo team adds the Meta app keys, the Connect button appears here.", "كل شيء جاهز. عند إضافة مفاتيح تطبيق Meta يظهر زر الربط هنا.")}</p>
-          {manager && status?.missing?.length ? <p className="text-[11px] text-white/50" dir="ltr">{t("Missing on the server:", "ناقص على الخادم:")} {status.missing.join(", ")}</p> : null}
         </div>
       )}
       {ready && manager && (
@@ -58,7 +57,7 @@ export const MetaSetupCard: React.FC<{ status: SocialStatus | null; onConnect?: 
             t("Choose your Page, Instagram account and WhatsApp number, then allow Raqimo", "اختر صفحتك وحساب إنستجرام ورقم واتساب، ثم اسمح لرقيمو"),
             t("Come back here — chats start arriving in your inbox", "ارجع هنا — تبدأ المحادثات في الوصول لصندوقك"),
           ].map((x, i) => (
-            <li key={x} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 text-[11px] text-white/70 flex gap-2">
+            <li key={x} className="p-3 rounded-2xl rq-inset border border-white/5 text-[11px] text-white/70 flex gap-2">
               <span className="w-5 h-5 rounded-full bg-cyan-500/15 text-cyan-400 text-[10px] font-black flex items-center justify-center shrink-0">{i + 1}</span>{x}
             </li>
           ))}
@@ -76,7 +75,7 @@ export const ConnectFirst: React.FC<{ what: "inbox" | "publishing" }> = ({ what 
     <section className={card + " flex flex-col items-center text-center gap-3 py-10"}>
       <div className="flex -space-x-2 rtl:space-x-reverse">
         {((what === "inbox" ? ["whatsapp", "messenger", "instagram"] : ["facebook", "instagram"]) as Brand[]).map((b) => (
-          <span key={b} className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center ring-4 ring-[#0F0F0F] shadow"><BrandIcon brand={b} size={24} /></span>
+          <span key={b} className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center ring-4 ring-card shadow"><BrandIcon brand={b} size={24} /></span>
         ))}
       </div>
       <h2 className="text-base font-black text-white">{what === "inbox" ? t("No channels connected yet", "لا توجد قنوات مربوطة بعد") : t("Connect your Facebook Page or Instagram to post", "اربط صفحة فيسبوك أو إنستجرام للنشر")}</h2>
@@ -101,7 +100,7 @@ const ChannelSettings: React.FC<{ ch: Channel; onClose: () => void; onSaved: () 
       <p className="text-[11px] font-bold text-white/60">{t("Raqimo AI on this channel", "مساعد رقيمو على هذه القناة")}</p>
       <div className="grid gap-2">
         {(Object.keys(AI_MODE) as AiMode[]).map((m) => (
-          <button key={m} onClick={() => setMode(m)} className={`text-start p-3 rounded-2xl border cursor-pointer ${mode === m ? "bg-cyan-500/10 border-cyan-500/40" : "bg-[#0A0A0A] border-white/5"}`}>
+          <button key={m} onClick={() => setMode(m)} className={`text-start p-3 rounded-2xl border cursor-pointer ${mode === m ? "bg-cyan-500/10 border-cyan-500/40" : "rq-inset border-white/5"}`}>
             <p className="text-xs font-bold text-white">{isAr ? AI_MODE[m].ar : AI_MODE[m].en}</p>
             <p className="text-[11px] text-white/50">{isAr ? AI_MODE[m].hintAr : AI_MODE[m].hintEn}</p>
           </button>
@@ -219,7 +218,7 @@ export const SocialChannelsPage: React.FC = () => {
   const s = st.data;
   const active = (s?.channels ?? []).filter((c) => c.status === "active");
   return (
-    <div className="space-y-5 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<PlugZap className="w-5 h-5" />} breadcrumb={t("Sales & Social / Channels", "المبيعات / القنوات")}
         title={t("Channels & AI", "القنوات والذكاء الاصطناعي")}
         subtitle={t("Connect WhatsApp, Messenger and Instagram, and choose how Raqimo AI answers on each.", "اربط واتساب وماسنجر وإنستجرام، واختر كيف يرد مساعد رقيمو على كل قناة.")}
@@ -228,7 +227,7 @@ export const SocialChannelsPage: React.FC = () => {
         <>
           {(active.length === 0 || !s.configured) && <MetaSetupCard status={s} onConnect={connect} />}
           {s.account && (
-            <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white/60 flex flex-wrap items-center gap-2">
+            <div className="p-3 rounded-2xl rq-panel border border-white/5 text-xs text-white/60 flex flex-wrap items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />{t("Connected by", "تم الربط بواسطة")} <b className="text-white">{s.account.meta_user_name}</b>
               · {s.account.scopes.length} {t("permissions", "صلاحيات")} · {s.account.ad_accounts.length} {t("ad accounts", "حسابات إعلانية")}
             </div>
@@ -251,7 +250,7 @@ export const SocialChannelsPage: React.FC = () => {
                     </div>
                   </div>
                   {p.key !== "facebook" && live.map((c) => (
-                    <div key={c.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center gap-2">
+                    <div key={c.id} className="p-3 rounded-2xl rq-inset border border-white/5 flex items-center gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-white truncate">{c.name}</p>
                         <p className="text-[11px] text-white/50 truncate flex items-center gap-1"><Bot className="w-3 h-3 text-cyan-400" />{isAr ? AI_MODE[c.ai_mode].ar : AI_MODE[c.ai_mode].en}{c.handle ? <span dir="ltr"> · {c.handle}</span> : null}</p>

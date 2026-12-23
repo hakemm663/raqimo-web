@@ -123,11 +123,11 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
 
   if (state !== "ready" || !inv) {
     return (
-      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-6 text-white">
+      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-inset flex items-center justify-center p-6 text-white">
         {state === "loading" ? (
           <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="w-4 h-4 animate-spin" />{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</div>
         ) : (
-          <div className="max-w-sm text-center bg-[#0F0F0F] rounded-2xl border border-white/10 p-8 shadow-sm">
+          <div className="max-w-sm text-center rq-panel rounded-2xl border border-white/10 p-8 shadow-sm">
             <AlertCircle className="w-8 h-8 text-white/50 mx-auto" />
             <h1 className="mt-3 font-bold">{state === "missing" ? t("This invoice link isn't available", "رابط الفاتورة غير متاح") : t("Something went wrong", "حدث خطأ")}</h1>
             <p className="mt-2 text-sm text-white/60">
@@ -159,19 +159,19 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
     : null;
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen bg-[#0F0F0F]/5 text-white py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
+    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen rq-canvas text-white py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
       <div className="max-w-2xl mx-auto space-y-4">
         <div className="flex items-center justify-end gap-2 print:hidden">
-          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5">
+          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full rq-panel border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5" /> {isAr ? "English" : "العربية"}
           </button>
-          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full bg-[#0F0F0F] border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5 disabled:opacity-50">
+          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full rq-panel border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5 disabled:opacity-50">
             {pdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} PDF
           </button>
         </div>
         {pdfError && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{pdfError}</p>}
 
-        <main className="bg-[#0F0F0F] rounded-3xl border border-white/10 shadow-sm overflow-hidden">
+        <main className="rq-panel rounded-3xl border border-white/10 shadow-sm overflow-hidden">
           <header className="p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-white/10">
             <div className="flex items-center gap-3 min-w-0">
               {biz.logo_url && <img src={biz.logo_url} alt="" className="h-12 w-auto max-w-[120px] object-contain" />}
@@ -198,7 +198,7 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
                 {inv.due_date && <> · {t("Due", "الاستحقاق")} {formatDate(inv.due_date, isAr)}</>}
               </div>
             </div>
-            <div className={`rounded-2xl p-5 ${balance > 0 ? "bg-[#141414] text-white" : "bg-emerald-50 text-emerald-900"}`}>
+            <div className={`rounded-2xl p-5 ${balance > 0 ? "rq-inset text-white" : "bg-emerald-50 text-emerald-900"}`}>
               <div className="text-xs opacity-75">{balance > 0 ? t("Amount due", "المبلغ المستحق") : t("Paid in full — thank you!", "مدفوعة بالكامل — شكرًا لك!")}</div>
               <div className="text-3xl font-extrabold font-mono mt-1">{money(balance > 0 ? balance : inv.total)}</div>
               {Number(inv.amount_paid) > 0 && balance > 0 && (
@@ -244,12 +244,12 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
               <p className="text-xs text-white/60 mt-1">{t(`Pay ${bizName} directly using one of these:`, `ادفع إلى ${bizName} مباشرة بإحدى الطرق التالية:`)}</p>
               <div className="mt-4 space-y-2">
                 {payOptions.map((o) => (
-                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0A0A0A] border border-white/10">
+                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl rq-inset border border-white/10">
                     <div className="min-w-0">
                       <div className="text-[11px] text-white/60">{o.label}</div>
                       <div className="font-mono font-semibold break-all" dir="ltr">{o.value}</div>
                     </div>
-                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#0F0F0F] border border-white/10 text-xs font-bold flex items-center gap-1">
+                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg rq-panel border border-white/10 text-xs font-bold flex items-center gap-1">
                       {copied === o.key ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       {copied === o.key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
                     </button>

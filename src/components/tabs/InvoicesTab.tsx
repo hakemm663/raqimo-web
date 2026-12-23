@@ -1,3 +1,4 @@
+import { Avatar } from "../v2/Avatar";
 import { useCrm } from "../../os/crm/shared";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
@@ -177,10 +178,10 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
                     <button onClick={() => setDetailInvoiceId(inv.id)}
                       className="w-full text-start p-4 rqx-glass rqx-interactive flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                      <span className="rqx-icon-tile w-11 h-11 shrink-0 text-sm font-black" aria-hidden="true">{(inv.customerName || "#").trim().charAt(0).toUpperCase()}</span>
+                      <Avatar name={inv.customerName || "#"} size={44} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
+                          <span dir="auto" className="font-bold text-sm text-white truncate">{inv.customerName || (isAr ? "بدون عميل" : "No customer")}</span>
                           <span className="text-[10px] text-white/60 font-mono shrink-0">{inv.invoiceNumber}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1.5">
@@ -250,7 +251,7 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           ) : (
             <ul className="space-y-2.5">
               {filteredExpenses.map((exp) => (
-                <li key={exp.id} className="p-4 rounded-2xl rq-card bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3">
+                <li key={exp.id} className="p-4 rounded-2xl rq-card rq-panel border border-white/5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0"><Receipt className="w-5 h-5" aria-hidden="true" /></div>
                     <div className="min-w-0">

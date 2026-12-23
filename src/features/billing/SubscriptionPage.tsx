@@ -466,7 +466,7 @@ const PlanCard: React.FC<{
 }> = ({ plan, isAr, popular, current, selected, price, disabled, onChoose }) => {
   const t = (en: string, ar: string) => (isAr ? ar : en);
   return (
-    <div className={`relative rounded-3xl p-[1.5px] ${popular || selected ? "bg-brand-gradient" : "bg-slate-500/20"}`}>
+    <div className={`relative rounded-3xl p-[1.5px] ${popular || selected ? "bg-brand-gradient" : "bg-transparent"}`}>
       <GlassCard className="h-full !rounded-[calc(1.5rem-1.5px)] flex flex-col gap-3">
         {popular && (
           <span className="absolute -top-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 px-3 py-1 rounded-full bg-brand-gradient text-white text-[11px] font-extrabold whitespace-nowrap shadow-lg shadow-sky-500/25">

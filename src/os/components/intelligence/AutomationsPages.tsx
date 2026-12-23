@@ -131,7 +131,7 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
         <div className="flex flex-wrap gap-1.5">
           {OFFSETS.map((d) => (
             <button key={d} type="button" onClick={() => toggleOffset(d)} aria-pressed={f.offsets.includes(d)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${f.offsets.includes(d) ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}>
+              className={`rqx-chip is-sm ${f.offsets.includes(d) ? "is-on" : ""}`}>
               {offsetLabel(d, t)}
             </button>
           ))}
@@ -143,7 +143,7 @@ const ReminderRules: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
           <div className="flex gap-2">
             {(["email", "whatsapp"] as const).map((c) => (
               <button key={c} type="button" onClick={() => toggleChannel(c)} aria-pressed={f.channels.includes(c)}
-                className={`flex-1 px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${f.channels.includes(c) ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 hover:bg-white/10 border-white/10 text-white/80"}`}>
+                className={`rqx-chip flex-1 ${f.channels.includes(c) ? "is-on" : ""}`}>
                 {c === "email" ? <Mail className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />}{c === "email" ? t("E-mail", "البريد") : "WhatsApp"}
               </button>
             ))}
@@ -287,7 +287,7 @@ export const AutomationsHistoryPage: React.FC<{ historyOnly?: boolean }> = ({ hi
   const { t } = useCrm();
   const [refresh, setRefresh] = useState(0);
   return (
-    <div className="space-y-5 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         icon={historyOnly ? <History className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
         breadcrumb={t("Raqimo AI / Automations & audit", "ذكاء رقيمو / الأتمتة والسجل")}

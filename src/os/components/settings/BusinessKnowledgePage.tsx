@@ -125,7 +125,7 @@ export const BusinessKnowledgePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 pb-12 max-w-5xl mx-auto">
+    <div className="space-y-5 pb-12 max-w-5xl">
       <PageHeader icon={<Sparkles className="w-5 h-5" />} breadcrumb={t("Settings / Business & AI knowledge", "الإعدادات / معرفة النشاط والذكاء")}
         title={t("Business & AI knowledge", "معرفة النشاط والذكاء")}
         subtitle={t("Tell Raqimo AI what you sell and who you sell to. It reads your website, answers leads with your real prices, asks the right questions and knows when a lead is ready to pay.",
@@ -243,7 +243,7 @@ export const BusinessKnowledgePage: React.FC = () => {
                 const on = form.aiAutonomy === a.id; const I = a.icon;
                 return (
                   <button key={a.id} role="radio" aria-checked={on} disabled={!isOwner} onClick={() => setForm({ ...form, aiAutonomy: a.id })} data-testid={`autonomy-${a.id}`}
-                    className={`text-start p-4 rounded-2xl border cursor-pointer disabled:cursor-default space-y-1.5 ${on ? "bg-cyan-500/10 border-cyan-500/40" : "bg-[#0A0A0A] border-white/10 hover:border-white/20"}`}>
+                    className={`text-start p-4 rounded-2xl border cursor-pointer disabled:cursor-default space-y-1.5 ${on ? "bg-cyan-500/10 border-cyan-500/40" : "rq-inset border-white/10 hover:border-white/20"}`}>
                     <span className="flex items-center gap-2 text-sm font-black text-white"><I className={`w-4 h-4 ${on ? "text-cyan-400" : "text-white/50"}`} />{t(a.en, a.ar)}{on && <CheckCircle2 className="w-4 h-4 text-cyan-400 ms-auto" />}</span>
                     <span className="block text-[11px] text-white/60 leading-relaxed">{t(a.hintEn, a.hintAr)}</span>
                   </button>

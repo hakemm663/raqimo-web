@@ -26,13 +26,13 @@ export const CookieConsent: React.FC = () => {
 
   return (
     <div role="dialog" aria-modal="false" aria-labelledby="rq-consent-title" dir={isAr ? "rtl" : "ltr"}
-      className="fixed z-[200] bottom-4 inset-x-4 sm:inset-x-auto sm:end-4 sm:max-w-md p-5 rounded-3xl bg-[#0F0F0F] border border-white/10 shadow-2xl space-y-3">
+      className="fixed z-[200] bottom-4 inset-x-4 sm:inset-x-auto sm:end-4 sm:max-w-md p-5 rounded-3xl rq-panel border border-white/10 shadow-2xl space-y-3">
       <h2 id="rq-consent-title" className="text-sm font-black text-white flex items-center gap-2"><Cookie className="w-4 h-4 text-cyan-400" />{t(C.title)}</h2>
       <p className="text-xs text-white/70 leading-relaxed">{t(C.body)}</p>
       {open && (
         <ul className="space-y-2">
           {C.groups.map((g) => (
-            <li key={g.id} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+            <li key={g.id} className="p-3 rounded-2xl rq-inset border border-white/5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">{t(g.name)}</span>
                 <span className={`text-[10px] font-bold ${g.id === "analytics" ? "text-amber-400" : "text-emerald-400"}`}>{g.id === "analytics" ? t(C.optional) : t(C.always)}</span>

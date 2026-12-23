@@ -1,3 +1,4 @@
+import { Avatar as DefaultAvatar } from "../../components/v2/Avatar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle, Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download } from "lucide-react";
 import { useInboxLive } from "./live";
@@ -43,11 +44,9 @@ const Avatar: React.FC<{ c: Conversation; size?: number; url?: string | null; ba
     {src && !broken ? (
       <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="w-full h-full rounded-2xl object-cover bg-white/5" />
     ) : (
-    <span className="w-full h-full rounded-2xl bg-gradient-to-br from-cyan-500/25 to-emerald-500/20 text-white font-black text-sm flex items-center justify-center">
-      {(c.display_name || c.customer?.name || "?").replace(/^[+@]/, "").slice(0, 1).toUpperCase()}
-    </span>
+    <DefaultAvatar name={(c.display_name || c.customer?.name || "?").replace(/^[+@]/, "")} size={size} />
     )}
-    {badge && <span className="absolute -bottom-1 -end-1 w-5 h-5 rounded-lg bg-white flex items-center justify-center ring-2 ring-[#0F0F0F]"><BrandIcon brand={c.platform} size={12} /></span>}
+    {badge && <span className="absolute -bottom-1 -end-1 w-5 h-5 rounded-lg bg-white flex items-center justify-center ring-2 ring-card"><BrandIcon brand={c.platform} size={12} /></span>}
   </span>
   );
 };
@@ -90,7 +89,7 @@ const TemplateModal: React.FC<{ conv: Conversation; onClose: () => void; onSent:
         <div className="grid gap-2 max-h-64 overflow-y-auto">
           {list.data.map((tp) => (
             <button key={tp.name + tp.language} onClick={() => { setSel(tp); setParams(Array(tp.params).fill("")); }}
-              className={`text-start p-3 rounded-2xl border cursor-pointer ${sel?.name === tp.name && sel.language === tp.language ? "bg-cyan-500/10 border-cyan-500/40" : "bg-[#0A0A0A] border-white/5"}`}>
+              className={`text-start p-3 rounded-2xl border cursor-pointer ${sel?.name === tp.name && sel.language === tp.language ? "bg-cyan-500/10 border-cyan-500/40" : "rq-inset border-white/5"}`}>
               <p className="text-xs font-bold text-white flex items-center gap-2">{tp.name}<span className="text-[10px] text-white/40">{tp.language} · {tp.category}</span></p>
               <p className="text-[11px] text-white/60 whitespace-pre-wrap" dir="auto">{tp.body}</p>
             </button>
@@ -304,7 +303,7 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
         <section className="space-y-2">
           <h3 className="text-[11px] font-black text-white/50 uppercase">{t("Customer", "العميل")}</h3>
           {c.customer ? (
-            <button className="w-full text-start p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 cursor-pointer hover:border-white/15" onClick={() => setModal("contact")}>
+            <button className="w-full text-start p-3 rounded-2xl rq-panel border border-white/5 cursor-pointer hover:border-white/15" onClick={() => setModal("contact")}>
               <p className="text-sm font-bold text-white">{c.customer.name}</p>
               <p className="text-[11px] text-white/50" dir="ltr">{c.customer.phone || c.customer.email || "—"}</p>
               <div className="mt-1"><LeadStatusBadge s={c.customer.lead_status as any} /></div>
@@ -315,7 +314,7 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
         {ai && (
           <section className="space-y-2">
             <h3 className="text-[11px] font-black text-white/50 uppercase flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("AI read of this chat", "قراءة المساعد")}</h3>
-            <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs space-y-1">
+            <div className="p-3 rounded-2xl rq-panel border border-white/5 text-xs space-y-1">
               {ai.intent && <p><span className="text-white/40">{t("Intent", "النية")}:</span> <b className="text-white">{ai.intent}</b></p>}
               {ai.interest && <p><span className="text-white/40">{t("Interested in", "مهتم بـ")}:</span> <b className="text-white">{ai.interest}</b></p>}
               {ai.budget != null && <p><span className="text-white/40">{t("Budget", "الميزانية")}:</span> <b className="text-white">{money(ai.budget)}</b></p>}
@@ -389,10 +388,10 @@ export const SocialInboxPage: React.FC = () => {
     setTarget(null);
   }, [target, list.data, rows, q]);
 
-  if (st.error) return <div className="max-w-6xl mx-auto"><ErrorBox message={st.error} onRetry={st.reload} /></div>;
+  if (st.error) return <div className=""><ErrorBox message={st.error} onRetry={st.reload} /></div>;
   if (!st.data) return <Loading />;
   if (!hasChannels) return (
-    <div className="space-y-5 pb-12 max-w-5xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<MessageSquare className="w-5 h-5" />} breadcrumb={t("Sales & Social / Inbox", "المبيعات / الرسائل")} title={t("Social Inbox", "صندوق الرسائل")}
         subtitle={t("WhatsApp, Messenger and Instagram conversations in one place.", "محادثات واتساب وماسنجر وإنستجرام في مكان واحد.")} />
       <ConnectFirst what="inbox" />
@@ -403,7 +402,7 @@ export const SocialInboxPage: React.FC = () => {
     <div className="pb-4 max-w-[1500px] mx-auto space-y-4">
       <PageHeader icon={<MessageSquare className="w-5 h-5" />} breadcrumb={t("Sales & Social / Inbox", "المبيعات / الرسائل")} title={t("Social Inbox", "صندوق الرسائل")}
         subtitle={t("Answer every chat fast. New chats become leads; Raqimo AI drafts or sends replies based on each channel's setting.", "رد على كل محادثة بسرعة. المحادثات الجديدة تصبح عملاء محتملين؛ ويقترح المساعد أو يرسل الردود حسب إعداد كل قناة.")} />
-      <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden flex h-[calc(100dvh-264px)] min-h-[520px]">
+      <div className="rounded-3xl rq-panel border border-white/5 overflow-hidden flex h-[calc(100dvh-264px)] min-h-[520px]">
         <div className={`${sel ? "hidden lg:flex" : "flex"} w-full lg:w-[340px] shrink-0 flex-col border-e border-white/5`}>
           <div className="p-3 space-y-2 border-b border-white/5">
             <div className="relative"><Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-white/30" /><input className={`${input} ps-8`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search chats…", "ابحث في المحادثات…")} /></div>

@@ -135,7 +135,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     : null;
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       {!embedded && (
         <PageHeader
           breadcrumb={isAr ? "مساحة العمل / التقويم" : "Workspace / Calendar"}
@@ -158,7 +158,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       )}
 
       {/* Calendar Controls */}
-      <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center justify-between gap-3 flex-wrap">
+      <div className="p-4 rounded-3xl rq-panel border border-white/5 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -207,7 +207,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
               aria-label="Filter calendar by project"
-              className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+              className="px-3 py-1.5 rounded-xl rq-inset border border-white/10 text-xs text-white"
             >
               <option value="all">{isAr ? "كل المشاريع" : "All Projects"}</option>
               {data.projects.map((p) => (
@@ -221,7 +221,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
             aria-label="Filter calendar by assignee"
-            className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+            className="px-3 py-1.5 rounded-xl rq-inset border border-white/10 text-xs text-white"
           >
             <option value="all">{isAr ? "كل الفريق" : "All Members"}</option>
             {data.team.map((m) => (
@@ -231,14 +231,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             ))}
           </SelectField>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
+          <div className="rqx-seg">
             {(["month", "week", "day", "agenda"] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize cursor-pointer ${
-                  view === v ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
-                }`}
+                className={view === v ? "is-on" : ""}
                 aria-pressed={view === v}
               >
                 {isAr ? { month: "شهر", week: "أسبوع", day: "يوم", agenda: "جدول" }[v] : v}
@@ -266,7 +264,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
       {/* Month View */}
       {view === "month" && (
-        <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden">
+        <div className="rounded-3xl rq-panel border border-white/5 overflow-hidden">
           <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-bold text-white/50 py-2">
             {(isAr ? ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((d) => (
               <div key={d}>{d}</div>
@@ -333,7 +331,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             return (
               <div
                 key={iso}
-                className={`p-3 rounded-2xl bg-[#0F0F0F] border min-h-[260px] space-y-2 ${
+                className={`p-3 rounded-2xl rq-panel border min-h-[260px] space-y-2 ${
                   isToday ? "border-cyan-500/50" : "border-white/5"
                 }`}
               >
@@ -367,7 +365,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
       {/* Day View */}
       {view === "day" && (
-        <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+        <div className="p-5 rounded-3xl rq-panel border border-white/5 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <CalIcon className="w-4 h-4 text-cyan-400" />
@@ -376,7 +374,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             <DateField
               value={focusDate}
               onChange={(e) => setFocusDate(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
+              className="px-3 py-1.5 rounded-xl rq-inset border border-white/10 text-xs text-white"
             />
           </div>
           <div className="space-y-2">
@@ -391,7 +389,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                   <div
                     key={ev.id}
                     onClick={() => handleEventClick(ev)}
-                    className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between text-xs cursor-pointer"
+                    className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 flex items-center justify-between text-xs cursor-pointer"
                   >
                     <div>
                       <span className="font-bold text-white">{ev.title}</span>
@@ -407,12 +405,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
       {/* Agenda View */}
       {view === "agenda" && (
-        <div className="p-5 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-2.5">
+        <div className="p-5 rounded-3xl rq-panel border border-white/5 space-y-2.5">
           {events.map((ev) => (
             <div
               key={ev.id}
               onClick={() => handleEventClick(ev)}
-              className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 hover:border-white/20 flex items-center justify-between gap-3 text-xs cursor-pointer flex-wrap"
+              className="p-3 rounded-2xl rq-inset border border-white/5 hover:border-white/20 flex items-center justify-between gap-3 text-xs cursor-pointer flex-wrap"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className="font-mono text-white/60 w-24 shrink-0">
@@ -429,7 +427,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     value={ev.dateISO}
                     onChange={(e) => updateTask(ev.taskId!, { dueDate: e.target.value })}
                     aria-label={`Reschedule ${ev.title}`}
-                    className="px-2 py-1 rounded-lg bg-[#0F0F0F] border border-white/10 text-[11px] text-white"
+                    className="px-2 py-1 rounded-lg rq-panel border border-white/10 text-[11px] text-white"
                   />
                 </div>
               )}

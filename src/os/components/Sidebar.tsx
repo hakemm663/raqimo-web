@@ -1,3 +1,4 @@
+import { Avatar as PersonAvatar } from "../../components/v2/Avatar";
 import React, { useEffect, useRef, useState } from "react";
 import { CURRENT_USER_ID } from "../services/workspaceSeed";
 import { AlertTriangle, Bell, ChevronDown, ChevronRight, ChevronsUpDown, CreditCard, Languages, Lock, LogOut, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Settings, Shapes, ShieldCheck, Sliders, Sparkles, Sun, UserRound, X } from "lucide-react";
@@ -343,7 +344,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                     />
                   }
                 >
-                  <AccountAvatar initials={me?.initials} />
+                  <PersonAvatar kind="person" name={me?.name ?? ""} size={36} />
                   <span className="grid min-w-0 flex-1 text-start leading-tight">
                     <span className="truncate text-[13px] font-bold text-sidebar-foreground">{me?.name || t("Account", "الحساب")}</span>
                     <span dir="ltr" className="truncate text-start text-[11px] text-sidebar-foreground/60 rtl:text-end">{me?.email}</span>
@@ -354,7 +355,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                   <DropdownMenuGroup>
                   <DropdownMenuLabel className="p-0 font-normal">
                     <div className="flex items-center gap-3 px-2 py-2">
-                      <AccountAvatar initials={me?.initials} />
+                      <PersonAvatar kind="person" name={me?.name ?? ""} size={36} />
                       <span className="grid min-w-0 flex-1 text-start leading-tight">
                         <span className="truncate text-sm font-bold text-foreground">{me?.name || t("Account", "الحساب")}</span>
                         <span dir="ltr" className="truncate text-start text-xs text-muted-foreground rtl:text-end">{me?.email}</span>
@@ -397,13 +398,3 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   );
 };
 
-/** The signed-in person's avatar: initials on the brand tint. */
-function AccountAvatar({ initials }: { initials?: string }) {
-  return (
-    <Avatar className="size-9 shrink-0 group-data-[collapsible=icon]:size-8">
-      <AvatarFallback className="border border-cyan-500/30 bg-cyan-500/15 text-xs font-bold text-cyan-800 dark:text-cyan-300">
-        {initials || "·"}
-      </AvatarFallback>
-    </Avatar>
-  );
-}

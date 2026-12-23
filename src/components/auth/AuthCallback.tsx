@@ -112,7 +112,7 @@ export const AuthCallback: React.FC = () => {
   }, [isAr]);
 
   return (
-    <div className="min-h-screen bg-[#050505] flex items-center justify-center text-white font-sans p-4">
+    <div className="min-h-screen rq-canvas flex items-center justify-center text-white font-sans p-4">
       <div className="w-full max-w-sm text-center space-y-5">
         <RaqimoLogo className="w-12 h-12 mx-auto" />
         {error ? (

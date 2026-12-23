@@ -18,14 +18,14 @@ function parse(c: string): Rgb | null {
   return { r: f(0), g: f(8), b: f(4), a: v[3] ?? 1 };
 }
 
-/** Light map colour → its place on Raqimo's navy: lightness flips, a little of the hue stays. */
+/** Light map colour → its place on Raqimo's black: lightness flips, a little of the hue stays. */
 export function toNight(c: string): string {
   const p = parse(c);
   if (!p) return c;
   const l = (0.299 * p.r + 0.587 * p.g + 0.114 * p.b) / 255;
-  const n = 0.09 + (1 - l) * 0.85; // white land → navy, black text → near white
-  const base = [n * 235 - 6, n * 245 + 2, n * 250 + 16];
-  const mix = [p.r - l * 255, p.g - l * 255, p.b - l * 255].map((d, i) => Math.round(Math.min(255, Math.max(0, base[i] + d * 0.28))));
+  const n = 0.09 + (1 - l) * 0.85; // white land → charcoal, black text → near white
+  const base = [n * 240, n * 242, n * 246];
+  const mix = [p.r - l * 255, p.g - l * 255, p.b - l * 255].map((d, i) => Math.round(Math.min(255, Math.max(0, base[i] + d * 0.2))));
   return `rgba(${mix.join(",")},${+p.a.toFixed(3)})`;
 }
 const night = (v: unknown): unknown => typeof v === "string" ? toNight(v) : Array.isArray(v) ? v.map(night)
@@ -41,10 +41,10 @@ export function brandStyle(style: StyleSpecification, o: { dark: boolean; lang: 
   for (const l of s.layers) {
     if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name")) l.layout["text-field"] = name;
     if (o.dark && l.paint) for (const k of Object.keys(l.paint)) if (k.endsWith("-color")) l.paint[k] = night(l.paint[k]);
-    if (o.dark && l.type === "fill-extrusion") { l.paint["fill-extrusion-color"] = "#2b3f63"; l.paint["fill-extrusion-opacity"] = 0.85; }
-    if (o.dark && l.id.startsWith("water") && l.type === "fill") l.paint["fill-color"] = "#0f3457";
-    if (o.dark && l.type === "symbol" && l.layout?.["text-field"]) Object.assign(l.paint ??= {}, { "text-color": "#d5e0f2", "text-halo-color": "#0b1526", "text-halo-width": 1.6, "text-halo-blur": 0 });
-    if (o.dark && l.id === "building") { l.paint["fill-color"] = "#22324f"; l.paint["fill-outline-color"] = "#3a527f"; }
+    if (o.dark && l.type === "fill-extrusion") { l.paint["fill-extrusion-color"] = "#33363c"; l.paint["fill-extrusion-opacity"] = 0.85; }
+    if (o.dark && l.id.startsWith("water") && l.type === "fill") l.paint["fill-color"] = "#0d2a3a";
+    if (o.dark && l.type === "symbol" && l.layout?.["text-field"]) Object.assign(l.paint ??= {}, { "text-color": "#dfe3e8", "text-halo-color": "#0b0c0e", "text-halo-width": 1.6, "text-halo-blur": 0 });
+    if (o.dark && l.id === "building") { l.paint["fill-color"] = "#26282d"; l.paint["fill-outline-color"] = "#3d4047"; }
   }
   return s;
 }

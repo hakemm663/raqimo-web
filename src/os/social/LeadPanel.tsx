@@ -50,7 +50,7 @@ export const LeadPanel: React.FC<{ customerId: string; onUseText?: (text: string
   return (
     <section className="space-y-2" data-testid="lead-panel">
       <h3 className="text-[11px] font-black text-white/50 uppercase flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("Lead & qualification", "العميل والتأهيل")}</h3>
-      <div className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 space-y-3">
+      <div className="p-3 rounded-2xl rq-panel border border-white/5 space-y-3">
         {qual.error ? <ErrorBox message={qual.error} onRetry={qual.reload} retryLabel={t("Retry", "إعادة المحاولة")} />
           : qual.loading && !q ? <Loading />
           : forbidden ? <p className="text-xs text-white/60" data-testid="lead-qual-forbidden">{t("The lead's qualification isn't available for your role. Ask the owner or an admin.", "تأهيل العميل غير متاح لدورك. اسأل المالك أو المسؤول.")}</p>

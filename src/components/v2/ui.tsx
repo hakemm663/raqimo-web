@@ -34,7 +34,7 @@ export const PageHeader: React.FC<{ title: string; subtitle?: string; actions?: 
       {tile && <div className="rqx-icon-tile w-11 h-11 shrink-0 mt-0.5" aria-hidden="true">{tile}</div>}
       <div className="min-w-0">
         {breadcrumb && <p className="rqx-eyebrow mb-1.5 truncate">{breadcrumb}</p>}
-        <h1 className="rqx-title truncate">{title}</h1>
+        <h1 className="rqx-title line-clamp-2">{title}</h1>
         {subtitle && <p className="rqx-sub mt-1.5 max-w-2xl">{subtitle}</p>}
       </div>
     </div>
@@ -51,7 +51,7 @@ export const StatCard: React.FC<{ label: string; value: React.ReactNode; hint?: 
       <span className="rqx-label">{label}</span>
       {icon && <span className={cx("rqx-chip-icon", `rqx-${tone}`)} aria-hidden="true">{icon}</span>}
     </div>
-    <div className={cx("rqx-value", tone !== "default" && `rqx-${tone}`)}>{value}</div>
+    <div key={typeof value === "string" || typeof value === "number" ? value : undefined} className={cx("rqx-value rqx-tick", tone !== "default" && `rqx-${tone}`)}>{value}</div>
     {hint && <div className="rqx-sub">{hint}</div>}
   </GlassCard>
 );

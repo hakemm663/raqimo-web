@@ -1,5 +1,6 @@
+import { useLiveLoad } from "../../lib/useLive";
 import { createPortal } from "react-dom";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -13,30 +14,7 @@ export function useHrContext() {
   return { isAr, t, role: serverRole, userId: serverUserId, isManager, roleKnown: serverRole !== null, pushToast };
 }
 
-/** Loads data from the API with loading / error / reload. */
-export function useLoad<T>(fn: () => Promise<T>, deps: React.DependencyList, enabled = true) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
-  const seq = useRef(0);
-  const reload = useCallback(async () => {
-    if (!enabled) return;
-    const n = ++seq.current;
-    setLoading(true); setError(null);
-    try { const v = await fn(); if (n === seq.current) setData(v); }
-    catch (e) { if (n === seq.current) setError(e instanceof Error ? e.message : "Could not load data."); }
-    finally { if (n === seq.current) setLoading(false); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, ...deps]);
-  useEffect(() => { void reload(); }, [reload]);
-  // A confirmed Raqimo AI action changes business data: refresh what's on screen.
-  useEffect(() => {
-    const on = () => void reload();
-    window.addEventListener("raqimo:ai-action", on);
-    return () => window.removeEventListener("raqimo:ai-action", on);
-  }, [reload]);
-  return { data, setData, loading, error, reload };
-}
+export const useLoad = useLiveLoad;
 
 export const ROLE_LABEL: Record<string, { en: string; ar: string }> = {
   owner: { en: "Business owner", ar: "صاحب النشاط" },
@@ -61,9 +39,9 @@ export const LEAVE_LABEL: Record<string, { en: string; ar: string }> = {
   annual: { en: "Annual", ar: "سنوية" }, sick: { en: "Sick", ar: "مرضية" }, unpaid: { en: "Unpaid", ar: "بدون أجر" }, other: { en: "Other", ar: "أخرى" },
 };
 
-export const card = "p-5 rounded-3xl bg-[#0F0F0F] border border-white/5";
-export const tile = "p-3 rounded-2xl bg-[#0A0A0A] border border-white/5";
-export const input = "w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-500/50";
+export const card = "p-5 rounded-3xl rq-panel border border-white/5";
+export const tile = "p-3 rounded-2xl rq-inset border border-white/5";
+export const input = "w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-500/50";
 export const btnPrimary = "px-3.5 py-2 rounded-xl bg-brand-gradient text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 export const btnGhost = "px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 export const btnDanger = "px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50";
@@ -111,7 +89,7 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   return createPortal(
     <div className="rq-scrim fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0F0F0F] border border-white/10 space-y-4`}>
+        className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl rq-panel border border-white/10 space-y-4`}>
         <div className="flex items-center justify-between">
           <h3 className="text-base font-black text-white">{title}</h3>
           <button aria-label="Close" onClick={onClose} className="p-1.5 rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>

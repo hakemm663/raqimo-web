@@ -56,7 +56,7 @@ export const SettingsPages: React.FC<{
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-5xl mx-auto">
+    <div className="space-y-6 pb-12 max-w-5xl">
       <PageHeader
         icon={
           section === "settings-workspace" ? (
@@ -112,11 +112,7 @@ export const SettingsPages: React.FC<{
             <button
               key={t.id}
               onClick={() => setActiveSection(t.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                section === t.id
-                  ? "bg-brand-gradient text-white"
-                  : "bg-[#0F0F0F] border border-white/10 text-white/70 hover:text-white"
-              }`}
+              className={`rqx-chip ${section === t.id ? "is-on" : ""}`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{isAr ? t.ar : t.en}</span>
@@ -126,7 +122,7 @@ export const SettingsPages: React.FC<{
       </div>
 
       {section === "settings-profile" && (
-        <form onSubmit={saveProfile} className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 text-xs">
+        <form onSubmit={saveProfile} className="p-6 rounded-3xl rq-panel border border-white/5 space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-white/60">{isAr ? "اسم المنشأة" : "Business Name"}</label>
@@ -134,7 +130,7 @@ export const SettingsPages: React.FC<{
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
               />
             </div>
             <div className="space-y-1">
@@ -143,7 +139,7 @@ export const SettingsPages: React.FC<{
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+                className="w-full px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
               />
             </div>
           </div>
@@ -155,7 +151,7 @@ export const SettingsPages: React.FC<{
       )}
 
       {section === "settings-workspace" && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-5 text-xs">
+        <div className="p-6 rounded-3xl rq-panel border border-white/5 space-y-5 text-xs">
           <div className="space-y-2">
             <label className="font-bold text-white block">{isAr ? "العملة الافتراضية" : "Default currency"}</label>
             <p className="text-white/50 text-[11px]">
@@ -169,11 +165,7 @@ export const SettingsPages: React.FC<{
                   aria-pressed={currency === c}
                   disabled={saving}
                   onClick={() => currency !== c && save({ defaultCurrency: c })}
-                  className={`px-4 py-2 rounded-xl font-mono font-bold cursor-pointer border disabled:opacity-60 ${
-                    currency === c
-                      ? "bg-brand-gradient text-white border-transparent"
-                      : "bg-[#0A0A0A] border-white/10 text-white/70"
-                  }`}
+                  className={`rqx-chip ${currency === c ? "is-on" : ""}`}
                 >
                   {c}
                 </button>
@@ -203,7 +195,7 @@ export const SettingsPages: React.FC<{
                 step="0.01"
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
-                className="w-32 px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white font-mono"
+                className="w-32 px-3 py-2 rounded-xl rq-inset border border-white/10 text-white font-mono"
               />
             </div>
             <button
@@ -221,14 +213,14 @@ export const SettingsPages: React.FC<{
       )}
 
       {section === "settings-notifications" && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3 text-xs">
+        <div className="p-6 rounded-3xl rq-panel border border-white/5 space-y-3 text-xs">
           {[
             { en: "Overdue invoice & WhatsApp inquiry alerts", ar: "تنبيهات الفواتير المتأخرة واستفسارات واتساب" },
             { en: "Low-stock inventory threshold warnings", ar: "تنبيهات انخفاض المخزون عن الحد الأدنى" },
             { en: "Delayed courier & delivery SLA alerts", ar: "تنبيهات تأخر التوصيلات" },
             { en: "Employee leave approval & AI Level-3 queues", ar: "إشعارات اعتماد الإجازات وإجراءات الذكاء الاصطناعي" },
           ].map((item, i) => (
-            <div key={i} className="p-4 rounded-2xl bg-[#0A0A0A] border border-white/5 flex items-center justify-between">
+            <div key={i} className="p-4 rounded-2xl rq-inset border border-white/5 flex items-center justify-between">
               <span className="font-semibold text-white">{isAr ? item.ar : item.en}</span>
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold text-[10px]">
                 ENABLED
@@ -239,7 +231,7 @@ export const SettingsPages: React.FC<{
       )}
 
       {section === "settings-security" && (
-        <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-4 text-xs">
+        <div className="p-6 rounded-3xl rq-panel border border-white/5 space-y-4 text-xs">
           <div className="flex items-center gap-2 text-emerald-400 font-bold">
             <ShieldCheck className="w-4 h-4" />
             <span>{isAr ? "ضمانات الأمان في بيئة العرض" : "Secrets stay on the Raqimo server — never in your browser"}</span>
@@ -255,7 +247,7 @@ export const SettingsPages: React.FC<{
 
       {section === "settings-plan" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-cyan-500/30 space-y-3">
+          <div className="p-6 rounded-3xl rq-panel border border-cyan-500/30 space-y-3">
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">
               CURRENT DEMO PLAN
             </span>
@@ -268,7 +260,7 @@ export const SettingsPages: React.FC<{
             </div>
           </div>
 
-          <div className="p-6 rounded-3xl bg-[#0F0F0F] border border-white/5 space-y-3">
+          <div className="p-6 rounded-3xl rq-panel border border-white/5 space-y-3">
             <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/60 text-[10px] font-bold">
               PRODUCTION ENTERPRISE
             </span>

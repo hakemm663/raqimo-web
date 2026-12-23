@@ -381,7 +381,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
                     return (
                       <li key={s.key} className="flex gap-3">
                         <div className="flex flex-col items-center">
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-[#141414] border-white/10 text-white/60"}`}>
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "rq-inset border-white/10 text-white/60"}`}>
                             <Icon className="w-4 h-4" aria-hidden="true" />
                           </span>
                           {i < STEPS.length - 1 && <span className={`w-px flex-1 min-h-[14px] ${done ? "bg-emerald-500/40" : "bg-white/10"}`} />}

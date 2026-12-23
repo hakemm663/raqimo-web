@@ -97,7 +97,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
     : null;
 
   return (
-    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader
         breadcrumb={
           myWorkOnly
@@ -128,7 +128,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
+            <div className="rqx-seg">
               {(
                 [
                   { id: "list", label: isAr ? "قائمة" : "List", icon: List },
@@ -142,9 +142,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                   <button
                     key={v.id}
                     onClick={() => setViewMode(v.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                      viewMode === v.id ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
-                    }`}
+                    className={viewMode === v.id ? "is-on" : ""}
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">{v.label}</span>
@@ -172,14 +170,14 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
       {myWorkOnly && <MyDay />}
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-2.5 flex-wrap text-xs">
+      <div className="p-4 rounded-3xl rq-panel border border-white/5 flex items-center gap-2.5 flex-wrap text-xs">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={isAr ? "ابحث في المهام..." : "Search tasks..."}
-            className="w-full ps-9 pe-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+            className="w-full ps-9 pe-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
           />
         </div>
 
@@ -187,7 +185,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as any)}
           aria-label="Filter tasks by status"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
         >
           <option value="All">{isAr ? "كل الحالات" : "All Statuses"}</option>
           <option value="Open">{isAr ? "المفتوحة فقط" : "Open Only"}</option>
@@ -202,7 +200,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value as any)}
           aria-label="Filter tasks by priority"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
         >
           <option value="All">{isAr ? "كل الأولويات" : "All Priorities"}</option>
           <option value="Urgent">{taskLabel("Urgent", isAr)}</option>
@@ -215,7 +213,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
           aria-label="Filter tasks by project"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
         >
           <option value="All">{isAr ? "كل المشاريع" : "All Projects"}</option>
           {data.projects.map((p) => (
@@ -229,7 +227,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           value={assigneeFilter}
           onChange={(e) => setAssigneeFilter(e.target.value)}
           aria-label="Filter tasks by assignee"
-          className="px-3 py-2 rounded-xl bg-[#0A0A0A] border border-white/10 text-white"
+          className="px-3 py-2 rounded-xl rq-inset border border-white/10 text-white"
         >
           <option value="All">{isAr ? "كل الفريق" : "All Assignees"}</option>
           <option value="Unassigned">{isAr ? "غير معينة" : "Unassigned"}</option>
@@ -245,7 +243,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
           className={`px-3 py-2 rounded-xl border font-semibold cursor-pointer ${
             onlyOverdue
               ? "bg-rose-500/15 border-rose-500/40 text-rose-400"
-              : "bg-[#0A0A0A] border-white/10 text-white/70"
+              : "rq-inset border-white/10 text-white/70"
           }`}
         >
           {isAr ? "متأخرة فقط" : "Overdue Only"}
@@ -267,7 +265,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
             onAction={() => openQuickCreate({ mode: "task" })}
           />
         ) : (
-          <div className="rounded-3xl bg-[#0F0F0F] border border-white/5 overflow-hidden">
+          <div className="rounded-3xl rq-panel border border-white/5 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start border-collapse text-xs">
                 <thead>
@@ -359,7 +357,7 @@ export const MyTasksPage: React.FC<MyTasksPageProps> = ({ myWorkOnly = false }) 
                           <SelectField
                             value={task.status}
                             onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
-                            className="px-2 py-1 rounded-lg bg-[#0A0A0A] border border-white/10 text-[11px] text-white"
+                            className="px-2 py-1 rounded-lg rq-inset border border-white/10 text-[11px] text-white"
                           >
                             {TASK_STATUSES.map((s) => (
                               <option key={s} value={s}>

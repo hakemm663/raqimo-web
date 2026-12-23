@@ -25,7 +25,7 @@ export const CompanyCard: React.FC<{ managerUserId?: string | null }> = ({ manag
     [UserRound, manager && (isAr ? `مديرك: ${manager}` : `Your manager: ${manager}`)],
   ];
   return (
-    <section aria-label={isAr ? "الشركة" : "Company"} className="rq-card flex flex-wrap items-center gap-4 rounded-3xl border border-white/5 bg-[#0F0F0F] p-5">
+    <section aria-label={isAr ? "الشركة" : "Company"} className="rq-card flex flex-wrap items-center gap-4 rounded-3xl border border-white/5 rq-panel p-5">
       <CompanyMark name={name} logoUrl={business.logoUrl} className="size-14" />
       <div className="min-w-0 flex-1">
         <p className="text-[11px] text-white/50">{isAr ? "تعمل لدى" : "You work at"}</p>

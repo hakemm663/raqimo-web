@@ -28,7 +28,7 @@ export const CommercePage: React.FC<{ initial?: "orders" | "pos" | "stock" }> = 
   const sells = counter || canWrite("orders");
   return (
     <div className="space-y-6">
-      <PageHeader breadcrumb={t("OPERATIONS", "العمليات")} title={t("Orders & stock", "الطلبات والمخزون")}
+      <PageHeader breadcrumb={t("OPERATIONS", "العمليات")} title={tab === "stock" ? t("Stock", "المخزون") : t("Orders", "الطلبات")}
         subtitle={t("Sell at the counter or take orders from WhatsApp — stock and invoices follow automatically.", "بِع من الكاشير أو استقبل طلبات واتساب — يتحدث المخزون والفواتير تلقائيًا.")}
         icon={<ShoppingBag className="w-5 h-5" />} />
       <Chips value={tab} onChange={(v) => setTab(v as typeof tab)} items={[

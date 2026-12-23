@@ -88,7 +88,7 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
         <p className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 flex items-start gap-2"><Sparkles className="w-4 h-4 shrink-0" />
           {t("Raqimo AI drafted this from your services. Check the text, then publish, schedule or keep it as a draft.", "كتب رقيمو هذا من خدماتك. راجع النص ثم انشر أو جدول أو احتفظ به كمسودة.")}</p>
       )}
-      <div className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/10 space-y-2">
+      <div className="p-3 rounded-2xl rq-inset border border-white/10 space-y-2">
         <p className="text-[11px] font-bold text-white/60">{t("Write about one of your services", "اكتب عن إحدى خدماتك")}</p>
         {services === null ? <p className="text-[11px] text-white/40">{t("Loading your services…", "جارٍ تحميل خدماتك…")}</p>
           : services.length === 0 ? <p className="text-[11px] text-white/40">{t("Add your services in Products & Services so posts and the AI use your real prices.", "أضف خدماتك في المنتجات والخدمات لتستخدم المنشورات والمساعد أسعارك الحقيقية.")}</p>
@@ -147,14 +147,14 @@ export const PublishingAdsPage: React.FC = () => {
   const remove = async (p: Post) => { try { await socialApi.removePost(p.id); void posts.reload(); } catch (e) { fail(e); } };
 
   return (
-    <div className="space-y-5 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-5 pb-12">
       <PageHeader icon={<Megaphone className="w-5 h-5" />} breadcrumb={t("Sales & Social / Publishing & Ads", "المبيعات / النشر والإعلانات")}
         title={t("Publishing & Ads", "النشر والإعلانات")}
         subtitle={t("Post to your Facebook Page and Instagram, schedule ahead, and see which ads bring leads and money.", "انشر على صفحة فيسبوك وإنستجرام، جدول مسبقًا، واعرف أي إعلان يجلب عملاء وأموالًا.")}
         actions={canWrite && pubChannels.length > 0 && tab === "posts" && <button className={btnPrimary} onClick={() => setComposing(true)}><Plus className="w-3.5 h-3.5" />{t("New post", "منشور جديد")}</button>} />
       <div className="flex gap-1.5">
         {([["posts", t("Posts", "المنشورات")], ["ads", t("Ads & results", "الإعلانات والنتائج")]] as const).filter(([k]) => k === "posts" || finance).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${tab === k ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-white/5 border-white/10 text-white/60"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`rqx-chip ${tab === k ? "is-on" : ""}`}>{l}</button>
         ))}
       </div>
 
@@ -170,7 +170,7 @@ export const PublishingAdsPage: React.FC = () => {
                 action={canWrite && <button className={btnPrimary} onClick={() => setComposing(true)}><Plus className="w-3.5 h-3.5" />{t("New post", "منشور جديد")}</button>} />
             ) : (
               <ul className="space-y-2">{posts.data.map((p) => (
-                <li key={p.id} className="flex gap-3 p-3 rounded-2xl bg-[#0A0A0A] border border-white/5">
+                <li key={p.id} className="flex gap-3 p-3 rounded-2xl rq-inset border border-white/5">
                   {p.media_url ? <img src={p.media_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0"><ImageIcon className="w-5 h-5 text-white/30" /></div>}
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs text-white line-clamp-2 whitespace-pre-wrap" dir="auto">{p.caption || "—"}</p>
@@ -206,7 +206,7 @@ export const PublishingAdsPage: React.FC = () => {
                 <h2 className="text-sm font-black text-white">{t("What each channel brought you (Raqimo data)", "ما جلبته كل قناة (بيانات رقيمو)")}</h2>
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
                   {ads.data.attribution.map((a) => (
-                    <div key={a.source} className="p-3 rounded-2xl bg-[#0A0A0A] border border-white/5 space-y-1">
+                    <div key={a.source} className="p-3 rounded-2xl rq-inset border border-white/5 space-y-1">
                       <p className="text-[11px] text-white/60 flex items-center gap-1.5"><BrandIcon brand={a.source.startsWith("instagram") ? "instagram" : a.source === "whatsapp" ? "whatsapp" : "facebook"} size={12} />{srcLabel(a.source, isAr)}</p>
                       <p className="text-lg font-black text-white">{a.leads} <span className="text-[10px] font-normal text-white/40">{t("leads", "عملاء")}</span></p>
                       <p className="text-[10px] text-white/50">{a.qualified} {t("qualified", "مؤهلون")} · <span className="text-emerald-400">{money(a.wonValue)}</span></p>

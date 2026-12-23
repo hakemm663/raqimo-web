@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { tidyText } from "../../utils/tidyText";
 import { ArrowRight, Bell, History, Sparkles } from "lucide-react";
 import { card, ErrorBox, Loading, useLoad } from "../hr/ui";
 import { isMissing, knowledgeApi, type AttentionItem } from "../ai/knowledgeApi";
@@ -53,7 +54,7 @@ export const AgentFeed: React.FC<{ t: T; isAr: boolean; go: (s: NavSectionId) =>
               const target = a.href ? sectionForHref(a.href) : null;
               const body = (
                 <>
-                  <span className="min-w-0"><b className="block" dir="auto">{(isAr && a.titleAr) || a.title}{a.count && a.count > 1 ? <span className="ms-1.5 rounded-md bg-white/10 px-1.5 text-[10px] tabular-nums">{a.count}</span> : null}</b>{(isAr ? a.bodyAr || a.body : a.body) && <span className="block opacity-80 line-clamp-2" dir="auto">{isAr ? a.bodyAr || a.body : a.body}</span>}<span className="block text-[10px] opacity-60">{when(a.createdAt, isAr)}</span></span>
+                  <span className="min-w-0"><b className="block" dir="auto">{tidyText((isAr && a.titleAr) || a.title, isAr)}{a.count && a.count > 1 ? <span className="ms-1.5 rounded-md bg-white/10 px-1.5 text-[10px] tabular-nums">{a.count}</span> : null}</b>{(isAr ? a.bodyAr || a.body : a.body) && <span className="block opacity-80 line-clamp-2" dir="auto">{tidyText(isAr ? a.bodyAr || a.body : a.body, isAr)}</span>}<span className="block text-[10px] opacity-60">{when(a.createdAt, isAr)}</span></span>
                   {target && <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />}
                 </>
               );
@@ -76,7 +77,7 @@ export const AgentFeed: React.FC<{ t: T; isAr: boolean; go: (s: NavSectionId) =>
                     <li key={h.id} className="relative">
                       <span className="absolute -start-[1.32rem] top-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true" />
                       <button type="button" disabled={!h.href || !sectionForHref(h.href)} onClick={() => open(h.href)} className="w-full text-start text-xs cursor-pointer disabled:cursor-default">
-                        <span className="block text-white" dir="auto">{(isAr && h.titleAr) || h.title}</span>
+                        <span className="block text-white" dir="auto">{tidyText((isAr && h.titleAr) || h.title, isAr)}</span>
                         <span className="block text-[10px] text-white/40">{[h.actor, when(h.createdAt, isAr)].filter(Boolean).join(" · ")}{h.type.startsWith("ai") && <Sparkles className="inline w-3 h-3 ms-1 text-cyan-400" aria-label="AI" />}</span>
                       </button>
                     </li>
