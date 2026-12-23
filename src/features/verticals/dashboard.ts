@@ -68,3 +68,35 @@ export function widgetSpan(i: number, n: number): string {
   const xl = r === 0 ? "xl:col-span-1" : r === 2 ? "xl:col-span-2" : "xl:col-span-3";
   return `${md} ${xl}`.trim();
 }
+
+// ── Today strip ──────────────────────────────────────────────────────────────
+
+export type TodayTile = "sales" | "received" | "spent" | "orders" | "deliveries" | "stock" | "followups" | "deals" | "tasks" | "team";
+
+/** The numbers each kind of business checks first thing in the morning, most important first. */
+export const TODAY_TILES: Record<string, TodayTile[]> = {
+  retail:     ["sales", "received", "orders", "stock", "deliveries", "team"],
+  pharmacy:   ["sales", "received", "stock", "orders", "deliveries", "team"],
+  restaurant: ["sales", "orders", "deliveries", "stock", "spent", "team"],
+  ecommerce:  ["sales", "orders", "deliveries", "stock", "received", "followups"],
+  furniture:  ["received", "orders", "deliveries", "followups", "deals", "stock"],
+  agency:     ["received", "deals", "followups", "tasks", "spent", "team"],
+  services:   ["received", "sales", "followups", "tasks", "spent", "team"],
+  freelancer: ["received", "sales", "followups", "tasks", "spent"],
+  other:      ["sales", "received", "spent", "followups", "orders", "tasks", "deliveries", "team"],
+};
+const TILE_RULES: Record<TodayTile, WidgetRule> = {
+  sales: { access: "finance" }, received: { access: "finance" }, spent: { access: "finance" },
+  orders: { modules: ["orders"], access: "any" }, deliveries: { modules: ["deliveries"], access: "any" }, stock: { modules: ["inventory"], access: "any" },
+  followups: { modules: ["crm"], access: "any" }, deals: { modules: ["crm"], access: "any" }, tasks: { modules: ["tasks", "projects"], access: "any" }, team: { access: "manager" },
+};
+
+/** At most six, so the strip stays one line on a desktop. */
+export function todayTiles(opts: { businessType: string | null | undefined; role: string | null | undefined; modules: readonly string[] | null | undefined }): TodayTile[] {
+  return (TODAY_TILES[opts.businessType ?? "other"] ?? TODAY_TILES.other).filter((id) => {
+    const rule = TILE_RULES[id];
+    if (rule.access === "finance" && !isFinanceRole(opts.role)) return false;
+    if (rule.access === "manager" && !isManagerRole(opts.role)) return false;
+    return !rule.modules || hasModule(opts.modules, ...rule.modules);
+  }).slice(0, 6);
+}

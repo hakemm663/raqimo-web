@@ -5,6 +5,7 @@ import { WhatsAppChatLink } from "../../features/whatsapp/WhatsAppChatLink";
 import React, { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Check, Mail, MessageCircle, Phone, StickyNote, Users, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { arDigits } from "../../utils/digits";
 import { formatMoney } from "../utils/reportsMetrics";
 import { Badge, btnGhost, btnPrimary, Field, input, Modal, cairoToday } from "../hr/ui";
 import { ActivityInput, ActivityKind, Company, Contact, ContactInput, crmApi, Deal, DealInput, DealStage, LeadStatus, Lifecycle, Member } from "./crmApi";
@@ -13,7 +14,7 @@ import { ActivityInput, ActivityKind, Company, Contact, ContactInput, crmApi, De
 export function useCrm() {
   const { language, serverRole, serverUserId, pushToast, data } = useWorkspace();
   const isAr = language === "ar";
-  const t = useCallback((en: string, ar: string) => (isAr ? ar : en), [isAr]);
+  const t = useCallback((en: string, ar: string) => (isAr ? arDigits(ar) : en), [isAr]);
   const currency = data.businessProfile.defaultCurrency || "EGP";
   const money = useCallback((n: number | null | undefined, cur?: string) => formatMoney(Number(n ?? 0), cur || currency, isAr), [currency, isAr]);
   const canWrite = serverRole === "owner" || serverRole === "admin" || serverRole === "sales";

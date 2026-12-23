@@ -2,21 +2,22 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Coins, HandCoins, Package, PackageX, PieChart, Receipt, SlidersHorizontal, Tag, TrendingDown, TrendingUp, UserRound, Users, Wallet,
 } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Avatar } from "../../components/v2/Avatar";
 import { EmptyState, GlassCard, LoadError } from "../../components/v2/ui";
-import { axisTick, chartCursor, ChartTip, FLOW } from "../../components/ui/chart-kit";
-import { buildTrend, hasMovement } from "../../components/lib/reportTrend";
+import { FLOW } from "../../components/ui/chart-kit";
+import { buildTrend } from "../../components/lib/reportTrend";
 import { homeCollectedChange, homeExpensesChange, homeInvoiced, homeInvoicedChange, homeNetCash, homeNetCashChange } from "../../components/lib/homeMetrics";
 import { raqimoApi } from "../../lib/api";
 import { useLive } from "../../lib/useLive";
+import { arDigits } from "../../utils/digits";
 import { tidyText } from "../../utils/tidyText";
 import type { HomeReport } from "../../types";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useCrm } from "../crm/shared";
 import type { NavSectionId } from "../types/shared";
 import { BudgetBar } from "./BudgetBar";
-import { changePct, Decision, DecisionsReport, running, sparkPath, whatIf } from "./model";
+import { Fact, Kpi, LATE, MoneyChart, MoneyLegend, None, Panel } from "./kit";
+import { changePct, Decision, DecisionsReport, running, whatIf } from "./model";
 
 /**
  * Reports → Money. Reads top to bottom the way an owner decides: what needs a decision, how the
@@ -33,8 +34,6 @@ const AGING = [
   { id: "1_30", en: "1–30 days late", ar: "متأخر ١–٣٠ يومًا", tone: 1 }, { id: "31_60", en: "31–60 days late", ar: "متأخر ٣١–٦٠ يومًا", tone: 2 },
   { id: "61_90", en: "61–90 days late", ar: "متأخر ٦١–٩٠ يومًا", tone: 3 }, { id: "90_plus", en: "Over 90 days late", ar: "متأخر أكثر من ٩٠ يومًا", tone: 4 },
 ];
-/** One hue, darker the later it is: lateness is an order, not a set of names. */
-const LATE = ["#2680EB", "#FBBF24", "#F59E0B", "#D97706", "#B45309"];
 const ICON: Record<string, React.ReactNode> = {
   collect_overdue: <HandCoins />, spent_more: <TrendingDown />, cash_gap: <CalendarClock />, restock_seller: <PackageX />,
   low_margin: <Tag />, cost_jump: <TrendingUp />, one_customer: <UserRound />, missing_cost: <Package />,
@@ -107,26 +106,8 @@ export const FinanceReport: React.FC = () => {
       {home.other_currency_invoice_count > 0 && <p className="rqx-sub">{t(`${home.other_currency_invoice_count} invoices in other currencies are not counted here.`, `${home.other_currency_invoice_count} فاتورة بعملات أخرى غير محسوبة هنا.`)}</p>}
 
       <Panel icon={<TrendingUp />} title={t("Money in, money out", "الداخل والخارج")} sub={isAr ? name.ar : name.en}
-        right={<div className="flex flex-wrap gap-x-4 gap-y-1 text-xs rqx-muted">
-          <Key color={FLOW.in}>{t("Received", "مستلم")}</Key><Key color={FLOW.out}>{t("Costs", "مصروفات")}</Key><Key color="var(--foreground)" line>{t("Cash left so far", "النقد المتبقي")}</Key>
-        </div>}>
-        {!hasMovement(trend) ? <None>{t("No money moved in this period yet.", "لا حركة في هذه الفترة بعد.")}</None> : (
-          <div className="h-72" dir="ltr">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={trend} margin={{ top: 8, right: 8, left: -6, bottom: 0 }} barGap={2}>
-                <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
-                <XAxis dataKey="name" reversed={isAr} padding={{ left: 14, right: 14 }} tick={axisTick} axisLine={false} tickLine={false} minTickGap={20} />
-                <YAxis orientation={isAr ? "right" : "left"} tick={axisTick} axisLine={false} tickLine={false} width={52} tickFormatter={compact} />
-                <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
-                <Tooltip cursor={chartCursor} content={<ChartTip format={(v) => money(v)} title={(l, p) => p?.fullLabel ?? l}
-                  nameOf={(i) => i.dataKey === "income" ? t("Received", "مستلم") : i.dataKey === "expenses" ? t("Costs", "مصروفات") : t("Cash left so far", "النقد المتبقي")} />} />
-                <Bar dataKey="income" fill={FLOW.in} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="expenses" fill={FLOW.out} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                <Line dataKey="balance" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+        right={<MoneyLegend monthly={home.period.granularity === "month"} isAr={isAr} />}>
+        <MoneyChart points={home.trend} monthly={home.period.granularity === "month"} money={money} isAr={isAr} />
       </Panel>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
@@ -208,10 +189,9 @@ export const FinanceReport: React.FC = () => {
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
 type T = (en: string, ar: string) => string;
-const compact = (v: number) => (Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
 
 const Decisions: React.FC<{ items: Decision[] | null; money: (n: number) => string; isAr: boolean; go: (s: string) => void }> = ({ items, money, isAr, go }) => {
-  const t: T = (en, ar) => (isAr ? ar : en);
+  const t: T = (en, ar) => (isAr ? arDigits(ar) : en);
   if (!items) return null;
   if (!items.length) return <EmptyState icon={<CheckCircle2 className="w-6 h-6" />} title={t("Nothing needs a decision", "لا شيء يحتاج قرارًا")} body={t("No late money, no losses and no empty shelves in this period.", "لا مبالغ متأخرة ولا خسائر ولا نقص مخزون في هذه الفترة.")} />;
   return (
@@ -236,35 +216,6 @@ const Decisions: React.FC<{ items: Decision[] | null; money: (n: number) => stri
     </section>
   );
 };
-
-const Kpi: React.FC<{ icon: React.ReactNode; label: string; hint: string; value: string; change?: number | null; invert?: boolean; negative?: boolean; line?: number[]; color?: string; isAr: boolean }> = ({ icon, label, hint, value, change, invert, negative, line, color, isAr }) => {
-  const path = line ? sparkPath(line, 100, 28) : "";
-  const good = change == null ? null : invert ? change <= 0 : change >= 0;
-  return (
-    <GlassCard className="flex flex-col gap-1.5 min-w-0">
-      <div className="flex items-center justify-between gap-2"><span className="rqx-label">{label}</span><span className="rqx-chip-icon rqx-default [&>svg]:size-4" aria-hidden="true">{icon}</span></div>
-      <div key={value} className={`rqx-tick text-lg sm:text-2xl font-bold tabular-nums truncate ${negative ? "rqx-negative" : "rqx-strong"}`}>{value}</div>
-      <p className="text-xs rqx-muted">{hint}</p>
-      <div className="mt-auto pt-1 flex items-end justify-between gap-3 min-h-8">
-        {change != null ? <span className={`inline-flex items-center gap-1 text-xs font-semibold ${good ? "rqx-positive" : "rqx-negative"}`}>
-          {change >= 0 ? <TrendingUp className="size-3.5" aria-hidden="true" /> : <TrendingDown className="size-3.5" aria-hidden="true" />}
-          <span dir="ltr">{change > 0 ? "+" : ""}{change}%</span><span className="rqx-muted font-normal">{isAr ? "عن السابق" : "vs before"}</span></span> : <span />}
-        {path && <svg viewBox="0 0 100 28" className="w-20 h-7 hidden sm:block rtl:-scale-x-100" aria-hidden="true"><path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>}
-      </div>
-    </GlassCard>
-  );
-};
-
-const Panel: React.FC<{ icon: React.ReactNode; title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode }> = ({ icon, title, sub, right, children }) => (
-  <GlassCard as="section">
-    <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-      <div className="flex items-center gap-3 min-w-0"><span className="rqx-chip-icon rqx-default [&>svg]:size-4" aria-hidden="true">{icon}</span>
-        <div className="min-w-0"><h3 className="text-sm font-bold rqx-strong">{title}</h3>{sub && <p className="text-xs rqx-muted">{sub}</p>}</div></div>
-      {right}
-    </div>
-    {children}
-  </GlassCard>
-);
 
 const SLIDERS = [
   { key: "collect", max: 100, step: 10, en: "Late money you collect", ar: "المتأخرات التي تحصّلها" },
@@ -291,13 +242,3 @@ const WhatIf: React.FC<{ now: { received: number; costs: number; overdue: number
     </Panel>
   );
 };
-
-const Fact: React.FC<{ label: string; value: string; strong?: boolean }> = ({ label, value, strong }) => (
-  <div className={`p-3 rounded-2xl rq-inset border ${strong ? "border-cyan-500/40!" : ""}`}><dd className="text-base font-bold rqx-strong tabular-nums">{value}</dd><dt className="text-xs rqx-muted mt-0.5">{label}</dt></div>
-);
-const Key: React.FC<{ color: string; line?: boolean; children: React.ReactNode }> = ({ color, line, children }) => (
-  <span className="inline-flex items-center gap-1.5"><span className={line ? "w-3.5 h-0.5 rounded" : "size-2.5 rounded-sm"} style={{ background: color }} aria-hidden="true" />{children}</span>
-);
-const None: React.FC<{ children: React.ReactNode; good?: boolean }> = ({ children, good }) => (
-  <p className={`py-8 text-center text-sm ${good ? "rqx-positive" : "rqx-muted"}`}>{children}</p>
-);

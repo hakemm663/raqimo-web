@@ -3,8 +3,9 @@ import { ArrowRight, Boxes, Crown, FolderKanban, Handshake, Hourglass, PackageCh
 import { apiRequest } from "../../lib/api";
 import type { Terminology } from "../../features/verticals/registry";
 import { raqimoApi } from "../../lib/api";
-import { btnGhost, card, ErrorBox, Loading, useLoad } from "../hr/ui";
-import { Stat } from "../crm/shared";
+import { GlassCard } from "../../components/v2/ui";
+import { Avatar } from "../../components/v2/Avatar";
+import { ErrorBox, Loading, useLoad } from "../hr/ui";
 import { VerdictBadge } from "../../components/ai/VerdictBadge";
 
 export type Period = "month" | "30d" | "quarter" | "ytd";
@@ -20,7 +21,8 @@ export const unwrap = async <T,>(p: Promise<{ success: boolean; data?: T; error?
 export function compactMoney(n: number | null | undefined, currency: string, isAr: boolean) {
   const v = Number(n ?? 0);
   const num = new Intl.NumberFormat(isAr ? "ar-EG" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v);
-  return currency === "USD" ? (isAr ? `${num} $` : `$${num}`) : `${currency} ${num}`;
+  if (currency === "USD") return isAr ? `${num} $` : `$${num}`;
+  return isAr ? `${num} ${currency === "EGP" ? "ج.م" : currency}` : `${currency} ${num}`;
 }
 
 /** English count noun: 1 invoice / 3 invoices. */
@@ -36,27 +38,32 @@ export interface WidgetCtx {
   go: (section: string) => void;
 }
 
-/** One overview panel: title row, body, optional footer link. */
-const Panel: React.FC<{
+/** One overview panel: the shared report panel, full height, with a link to the page behind it. */
+export const Panel: React.FC<{
   icon: React.ElementType; title: string; aside?: React.ReactNode; footer?: { label: string; onClick: () => void };
   className?: string; children: React.ReactNode;
 }> = ({ icon: I, title, aside, footer, className = "", children }) => (
-  <section className={`${card} h-full flex flex-col gap-3 min-w-0 ${className}`}>
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="text-sm font-black text-white flex items-center gap-2 min-w-0"><I className="w-4 h-4 text-cyan-400 shrink-0" /><span className="truncate">{title}</span></h2>
-      {aside && <span className="text-[11px] text-white/40 shrink-0">{aside}</span>}
+  <GlassCard as="section" className={`h-full flex flex-col gap-4 min-w-0 ${className}`}>
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0"><span className="rqx-chip-icon shrink-0" aria-hidden="true"><I /></span><h2 className="text-sm font-bold rqx-strong truncate">{title}</h2></div>
+      {aside && <span className="text-xs rqx-muted shrink-0">{aside}</span>}
     </div>
     <div className="flex-1 min-h-0 space-y-2">{children}</div>
-    {footer && (
-      <button className={btnGhost + " w-full"} onClick={footer.onClick}>
-        {footer.label}<ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-      </button>
-    )}
-  </section>
+    {footer && <button className="self-start inline-flex items-center gap-1.5 min-h-9 text-xs font-bold text-cyan-400 cursor-pointer" onClick={footer.onClick}>{footer.label}<ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" /></button>}
+  </GlassCard>
+);
+
+/** One number inside a panel. */
+const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "rose" | "amber" | "green" }> = ({ label, value, hint, tone }) => (
+  <div className="p-3 rounded-2xl rq-inset border min-w-0">
+    <p className="text-xs rqx-muted">{label}</p>
+    <p className={`mt-1 text-lg font-bold leading-tight tabular-nums ${tone === "rose" ? "rqx-negative" : tone === "amber" ? "rqx-warning" : "rqx-strong"}`}>{typeof value === "number" ? value.toLocaleString(document.documentElement.dir === "rtl" ? "ar-EG" : "en-US") : value}</p>
+    {hint && <p className="mt-0.5 text-xs rqx-muted">{hint}</p>}
+  </div>
 );
 
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="text-xs text-white/45 py-6 text-center leading-relaxed">{children}</p>
+  <p className="text-sm rqx-muted py-6 text-center leading-relaxed">{children}</p>
 );
 
 /** Shared loading / error frame for panels that fetch their own data. */
@@ -66,10 +73,11 @@ function Body<T>({ load, children }: { load: Load<T>; children: (d: T) => React.
   return <>{load.data != null ? children(load.data) : null}</>;
 }
 
-const Row: React.FC<{ title: string; sub?: React.ReactNode; value: React.ReactNode; tone?: "rose" | "amber"; onClick?: () => void }> = ({ title, sub, value, tone, onClick }) => (
-  <button type="button" onClick={onClick} className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5 hover:border-white/15 text-[11px] text-start cursor-pointer">
-    <span className="min-w-0"><b className="text-white block truncate">{title}</b>{sub != null && <span className="text-white/45 block truncate">{sub}</span>}</span>
-    <span className={`font-black shrink-0 tabular-nums ${tone === "rose" ? "text-rose-300" : tone === "amber" ? "text-amber-300" : "text-white"}`}>{value}</span>
+export const Row: React.FC<{ title: string; sub?: React.ReactNode; value: React.ReactNode; tone?: "rose" | "amber"; lead?: React.ReactNode; onClick?: () => void }> = ({ title, sub, value, tone, lead, onClick }) => (
+  <button type="button" onClick={onClick} className="w-full flex items-center gap-3 p-2.5 rounded-2xl rq-inset border text-start cursor-pointer">
+    {lead}
+    <span className="min-w-0 flex-1"><b className="text-[13px] font-semibold rqx-strong block truncate">{title}</b>{sub != null && <span className="text-xs rqx-muted block truncate">{sub}</span>}</span>
+    <span className={`text-[13px] font-bold shrink-0 tabular-nums ${tone === "rose" ? "rqx-negative" : tone === "amber" ? "rqx-warning" : "rqx-strong"}`}>{value}</span>
   </button>
 );
 
@@ -106,7 +114,7 @@ export const TeamPanel: React.FC<{ ctx: WidgetCtx; hr: Load<any> }> = ({ ctx, hr
         <Empty>{t("No one on the team yet. Add employees to track attendance, shifts and leave.", "لا يوجد موظفون بعد. أضف موظفيك لمتابعة الحضور والورديات والإجازات.")}</Empty>
       ) : (
         <div className="grid grid-cols-2 gap-2">
-          <Stat label={t("Present", "حاضر")} value={`${d.presentToday}/${d.activeEmployees}`} tone="green" />
+          <Stat label={t("Present", "حاضر")} value={t(`${d.presentToday} of ${d.activeEmployees}`, `${d.presentToday} من ${d.activeEmployees}`)} tone="green" />
           <Stat label={t("Late", "متأخر")} value={d.lateToday} tone={d.lateToday ? "amber" : undefined} />
           <Stat label={t("On leave", "في إجازة")} value={d.onLeaveToday} />
           <Stat label={t("Leave to approve", "إجازات للموافقة")} value={d.pendingLeave} tone={d.pendingLeave ? "amber" : undefined} />
@@ -167,7 +175,7 @@ export const TopCustomersPanel: React.FC<{ ctx: WidgetCtx; className?: string }>
       <Body load={load}>{(rows) => rows.length === 0 ? (
         <Empty>{t("No invoices issued in this period yet. Your biggest customers by amount invoiced show here.", "لا فواتير صادرة في هذه الفترة بعد. سيظهر هنا أكبر عملائك حسب قيمة الفواتير.")}</Empty>
       ) : rows.slice(0, 5).map((c: any) => (
-        <Row key={c.customer_id ?? c.name} title={c.name} value={money(c.invoiced)} onClick={() => go("customers")}
+        <Row key={c.customer_id ?? c.name} lead={<Avatar name={c.name} size={34} />} title={c.name} value={money(c.invoiced)} onClick={() => go("customers")}
           sub={Number(c.outstanding) > 0 ? t(`${money(c.outstanding)} unpaid`, `${money(c.outstanding)} غير مدفوع`) + (c.oldest_overdue_days > 0 ? t(` · oldest ${c.oldest_overdue_days} days late`, ` · أقدمها متأخر ${c.oldest_overdue_days} يومًا`) : "") : t("Fully paid", "مدفوع بالكامل")} />
       ))}</Body>
     </Panel>
@@ -271,7 +279,7 @@ export const WorkPanel: React.FC<{ ctx: WidgetCtx; className?: string }> = ({ ct
           {(d.projects?.top ?? []).slice(0, 4).map((p: any) => (
             <Row key={p.id} title={p.name} onClick={() => go("tasks-projects")}
               sub={t(`${p.doneCount}/${p.taskCount} tasks done${p.overdueCount ? ` · ${p.overdueCount} overdue` : ""}`, `${p.doneCount}/${p.taskCount} مهام منجزة${p.overdueCount ? ` · ${p.overdueCount} متأخرة` : ""}`)}
-              value={`${p.progress}%`} tone={p.overdueCount ? "amber" : undefined} />
+              value={t(`${p.progress}%`, `${p.progress}%`)} tone={p.overdueCount ? "amber" : undefined} />
           ))}
         </>
       )}</Body>

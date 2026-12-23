@@ -1,18 +1,20 @@
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useRef, useState } from "react";
-import { Truck, Plus, Link2, Phone, Navigation, CheckCircle2, XCircle, PackageCheck } from "lucide-react";
-import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState } from "../../../components/v2/ui";
+import { Truck, Plus, Navigation } from "lucide-react";
+import { PageHeader, GlassCard, Chips, EmptyState } from "../../../components/v2/ui";
 import { RaqimoMap, type MapPin, type MapCircle } from "../../../components/maps/RaqimoMap";
 import { useApp } from "../../../context/AppContext";
+import { arDigits } from "../../../utils/digits";
+import { DeliveryCard } from "./DeliveryCard";
 import { osApi, Delivery } from "../../../lib/osApi";
-import { Body, Field, Modal, ActionError, GhostButton, inputCls, label, STATUS_TONE, currentPosition, useAccess, useAction, useLang, useLoad, useTeam } from "../shared";
+import { Body, Field, Modal, ActionError, GhostButton, inputCls, currentPosition, useAccess, useAction, useLang, useLoad, useTeam } from "../shared";
 
 /**
  * Dispatch board for owners/staff, and the road view for couriers (their own
  * deliveries, one-tap progress, live GPS while a delivery is on the way).
  */
 export const DeliveriesPage: React.FC = () => {
-  const { t, isAr, time } = useLang();
+  const { t, isAr } = useLang();
   const { isDark } = useApp() as unknown as { isDark: boolean };
   const { ctx, role, canWrite } = useAccess();
   const myId = ctx?.me.userId ?? null;
@@ -65,7 +67,7 @@ export const DeliveriesPage: React.FC = () => {
   const onRoad = (d: Delivery) => d.status === "picked_up" || d.status === "in_transit";
   const tripPins: MapPin[] = rows.flatMap((d) => {
     const out: MapPin[] = [];
-    if (onRoad(d) && d.last_lat != null && d.last_lng != null) out.push({ id: `${d.id}-c`, kind: "courier", lat: d.last_lat, lng: d.last_lng, label: `${nameOf(d.courier_user_id) ?? t("Courier", "المندوب")}${d.eta_minutes != null ? ` · ${d.eta_minutes} ${t("min", "د")}` : ""}` });
+    if (onRoad(d) && d.last_lat != null && d.last_lng != null) out.push({ id: `${d.id}-c`, kind: "courier", lat: d.last_lat, lng: d.last_lng, label: `${nameOf(d.courier_user_id) ?? t("Courier", "المندوب")}${d.eta_minutes != null ? ` · ${isAr ? arDigits(`${d.eta_minutes} دقيقة`) : `${d.eta_minutes} min`}` : ""}` });
     if (d.dest_lat != null && d.dest_lng != null && !["delivered", "cancelled"].includes(d.status)) out.push({ id: `${d.id}-d`, kind: "dest", lat: d.dest_lat, lng: d.dest_lng, label: d.recipient_name ?? undefined, tone: d.status === "failed" ? "late" : undefined });
     return out;
   });
@@ -80,53 +82,27 @@ export const DeliveriesPage: React.FC = () => {
         subtitle={isCourier ? t("Your route for today. Your location is shared only while a delivery is on the way.", "مسارك اليوم. يُشارك موقعك فقط أثناء التوصيل.") : t("Dispatch, follow couriers live, and send customers a tracking link.", "وزّع الطلبات، وتابع المندوبين مباشرة، وأرسل للعميل رابط تتبع.")}
         icon={<Truck className="w-5 h-5" />}
         actions={dispatcher ? <button className="rqx-btn" onClick={() => setCreating(true)}><Plus className="w-4 h-4" />{t("New delivery", "توصيلة جديدة")}</button> : undefined} />
-      {!!pins.length && <GlassCard className="!p-0 overflow-hidden"><RaqimoMap pins={pins} circles={circles} route={route} isAr={isAr} isDark={isDark} className="h-80" /></GlassCard>}
+      {!isCourier && state === "active" && rows.length > 0 && (
+        <dl className="grid grid-cols-3 gap-2.5">
+          {([[t("Need a courier", "بحاجة لمندوب"), rows.filter((d) => d.status === "pending").length, true], [t("Ready to pick up", "جاهزة للاستلام"), rows.filter((d) => d.status === "assigned").length, false], [t("On the road", "في الطريق"), rows.filter(onRoad).length, false]] as const).map(([name, n, warn]) => (
+            <GlassCard key={name} pad={false} className="p-3.5 sm:p-4"><dt className="text-xs rqx-muted">{name}</dt><dd key={n} className={`rqx-tick mt-1 text-2xl font-bold tabular-nums ${warn && n ? "rqx-warning" : "rqx-strong"}`}>{n.toLocaleString(isAr ? "ar-EG" : "en-US")}</dd></GlassCard>))}
+        </dl>
+      )}
       <Chips value={state} onChange={setState} items={[{ id: "active", label: t("Active", "نشطة") }, { id: "done", label: t("Finished", "منتهية") }, { id: "all", label: t("All", "الكل") }]} />
       {!!onTheWay.length && <p className="rqx-sub text-xs flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5" />{t("Sharing your live location with the customer.", "تتم مشاركة موقعك مع العميل.")}</p>}
       <ActionError error={act.error} />
       <Body loading={list.loading} error={list.error} onRetry={list.reload} empty={!list.loading && !rows.length}
         emptyNode={<EmptyState icon={<Truck className="w-6 h-6" />} title={isCourier ? t("No deliveries assigned", "لا توجد توصيلات مسندة") : t("No deliveries here", "لا توجد توصيلات")}
           body={isCourier ? t("You'll get a notification when one is assigned to you.", "سيصلك إشعار عند إسناد توصيلة لك.") : t("Dispatch an order to a courier — the customer gets a live tracking link.", "أرسل طلبًا مع مندوب — ويحصل العميل على رابط تتبع مباشر.")} />}>
-        <ul className="grid lg:grid-cols-2 gap-3">
-          {rows.map((d) => (
-            <li key={d.id}>
-              <GlassCard className="space-y-3 h-full">
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold rqx-strong">{d.recipient_name ?? t("Customer", "العميل")}{d.order?.order_number ? <span className="rqx-sub font-normal"> · {d.order.order_number}</span> : null}</p>
-                    <p className="rqx-sub text-sm">{[d.address, d.city].filter(Boolean).join(", ") || t("No address", "بدون عنوان")}</p>
-                  </div>
-                  <StatusBadge tone={STATUS_TONE[d.status] ?? "info"}>{label(isAr, d.status)}</StatusBadge>
-                </div>
-                <p className="rqx-sub text-xs">
-                  {nameOf(d.courier_user_id) ? `${t("Courier", "المندوب")}: ${nameOf(d.courier_user_id)}` : t("No courier yet", "لم يُسند لمندوب")}
-                  {d.last_seen_at ? ` · ${t("seen", "آخر ظهور")} ${time(d.last_seen_at)}` : ""}
-                  {onRoad(d) && d.eta_minutes != null && !d.arrived_at ? ` · ${t("ETA", "الوصول خلال")} ${d.eta_minutes} ${t("min", "دقيقة")}` : ""}
-                  {onRoad(d) && d.arrived_at ? ` · ${t("At the door", "عند العميل")}` : ""}
-                  {d.dest_source === "customer" ? ` · ${t("customer pinned location", "العميل حدد موقعه")}` : ""}
-                  {d.failure_reason ? ` · ${d.failure_reason}` : ""}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {d.recipient_phone && <a className="rqx-chip" href={`tel:${d.recipient_phone}`}><Phone className="w-3.5 h-3.5" />{t("Call", "اتصال")}</a>}
-                  {(d.dest_lat != null || d.address) && <a className="rqx-chip" target="_blank" rel="noreferrer" href={d.dest_lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${d.dest_lat},${d.dest_lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.address, d.city].filter(Boolean).join(", "))}`}><Navigation className="w-3.5 h-3.5" />{t("Directions", "الاتجاهات")}</a>}
-                  {!isCourier && d.tracking_url && <GhostButton onClick={() => copy(d)}><Link2 className="w-3.5 h-3.5" />{copied === d.id ? t("Copied", "تم النسخ") : t("Tracking link", "رابط التتبع")}</GhostButton>}
-                  {dispatcher && ["pending", "assigned"].includes(d.status) && (
-                    <SelectField aria-label={t("Courier", "المندوب")} className="rqx-chip" value={d.courier_user_id ?? ""} onChange={(e) => assign(d, e.target.value)}>
-                      <option value="">{t("Assign courier…", "إسناد لمندوب…")}</option>
-                      {couriers.map((m) => <option key={m.userId} value={m.userId}>{m.fullName || m.email}</option>)}
-                    </SelectField>
-                  )}
-                  {(isCourier || dispatcher) && d.status === "assigned" && <button className="rqx-btn !py-1.5 !text-xs" disabled={act.busy} onClick={() => progress(d, "picked_up")}><PackageCheck className="w-3.5 h-3.5" />{t("Picked up", "تم الاستلام")}</button>}
-                  {(isCourier || dispatcher) && d.status === "picked_up" && <button className="rqx-btn !py-1.5 !text-xs" disabled={act.busy} onClick={() => progress(d, "in_transit")}><Navigation className="w-3.5 h-3.5" />{t("On the way", "في الطريق")}</button>}
-                  {(isCourier || dispatcher) && ["picked_up", "in_transit"].includes(d.status) && <>
-                    <button className="rqx-btn !py-1.5 !text-xs" onClick={() => setClosing({ d, ok: true })}><CheckCircle2 className="w-3.5 h-3.5" />{t("Delivered", "تم التسليم")}</button>
-                    <GhostButton onClick={() => setClosing({ d, ok: false })}><XCircle className="w-3.5 h-3.5" />{t("Couldn't deliver", "تعذّر التسليم")}</GhostButton>
-                  </>}
-                </div>
-              </GlassCard>
-            </li>
-          ))}
-        </ul>
+        <div className={pins.length ? "grid xl:grid-cols-[1fr_minmax(0,44%)] gap-4 items-start" : ""}>
+          {!!pins.length && <GlassCard className="!p-0 overflow-hidden xl:order-2"><RaqimoMap pins={pins} circles={circles} route={route} isAr={isAr} isDark={isDark} className="h-72 xl:h-[min(640px,calc(100vh-180px))]" /></GlassCard>}
+          <ul className={`grid gap-3 ${pins.length ? "" : "lg:grid-cols-2"}`}>
+            {rows.map((d) => (
+              <li key={d.id}><DeliveryCard d={d} courier={nameOf(d.courier_user_id)} couriers={couriers} dispatcher={dispatcher} isCourier={isCourier} busy={act.busy} copied={copied === d.id}
+                onAssign={(id) => assign(d, id)} onProgress={(st) => progress(d, st)} onClose={(ok) => setClosing({ d, ok })} onCopy={() => copy(d)} /></li>
+            ))}
+          </ul>
+        </div>
       </Body>
       <CloseDeliveryModal state={closing} onClose={() => setClosing(null)} onDone={list.reload} />
       <NewDeliveryModal open={creating} onClose={() => setCreating(false)} onDone={list.reload} couriers={couriers} shop={shop} isDark={isDark} />

@@ -80,6 +80,9 @@ export interface AttentionItem {
   bodyAr: string | null;
   count: number | null;
   severity: "info" | "warn" | "urgent";
+  /** The money behind the card, when there is any. */
+  amount: number | null;
+  currency: string | null;
   href: string | null;
   createdAt: string | null;
 }
@@ -222,7 +225,7 @@ function argsSummary(a: Record<string, unknown>): string {
 const ROUTE_PATH: Record<string, string> = {
   tasks: "/app/tasks-my", projects: "/app/tasks-projects", crm: "/app/crm-deals", deals: "/app/crm-deals", leads: "/app/crm-leads",
   invoices: "/app/invoices", followups: "/app/crm-followups", attendance: "/app/hr-approvals", leave: "/app/hr-approvals",
-  inbox: "/app/social-inbox", social: "/app/social-publishing", team: "/app/hr-employees", ai: "/app/ai",
+  orders: "/app/ops-orders", products: "/app/products", inbox: "/app/social-inbox", social: "/app/social-publishing", team: "/app/hr-employees", ai: "/app/ai",
 };
 export function routeHref(route: unknown, _params?: unknown, _entityId?: unknown): string | null {
   if (typeof route !== "string" || !route) return null;
@@ -242,6 +245,8 @@ function attentionIn(v: unknown): AttentionItem[] {
       titleAr: sn(pick(r, "titleAr", "title_ar")),
       bodyAr: sn(pick(r, "bodyAr", "body_ar")),
       count: num(pick(r, "count")),
+      amount: num(pick(r, "amount")),
+      currency: sn(pick(r, "currency")),
       severity: (SEVERITY as readonly string[]).includes(sev) ? (sev as AttentionItem["severity"]) : "info",
       href: sn(pick(r, "href", "link")) ?? routeHref(pick(r, "route"), pick(r, "params"), pick(r, "entityId", "entity_id")),
       createdAt: sn(pick(r, "createdAt", "created_at")),

@@ -557,6 +557,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     const root = document.documentElement;
+    // Pages a business's customer opens (invoice, delivery) are always light, whatever theme this browser uses.
+    if (/^\/(i|t|invoice|track)\//.test(window.location.pathname)) { root.setAttribute("data-theme", "light"); return; }
     const changing = root.getAttribute("data-theme") && root.getAttribute("data-theme") !== (isDark ? "dark" : "light");
     if (changing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("rq-theme-anim");
