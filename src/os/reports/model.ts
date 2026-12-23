@@ -38,3 +38,9 @@ export function running<T extends { income: number; expenses: number }>(bars: T[
   let sum = 0;
   return bars.map((b) => ({ ...b, balance: (sum += b.income - b.expenses) }));
 }
+
+/** Totals up to and including each day: "where do I stand", not "what happened on that one day". */
+export function soFar<T extends { income: number; expenses: number }>(bars: T[]): (T & { incomeSoFar: number; expensesSoFar: number })[] {
+  let i = 0, e = 0;
+  return bars.map((b) => ({ ...b, incomeSoFar: (i += b.income), expensesSoFar: (e += b.expenses) }));
+}

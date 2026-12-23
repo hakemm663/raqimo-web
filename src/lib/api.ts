@@ -641,7 +641,7 @@ export const raqimoApi = {
   // All reports are computed by the backend (single source of truth). The web
   // never recomputes financial figures — it only displays these results.
   /** THE Home analytics (same numbers as mobile and Raqimo AI). */
-  async getHome(params: { period?: 'month' | '30d' | 'quarter' | 'ytd' | 'all'; from?: string; to?: string } = {}) {
+  async getHome(params: { period?: 'today' | 'month' | '30d' | 'quarter' | 'ytd' | 'all'; from?: string; to?: string } = {}) {
     const q = new URLSearchParams();
     if (params.period) q.set('period', params.period);
     if (params.from) q.set('from', params.from);

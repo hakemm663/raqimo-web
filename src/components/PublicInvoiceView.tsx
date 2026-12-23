@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { vatPercent } from "../lib/vat";
 import { Check, Copy, Download, Globe, Loader2, MessageCircle, AlertCircle } from "lucide-react";
 import { formatCurrency, formatDate, waPhone } from "../utils/formatters";
+import { Avatar } from "./v2/Avatar";
 import { supabase } from "../lib/supabase";
 import { CurrencyCode } from "../types";
 
+import "../os/future.css";
 import { API_BASE_URL as API_BASE } from "../lib/api";
 
 interface PublicInvoice {
@@ -31,15 +33,15 @@ interface PublicInvoice {
 }
 
 const STATUS = {
-  paid: { en: "Paid", ar: "مدفوعة", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  partial: { en: "Partly paid", ar: "مدفوعة جزئيًا", cls: "bg-sky-50 text-sky-700 border-sky-200" },
-  sent: { en: "Awaiting payment", ar: "بانتظار الدفع", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  overdue: { en: "Overdue", ar: "متأخرة", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+  paid: { en: "Paid", ar: "مدفوعة", cls: "rqx-positive" },
+  partial: { en: "Partly paid", ar: "مدفوعة جزئيًا", cls: "rqx-info" },
+  sent: { en: "Awaiting payment", ar: "بانتظار الدفع", cls: "rqx-warning" },
+  overdue: { en: "Overdue", ar: "متأخرة", cls: "rqx-negative" },
 } as const;
 
 /**
- * The page a business's customer opens from the shared link. Light, printable,
- * bilingual. It shows exactly what the business billed and how to pay them —
+ * The page a business's customer opens from the shared link: always light, like the
+ * paper it replaces. What to pay and how comes first; the invoice itself is beside it. It shows exactly what the business billed and how to pay them —
  * Raqimo does not collect money here, so there is no "pay" button that pretends
  * otherwise. Opening the page is recorded on the owner's invoice timeline.
  */
@@ -123,7 +125,7 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
 
   if (state !== "ready" || !inv) {
     return (
-      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-inset flex items-center justify-center p-6 text-white">
+      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-canvas flex items-center justify-center p-6 text-white">
         {state === "loading" ? (
           <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="w-4 h-4 animate-spin" />{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</div>
         ) : (
@@ -154,128 +156,102 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
     biz.bank_iban && { key: "iban", label: biz.bank_name ? `${t("Bank transfer", "تحويل بنكي")} · ${biz.bank_name}` : t("Bank transfer (IBAN)", "تحويل بنكي (IBAN)"), value: biz.bank_iban },
   ].filter(Boolean) as Array<{ key: string; label: string; value: string }>;
   const bizWa = biz.phone ? waPhone(biz.phone) : "";
-  const confirmLink = bizWa
-    ? `https://wa.me/${bizWa}?text=${encodeURIComponent(t(`Hello, I've paid invoice ${inv.invoice_number}.`, `مرحبًا، قمت بدفع الفاتورة ${inv.invoice_number}.`))}`
-    : null;
+  const wa = (en: string, ar: string) => (bizWa ? `https://wa.me/${bizWa}?text=${encodeURIComponent(t(en, ar))}` : null);
+  const confirmLink = wa(`Hello, I've paid invoice ${inv.invoice_number}.`, `مرحبًا، قمت بدفع الفاتورة ${inv.invoice_number}.`);
+  const askLink = wa(`Hello, how can I pay invoice ${inv.invoice_number}?`, `مرحبًا، كيف يمكنني دفع الفاتورة ${inv.invoice_number}؟`);
+
+  const qty = (n: number) => Number(n).toLocaleString(isAr ? "ar-EG" : "en-US", { maximumFractionDigits: 3 });
+  const paid = Math.min(Number(inv.amount_paid) || 0, Number(inv.total) || 0), share = Number(inv.total) > 0 ? paid / Number(inv.total) : 0;
+  const days = inv.due_date ? Math.round((Date.parse(`${inv.due_date.slice(0, 10)}T12:00:00Z`) - Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())}T12:00:00Z`)) / 864e5) : null;
+  const dueText = balance <= 0 || days == null ? null
+    : days < 0 ? t(`${-days} ${days === -1 ? "day" : "days"} late`, `متأخرة ${qty(-days)} يومًا`)
+    : days === 0 ? t("Due today", "تستحق اليوم") : t(`Due in ${days} ${days === 1 ? "day" : "days"}`, `تستحق خلال ${qty(days)} يومًا`);
+  const line = (label: string, value: string, strong = false) => (
+    <div className={`flex justify-between gap-6 ${strong ? "pt-3 mt-1 border-t border-white/10 text-lg font-bold text-white" : "text-white/60"}`}><dt>{label}</dt><dd className="tabular-nums">{value}</dd></div>
+  );
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen rq-canvas text-white py-6 sm:py-10 px-4" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
-      <div className="max-w-2xl mx-auto space-y-4">
-        <div className="flex items-center justify-end gap-2 print:hidden">
-          <button onClick={() => setIsAr((v) => !v)} className="px-3 py-1.5 rounded-full rq-panel border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5" /> {isAr ? "English" : "العربية"}
-          </button>
-          <button onClick={downloadPdf} disabled={pdfBusy} className="px-3 py-1.5 rounded-full rq-panel border border-white/10 text-xs font-bold text-white/70 flex items-center gap-1.5 disabled:opacity-50">
-            {pdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} PDF
-          </button>
-        </div>
-        {pdfError && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{pdfError}</p>}
+    <div dir={isAr ? "rtl" : "ltr"} lang={isAr ? "ar" : "en"} className="min-h-screen rq-canvas text-white" style={{ fontFamily: isAr ? "Cairo, 'Plus Jakarta Sans', sans-serif" : "'Plus Jakarta Sans', Cairo, sans-serif" }}>
+      <div className="h-1 bg-brand-gradient" aria-hidden="true" />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        <header className="flex items-center gap-3 mb-6">
+          {biz.logo_url ? <img src={biz.logo_url} alt="" className="h-11 w-auto max-w-[130px] object-contain" /> : <Avatar name={bizName || "R"} size={44} />}
+          <p className="min-w-0 flex-1 text-base sm:text-lg font-bold leading-tight line-clamp-2">{bizName}</p>
+          <div className="flex gap-2 print:hidden">
+            <button onClick={() => setIsAr((v) => !v)} className="rqx-chip"><Globe className="size-4" aria-hidden="true" />{isAr ? "English" : "العربية"}</button>
+            <button onClick={downloadPdf} disabled={pdfBusy} className="rqx-chip">{pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" aria-hidden="true" />}PDF</button>
+          </div>
+        </header>
+        {pdfError && <p role="alert" className="mb-4 text-sm rqx-negative">{pdfError}</p>}
 
-        <main className="rq-panel rounded-3xl border border-white/10 shadow-sm overflow-hidden">
-          <header className="p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-white/10">
-            <div className="flex items-center gap-3 min-w-0">
-              {biz.logo_url && <img src={biz.logo_url} alt="" className="h-12 w-auto max-w-[120px] object-contain" />}
-              <div className="min-w-0">
-                <div className="font-extrabold text-lg leading-tight truncate">{bizName}</div>
-                <div className="text-xs text-white/60 mt-0.5">{[biz.address, biz.phone, biz.email].filter(Boolean).join(" · ")}</div>
-                {biz.tax_number && <div className="text-xs text-white/60">{t("Tax ID", "الرقم الضريبي")} {biz.tax_number}</div>}
-              </div>
-            </div>
-            <div className="text-end shrink-0">
-              <div className="text-xs text-white/60">{t("Invoice", "فاتورة")}</div>
-              <div className="font-bold font-mono">{inv.invoice_number}</div>
-              <span className={`inline-block mt-2 px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.cls}`}>{isAr ? status.ar : status.en}</span>
-            </div>
-          </header>
-
-          <section className="p-6 sm:p-8 grid sm:grid-cols-2 gap-6 border-b border-white/10">
+        <main className="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
+          {/* What to pay and how: first on a phone, beside the invoice on a desktop */}
+          <aside className="lg:order-2 lg:sticky lg:top-6 rq-panel rounded-3xl border p-6 space-y-5">
             <div>
-              <div className="text-[11px] font-bold text-white/50 uppercase tracking-wide">{t("Billed to", "إلى")}</div>
-              <div className="font-semibold mt-1">{customerName || "—"}</div>
-              {inv.customer?.address && <div className="text-sm text-white/60">{inv.customer.address}</div>}
-              <div className="text-xs text-white/60 mt-3">
-                {t("Issued", "تاريخ الإصدار")} {formatDate(inv.issue_date, isAr)}
-                {inv.due_date && <> · {t("Due", "الاستحقاق")} {formatDate(inv.due_date, isAr)}</>}
+              <span className={`rqx-badge ${status.cls}`}><span className="rqx-dot" />{isAr ? status.ar : status.en}</span>
+              <p className="mt-4 text-sm text-white/60">{balance > 0 ? t("Amount to pay", "المبلغ المطلوب") : t("Paid in full. Thank you!", "مدفوعة بالكامل. شكرًا لك!")}</p>
+              <p className="mt-1 text-[clamp(1.75rem,6vw,2.25rem)] leading-tight font-extrabold tabular-nums">{money(balance > 0 ? balance : inv.total)}</p>
+              {dueText && <p className={`mt-1 text-sm font-semibold ${days! < 0 ? "rqx-negative" : "text-white/70"}`}>{dueText} · {formatDate(inv.due_date, isAr)}</p>}
+            </div>
+            {paid > 0 && balance > 0 && (
+              <div>
+                <div className="h-2 rounded-full rq-inset overflow-hidden" aria-hidden="true"><div className="h-full rounded-full bg-brand-gradient" style={{ width: `${share * 100}%` }} /></div>
+                <p className="mt-2 text-sm text-white/60">{t(`${money(paid)} of ${money(inv.total)} already paid`, `دُفع ${money(paid)} من ${money(inv.total)}`)}</p>
               </div>
-            </div>
-            <div className={`rounded-2xl p-5 ${balance > 0 ? "rq-inset text-white" : "bg-emerald-50 text-emerald-900"}`}>
-              <div className="text-xs opacity-75">{balance > 0 ? t("Amount due", "المبلغ المستحق") : t("Paid in full — thank you!", "مدفوعة بالكامل — شكرًا لك!")}</div>
-              <div className="text-3xl font-extrabold font-mono mt-1">{money(balance > 0 ? balance : inv.total)}</div>
-              {Number(inv.amount_paid) > 0 && balance > 0 && (
-                <div className="text-xs opacity-75 mt-1">{t("Already paid", "مدفوع سابقًا")} {money(inv.amount_paid)} {t("of", "من")} {money(inv.total)}</div>
-              )}
-            </div>
-          </section>
-
-          <section className="p-6 sm:p-8 border-b border-white/10">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-[11px] text-white/50 uppercase">
-                  <th className="text-start font-bold pb-2">{t("Description", "الوصف")}</th>
-                  <th className="text-end font-bold pb-2 w-16">{t("Qty", "الكمية")}</th>
-                  <th className="text-end font-bold pb-2 w-28">{t("Price", "السعر")}</th>
-                  <th className="text-end font-bold pb-2 w-28">{t("Amount", "المبلغ")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inv.items.map((it, i) => (
-                  <tr key={i} className="border-t border-white/10 align-top">
-                    <td className="py-3 pe-2">
-                      <div className="font-medium">{isAr && it.description_ar ? it.description_ar : it.description}</div>
-                    </td>
-                    <td className="py-3 text-end font-mono">{Number(it.quantity).toLocaleString("en-US", { maximumFractionDigits: 3 })}</td>
-                    <td className="py-3 text-end font-mono">{money(it.unit_price)}</td>
-                    <td className="py-3 text-end font-mono font-semibold">{money(it.line_total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mt-4 ms-auto w-full sm:w-72 space-y-1.5 text-sm font-mono">
-              <div className="flex justify-between text-white/60"><span>{t("Subtotal", "المجموع")}</span><span>{money(inv.subtotal)}</span></div>
-              {Number(inv.discount_amount) > 0 && <div className="flex justify-between text-white/60"><span>{t("Discount", "الخصم")}</span><span>−{money(inv.discount_amount)}</span></div>}
-              {(Number(inv.vat_rate) > 0 || Number(inv.vat_amount) > 0) && <div className="flex justify-between text-white/60"><span>{vatPercent(inv.subtotal, inv.discount_amount, inv.vat_rate, inv.vat_amount) == null ? t("VAT", "ضريبة القيمة المضافة") : t(`VAT ${inv.vat_rate}%`, `ضريبة ${inv.vat_rate}%`)}</span><span>{money(inv.vat_amount)}</span></div>}
-              <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10"><span>{t("Total", "الإجمالي")}</span><span>{money(inv.total)}</span></div>
-            </div>
-          </section>
-
-          {balance > 0 && payOptions.length > 0 && (
-            <section className="p-6 sm:p-8 border-b border-white/10">
-              <h2 className="font-bold">{t("How to pay", "طرق الدفع")}</h2>
-              <p className="text-xs text-white/60 mt-1">{t(`Pay ${bizName} directly using one of these:`, `ادفع إلى ${bizName} مباشرة بإحدى الطرق التالية:`)}</p>
-              <div className="mt-4 space-y-2">
+            )}
+            {balance > 0 && payOptions.length > 0 && (
+              <section aria-label={t("How to pay", "طرق الدفع")} className="space-y-2 pt-5 border-t border-white/10">
+                <h2 className="text-sm font-bold">{t("How to pay", "طرق الدفع")}</h2>
                 {payOptions.map((o) => (
-                  <div key={o.key} className="flex items-center justify-between gap-3 p-3 rounded-xl rq-inset border border-white/10">
-                    <div className="min-w-0">
-                      <div className="text-[11px] text-white/60">{o.label}</div>
-                      <div className="font-mono font-semibold break-all" dir="ltr">{o.value}</div>
-                    </div>
-                    <button onClick={() => copy(o.value, o.key)} className="shrink-0 px-3 py-1.5 rounded-lg rq-panel border border-white/10 text-xs font-bold flex items-center gap-1">
-                      {copied === o.key ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied === o.key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
-                    </button>
-                  </div>
+                  <button key={o.key} onClick={() => copy(o.value, o.key)} className="w-full flex items-center gap-3 p-3 rounded-2xl rq-inset border text-start cursor-pointer">
+                    <span className="min-w-0 flex-1"><span className="block text-xs text-white/60">{o.label}</span><span className="block text-sm font-semibold break-all" dir="ltr" style={{ textAlign: isAr ? "right" : "left" }}>{o.value}</span></span>
+                    <span className="shrink-0 inline-flex items-center gap-1 text-xs font-bold rqx-info">{copied === o.key ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}{copied === o.key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}</span>
+                  </button>
                 ))}
-              </div>
-              {confirmLink && (
-                <a href={confirmLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-bold">
-                  <MessageCircle className="w-4 h-4" /> {t("Tell them you've paid", "أخبرهم أنك دفعت")}
-                </a>
-              )}
-            </section>
-          )}
+              </section>
+            )}
+            {balance > 0 && confirmLink && (payOptions.length > 0
+              ? <a href={confirmLink} target="_blank" rel="noopener noreferrer" className="rqx-btn w-full"><MessageCircle className="size-4" aria-hidden="true" />{t("I have paid, tell them", "دفعت، أخبرهم")}</a>
+              : <a href={askLink!} target="_blank" rel="noopener noreferrer" className="rqx-btn w-full"><MessageCircle className="size-4" aria-hidden="true" />{t("Ask how to pay", "اسأل عن طريقة الدفع")}</a>)}
+          </aside>
 
-          {inv.notes && (
-            <section className="p-6 sm:p-8 border-b border-white/10">
-              <div className="text-[11px] font-bold text-white/50 uppercase">{t("Note", "ملاحظة")}</div>
-              <p className="text-sm text-white/80 whitespace-pre-wrap mt-1" dir="auto">{inv.notes}</p>
-            </section>
-          )}
-
-          <footer className="px-6 sm:px-8 py-4 text-[11px] text-white/50 flex items-center justify-between">
-            <span>{t("Questions about this invoice? Contact", "لأي استفسار عن هذه الفاتورة تواصل مع")} {bizName}</span>
-            <a href="https://raqmio.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/70">{t("Made with Raqimo", "صُنعت برقيمو")}</a>
-          </footer>
+          <article className="lg:order-1 rq-panel rounded-3xl border overflow-hidden">
+            <div className="p-6 sm:p-8 flex flex-wrap items-start justify-between gap-4">
+              <div><p className="text-sm text-white/60">{t("Invoice", "فاتورة")}</p><h1 className="text-2xl font-extrabold tabular-nums" dir="ltr">{inv.invoice_number}</h1></div>
+              <dl className="grid grid-cols-2 gap-x-8 text-sm">
+                <div><dt className="text-white/60">{t("Issued", "تاريخ الإصدار")}</dt><dd className="font-semibold mt-0.5">{formatDate(inv.issue_date, isAr)}</dd></div>
+                <div><dt className="text-white/60">{t("Due", "الاستحقاق")}</dt><dd className="font-semibold mt-0.5">{inv.due_date ? formatDate(inv.due_date, isAr) : "—"}</dd></div>
+              </dl>
+            </div>
+            <div className="px-6 sm:px-8 pb-6 grid sm:grid-cols-2 gap-5 text-sm">
+              <div><p className="text-white/60">{t("From", "من")}</p><p className="font-semibold mt-0.5">{bizName}</p>
+                {[biz.address, biz.phone, biz.email].filter(Boolean).map((x) => <p key={x} className="text-white/60"><bdi>{x}</bdi></p>)}
+                {biz.tax_number && <p className="text-white/60">{t("Tax number", "الرقم الضريبي")} {biz.tax_number}</p>}</div>
+              <div><p className="text-white/60">{t("To", "إلى")}</p><p className="font-semibold mt-0.5">{customerName || "—"}</p>
+                {inv.customer?.address && <p className="text-white/60"><bdi>{inv.customer.address}</bdi></p>}</div>
+            </div>
+            <ul className="border-t border-white/10 px-6 sm:px-8">
+              {inv.items.map((it, i) => (
+                <li key={i} className="flex items-start justify-between gap-6 py-4 border-b border-white/10">
+                  <span className="min-w-0"><span className="block font-semibold" dir="auto">{isAr && it.description_ar ? it.description_ar : it.description}</span>
+                    <span className="block text-sm text-white/60 tabular-nums">{qty(it.quantity)} × {money(it.unit_price)}</span></span>
+                  <span className="shrink-0 font-semibold tabular-nums">{money(it.line_total)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="p-6 sm:p-8 ms-auto w-full sm:max-w-sm space-y-2 text-sm">
+              {line(t("Subtotal", "المجموع"), money(inv.subtotal))}
+              {Number(inv.discount_amount) > 0 && line(t("Discount", "الخصم"), `−${money(inv.discount_amount)}`)}
+              {(Number(inv.vat_rate) > 0 || Number(inv.vat_amount) > 0) && line(vatPercent(inv.subtotal, inv.discount_amount, inv.vat_rate, inv.vat_amount) == null ? t("VAT", "ضريبة القيمة المضافة") : t(`VAT ${inv.vat_rate}%`, `ضريبة ${qty(inv.vat_rate)}%`), money(inv.vat_amount))}
+              {line(t("Total", "الإجمالي"), money(inv.total), true)}
+            </dl>
+            {inv.notes && <div className="mx-6 sm:mx-8 mb-8 p-4 rounded-2xl rq-inset border text-sm"><p className="font-semibold">{t("Note", "ملاحظة")}</p><p className="mt-1 text-white/70 whitespace-pre-wrap" dir="auto">{inv.notes}</p></div>}
+          </article>
         </main>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs text-white/60">
+          <span>{t(`Questions? Contact ${bizName}.`, `لأي استفسار تواصل مع ${bizName}.`)}</span>
+          <a href="https://raqmio.com" target="_blank" rel="noopener noreferrer" className="font-semibold">{t("Made with Raqimo", "صُنعت برقيمو")}</a>
+        </footer>
       </div>
     </div>
   );

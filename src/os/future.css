@@ -154,7 +154,7 @@
 :root[data-theme="light"] :is(.rqx-title, .rqx-value, .rqx-strong) { color: #0b1220; }
 :root[data-theme="light"] :is(.rqx-sub, .rqx-label) { color: rgba(11,18,32,.62); }
 .rqx-positive { color: #34d399 !important; } .rqx-negative { color: #fb7185 !important; } .rqx-warning { color: #fbbf24 !important; } .rqx-info { color: #38bdf8 !important; } .rqx-muted { color: rgba(148,163,184,.9) !important; }
-:root[data-theme="light"] .rqx-positive { color: #059669 !important; } :root[data-theme="light"] .rqx-negative { color: #e11d48 !important; } :root[data-theme="light"] .rqx-warning { color: #b45309 !important; }
+:root[data-theme="light"] .rqx-positive { color: #059669 !important; } :root[data-theme="light"] .rqx-negative { color: #e11d48 !important; } :root[data-theme="light"] .rqx-warning { color: #b45309 !important; } :root[data-theme="light"] .rqx-info { color: #0369a1 !important; }
 .rqx-chip-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 12px; background: rgba(31,166,201,.12); color: #38bdf8; }
 .rqx-chip-icon svg { width: 16px; height: 16px; }
 .rqx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 14px; border: 0; cursor: pointer; font-weight: 700; font-size: 14px; color: #fff;

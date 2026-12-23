@@ -63,16 +63,9 @@ function StepIcon({ step, status }: { step: AgentStep; status: LineStatus }) {
   return <CircleCheck />;
 }
 
-function formatValue(v: unknown): string {
-  if (v == null) return "—";
-  if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") return String(v);
-  try { return JSON.stringify(v); } catch { return "—"; }
-}
-
-/** One step, Tool-style: the line, and its input / result / error when expanded. */
+/** One step in plain words, with its result or error when expanded. Tool names and raw inputs stay out: they mean nothing to an owner. */
 export const StepRow: React.FC<{ step: AgentStep; turnStatus: AssistantTurn["status"]; t: T }> = ({ step, turnStatus, t }) => {
   const status = stepStatus(step, turnStatus);
-  const input = step.input && Object.keys(step.input).length ? Object.entries(step.input) : [];
   const line = (
     <TraceLine status={status}>
       <TraceIcon><StepIcon step={step} status={status} /></TraceIcon>
@@ -81,7 +74,7 @@ export const StepRow: React.FC<{ step: AgentStep; turnStatus: AssistantTurn["sta
       {status !== "running" && step.status !== "prepared" && seconds(step.durationMs) && <TraceDescription>{seconds(step.durationMs)}</TraceDescription>}
     </TraceLine>
   );
-  if (!input.length && !step.summary && !step.error) return line;
+  if (!step.summary && !step.error) return line;
   return (
     <TraceCollapsible>
       <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
@@ -89,20 +82,9 @@ export const StepRow: React.FC<{ step: AgentStep; turnStatus: AssistantTurn["sta
         {step.summary && <p dir="auto" className="text-foreground">{step.summary}</p>}
         {step.error && (
           <p dir="auto" className="text-destructive">
-            {step.error.message || t("This step failed.", "تعذّرت هذه الخطوة.")} <span className="font-mono opacity-80">({step.error.code})</span>
+            {step.error.message || t("This step failed.", "تعذّرت هذه الخطوة.")}
           </p>
         )}
-        {input.length > 0 && (
-          <dl dir="ltr" className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-muted p-2.5 font-mono text-[11px] text-foreground">
-            {input.map(([k, v]) => (
-              <React.Fragment key={k}>
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="min-w-0 truncate" title={formatValue(v)}>{formatValue(v)}</dd>
-              </React.Fragment>
-            ))}
-          </dl>
-        )}
-        {step.tool && <p dir="ltr" className="text-start font-mono text-[11px] text-muted-foreground">{step.tool}</p>}
       </TraceCollapsibleContent>
     </TraceCollapsible>
   );

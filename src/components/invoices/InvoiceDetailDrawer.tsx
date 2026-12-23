@@ -2,31 +2,22 @@ import React, { useCallback, useEffect, useState } from "react";
 import { confirmDialog } from "../ConfirmHost";
 import { vatPercent } from "../../lib/vat";
 import {
-  X, Send, Truck, Eye, FileDown, CheckCircle2, Radio, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox,
+  X, Send, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox,
 } from "lucide-react";
 import { useApp, mapApiInvoice } from "../../context/AppContext";
 import { raqimoApi } from "../../lib/api";
 import { supabase } from "../../lib/supabase";
 import { formatCurrency, formatDate, getStatusBadge, generateWhatsAppLink, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
 import { Invoice, PaymentMethod } from "../../types";
+import { InvoiceJourney } from "./InvoiceJourney";
+import type { InvoiceEvent } from "./journey";
+import { Avatar } from "../v2/Avatar";
 import { RecordPaymentModal } from "./RecordPaymentModal";
 import { requestInboxOpen, sendInvoiceReminder, useWhatsAppConnected, type RemindOutcome } from "../../features/whatsapp/inboxRoute";
 import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 
-interface Ev { id: string; type: string; channel?: string; created_at: string }
+type Ev = InvoiceEvent;
 interface Pay { id: string; amount: number; method: PaymentMethod; reference?: string | null; paid_at: string }
-
-const STEPS = [
-  { key: "sent", en: "Sent", ar: "أُرسلت", icon: Send, match: ["sent"] },
-  { key: "delivered", en: "Shared with customer", ar: "شوركت مع العميل", icon: Truck, match: ["delivered"] },
-  // These three can happen many times — the customer may reopen, re-view or
-  // re-download the invoice — so the UI collapses the repeats into a count plus
-  // the most recent time ("Opened 5 times · last 2h ago").
-  { key: "opened", en: "Link opened", ar: "فُتح الرابط", icon: Radio, match: ["link_opened"], repeat: true },
-  { key: "viewed", en: "Viewed by customer", ar: "شاهدها العميل", icon: Eye, match: ["viewed"], repeat: true },
-  { key: "downloaded", en: "PDF downloaded", ar: "حُمّل الـ PDF", icon: FileDown, match: ["pdf_downloaded"], repeat: true },
-  { key: "paid", en: "Paid in full", ar: "دُفعت بالكامل", icon: CheckCircle2, match: ["paid"] },
-];
 
 /**
  * Everything about one invoice in one place: what was billed, what has been
@@ -153,27 +144,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
     ws.setActiveSection("social-inbox");
   };
 
-  const has = (m: string[]) => events.some((e) => m.includes(e.type)) || (m.includes("paid") && invoice?.status === "paid");
-  const at = (m: string[]) => events.find((e) => m.includes(e.type))?.created_at;
   const money = (n: number) => formatCurrency(n, invoice?.currency ?? "EGP", isAr);
-
-  // Collapse repeated events: how many times it happened, and when it last did.
-  const countOf = (m: string[]) => events.filter((e) => m.includes(e.type)).length;
-  const lastAt = (m: string[]) => {
-    const times = events.filter((e) => m.includes(e.type)).map((e) => e.created_at).sort();
-    return times.length ? times[times.length - 1] : undefined;
-  };
-  const absTime = (iso: string) =>
-    new Date(iso).toLocaleString(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
-  const relTime = (iso: string) => {
-    const rtf = new Intl.RelativeTimeFormat(isAr ? "ar-EG" : "en", { numeric: "auto" });
-    const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (Math.abs(mins) < 1) return isAr ? "الآن" : "just now";
-    if (Math.abs(mins) < 60) return rtf.format(-mins, "minute");
-    const hrs = Math.round(mins / 60);
-    if (Math.abs(hrs) < 24) return rtf.format(-hrs, "hour");
-    return rtf.format(-Math.round(hrs / 24), "day");
-  };
 
   return (
     <div className="rq-overlay rq-drawer rq-scrim fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={close}>
@@ -208,43 +179,47 @@ export const InvoiceDetailDrawer: React.FC = () => {
         {invoice && (
           <div className="p-6 space-y-6">
             {/* Who + amounts */}
-            <div>
-              <div className="text-[11px] text-white/45">{isAr ? "العميل" : "Customer"}</div>
-              <div className="text-lg font-bold">{invoice.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
+            <div className="flex items-center gap-3">
+              <Avatar name={invoice.customerName || "—"} size={46} />
+              <div className="min-w-0">
+              <div className="text-lg font-bold truncate">{invoice.customerName || (isAr ? "بدون عميل" : "No customer")}</div>
               <div className="text-xs text-white/65 mt-0.5 tabular-nums">
                 {isAr ? "أُصدرت" : "Issued"} {formatDate(invoice.issueDate, isAr)}
                 {invoice.dueDate ? ` · ${isAr ? "تستحق" : "Due"} ${formatDate(invoice.dueDate, isAr)}` : ` · ${isAr ? "بدون تاريخ استحقاق" : "No due date"}`}
               </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+              <div className="p-3 rounded-2xl rq-inset border">
                 <div className="text-[10px] text-white/45">{isAr ? "الإجمالي" : "Total"}</div>
                 <div className="text-sm font-bold tabular-nums mt-0.5">{money(invoice.total)}</div>
               </div>
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+              <div className="p-3 rounded-2xl rq-inset border">
                 <div className="text-[10px] text-white/45">{isAr ? "المدفوع" : "Paid"}</div>
-                <div className="text-sm font-bold tabular-nums mt-0.5 text-emerald-400">{money(invoice.amountPaid)}</div>
+                <div className="text-sm font-bold tabular-nums mt-0.5 rqx-strong">{money(invoice.amountPaid)}</div>
               </div>
-              <div className={`p-3 rounded-2xl border ${invoice.balanceDue > 0 && invoice.status !== "void" ? "bg-amber-500/[0.06] border-amber-500/20" : "bg-white/[0.03] border-white/5"}`}>
+              <div className={`p-3 rounded-2xl border ${invoice.balanceDue > 0 && invoice.status !== "void" ? "rq-inset border-amber-500/40!" : "rq-inset"}`}>
                 <div className="text-[10px] text-white/45">{isAr ? "المتبقي" : "Still due"}</div>
                 <div className="text-sm font-bold tabular-nums mt-0.5 text-amber-300">{invoice.status === "void" ? "—" : money(invoice.balanceDue)}</div>
               </div>
             </div>
 
+            {invoice.status !== "draft" && invoice.status !== "void" && <InvoiceJourney events={events} invoice={invoice} isAr={isAr} />}
+
             {/* Actions allowed right now */}
             {invoice.status !== "void" && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
                 {invoice.status === "draft" ? (
                   <button disabled={!!busy} onClick={() => run("send", async () => { const r = await sendInvoice(invoice.id); if (r.ok) await load(invoice.id); return r; })}
-                    className="col-span-2 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50">
+                    className="col-span-2 py-3 rounded-2xl bg-emerald-500 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
                     {busy === "send" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     {isAr ? "إرسال الفاتورة (تفعيل الرابط)" : "Send invoice (activate link)"}
                   </button>
                 ) : (
                   <>
                     {invoice.canRecordPayment && (
-                      <button onClick={() => setPaying(true)} className="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-black flex items-center justify-center gap-2">
+                      <button onClick={() => setPaying(true)} className="py-3 rounded-2xl bg-emerald-500 text-sm font-bold flex items-center justify-center gap-2">
                         <Wallet className="w-4 h-4" /> {isAr ? "تسجيل دفعة" : "Record payment"}
                       </button>
                     )}
@@ -290,7 +265,8 @@ export const InvoiceDetailDrawer: React.FC = () => {
                 )}
               </div>
             )}
-            {canRemind && (waConnected === false || remind?.kind === "fallback") && (
+            {canRemind && !invoice.customerPhone && <p className="text-xs rqx-muted">{isAr ? "أضف رقم هاتف العميل لترسل له تذكيرًا." : "Add the customer's phone number to send a reminder."}</p>}
+            {canRemind && reminder && (waConnected === false || remind?.kind === "fallback") && (
               <p className="text-[11px] text-white/60 flex items-start gap-1.5" data-testid="invoice-remind-hint">
                 <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 {isAr ? "هذا يفتح واتساب على جهازك. اربط واتساب من القنوات لترسل من رقيمو وتظهر الرسالة في صندوق المحادثات."
@@ -302,13 +278,13 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
             {/* Items */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "البنود" : "Items"}</h3>
+              <h3 className="text-sm font-bold rqx-strong mb-2">{isAr ? "البنود" : "Items"}</h3>
               <div className="rounded-2xl border border-white/5 divide-y divide-white/5">
                 {invoice.items.map((it) => (
                   <div key={it.id} className="p-3 flex items-start justify-between gap-3 text-sm">
                     <div className="min-w-0">
                       <div className="font-semibold break-words">{it.name}</div>
-                      <div className="text-[11px] text-white/45 tabular-nums">{it.quantity} × {money(it.price)}</div>
+                      <div className="text-[11px] text-white/45 tabular-nums">{it.quantity.toLocaleString(isAr ? "ar-EG" : "en-US")} × {money(it.price)}</div>
                     </div>
                     <div className="font-mono font-bold shrink-0">{money(it.quantity * it.price)}</div>
                   </div>
@@ -325,7 +301,7 @@ export const InvoiceDetailDrawer: React.FC = () => {
 
             {/* Payments */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
+              <h3 className="text-sm font-bold rqx-strong mb-2">{isAr ? "المدفوعات" : "Payments"}</h3>
               {payments.length === 0 ? (
                 <p className="text-xs text-white/60">{isAr ? "لم تُسجل أي مدفوعات بعد." : "No payments recorded yet."}</p>
               ) : (
@@ -354,48 +330,6 @@ export const InvoiceDetailDrawer: React.FC = () => {
                 </div>
               )}
             </section>
-
-            {/* Activity */}
-            {invoice.status !== "draft" && invoice.status !== "void" && (
-              <section>
-                <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest tabular-nums mb-3">{isAr ? "نشاط الفاتورة" : "What happened"}</h3>
-                <ol>
-                  {STEPS.map((s, i) => {
-                    const done = has(s.match);
-                    const Icon = s.icon;
-                    const times = countOf(s.match);
-                    const last = lastAt(s.match) ?? at(s.match);
-                    let detail: string;
-                    if (!done) {
-                      detail = isAr ? "لم يحدث بعد" : "Not yet";
-                    } else if (s.repeat && times > 1 && last) {
-                      // "5 times · last 2h ago" / "٥ مرات · آخرها قبل ساعتين"
-                      detail = isAr
-                        ? `${times.toLocaleString("ar-EG")} مرات · آخرها ${relTime(last)}`
-                        : `${times} times · last ${relTime(last)}`;
-                    } else if (last) {
-                      detail = absTime(last);
-                    } else {
-                      detail = isAr ? "تم" : "Done";
-                    }
-                    return (
-                      <li key={s.key} className="flex gap-3">
-                        <div className="flex flex-col items-center">
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center border ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "rq-inset border-white/10 text-white/60"}`}>
-                            <Icon className="w-4 h-4" aria-hidden="true" />
-                          </span>
-                          {i < STEPS.length - 1 && <span className={`w-px flex-1 min-h-[14px] ${done ? "bg-emerald-500/40" : "bg-white/10"}`} />}
-                        </div>
-                        <div className={`pb-3 ${done ? "" : "opacity-45"}`}>
-                          <p className="text-sm font-bold">{isAr ? s.ar : s.en}</p>
-                          <p className="text-[11px] text-white/45 tabular-nums">{detail}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            )}
 
             {/* Danger zone */}
             {invoice.status !== "void" && (
