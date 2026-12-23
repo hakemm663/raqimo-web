@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
+import { Skeleton } from "../../components/ui/skeleton";
 import { useWorkspace } from "../context/WorkspaceContext";
 
 /** Language helper + the caller's real role from the backend. */
@@ -73,7 +74,15 @@ export const Badge: React.FC<{ tone?: "green" | "amber" | "rose" | "cyan" | "gre
 };
 
 export const Loading: React.FC<{ label?: string }> = ({ label }) => (
-  <div className="py-10 flex items-center justify-center gap-2 text-xs text-white/50"><Loader2 className="w-4 h-4 animate-spin" />{label}</div>
+  <div role="status" aria-busy="true" className="space-y-3 py-3">
+    <span className="sr-only">{label ?? "Loading"}</span>
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className="flex items-center gap-3">
+        <Skeleton className="size-10 shrink-0 rounded-xl" />
+        <div className="flex-1 space-y-2"><Skeleton className="h-3 rounded-md" style={{ width: `${70 - i * 9}%` }} /><Skeleton className="h-2.5 rounded-md" style={{ width: `${40 - i * 5}%` }} /></div>
+      </div>
+    ))}
+  </div>
 );
 
 export const ErrorBox: React.FC<{ message: string; onRetry?: () => void; retryLabel?: string }> = ({ message, onRetry, retryLabel = "Retry" }) => (

@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -99,7 +101,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <select
+            <SelectField
               value={project.status}
               onChange={(e) => updateProject(project.id, { status: e.target.value as ProjectStatus })}
               aria-label="Project status"
@@ -110,7 +112,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
               <option value="On Hold">On Hold</option>
               <option value="Completed">Completed</option>
               <option value="Archived">Archived</option>
-            </select>
+            </SelectField>
 
             <button
               onClick={() => openQuickCreate({ mode: "task", projectId: project.id })}
@@ -244,8 +246,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 placeholder={isAr ? "عنوان المرحلة..." : "New milestone title..."}
                 className="flex-1 px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
               />
-              <input
-                type="date"
+              <DateField
                 value={msDate}
                 onChange={(e) => setMsDate(e.target.value)}
                 className="px-2 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"

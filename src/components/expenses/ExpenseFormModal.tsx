@@ -1,3 +1,4 @@
+import { DateField } from "@/src/components/ui/date-field";
 import React, { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
@@ -108,7 +109,7 @@ export const ExpenseFormModal: React.FC<{
 
         <div>
           <label htmlFor="exp-date" className="block text-[11px] font-bold text-white/60">{isAr ? "التاريخ" : "Date"}</label>
-          <input id="exp-date" type="date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
+          <DateField id="exp-date" max={businessToday()} value={date} onChange={(e) => setDate(e.target.value)}
             className="mt-1.5 w-full bg-[#141414] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
 

@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { Plus, Search, Kanban } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -114,7 +115,7 @@ export const BoardsPage: React.FC = () => {
       {/* Controls */}
       <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-white/40 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -123,7 +124,7 @@ export const BoardsPage: React.FC = () => {
           />
         </div>
 
-        <select
+        <SelectField
           value={selectedProjId}
           onChange={(e) => setSelectedProjId(e.target.value)}
           aria-label="Filter board by project"
@@ -135,9 +136,9 @@ export const BoardsPage: React.FC = () => {
               {p.name}
             </option>
           ))}
-        </select>
+        </SelectField>
 
-        <select
+        <SelectField
           value={groupBy}
           onChange={(e) => setGroupBy(e.target.value as any)}
           aria-label="Group board by"
@@ -146,7 +147,7 @@ export const BoardsPage: React.FC = () => {
           <option value="status">{isAr ? "تجميع: الحالة" : "Group: Status"}</option>
           <option value="priority">{isAr ? "تجميع: الأولوية" : "Group: Priority"}</option>
           <option value="assignee">{isAr ? "تجميع: المسؤول" : "Group: Assignee"}</option>
-        </select>
+        </SelectField>
       </div>
 
       <TaskBoardView

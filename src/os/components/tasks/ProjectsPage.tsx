@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { Plus, Search, FolderKanban, Building2, Calendar } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -66,7 +67,7 @@ export const ProjectsPage: React.FC = () => {
 
       <div className="p-4 rounded-3xl bg-[#0F0F0F] border border-white/5 flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-white/40 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-muted-foreground z-10 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -75,7 +76,7 @@ export const ProjectsPage: React.FC = () => {
           />
         </div>
 
-        <select
+        <SelectField
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as any)}
           aria-label="Filter projects by status"
@@ -86,7 +87,7 @@ export const ProjectsPage: React.FC = () => {
           <option value="Active">Active</option>
           <option value="On Hold">On Hold</option>
           <option value="Completed">Completed</option>
-        </select>
+        </SelectField>
       </div>
 
       {filteredProjects.length === 0 ? (

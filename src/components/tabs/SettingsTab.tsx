@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
@@ -484,7 +485,7 @@ export const SettingsTab: React.FC = () => {
               <label className="text-[11px] font-medium text-white/65 block mb-1.5">
                 {isAr ? "العملة الافتراضية للفواتير" : "Default Billing Currency"}
               </label>
-              <select
+              <SelectField
                 value={form.defaultCurrency}
                 onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value as CurrencyCode })}
                 className="w-full bg-[#050505] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"
@@ -494,7 +495,7 @@ export const SettingsTab: React.FC = () => {
                 <option value="USD">USD ($ - US Dollar)</option>
                 <option value="AED">AED (د.إ - الدرهم الإماراتي)</option>
                 <option value="EUR">EUR (€ - Euro)</option>
-              </select>
+              </SelectField>
             </div>
 
             <div>

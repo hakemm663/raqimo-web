@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { CalendarClock, PackagePlus, Plus, Trash2, X } from "lucide-react";
 import { GlassCard, StatCard, StatusBadge, EmptyState } from "../../../components/v2/ui";
@@ -121,14 +123,14 @@ export const ReceiveBatches: React.FC<{ products: readonly BatchProduct[]; onDon
         <div key={i} className="grid grid-cols-2 sm:grid-cols-[1.6fr_.7fr_1fr_1fr_.8fr_auto] gap-2 items-end">
           <div className="col-span-2 sm:col-span-1">
             <Field label={t("Product", "المنتج")}>
-              <select className={inputCls} value={l.productId} onChange={(e) => set(i, "productId", e.target.value)}>
+              <SelectField className={inputCls} value={l.productId} onChange={(e) => set(i, "productId", e.target.value)}>
                 <option value="">—</option>
                 {options.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}
-              </select>
+              </SelectField>
             </Field>
           </div>
           <Field label={t("Quantity", "الكمية")}><input className={inputCls} inputMode="decimal" value={l.qty} onChange={(e) => set(i, "qty", e.target.value.replace(/[^\d.]/g, ""))} /></Field>
-          <Field label={t("Expiry date", "تاريخ الصلاحية")}><input className={inputCls} type="date" min={minDate} value={l.expiry} onChange={(e) => set(i, "expiry", e.target.value)} /></Field>
+          <Field label={t("Expiry date", "تاريخ الصلاحية")}><DateField className={inputCls} min={minDate} value={l.expiry} onChange={(e) => set(i, "expiry", e.target.value)} /></Field>
           <Field label={t("Batch no.", "رقم التشغيلة")}><input className={inputCls} value={l.batchNo} maxLength={60} onChange={(e) => set(i, "batchNo", e.target.value)} /></Field>
           <Field label={t("Cost each", "تكلفة الوحدة")}><input className={inputCls} inputMode="decimal" value={l.cost} onChange={(e) => set(i, "cost", e.target.value.replace(/[^\d.]/g, ""))} /></Field>
           <GhostButton aria-label={t("Remove line", "حذف السطر")} className="!px-2 justify-self-end" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X className="w-4 h-4" /></GhostButton>

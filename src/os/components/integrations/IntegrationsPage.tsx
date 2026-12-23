@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useState } from "react";
 import { Plug, Terminal, Webhook, RefreshCw, CheckCircle2, AlertTriangle, Play, Copy, ShieldCheck, Clock, Save, Code2, Lock } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -405,11 +406,11 @@ const RuleEditor: React.FC<{ rule: AssignmentRule | null; members: Member[]; can
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Field label={t("How to assign", "طريقة التوزيع")}>
-          <select className={input} value={form.strategy} disabled={!canEdit} onChange={(e) => set("strategy", e.target.value as RuleInput["strategy"])}>
+          <SelectField className={input} value={form.strategy} disabled={!canEdit} onChange={(e) => set("strategy", e.target.value as RuleInput["strategy"])}>
             <option value="round_robin">{t("Round robin (take turns)", "بالتناوب")}</option>
             <option value="least_busy">{t("Least busy first", "الأقل انشغالًا أولًا")}</option>
             <option value="fixed">{t("Always the first person", "دائمًا أول شخص")}</option>
-          </select>
+          </SelectField>
         </Field>
         <Field label={t("Alert if no reply within (minutes)", "تنبيه إذا لم يتم الرد خلال (دقيقة)")} hint={t("Empty = no reply-time alert. 5–1440.", "فارغ = بدون تنبيه. من 5 إلى 1440.")}>
           <input className={input} type="number" min={5} max={1440} disabled={!canEdit} value={form.slaMinutes ?? ""} onChange={(e) => set("slaMinutes", e.target.value ? Number(e.target.value) : null)} />

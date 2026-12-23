@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
 import {
@@ -188,10 +190,10 @@ export const EmployeesPage: React.FC = () => {
           <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-white/40" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Search name, e-mail, code…", "ابحث بالاسم أو البريد أو الكود…")} className={`${input} ps-8`} />
         </div>
-        <select value={dept} onChange={(e) => setDept(e.target.value)} className={`${input} w-auto`}>
+        <SelectField value={dept} onChange={(e) => setDept(e.target.value)} className={`${input} w-auto`}>
           <option value="all">{t("All departments", "كل الأقسام")}</option>
           {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
+        </SelectField>
         <div className="flex rounded-xl bg-white/5 p-1 text-xs font-bold">
           {(["active", "archived"] as const).map((s) => (
             <button key={s} onClick={() => setStatus(s)} className={`px-3 py-1.5 rounded-lg cursor-pointer ${status === s ? "bg-white/10 text-white" : "text-white/50"}`}>
@@ -315,10 +317,10 @@ const EmployeeDetail: React.FC<{ emp: Employee; canManage: boolean; onClose?: ()
             <p className="text-[11px] text-white/50 truncate">{upload.file.name}</p>
             <div className="grid grid-cols-2 gap-2">
               <input value={upload.title} onChange={(e) => setUpload({ ...upload, title: e.target.value })} className={input} placeholder={t("Title", "العنوان")} />
-              <select value={upload.category} onChange={(e) => setUpload({ ...upload, category: e.target.value as HrDocument["category"] })} className={input}>
+              <SelectField value={upload.category} onChange={(e) => setUpload({ ...upload, category: e.target.value as HrDocument["category"] })} className={input}>
                 <option value="contract">{t("Employment contract", "عقد عمل")}</option><option value="id">{t("ID / passport", "هوية / جواز")}</option>
                 <option value="certificate">{t("Certificate", "شهادة")}</option><option value="other">{t("Other", "أخرى")}</option>
-              </select>
+              </SelectField>
             </div>
             <div className="flex gap-2">
               <button disabled={busy === "upload" || !upload.title.trim()} className={`${btnPrimary} flex-1`} onClick={() => act("upload", async () => {
@@ -428,21 +430,21 @@ const EmployeeForm: React.FC<{
             <datalist id="hr-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
           </Field>
           <Field label={t("Employment type", "نوع التوظيف")}>
-            <select className={input} value={f.employmentType} onChange={(e) => set("employmentType", e.target.value)}>
+            <SelectField className={input} value={f.employmentType} onChange={(e) => set("employmentType", e.target.value)}>
               {Object.entries(EMPLOYMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{isAr ? v.ar : v.en}</option>)}
-            </select>
+            </SelectField>
           </Field>
-          <Field label={t("Start date", "تاريخ البدء")}><input type="date" className={input} value={f.startDate ?? ""} onChange={(e) => set("startDate", e.target.value)} /></Field>
+          <Field label={t("Start date", "تاريخ البدء")}><DateField className={input} value={f.startDate ?? ""} onChange={(e) => set("startDate", e.target.value)} /></Field>
           <Field label={t("Access role in Raqimo", "صلاحية الدخول في رقيمو")} hint={t("Controls what they can open — see Roles & Permissions.", "تحدد ما يمكنه فتحه — راجع الأدوار والصلاحيات.")}>
-            <select className={input} value={f.accessRole} onChange={(e) => set("accessRole", e.target.value)}>
+            <SelectField className={input} value={f.accessRole} onChange={(e) => set("accessRole", e.target.value)}>
               {ASSIGNABLE.map((r) => <option key={r} value={r}>{isAr ? ROLE_LABEL[r].ar : ROLE_LABEL[r].en}</option>)}
-            </select>
+            </SelectField>
           </Field>
           <Field label={t("Shift", "الوردية")} hint={shifts.length ? undefined : t("Create shifts in Shifts & Schedule.", "أنشئ الورديات من صفحة الورديات.")}>
-            <select className={input} value={f.shiftId ?? ""} onChange={(e) => set("shiftId", e.target.value || null)}>
+            <SelectField className={input} value={f.shiftId ?? ""} onChange={(e) => set("shiftId", e.target.value || null)}>
               <option value="">{t("No shift", "بدون وردية")}</option>
               {shifts.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.startTime}–{s.endTime})</option>)}
-            </select>
+            </SelectField>
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("Annual leave (days)", "إجازة سنوية (أيام)")}><input type="number" min={0} max={365} step={0.5} className={input} value={f.annualLeaveDays} onChange={(e) => set("annualLeaveDays", e.target.value)} /></Field>

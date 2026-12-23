@@ -1,3 +1,4 @@
+import { axisTick, chartCursor, ChartTip } from "../ui/chart-kit";
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp, HomePeriod } from "../../context/AppContext";
 import {
@@ -224,14 +225,12 @@ export const InsightsTab: React.FC = () => {
           <div className="h-52" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
-                <YAxis tick={{ fontSize: 9, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false}
+                <XAxis dataKey="name" reversed={isAr} tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
+                <YAxis orientation={isAr ? "right" : "left"} tick={axisTick} axisLine={false} tickLine={false}
                   tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-                <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }}
-                  labelFormatter={(label, items) => (items?.[0]?.payload as { fullLabel?: string } | undefined)?.fullLabel ?? String(label)}
-                  itemSorter={(item) => (item.dataKey === "income" ? 0 : 1)}
-                  contentStyle={{ backgroundColor: "#0A0A0A", borderColor: "rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 11, color: "#fff" }}
-                  formatter={(v: any, k: any) => [money(Number(v)), k === "income" ? (isAr ? "محصّل" : "Received") : isAr ? "مصروفات" : "Expenses"]} />
+                <Tooltip cursor={chartCursor} itemSorter={(item) => (item.dataKey === "income" ? 0 : 1)}
+                  content={<ChartTip format={(v) => money(v)} title={(l, p) => p?.fullLabel ?? l}
+                    nameOf={(i) => (i.dataKey === "income" ? (isAr ? "محصّل" : "Received") : isAr ? "مصروفات" : "Expenses")} />} />
                 <Legend formatter={(k) => (k === "income" ? (isAr ? "محصّل" : "Received") : isAr ? "مصروفات" : "Expenses")} wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="income" fill="#10b981" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="expenses" fill="#f43f5e" radius={[4, 4, 0, 0]} />
@@ -350,8 +349,7 @@ export const InsightsTab: React.FC = () => {
                   <Pie data={cats} dataKey="amount" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={62} paddingAngle={2}>
                     {cats.map((c, i) => <Cell key={i} fill={c.color} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: "#0A0A0A", borderColor: "rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 11, color: "#fff" }}
-                    formatter={(v: any) => money(Number(v))} />
+                  <Tooltip content={<ChartTip format={(v) => money(v)} title={() => null} />} />
                 </PieChart>
               </ResponsiveContainer>
             </div>

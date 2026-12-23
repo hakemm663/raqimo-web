@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Boxes, Camera, Minus, Pause, Percent, Plus, Printer, Receipt, Repeat, RotateCcw, ScanLine, Trash2, X } from "lucide-react";
 import { EmptyState, GlassCard } from "../../../components/v2/ui";
@@ -398,9 +399,9 @@ export const PosRegister: React.FC<{ counter: boolean; onDone?: () => void; onSo
         )}
         {!counter && (
           <Field label={t("Channel", "القناة")}>
-            <select className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
+            <SelectField className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
               {["whatsapp", "social", "online", "manual"].map((c) => <option key={c} value={c}>{label(isAr, c)}</option>)}
-            </select>
+            </SelectField>
           </Field>
         )}
         {rxNames.length > 0 && (

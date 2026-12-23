@@ -27,11 +27,11 @@ const FIELD_LABEL: Record<Field, [string, string]> = {
   name: ["Name", "الاسم"], nameAr: ["Arabic name", "الاسم بالعربي"], sku: ["Barcode", "الباركود"], price: ["Price", "السعر"],
   cost: ["Cost", "التكلفة"], size: ["Size", "المقاس"], colour: ["Colour", "اللون"], collection: ["Collection", "المجموعة"],
   stock: ["Stock", "الكمية"], image: ["Photo", "الصورة"], batch: ["Batch", "التشغيلة"], expiry: ["Expiry", "الصلاحية"],
-  rx: ["Prescription", "روشتة"], vat: ["VAT %", "الضريبة %"],
+  rx: ["Prescription", "روشتة"], unit: ["Sold per", "يُباع بالـ"], vat: ["VAT %", "الضريبة %"],
 };
 const FIELD_HEADER: Record<Field, string> = {
   name: "name", nameAr: "name_ar", sku: "barcode", price: "price", cost: "cost", size: "size", colour: "colour",
-  collection: "collection", stock: "stock", image: "image", batch: "batch", expiry: "expiry", rx: "prescription", vat: "vat",
+  collection: "collection", stock: "stock", image: "image", batch: "batch", expiry: "expiry", rx: "prescription", vat: "vat", unit: "unit",
 };
 
 export function issueText(t: (en: string, ar: string) => string, i: Issue): string {
@@ -59,6 +59,7 @@ export function issueText(t: (en: string, ar: string) => string, i: Issue): stri
     case "image_invalid": return t("Photo link isn't a valid web address — added without a photo.", "رابط الصورة غير صالح — أُضيف بدون صورة.");
     case "cost_invalid": return t(`Cost “${d}” isn't a number — added without a cost.`, `التكلفة «${d}» ليست رقمًا — أُضيف بدون تكلفة.`);
     case "stock_not_saved": return t("Added, but its stock count wasn't recorded — set it in Inventory.", "أُضيف لكن لم تُسجَّل كميته — اضبطها من المخزون.");
+    case "photo_link": return t(`The photo link didn't work${d ? ` (${d})` : ""}. Add the photo on the product.`, `رابط الصورة لم يعمل${d ? ` (${d})` : ""}. أضف الصورة من صفحة المنتج.`);
     case "photo_missing": return t(`Photo “${d}” wasn't among the picked files.`, `الصورة «${d}» ليست ضمن الملفات المختارة.`);
     case "photo_type": return t(`Photo ${d ?? ""} must be JPG, PNG, WebP or AVIF.`, `الصورة ${d ?? ""} يجب أن تكون JPG أو PNG أو WebP أو AVIF.`);
     case "photo_big": return t(`Photo ${d ?? ""} is over 5 MB.`, `الصورة ${d ?? ""} أكبر من 5 ميجابايت.`);
@@ -152,7 +153,18 @@ export const ImportDialog: React.FC<{ onClose: () => void; onDone: () => void; p
       if (up.ok) res.photos++;
       else res.photoIssues.push({ row: src.row, name: src.name ?? "", code: up.code, detail: up.detail ?? photo.name });
     }, (n) => setProgress({ done: n, total: jobs.length, photos: true }));
-    res.photos += rows.filter((r) => isLink(r.image) && made.some((m) => m.row === r.row) && !res.warnings.some((w) => w.row === r.row && w.code === "image_invalid")).length;
+    // A linked photo is copied into Raqimo once and shown on every row that uses it; the app never shows other sites' images.
+    const linked = new Map<string, ImportRow[]>();
+    for (const m of made) {
+      const r = byRow.get(m.row)!;
+      if (isLink(r.image) && !sheet?.photos.has(r.row - 1) && !res.warnings.some((w) => w.row === r.row && w.code === "image_invalid")) linked.set(r.image!.trim(), [...(linked.get(r.image!.trim()) ?? []), r]);
+    }
+    setProgress({ done: 0, total: linked.size, photos: true });
+    await pool([...linked], 4, async ([url, users]) => {
+      const got = await raqimoApi.productImageFromLink(url);
+      if (got.success) res.photos += users.length;
+      else res.photoIssues.push({ row: users[0].row, name: users[0].name ?? "", code: "photo_link", detail: got.error });
+    }, (n) => setProgress({ done: n, total: linked.size, photos: true }));
 
     const sort = (a: Issue, b: Issue) => a.row - b.row;
     res.failed.sort(sort); res.warnings.sort(sort); res.photoIssues.sort(sort);

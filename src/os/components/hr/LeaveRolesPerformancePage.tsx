@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { confirmDialog } from "@/src/components/ConfirmHost";
 import { Award, CalendarRange, Check, CheckSquare, Lock, Plus, ShieldCheck, Star, Target, Trash2, X } from "lucide-react";
@@ -122,9 +124,9 @@ const LeaveForm: React.FC<{ me?: Employee; team?: Employee[]; onDone: () => void
       <h3 className="text-sm font-bold text-white flex items-center gap-2"><Plus className="w-4 h-4 text-cyan-400" />{recording ? t("Record leave for an employee", "تسجيل إجازة لموظف") : t("Request leave", "طلب إجازة")}</h3>
       {recording && (
         <Field label={t("Employee", "الموظف")} hint={t("Recorded leave is approved immediately and deducted from the balance.", "الإجازة المسجلة تُعتمد فورًا وتُخصم من الرصيد.")}>
-          <select className={input} value={who} onChange={(e) => setWho(e.target.value)}>
+          <SelectField className={input} value={who} onChange={(e) => setWho(e.target.value)}>
             {team!.filter((e) => e.userId).map((e) => <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode})</option>)}
-          </select>
+          </SelectField>
         </Field>
       )}
       {me && (
@@ -134,13 +136,13 @@ const LeaveForm: React.FC<{ me?: Employee; team?: Employee[]; onDone: () => void
         </div>
       )}
       <Field label={t("Type", "النوع")}>
-        <select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as LeaveRow["kind"] })}>
+        <SelectField className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as LeaveRow["kind"] })}>
           {Object.entries(LEAVE_LABEL).map(([k, v]) => <option key={k} value={k}>{isAr ? v.ar : v.en}</option>)}
-        </select>
+        </SelectField>
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label={t("From", "من")}><input type="date" className={input} value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value, endDate: e.target.value > f.endDate ? e.target.value : f.endDate })} /></Field>
-        <Field label={t("To", "إلى")}><input type="date" min={f.startDate} className={input} value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
+        <Field label={t("From", "من")}><DateField className={input} value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value, endDate: e.target.value > f.endDate ? e.target.value : f.endDate })} /></Field>
+        <Field label={t("To", "إلى")}><DateField min={f.startDate} className={input} value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
       </div>
       <p className={`text-xs font-bold ${over ? "text-rose-400" : "text-cyan-400"}`}>
         {t(`${days} day(s)`, `${days} يوم`)}{balance != null ? ` · ${over ? t("more than your balance", "أكثر من رصيدك") : t(`${balance - days} left after`, `يتبقى ${balance - days}`)}` : ""}
@@ -222,9 +224,9 @@ export const RolesPermissionsPage: React.FC = () => {
             (emps.data ?? []).map((e) => (
               <div key={e.id} className={`${tile} flex flex-wrap items-center justify-between gap-2 text-xs`}>
                 <div><p className="font-bold text-white">{e.fullName}</p><p className="text-[11px] text-white/50">{e.email}</p></div>
-                <select disabled={saving === e.id || !e.hasLogin} value={e.accessRole} onChange={(ev) => void changeRole(e, ev.target.value)} className={`${input} w-auto min-w-[200px]`}>
+                <SelectField disabled={saving === e.id || !e.hasLogin} value={e.accessRole} onChange={(ev) => void changeRole(e, ev.target.value)} className={`${input} w-auto min-w-[200px]`}>
                   {ASSIGNABLE.map((r) => <option key={r} value={r}>{label(r)}</option>)}
-                </select>
+                </SelectField>
               </div>
             ))}
         </div>
@@ -308,7 +310,7 @@ const GoalsPanel: React.FC<{ emp: Employee; goals: Goal[]; canManage: boolean; o
         }); }}>
           <input autoFocus className={input} placeholder={t("Goal, e.g. Close 10 deals this quarter", "الهدف، مثل: إغلاق 10 صفقات هذا الربع")} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <textarea rows={2} className={input} placeholder={t("Details (optional)", "تفاصيل (اختياري)")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-          <div className="flex gap-2"><input type="date" className={`${input} w-auto`} value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} />
+          <div className="flex gap-2"><DateField className={`${input} w-auto`} value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} />
             <button type="submit" disabled={busy === "add"} className={`${btnPrimary} flex-1`}>{t("Save goal", "حفظ الهدف")}</button><button type="button" onClick={() => setAdding(false)} className={btnGhost}>{t("Cancel", "إلغاء")}</button></div>
         </form>
       )}

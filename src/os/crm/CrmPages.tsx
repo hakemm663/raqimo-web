@@ -1,3 +1,4 @@
+import { DateTimeField } from "@/src/components/ui/date-field";
 import React, { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Building2, CalendarClock, Check, Clock, Edit3, Handshake, PhoneCall, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -6,7 +7,7 @@ import { ActivityKind, Company, CompanyInput, Contact, crmApi, LeadStatus, Lifec
 import { ContactDrawer, ConvertLeadModal } from "./ContactDrawer";
 import {
   ActivityForm, ContactForm, DealForm, Drawer, KIND, LEAD_STATUS, LeadStatusBadge, LIFECYCLE, LifecycleBadge, ReachButtons,
-  relDay, Select, SOURCES, srcLabel, StageBadge, Stat, Timeline, useCrm, useMembers,
+  relDay, Select, SOURCES, srcLabel, StageBadge, Stat, Timeline, useCrm, useMembers, webLink
 } from "./shared";
 
 const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string }> = ({ value, onChange, placeholder }) => (
@@ -217,7 +218,9 @@ const CompanyDrawer: React.FC<{ id: string; onClose: () => void; onChanged: () =
         <Stat label={t("Won", "تم الفوز")} value={money(won.reduce((a, x) => a + Number(x.value), 0))} tone="green" />
         <Stat label={t("People", "أشخاص")} value={c.contacts.length} />
       </div>
-      {c.website && <a className="text-xs text-cyan-400 underline" href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.website}</a>}
+      {c.website && (webLink(c.website)
+        ? <a className="block w-fit text-xs text-cyan-400 underline" href={webLink(c.website)!} target="_blank" rel="noreferrer" dir="ltr">{c.website}</a>
+        : <p className="text-xs text-white/60">{c.website}</p>)}
       {c.notes && <p className="p-3 rounded-2xl bg-[#0F0F0F] border border-white/5 text-xs text-white/70 whitespace-pre-wrap">{c.notes}</p>}
       <section className="space-y-2">
         <h3 className="text-xs font-black text-white">{t("People", "الأشخاص")}</h3>
@@ -347,7 +350,7 @@ export const FollowUpsPage: React.FC = () => {
       {adding && <ActivityForm mode="schedule" onClose={() => setAdding(false)} onSaved={() => { setAdding(false); reload(); }} />}
       {resched && (
         <Modal title={t("Reschedule", "تأجيل")} onClose={() => setResched(null)}>
-          <Field label={t("New time", "الموعد الجديد")}><input className={input} type="datetime-local" value={resched.at} onChange={(e) => setResched({ ...resched, at: e.target.value })} /></Field>
+          <Field label={t("New time", "الموعد الجديد")}><DateTimeField className={input} value={resched.at} onChange={(e) => setResched({ ...resched, at: e.target.value })} /></Field>
           <div className="flex justify-end gap-2"><button className={btnGhost} onClick={() => setResched(null)}>{t("Cancel", "إلغاء")}</button><button className={btnPrimary} onClick={move}>{t("Save", "حفظ")}</button></div>
         </Modal>
       )}

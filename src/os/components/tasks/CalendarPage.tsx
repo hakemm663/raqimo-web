@@ -1,3 +1,5 @@
+import { DateField } from "@/src/components/ui/date-field";
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Calendar as CalIcon } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -201,7 +203,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {!externalProjectFilter && (
-            <select
+            <SelectField
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
               aria-label="Filter calendar by project"
@@ -213,9 +215,9 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           )}
-          <select
+          <SelectField
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
             aria-label="Filter calendar by assignee"
@@ -227,7 +229,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 {isAr ? m.nameAr : m.name}
               </option>
             ))}
-          </select>
+          </SelectField>
 
           <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
             {(["month", "week", "day", "agenda"] as const).map((v) => (
@@ -371,8 +373,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               <CalIcon className="w-4 h-4 text-cyan-400" />
               <span>{formatDisplayDate(focusDate, isAr)}</span>
             </h3>
-            <input
-              type="date"
+            <DateField
               value={focusDate}
               onChange={(e) => setFocusDate(e.target.value)}
               className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] border border-white/10 text-xs text-white"
@@ -424,8 +425,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               </div>
               {ev.taskId && (
                 <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2">
-                  <input
-                    type="date"
+                  <DateField
                     value={ev.dateISO}
                     onChange={(e) => updateTask(ev.taskId!, { dueDate: e.target.value })}
                     aria-label={`Reschedule ${ev.title}`}

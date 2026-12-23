@@ -1,3 +1,4 @@
+import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useRef, useState } from "react";
 import { Truck, Plus, Link2, Phone, Navigation, CheckCircle2, XCircle, PackageCheck } from "lucide-react";
 import { PageHeader, GlassCard, Chips, StatusBadge, EmptyState } from "../../../components/v2/ui";
@@ -110,10 +111,10 @@ export const DeliveriesPage: React.FC = () => {
                   {(d.dest_lat != null || d.address) && <a className="rqx-chip" target="_blank" rel="noreferrer" href={d.dest_lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${d.dest_lat},${d.dest_lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.address, d.city].filter(Boolean).join(", "))}`}><Navigation className="w-3.5 h-3.5" />{t("Directions", "الاتجاهات")}</a>}
                   {!isCourier && d.tracking_url && <GhostButton onClick={() => copy(d)}><Link2 className="w-3.5 h-3.5" />{copied === d.id ? t("Copied", "تم النسخ") : t("Tracking link", "رابط التتبع")}</GhostButton>}
                   {dispatcher && ["pending", "assigned"].includes(d.status) && (
-                    <select aria-label={t("Courier", "المندوب")} className="rqx-chip" value={d.courier_user_id ?? ""} onChange={(e) => assign(d, e.target.value)}>
+                    <SelectField aria-label={t("Courier", "المندوب")} className="rqx-chip" value={d.courier_user_id ?? ""} onChange={(e) => assign(d, e.target.value)}>
                       <option value="">{t("Assign courier…", "إسناد لمندوب…")}</option>
                       {couriers.map((m) => <option key={m.userId} value={m.userId}>{m.fullName || m.email}</option>)}
-                    </select>
+                    </SelectField>
                   )}
                   {(isCourier || dispatcher) && d.status === "assigned" && <button className="rqx-btn !py-1.5 !text-xs" disabled={act.busy} onClick={() => progress(d, "picked_up")}><PackageCheck className="w-3.5 h-3.5" />{t("Picked up", "تم الاستلام")}</button>}
                   {(isCourier || dispatcher) && d.status === "picked_up" && <button className="rqx-btn !py-1.5 !text-xs" disabled={act.busy} onClick={() => progress(d, "in_transit")}><Navigation className="w-3.5 h-3.5" />{t("On the way", "في الطريق")}</button>}
@@ -183,16 +184,16 @@ const NewDeliveryModal: React.FC<{
       <button className="rqx-btn" disabled={act.busy || (!f.orderId && !f.address.trim())} onClick={save}>{t("Dispatch", "إرسال")}</button>
     </>}>
       <Field label={t("Order", "الطلب")} hint={t("Recipient details fill in from the order's customer.", "تُملأ بيانات المستلم من عميل الطلب.")}>
-        <select className={inputCls} value={f.orderId} onChange={(e) => setF({ ...f, orderId: e.target.value })}>
+        <SelectField className={inputCls} value={f.orderId} onChange={(e) => setF({ ...f, orderId: e.target.value })}>
           <option value="">{t("— No order (manual) —", "— بدون طلب —")}</option>
           {ready.map((o) => <option key={o.id} value={o.id}>{o.order_number} · {o.customer?.name ?? ""} · {money(o.total, o.currency_code)}</option>)}
-        </select>
+        </SelectField>
       </Field>
       <Field label={t("Courier", "المندوب")}>
-        <select className={inputCls} value={f.courierUserId} onChange={(e) => setF({ ...f, courierUserId: e.target.value })}>
+        <SelectField className={inputCls} value={f.courierUserId} onChange={(e) => setF({ ...f, courierUserId: e.target.value })}>
           <option value="">{t("Assign later", "لاحقًا")}</option>
           {couriers.map((m) => <option key={m.userId} value={m.userId}>{m.fullName || m.email}</option>)}
-        </select>
+        </SelectField>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("Recipient", "المستلم")}><input className={inputCls} value={f.recipientName} onChange={(e) => setF({ ...f, recipientName: e.target.value })} /></Field>
