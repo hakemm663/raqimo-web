@@ -1,3 +1,4 @@
+import { CompanyCard } from "../../../components/CompanyMark";
 import { DateField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useMemo, useState } from "react";
@@ -171,7 +172,7 @@ export const EmployeesPage: React.FC = () => {
           title={t("My employee profile", "ملفي الوظيفي")} subtitle={t("Your details and documents. Ask your manager to change anything.", "بياناتك ومستنداتك. اطلب من مديرك تعديل أي شيء.")} />
         {me.loading ? <Loading /> : me.error ? <ErrorBox message={me.error} onRetry={me.reload} /> : !me.data
           ? <div className={card}><Empty title={t("Your employee profile isn't set up yet", "لم يتم إعداد ملفك الوظيفي بعد")} hint={t("Ask your manager to add you to the team.", "اطلب من مديرك إضافتك.")} /></div>
-          : <div className={card}><EmployeeDetail emp={me.data} canManage={false} onChanged={() => me.reload()} /></div>}
+          : <><CompanyCard managerUserId={me.data.managerUserId} /><div className={card}><EmployeeDetail emp={me.data} canManage={false} onChanged={() => me.reload()} /></div></>}
       </div>
     );
   }
