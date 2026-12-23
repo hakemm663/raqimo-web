@@ -39,7 +39,7 @@ const ICON: Record<string, React.ReactNode> = {
   collect_overdue: <HandCoins />, spent_more: <TrendingDown />, cash_gap: <CalendarClock />, restock_seller: <PackageX />,
   low_margin: <Tag />, cost_jump: <TrendingUp />, one_customer: <UserRound />, missing_cost: <Package />,
 };
-interface Data { home: HomeReport; report: DecisionsReport | null; customers: any[]; costs: any[]; aging: any[]; speed: any }
+interface Data { home: HomeReport; report: DecisionsReport | null; customers: any[] | null; costs: any[] | null; aging: any[] | null; speed: any }
 
 export const FinanceReport: React.FC = () => {
   const { setActiveSection } = useWorkspace();
@@ -60,7 +60,8 @@ export const FinanceReport: React.FC = () => {
     ]).then(([home, report, customers, costs, aging, speed]) => {
       if (!alive) return;
       if (!home.success || !home.data) return setState("error");
-      const list = (r: { success: boolean; data?: unknown }) => (r.success && Array.isArray(r.data) ? r.data : []);
+      /** null = could not be read. That must never look like "you have none". */
+      const list = (r: { success: boolean; data?: unknown }) => (r.success && Array.isArray(r.data) ? r.data : null);
       setData({ home: home.data as HomeReport, report: report.success ? report.data ?? null : null, customers: list(customers), costs: list(costs), aging: list(aging), speed: speed.success ? speed.data : null });
       setState("ready");
     });
@@ -83,10 +84,11 @@ export const FinanceReport: React.FC = () => {
     <button key={p.id} role="tab" aria-selected={period === p.id} className={period === p.id ? "is-on" : ""} onClick={() => setPeriod(p.id)}>{isAr ? p.ar : p.en}</button>))}</div>;
   if (!home || !data) return <div className="space-y-4">{picker}<div className="rqx-glass h-40 animate-pulse" /><div className="rqx-glass h-64 animate-pulse" /></div>;
 
-  const aging = AGING.map((a) => { const r = data.aging.find((x) => x.bucket === a.id); return { ...a, amount: Number(r?.amount ?? 0), count: Number(r?.invoice_count ?? 0) }; }).filter((a) => a.amount > 0);
+  const aging = AGING.map((a) => { const r = data.aging?.find((x) => x.bucket === a.id); return { ...a, amount: Number(r?.amount ?? 0), count: Number(r?.invoice_count ?? 0) }; }).filter((a) => a.amount > 0);
   const owed = aging.reduce((s, a) => s + a.amount, 0);
   const overdue = aging.filter((a) => a.tone > 0).reduce((s, a) => s + a.amount, 0);
   const net = homeNetCash(home) ?? 0;
+  const failed = <p role="alert" className="py-8 text-center text-sm rqx-warning">{t("This part could not be loaded.", "تعذّر تحميل هذا الجزء.")} <button className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{t("Try again", "أعد المحاولة")}</button></p>;
   const products = data.report?.products ?? [];
   const known = products.filter((p) => p.profit != null);
   const before = new Map((data.report?.previousCosts ?? []).map((c) => [c.category, c.amount]));
@@ -130,7 +132,7 @@ export const FinanceReport: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <Panel icon={<HandCoins />} title={t("Owed to you now", "المستحق لك الآن")} sub={owed ? t(`${money(overdue)} of ${money(owed)} is late`, `${money(overdue)} من ${money(owed)} متأخرة`) : undefined}
           right={overdue > 0 ? <button className="rqx-chip" onClick={() => go("invoices")}>{t("Collect", "حصّل")}</button> : undefined}>
-          {!aging.length ? <None good>{t("Everything is collected.", "كل المبالغ محصّلة.")}</None> : <>
+          {!data.aging ? failed : !aging.length ? <None good>{t("Everything is collected.", "كل المبالغ محصّلة.")}</None> : <>
             <div className="flex h-3 gap-0.5 mb-4" aria-hidden="true">{aging.map((a) => <span key={a.id} className="rounded-sm first:rounded-s-full last:rounded-e-full" style={{ flex: a.amount / owed, background: LATE[a.tone] }} />)}</div>
             <ul className="space-y-2.5">{aging.map((a) => (
               <li key={a.id} className="flex items-center gap-2 text-sm">
@@ -150,7 +152,7 @@ export const FinanceReport: React.FC = () => {
 
       <Panel icon={<Package />} title={t("What makes you money", "ما يحقق لك الربح")} sub={t("Profit uses today's cost of each product", "الربح محسوب بتكلفة المنتج الحالية")}
         right={known.length > 0 ? <span className="text-sm rqx-muted">{t("Product profit", "ربح المنتجات")} <b className="rqx-strong">{money(known.reduce((s, p) => s + p.profit!, 0))}</b></span> : undefined}>
-        {!products.length ? <None>{t("No sales in this period yet.", "لا مبيعات في هذه الفترة بعد.")}</None> : (
+        {!data.report ? failed : !products.length ? <None>{t("No sales in this period yet.", "لا مبيعات في هذه الفترة بعد.")}</None> : (
           <div className="overflow-x-auto -mx-1"><table className="w-full text-sm sm:min-w-[560px]">
             <thead><tr className="text-xs rqx-muted">{[t("Product", "المنتج"), t("Sales", "المبيعات"), t("Profit", "الربح"), t("Margin", "الهامش"), t("Stock", "المخزون")].map((h, i) => <th key={h} className={`font-semibold px-1 pb-2 ${i ? "text-end" : "text-start"} ${i === 1 || i === 4 ? "hidden sm:table-cell" : ""}`}>{h}</th>)}</tr></thead>
             <tbody>{products.slice(0, 8).map((p, i) => (
@@ -168,13 +170,13 @@ export const FinanceReport: React.FC = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <Panel icon={<Users />} title={t("Your best customers", "أفضل عملائك")} sub={isAr ? name.ar : name.en} right={<button className="rqx-chip" onClick={() => go("customers")}>{t("All customers", "كل العملاء")}</button>}>
-          {!data.customers.length ? <None>{t("No invoices issued in this period.", "لا فواتير صادرة في هذه الفترة.")}</None> : (
+          {!data.customers ? failed : !data.customers.length ? <None>{t("No invoices issued in this period.", "لا فواتير صادرة في هذه الفترة.")}</None> : (
             <ul className="space-y-3">{data.customers.map((c) => (
               <li key={c.customer_id} className="flex items-center gap-3">
                 <Avatar name={c.name} kind="company" />
                 <div className="min-w-0 flex-1"><p className="text-sm font-semibold rqx-strong truncate">{c.name}</p>
                   <p className={`text-xs ${Number(c.outstanding) > 0 ? "rqx-warning" : "rqx-muted"}`}>{Number(c.outstanding) > 0
-                    ? t(`Owes ${money(c.outstanding)}`, `عليه ${money(c.outstanding)}`) + (c.oldest_overdue_days > 0 ? t(` · ${c.oldest_overdue_days} days late`, ` · متأخر ${c.oldest_overdue_days} يوم`) : "")
+                    ? t(`Owes ${money(c.outstanding)}`, `عليه ${money(c.outstanding)}`) + (c.oldest_overdue_days > 0 ? t(` · ${c.oldest_overdue_days} ${c.oldest_overdue_days === 1 ? "day" : "days"} late`, ` · متأخر ${c.oldest_overdue_days} يوم`) : "")
                     : t("Fully paid", "مسدد بالكامل")}</p></div>
                 <b className="text-sm rqx-strong tabular-nums">{money(c.invoiced)}</b>
               </li>))}</ul>
@@ -186,7 +188,7 @@ export const FinanceReport: React.FC = () => {
             if (r.success) setBudget(v);
             return r.success ? null : r.error || t("Not saved.", "لم يتم الحفظ.");
           }} /></div>}
-          {!data.costs.length ? <None>{t("No costs recorded in this period.", "لا مصروفات مسجلة في هذه الفترة.")}</None> : (
+          {!data.costs ? failed : !data.costs.length ? <None>{t("No costs recorded in this period.", "لا مصروفات مسجلة في هذه الفترة.")}</None> : (
             <ul className="space-y-3">{data.costs.slice(0, 7).map((c) => {
               const change = changePct(Number(c.amount), before.get(c.category));
               return (
@@ -194,7 +196,7 @@ export const FinanceReport: React.FC = () => {
                   <div className="flex items-baseline gap-2"><span className="flex-1 truncate rqx-strong">{c.category || t("Other", "أخرى")}</span>
                     {change != null && change !== 0 && <span className={`text-xs ${change > 30 ? "rqx-negative" : "rqx-muted"}`} dir="ltr">{change > 0 ? "+" : ""}{change}%</span>}
                     <b className="rqx-strong tabular-nums">{money(c.amount)}</b></div>
-                  <span className="block h-1.5 mt-1.5 rounded-full rq-inset overflow-hidden" aria-hidden="true"><span className="rqx-grow block h-full rounded-full" style={{ width: `${(Number(c.amount) / Number(data.costs[0].amount)) * 100}%`, background: FLOW.out }} /></span>
+                  <span className="block h-1.5 mt-1.5 rounded-full rq-inset overflow-hidden" aria-hidden="true"><span className="rqx-grow block h-full rounded-full" style={{ width: `${(Number(c.amount) / Number(data.costs![0].amount)) * 100}%`, background: FLOW.out }} /></span>
                 </li>);
             })}</ul>
           )}
