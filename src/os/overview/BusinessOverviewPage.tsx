@@ -83,6 +83,8 @@ export const BusinessOverviewPage: React.FC = () => {
     orders: t(`${terms.orders.en} to prepare`, `${terms.orders.ar} للتجهيز`), deliveries: t("Out for delivery", "توصيلات جارية"), stock: t("Low stock", "مخزون منخفض"),
     followups: t("Follow-ups due", "متابعات مستحقة"), deals: t("Open deals", "صفقات مفتوحة"), tasks: t("Your open tasks", "مهامك المفتوحة"), team: t("Team at work", "الفريق الحاضر"),
   };
+  /** The day is not over, so "less than last week" would be unfair until midnight: say it only once today is ahead. */
+  const ahead = (pct: number | null | undefined) => (pct != null && pct > 0 ? pct : null);
   /** null while loading; a source that failed says so instead of showing a zero. */
   const tile = (id: TodayTile): TileData | null => {
     const load = id === "sales" || id === "received" || id === "spent" ? day : id === "team" ? hr : counts;
@@ -90,9 +92,9 @@ export const BusinessOverviewPage: React.FC = () => {
     if (!load.data) return null;
     const count = (n: unknown, hint: string, to: string, tone?: TileData["tone"]): TileData => ({ value: num(n), hint: Number(n) ? hint : t("Nothing waiting", "لا شيء بالانتظار"), tone: Number(n) ? tone : undefined, to });
     switch (id) {
-      case "sales": return { value: money(d.invoiced), change: d.invoiced_change_pct, hint: d.invoice_count ? t(`${d.invoice_count} ${d.invoice_count === 1 ? "invoice" : "invoices"} issued`, `${d.invoice_count} فاتورة صدرت`) : t("None yet today", "لا شيء اليوم بعد"), to: "invoices" };
-      case "received": return { value: money(d.collected), change: d.collected_change_pct, hint: d.collected ? t("Paid to you today", "دُفعت لك اليوم") : t("None yet today", "لا شيء اليوم بعد"), to: "invoices" };
-      case "spent": return { value: money(d.expenses), change: d.expenses_change_pct, invert: true, hint: d.expenses ? t("Recorded today", "مسجلة اليوم") : t("None yet today", "لا شيء اليوم بعد"), to: "expenses" };
+      case "sales": return { value: money(d.invoiced), change: ahead(d.invoiced_change_pct), hint: d.invoice_count ? t(`${d.invoice_count} ${d.invoice_count === 1 ? "invoice" : "invoices"} issued`, `${d.invoice_count} فاتورة صدرت`) : t("None yet today", "لا شيء اليوم بعد"), to: "invoices" };
+      case "received": return { value: money(d.collected), change: ahead(d.collected_change_pct), hint: d.collected ? t("Paid to you today", "دُفعت لك اليوم") : t("None yet today", "لا شيء اليوم بعد"), to: "invoices" };
+      case "spent": return { value: money(d.expenses), hint: d.expenses ? t("Recorded today", "مسجلة اليوم") : t("None yet today", "لا شيء اليوم بعد"), to: "expenses" };
       case "orders": return count(c.ordersToFulfil, t("Waiting now", "بالانتظار الآن"), "ops-orders", "warn");
       case "deliveries": return count(c.activeDeliveries, t("On the road or assigned", "في الطريق أو مُسندة"), "ops-deliveries");
       case "stock": return count(c.lowStock, t("At the reorder point", "وصلت لحد الطلب"), "products", "warn");
@@ -185,12 +187,13 @@ const OwedPanel: React.FC<{ ctx: WidgetCtx }> = ({ ctx }) => {
   const { t, isAr, money, go } = ctx;
   const app = useApp();
   const aging = useLoad(() => unwrap<any[]>(raqimoApi.getReceivablesAging()), []);
-  const late = useLoad(() => unwrap<any>(raqimoApi.listInvoices({ status: "overdue", limit: 4 })), []);
+  const late = useLoad(() => unwrap<any>(raqimoApi.listInvoices({ status: "overdue", limit: 100 })), []);
   const rows = ["not_due", "no_due_date", "1_30", "31_60", "61_90", "90_plus"].map((k) => aging.data?.find((r) => r.bucket === k)).filter((r) => Number(r?.amount) > 0);
   const total = rows.reduce((s, r) => s + Number(r.amount), 0);
   const overdue = rows.filter((r) => !["not_due", "no_due_date"].includes(r.bucket)).reduce((s, r) => s + Number(r.amount), 0);
   const tone = (b: string) => LATE[{ "1_30": 1, "31_60": 2, "61_90": 3, "90_plus": 4 }[b] ?? 0];
-  const list: any[] = Array.isArray(late.data) ? late.data : late.data?.data ?? [];
+  // Biggest amount first: that is the call worth making today.
+  const list: any[] = [...(Array.isArray(late.data) ? late.data : late.data?.data ?? [])].sort((a, b) => Number(b.balance_due) - Number(a.balance_due));
   return (
     <Panel icon={HandCoins} title={t("Owed to you", "مستحق لك")} footer={{ label: t("All invoices", "كل الفواتير"), onClick: () => go("invoices") }}>
       {aging.error ? <ErrorBox message={aging.error} onRetry={aging.reload} /> : !aging.data ? <div className="h-40 rounded-2xl rq-inset border animate-pulse" aria-hidden="true" /> : !total ? <None good>{t("Everything is collected.", "كل المبالغ محصّلة.")}</None> : <>
