@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Volume2, VolumeX, BellRing, MessageCircle, Wallet, Users, Briefcase, Package, Sparkles } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { useApp } from "../../context/AppContext";
 import { setSound, soundOn, chime } from "../notifications/alerts";
 import type { WorkspaceNotification } from "../types/shared";
 
@@ -103,6 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
     serverRole,
     businessType,
   } = useWorkspace();
+  const { enableWebPush } = useApp();
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sound, setSoundState] = useState(soundOn);
@@ -460,7 +462,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {desktopPerm === "default" && (
                   <button
                     type="button"
-                    onClick={() => { void Notification.requestPermission().then(setDesktopPerm); }}
+                    onClick={() => { void Notification.requestPermission().then((perm) => { setDesktopPerm(perm); if (perm === "granted") void enableWebPush(); }); }}
                     className="mt-2 w-full p-2 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <BellRing className="w-3.5 h-3.5" />

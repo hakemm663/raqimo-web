@@ -24,6 +24,7 @@ import { ToastHost } from "./components/shared/ToastHost";
 import { ProductTour } from "./components/tour/ProductTour";
 import { QuickActionModal } from "../components/QuickActionModal";
 import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
+import { readTarget } from "./notifications/alerts";
 import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
 import "./os.css";
 import { ALL_SECTIONS, SECTION_BY_ID } from "../features/verticals/sections";
@@ -465,6 +466,27 @@ export const OsApp: React.FC = () => {
     app.setIsSubscriptionModalOpen(false);
     go("settings-plan");
   }, [app.isSubscriptionModalOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A tapped push notification: "/app/invoices?invoice=…" opens that invoice. The first
+  // load reads it from the address; an open tab gets it from the service worker.
+  const openTarget = useCallback((url: unknown) => {
+    const target = readTarget(url);
+    if (!target) return;
+    go(sectionFromPath(target.path));
+    if (target.invoiceId) app.setDetailInvoiceId(target.invoiceId);
+  }, [app, go]);
+  const openRef = useRef(openTarget);
+  openRef.current = openTarget;
+  useEffect(() => {
+    const first = window.location.pathname + window.location.search;
+    if (readTarget(first)?.invoiceId) {
+      openRef.current(first);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    const onMessage = (e: MessageEvent) => { if (e.data?.type === "raqimo:open") openRef.current(e.data.url); };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
 
   // Browser Back / Forward.
   useEffect(() => {

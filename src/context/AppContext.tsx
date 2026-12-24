@@ -1,3 +1,4 @@
+import { setPushReady } from "../os/notifications/alerts";
 import { roleDataAccess } from "../lib/roleData";
 import { announce } from "../lib/live";
 import { useLive } from "../lib/useLive";
@@ -843,7 +844,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearAiChat();
     setShowLandingPage(true); setActiveTab("dashboard");
     void (async () => {
-      try { await raqimoApi.deleteNotificationToken(tokenToRevoke || undefined); } catch { /* ignore */ }
+      setPushReady(false);
+      // Only this browser: the phone keeps its notifications.
+      try { if (tokenToRevoke) await raqimoApi.deleteNotificationToken(tokenToRevoke); } catch { /* ignore */ }
       try { if (isSupabaseConfigured) await supabase.auth.signOut(); } catch { /* ignore */ }
       try { window.location.assign(language === "ar" ? "/ar" : "/en"); } catch { /* ignore */ }
     })();
@@ -873,6 +876,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!token) return { success: false, error: "Notifications are blocked or unsupported in this browser." };
       fcmTokenRef.current = token;
       const res = await raqimoApi.registerNotificationToken(token);
+      setPushReady(res.success);
       return res.success ? { success: true } : { success: false, error: res.error };
     } catch (e) {
       return { success: false, error: (e as Error).message };
