@@ -1029,10 +1029,10 @@ export const raqimoApi = {
 
   // --- Notifications ---
   /** Best-effort de-registration of this device's push token on sign-out. */
-  async deleteNotificationToken(token?: string) {
+  async deleteNotificationToken(token: string) {
     return request<any>('/notifications/token', {
       method: 'DELETE',
-      ...(token ? { body: JSON.stringify({ fcmToken: token }) } : {}),
+      body: JSON.stringify({ fcmToken: token }),
     });
   },
 };

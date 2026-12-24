@@ -28,10 +28,21 @@ export function chime() {
   } catch { /* audio blocked until the first click: fine */ }
 }
 
+/** This browser is registered for push: Firebase shows the alert, so the page must not show a second one. */
+let pushReady = false;
+export const setPushReady = (on: boolean) => { pushReady = on; };
+
+/** The section a notification link points to ("/app/invoices?invoice=1"), and the invoice to open. */
+export function readTarget(url: unknown): { path: string; invoiceId: string | null } | null {
+  if (typeof url !== "string" || !/^\/app(\/|\?|$)/.test(url)) return null;
+  const [path, query = ""] = url.split("?");
+  return { path, invoiceId: new URLSearchParams(query).get("invoice") };
+}
+
 /** System notification while the tab is in the background (only if the user allowed it). */
 export function desktopAlert(title: string, body: string, onClick?: () => void) {
   try {
-    if (typeof Notification === "undefined" || Notification.permission !== "granted" || !document.hidden) return;
+    if (pushReady || typeof Notification === "undefined" || Notification.permission !== "granted" || !document.hidden) return;
     const n = new Notification(title, { body, icon: "/icon-192.png", tag: `raqimo-${title}` });
     n.onclick = () => { window.focus(); onClick?.(); n.close(); };
   } catch { /* unsupported */ }

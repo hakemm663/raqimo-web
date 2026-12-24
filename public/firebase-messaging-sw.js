@@ -1,6 +1,25 @@
 /* Firebase Cloud Messaging background handler (Raqimo).
    Served at the site root so it can control the whole origin. Uses the compat
    SDK because service workers can't reliably use ES modules. Project hasebha-b398b. */
+
+/* Tapping a notification opens the page it is about. Registered BEFORE Firebase, whose
+   own handler only knows full links. An open Raqimo tab is reused and moves without a reload. */
+self.addEventListener("notificationclick", (event) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  const raw = event.notification.data || {};
+  const data = (raw.FCM_MSG && raw.FCM_MSG.data) || raw;
+  const url = typeof data.url === "string" && /^\/app(\/|\?|$)/.test(data.url) ? data.url : "/app";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).pathname.startsWith("/app"));
+      if (!open) return self.clients.openWindow(url);
+      open.postMessage({ type: "raqimo:open", url });
+      return open.focus();
+    })
+  );
+});
+
 importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-compat.js");
 
@@ -15,26 +34,15 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+/* Firebase shows messages that carry a `notification` by itself. Showing them here
+   too put every alert on screen twice, so only data-only messages are drawn. */
 messaging.onBackgroundMessage((payload) => {
-  const n = payload.notification || {};
+  if (payload.notification) return;
   const data = payload.data || {};
-  self.registration.showNotification(n.title || data.title || "Raqimo", {
-    body: n.body || data.body || "",
-    icon: "/raqimo_logo.png",
-    badge: "/raqimo_logo.png",
+  return self.registration.showNotification(data.title || "Raqimo", {
+    body: data.body || "",
+    icon: "/icon-192.png",
+    badge: "/favicon-48.png",
     data,
   });
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) {
-        if ("focus" in c) return c.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(url);
-    })
-  );
 });
