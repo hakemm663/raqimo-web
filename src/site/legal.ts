@@ -42,7 +42,7 @@ export const privacy: LegalPage = {
     "كيف يجمع رقيمو بياناتك ويستخدمها ويخزّنها ويحميها، وما حقوقك عليها."
   ),
   title: bi("Privacy Policy", "سياسة الخصوصية"),
-  updated: effective,
+  updated: bi("Last updated: 26 December 2026", "آخر تحديث: 26 ديسمبر 2026"),
   sections: [
     {
       h: bi("Who we are", "من نحن"),
@@ -61,16 +61,22 @@ export const privacy: LegalPage = {
         bi("Business details you enter: business name, address, and payment details you choose to show on invoices.", "بيانات نشاطك التي تُدخلها: اسم النشاط والعنوان وبيانات الدفع التي تختار عرضها على الفواتير."),
         bi("Your records: customers, invoices, payments, expenses, and receipt images you upload.", "سجلاتك: العملاء والفواتير والمدفوعات والمصروفات وصور الإيصالات التي ترفعها."),
         bi("Assistant messages: the questions you ask the assistant and the related account data used to answer them.", "رسائل المساعد: الأسئلة التي تطرحها وبيانات الحساب ذات الصلة المستخدمة للإجابة."),
-        bi("Usage data: basic analytics about how the website and app are used.", "بيانات الاستخدام: تحليلات أساسية حول كيفية استخدام الموقع والتطبيق."),
-        bi("Optional device data: on mobile, contacts you pick when adding a customer, and microphone input while you use voice — voice is turned into text; we don't store the audio.", "بيانات اختيارية من الجهاز: على الموبايل، جهات الاتصال التي تختارها عند إضافة عميل، وإدخال الميكروفون أثناء استخدام الصوت — يُحوَّل الصوت إلى نص ولا نخزّن التسجيل."),
+        bi("Team records: names, contact details, roles, tasks, attendance, and leave of the employees a business adds.", "سجلات الفريق: أسماء الموظفين الذين يضيفهم النشاط وبيانات التواصل معهم وأدوارهم ومهامهم وحضورهم وإجازاتهم."),
+        bi("Location, in the mobile app only: read when an employee clocks in, during a delivery they started, and when a manager sets the workplace from where they are. The position is saved with the attendance or delivery record. Never read in the background.", "الموقع، في تطبيق الموبايل فقط: يُقرأ عند تسجيل حضور الموظف، وأثناء توصيلة بدأها، وعندما يحدّد المدير مكان العمل من موقعه الحالي. ويُحفظ الموقع مع سجل الحضور أو التوصيل. لا يُقرأ في الخلفية أبدًا."),
+        bi("Customer chats from the WhatsApp, Instagram, and Messenger accounts a business connects.", "محادثات العملاء من حسابات واتساب وإنستجرام وماسنجر التي يربطها النشاط."),
+        bi("Photos and files you choose to upload or send.", "الصور والملفات التي تختار رفعها أو إرسالها."),
+        bi("Contacts, on mobile: only the person you pick when you add a customer. We do not upload your contact list.", "جهات الاتصال، على الموبايل: الشخص الذي تختاره فقط عند إضافة عميل. لا نرفع قائمة جهات اتصالك."),
+        bi("Voice: your phone or browser turns what you say into text. We do not store the audio.", "الصوت: هاتفك أو متصفحك يحوّل ما تقوله إلى نص، ولا نخزّن التسجيل."),
+        bi("Device data: device type, system version, app identifiers, and a notification token.", "بيانات الجهاز: نوع الجهاز وإصدار النظام ومعرّفات التطبيق ورمز الإشعارات."),
+        bi("Usage and crash data: how the website and app are used, and technical reports when the app fails.", "بيانات الاستخدام والأعطال: كيفية استخدام الموقع والتطبيق، وتقارير تقنية عند حدوث عطل في التطبيق."),
       ],
     },
     {
       h: bi("Why we use it and our legal basis", "لماذا نستخدمها والأساس القانوني"),
       body: [
         bi(
-          "We use your data to provide the service you asked for (create your account, run invoicing, expenses, reports, and the assistant), to keep it secure, and to improve it. The legal basis is performing our contract with you, your consent where relevant (for example optional device permissions), and our legitimate interest in operating and securing the service.",
-          "نستخدم بياناتك لتقديم الخدمة التي طلبتها (إنشاء حسابك وتشغيل الفوترة والمصروفات والتقارير والمساعد)، وللحفاظ على أمانها، ولتحسينها. والأساس القانوني هو تنفيذ عقدنا معك، وموافقتك عند الاقتضاء (مثل أذونات الجهاز الاختيارية)، ومصلحتنا المشروعة في تشغيل الخدمة وتأمينها."
+          "We use your data to provide the service you asked for (create your account, run invoicing, expenses, reports, and the assistant), to keep it secure, and to improve it. The legal basis is performing our contract with you, your consent where relevant (for example location, contacts, microphone, and other optional device permissions, which you can turn off at any time), and our legitimate interest in operating and securing the service.",
+          "نستخدم بياناتك لتقديم الخدمة التي طلبتها (إنشاء حسابك وتشغيل الفوترة والمصروفات والتقارير والمساعد)، وللحفاظ على أمانها، ولتحسينها. والأساس القانوني هو تنفيذ عقدنا معك، وموافقتك عند الاقتضاء (مثل الموقع وجهات الاتصال والميكروفون وغيرها من أذونات الجهاز الاختيارية التي يمكنك إيقافها في أي وقت)، ومصلحتنا المشروعة في تشغيل الخدمة وتأمينها."
         ),
       ],
     },
@@ -78,16 +84,28 @@ export const privacy: LegalPage = {
       h: bi("Who we share it with", "مع من نشاركها"),
       body: [
         bi(
-          "We do not sell your data. We share it only with the service providers that help us run Raqimo, and only as needed:",
-          "لا نبيع بياناتك. ونشاركها فقط مع مزوّدي الخدمات الذين يساعدوننا في تشغيل رقيمو، وبالقدر اللازم فقط:"
+          "We do not sell your data or use it for advertising. We share it only with the service providers that help us run Raqimo, and only as needed:",
+          "لا نبيع بياناتك ولا نستخدمها في الإعلانات. ونشاركها فقط مع مزوّدي الخدمات الذين يساعدوننا في تشغيل رقيمو، وبالقدر اللازم فقط:"
         ),
       ],
       list: [
         bi("Supabase — hosting, database, authentication, and file storage.", "Supabase — الاستضافة وقاعدة البيانات والمصادقة وتخزين الملفات."),
-        bi("Groq — processes assistant questions to generate answers.", "Groq — يعالج أسئلة المساعد لإنشاء الإجابات."),
-        bi("Google (Firebase) — push notifications and, on the website, analytics.", "Google (Firebase) — الإشعارات، وعلى الموقع التحليلات."),
+        bi("Groq — processes your question and the business data it needs to prepare answers. If a business uses AI replies, recent customer messages are processed too.", "Groq — يعالج سؤالك وبيانات النشاط اللازمة لإعداد الإجابة. وإذا استخدم النشاط الردود الذكية، تُعالَج أيضًا رسائل العملاء الأخيرة."),
+        bi("Google (Firebase) — push notifications, usage analytics, and crash reports from the app.", "Google (Firebase) — الإشعارات وتحليلات الاستخدام وتقارير أعطال التطبيق."),
+        bi("Meta — delivers WhatsApp, Instagram, and Messenger chats when a business connects them.", "Meta — توصل محادثات واتساب وإنستجرام وماسنجر عندما يربطها النشاط."),
+        bi("OpenStreetMap and OpenFreeMap — address search and maps.", "OpenStreetMap وOpenFreeMap — البحث عن العناوين والخرائط."),
+        bi("Google and Apple — sign-in, if you choose it.", "Google وApple — تسجيل الدخول، إذا اخترته."),
         bi("Vercel — hosts the website and provides analytics.", "Vercel — يستضيف الموقع ويوفّر التحليلات."),
         bi("Paymob — processes subscription payments when you choose to subscribe.", "Paymob — يعالج مدفوعات الاشتراك عند اختيارك الاشتراك."),
+      ],
+    },
+    {
+      h: bi("Who sees team and delivery data", "من يرى بيانات الفريق والتوصيل"),
+      body: [
+        bi(
+          "Inside a business, owners and managers can see the records of their team, including attendance and delivery location. A customer who opens a delivery link sees the driver's position only while that delivery is on the way.",
+          "داخل النشاط، يمكن للمالك والمديرين رؤية سجلات فريقهم، ومنها الحضور وموقع التوصيل. والعميل الذي يفتح رابط التوصيل يرى موقع المندوب فقط أثناء توجّه التوصيلة إليه."
+        ),
       ],
     },
     {
@@ -103,8 +121,8 @@ export const privacy: LegalPage = {
       h: bi("How long we keep it", "مدة الاحتفاظ بها"),
       body: [
         bi(
-          "We keep your data for as long as your account is active. When you delete your account, we delete your personal data and business records, except where we must keep limited information to meet a legal obligation or resolve disputes. Backups are removed on our regular backup cycle.",
-          "نحتفظ ببياناتك طالما ظل حسابك نشطًا. وعند حذف حسابك نحذف بياناتك الشخصية وسجلات نشاطك، إلا ما يلزمنا الاحتفاظ به من معلومات محدودة للوفاء بالتزام قانوني أو لحلّ النزاعات. وتُزال النسخ الاحتياطية ضمن دورة النسخ المعتادة."
+          "We keep your data for as long as your account is active. When you delete your account, we delete your personal data and business records, except where we must keep limited information to meet a legal obligation or resolve disputes. Uploaded files, such as receipt photos, are not removed automatically: email us and we will delete them. Backups are removed on our regular backup cycle. If you are an employee, the work records belong to the business you work for; ask the business to correct or delete them.",
+          "نحتفظ ببياناتك طالما ظل حسابك نشطًا. وعند حذف حسابك نحذف بياناتك الشخصية وسجلات نشاطك، إلا ما يلزمنا الاحتفاظ به من معلومات محدودة للوفاء بالتزام قانوني أو لحلّ النزاعات. أما الملفات المرفوعة، مثل صور الإيصالات، فلا تُحذف تلقائيًا: راسلنا وسنحذفها. وتُزال النسخ الاحتياطية ضمن دورة النسخ المعتادة. وإذا كنت موظفًا، فسجلات العمل تخص النشاط الذي تعمل لديه؛ اطلب منه تصحيحها أو حذفها."
         ),
       ],
     },
@@ -402,8 +420,8 @@ export const deleteAccount: LegalPage = {
       h: bi("Delete from the app", "الحذف من التطبيق"),
       body: [
         bi(
-          "The quickest way: open Settings in the web dashboard or the mobile app and choose Delete account. This permanently removes your account and the businesses you own.",
-          "أسرع طريقة: افتح الإعدادات في لوحة التحكم أو تطبيق الموبايل واختر حذف الحساب. سيؤدي ذلك إلى إزالة حسابك والأنشطة التي تملكها نهائيًا."
+          "The quickest way: open Settings in the web dashboard, or Account & security in the mobile app, and choose Delete account. This permanently removes your account and the businesses you own.",
+          "أسرع طريقة: افتح الإعدادات في لوحة التحكم، أو الحساب والأمان في تطبيق الموبايل، واختر حذف الحساب. سيؤدي ذلك إلى إزالة حسابك والأنشطة التي تملكها نهائيًا."
         ),
       ],
     },
@@ -420,15 +438,15 @@ export const deleteAccount: LegalPage = {
       h: bi("What gets deleted", "ما الذي يُحذف"),
       list: [
         bi("Your profile and login.", "ملفك الشخصي وبيانات الدخول."),
-        bi("The businesses you own and their customers, invoices, expenses, and uploaded receipts.", "الأنشطة التي تملكها وعملاؤها وفواتيرها ومصروفاتها والإيصالات المرفوعة."),
+        bi("The businesses you own and their customers, invoices, expenses, and other records.", "الأنشطة التي تملكها وعملاؤها وفواتيرها ومصروفاتها وسجلاتها الأخرى."),
       ],
     },
     {
       h: bi("What we may keep", "ما قد نحتفظ به"),
       body: [
         bi(
-          "We may keep limited records where the law requires it (for example, records of a completed payment) and remove data from backups on our regular backup cycle.",
-          "قد نحتفظ بسجلات محدودة حيثما يتطلّب القانون ذلك (مثل سجلات دفعة مكتملة)، ونزيل البيانات من النسخ الاحتياطية ضمن دورة النسخ المعتادة."
+          "We may keep limited records where the law requires it (for example, records of a completed payment) and remove data from backups on our regular backup cycle. Uploaded files, such as receipt photos, are not removed automatically: email us and we will delete them.",
+          "قد نحتفظ بسجلات محدودة حيثما يتطلّب القانون ذلك (مثل سجلات دفعة مكتملة)، ونزيل البيانات من النسخ الاحتياطية ضمن دورة النسخ المعتادة. أما الملفات المرفوعة، مثل صور الإيصالات، فلا تُحذف تلقائيًا: راسلنا وسنحذفها."
         ),
       ],
     },
