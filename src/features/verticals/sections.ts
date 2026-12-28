@@ -118,6 +118,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("settings-ai", "Business & AI knowledge", "معرفة النشاط والذكاء", Sparkles, { managerOnly: true }),
   S("settings-automations", "Onboarding checklists", "قوائم التهيئة", ListChecks, { managerOnly: true }),
 
+  S("system-health", "System health", "حالة النظام", Activity),
   S("docs", "Raqimo Docs", "توثيق رقيمو", BookOpen),
 ];
 
@@ -129,10 +130,10 @@ export const ALL_SECTIONS: NavSectionId[] = SECTION_DEFS.map((s) => s.id);
 /**
  * Routed (deep links and reloads work) but never listed in the sidebar: the
  * docs open from the header, the connection sub-pages from the tabs on the
- * Integrations page (webhooks and the REST tester sit there under "Developer",
+ * Integrations page, System health from the profile menu of Raqimo's own owner (webhooks and the REST tester sit there under "Developer",
  * owners/admins only, so SME owners are not shown developer material first).
  */
-export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "conn-webhooks", "conn-rest", "conn-sync"]);
+export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "system-health", "conn-webhooks", "conn-rest", "conn-sync"]);
 
 /** What employees call the self-service HR pages. */
 export const SELF_SERVICE_LABEL: Partial<Record<NavSectionId, Label>> = {

@@ -73,6 +73,7 @@ export type NavSectionId =
   | "settings-plan"
   | "settings-ai"
   | "settings-automations"
+  | "system-health"
   | "docs";
 
 export interface TeamMember {

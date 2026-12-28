@@ -18,7 +18,7 @@ export interface WorkspaceContext {
     /** Printed at the bottom of till and return receipts. */
     receiptFooter?: string | null;
     geofence: { lat: number; lng: number; radiusM: number } | null };
-  me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean };
+  me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean; /** Raqimo's own owner. */ platformOwner?: boolean };
   enabledModules: ModuleKey[];
   modules: { key: ModuleKey; canWrite: boolean }[];
   /** Effective plan (free, trial, starter, pro, business, expired); absent on older backends. */
