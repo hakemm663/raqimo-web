@@ -33,7 +33,7 @@ export const Scene: React.FC<{
   const time = Math.max(0.9, (path.length - 1) * 1.1);
 
   return (
-    <div className="rq-live relative mx-auto w-full" style={{ maxWidth: tall ? 420 : box.w * 1.35, aspectRatio: `${box.w} / ${box.h}` }}>
+    <div className="relative mx-auto w-full" style={{ maxWidth: tall ? 420 : box.w * 1.35, aspectRatio: `${box.w} / ${box.h}` }}>
       <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="absolute inset-0 size-full" aria-hidden="true">
         {spots.slice(1).map((s, i) => { const a = centers[i], b = centers[i + 1]; return (
           <g key={i}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="rq-live-road" strokeWidth={20} /><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="rq-live-dash" strokeWidth={1.6} strokeDasharray="7 8" /></g>
@@ -61,8 +61,8 @@ export const Scene: React.FC<{
           <button key={p.key} type="button" onClick={() => onOpen(p.key)} aria-label={`${say.name[l]}: ${line}`}
             className={`absolute flex min-h-11 w-[8.25rem] -translate-x-1/2 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center leading-tight transition-colors rq-live-tag ${need ? "rq-live-tag-need" : ""}`}
             style={{ left: `${((centers[i][0] - box.x) / box.w) * 100}%`, top: `${((centers[i][1] + 48 - box.y) / box.h) * 100}%` }}>
-            <span className="text-xs font-black text-white">{say.name[l]}</span>
-            <span className={`text-[11px] tabular-nums ${need ? "rq-live-tag-line font-bold" : "text-white/70"}`}>{line}</span>
+            <span className="text-xs font-black rq-live-say">{say.name[l]}</span>
+            <span className={`text-[11px] tabular-nums ${need ? "rq-live-tag-line font-bold" : "rq-live-soft"}`}>{line}</span>
           </button>
         );
       })}

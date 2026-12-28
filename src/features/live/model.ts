@@ -20,15 +20,15 @@ export const OPENS: Record<Place, NavSectionId> = {
 type Say = { name: [string, string]; now: [string, string]; need: [string, string] };
 export const SAY: Record<Place, Say> = {
   chat: { name: ["Chats", "المحادثات"], now: ["to answer", "تنتظر ردًا"], need: ["to answer", "تنتظر ردًا"] },
-  approval: { name: ["Your yes", "موافقتك"], now: ["waiting for you", "في انتظارك"], need: ["waiting for you", "في انتظارك"] },
-  stock: { name: ["Stock", "المخزون"], now: ["kept for customers", "محجوز للعملاء"], need: ["need you", "تحتاجك"] },
-  packing: { name: ["Packing", "التجهيز"], now: ["being prepared", "قيد التجهيز"], need: ["need you", "تحتاجك"] },
-  kitchen: { name: ["Kitchen", "المطبخ"], now: ["being cooked", "قيد التحضير"], need: ["need you", "تحتاجك"] },
+  approval: { name: ["Your yes", "موافقتك"], now: ["to decide", "في انتظارك"], need: ["to decide", "في انتظارك"] },
+  stock: { name: ["Stock", "المخزون"], now: ["reserved", "محجوز للعملاء"], need: ["need you", "تحتاجك"] },
+  packing: { name: ["Packing", "التجهيز"], now: ["in progress", "قيد التجهيز"], need: ["need you", "تحتاجك"] },
+  kitchen: { name: ["Kitchen", "المطبخ"], now: ["cooking", "قيد التحضير"], need: ["need you", "تحتاجك"] },
   quote: { name: ["Quotations", "عروض الأسعار"], now: ["open", "مفتوحة"], need: ["to read and send", "للمراجعة والإرسال"] },
-  workshop: { name: ["Workshop", "الورشة"], now: ["being made", "قيد التصنيع"], need: ["need you", "تحتاجك"] },
+  workshop: { name: ["Workshop", "الورشة"], now: ["in progress", "قيد التصنيع"], need: ["need you", "تحتاجك"] },
   work: { name: ["Projects", "المشاريع"], now: ["running", "جارية"], need: ["late", "متأخرة"] },
-  delivery: { name: ["Delivery", "التوصيل"], now: ["on the road", "في الطريق"], need: ["did not arrive today", "لم تصل اليوم"] },
-  money: { name: ["Money", "الفلوس"], now: ["invoices to collect", "فواتير للتحصيل"], need: ["overdue", "متأخرة السداد"] },
+  delivery: { name: ["Delivery", "التوصيل"], now: ["on the way", "في الطريق"], need: ["not delivered", "لم تصل اليوم"] },
+  money: { name: ["Money", "الفلوس"], now: ["to collect", "للتحصيل"], need: ["overdue", "متأخرة السداد"] },
 };
 
 /** What is new since the last answer, oldest first, so it plays in the order it happened. The first answer plays nothing. */
