@@ -105,7 +105,7 @@ export const PublicInvoiceView: React.FC<{ token: string; onBackToApp?: () => vo
     setPdfBusy(true);
     setPdfError(null);
     try {
-      const res = await fetch(`${API_BASE}/public/invoices/${encodeURIComponent(token)}/pdf`);
+      const res = await fetch(`${API_BASE}/public/invoices/${encodeURIComponent(token)}/pdf?lang=${isAr ? "ar" : "en"}`);
       if (!res.ok) throw new Error();
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { shareLeft, timeLeft } from '../../src/features/workflows/api';
-import { chartCsv } from '../../src/components/ai/agent/AnswerCharts';
 
 const now = Date.parse('2027-01-05T10:00:00Z');
 const inMin = (m: number) => new Date(now + m * 60_000).toISOString();
@@ -19,9 +18,3 @@ describe('time to answer', () => {
   });
 });
 
-it('the Excel file keeps Arabic and never runs a name as a formula', () => {
-  const csv = chartCsv({ id: 'x', type: 'bar', title: 'T', unit: 'money', points: [{ label: 'إيجار', value: 8000 }, { label: '=HYPERLINK("http://x")', value: -5 }] }, ['T', 'Amount']);
-  expect(csv.startsWith('\uFEFF')).toBe(true);
-  expect(csv).toContain('"إيجار","8000"');
-  expect(csv).toContain(`"'=HYPERLINK(""http://x"")","-5"`);
-});

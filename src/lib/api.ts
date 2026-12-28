@@ -549,12 +549,12 @@ export const raqimoApi = {
     return request<{ plan: string; limit: number | null; used: number; remaining: number | null; resets_at: string }>('/invoices/quota');
   },
 
-  /** Download the official PDF (same design the customer gets). */
-  async downloadInvoicePdf(id: string): Promise<ApiResponse<Blob>> {
+  /** The official PDF (same design the customer gets), with the reader's language first. */
+  async downloadInvoicePdf(id: string, lang: 'en' | 'ar' = 'en'): Promise<ApiResponse<Blob>> {
     const token = await currentToken();
     const businessId = await resolveBusinessId();
     try {
-      const res = await fetch(`${API_BASE_URL}/invoices/${id}/pdf`, {
+      const res = await fetch(`${API_BASE_URL}/invoices/${id}/pdf?lang=${lang}`, {
         headers: { Authorization: `Bearer ${token}`, ...(businessId ? { 'x-business-id': businessId } : {}) },
       });
       if (!res.ok) {
