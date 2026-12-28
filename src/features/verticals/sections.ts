@@ -4,7 +4,7 @@ import {
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
   Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, ListChecks, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
-  Wallet, Webhook, Zap, ChefHat, PackagePlus, UserRoundCheck, Workflow, BookOpen, Terminal, RefreshCw,
+  Wallet, Webhook, Zap, ChefHat, PackagePlus, UserRoundCheck, Radio, Workflow, BookOpen, Terminal, RefreshCw,
 } from "lucide-react";
 import type { NavSectionId } from "../../os/types/shared";
 
@@ -101,6 +101,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("reports", "Reports", "التقارير", BarChart3, { module: "reports" }),
 
   S("ai", "AI Agents Hub", "وكلاء رقيمو AI", Sparkles, { module: "ai" }),
+  S("live", "Live view", "نشاطك الآن", Radio, { module: "workflows", managerOnly: true }),
   S("workflows", "My workflows", "مسارات العمل", Workflow, { module: "workflows", managerOnly: true }),
   S("ai-automations", "Automations & Rules", "الأتمتة والتذكيرات", Zap, { module: "ai" }),
   S("ai-history", "Audit & AI History", "سجل التدقيق وAI", History, { module: "ai" }),

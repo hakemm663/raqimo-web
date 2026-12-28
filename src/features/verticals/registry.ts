@@ -106,7 +106,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
     id: "intelligence",
     en: "Raqimo AI",
     ar: "ذكاء رقيمو",
-    items: ["ai", "workflows", "ai-automations", "ai-history"],
+    items: ["live", "ai", "workflows", "ai-automations", "ai-history"],
   },
   {
     id: "settings",
@@ -148,7 +148,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
     id: "finance", en: "Finance & Analytics", ar: "المالية والتحليلات", defaultOpen: true,
     items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
   },
-  { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["ai", "workflows", "ai-automations", "ai-history"] },
+  { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["live", "ai", "workflows", "ai-automations", "ai-history"] },
   { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },
   {
     id: "settings", en: "Settings", ar: "الإعدادات",
