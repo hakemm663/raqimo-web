@@ -52,16 +52,26 @@ const SettingsModal: React.FC<{ w: WorkflowInfo; onClose: () => void; onSaved: (
   const [busy, setBusy] = useState(false);
   const sale = w.key === "sale";
   const pharmacy = businessType === "pharmacy";
-  // Only these can run without a person. Money, suppliers and offers always ask.
-  const canAuto = (sale && !pharmacy) || w.key === "brief" || w.key === "grow";
+  /** Money: by itself only up to a limit. */
+  const limited = sale || w.key === "get";
+  // Stopping a paid service is always a person's decision; a pharmacy never sells or promotes by itself.
+  const canAuto = w.key !== "cost" && !(pharmacy && ["sale", "ads", "season", "back"].includes(w.key));
+  const AUTO: Record<string, string> = {
+    sale: t("Order or quotation, and the reply, up to a limit you set.", "الطلب أو عرض السعر والرد، حتى حد تحدده."),
+    get: t("Makes the purchase order up to a limit you set. You send it.", "ينشئ أمر الشراء حتى حد تحدده. أنت ترسله."),
+    ads: t("Writes the draft. You publish it.", "يكتب المسودة. أنت تنشرها."),
+    season: t("Writes the draft and adds the task. You publish it.", "يكتب المسودة ويضيف المهمة. أنت تنشرها."),
+    back: t("Messages only customers who agreed to offers. For others it adds a follow-up.", "يراسل فقط من وافق على العروض. ولغيرهم يضيف متابعة."),
+  };
+  const noLimit = limited && mode === "auto" && !(Number(upTo) > 0);
   const save = async () => {
     setBusy(true);
     try {
-      await flowApi.save(w.key, { mode, ...(sale ? { autoUpTo: mode === "auto" ? Number(upTo || 0) : 0, ...(Number(hold) >= 5 ? { holdMinutes: Number(hold) } : {}), ...(businessType === "other" ? { path } : {}) } : {}) });
+      await flowApi.save(w.key, { mode, ...(limited ? { autoUpTo: mode === "auto" ? Number(upTo || 0) : 0 } : {}), ...(sale ? { ...(Number(hold) >= 5 ? { holdMinutes: Number(hold) } : {}), ...(businessType === "other" ? { path } : {}) } : {}) });
       pushToast(t("Saved.", "تم الحفظ."), "success"); onSaved();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
-  const choices: [Mode, string, string][] = [["ask", t("Ask me", "اسألني"), t("Raqimo prepares, you say yes.", "رقيمو يجهز وأنت توافق.")], ...(canAuto ? [["auto", t("By itself", "تلقائي"), sale ? t("Up to a limit you set.", "حتى حد تحدده.") : t("No question needed.", "لا يحتاج سؤالًا.")] as [Mode, string, string]] : []), ["off", t("Off", "إيقاف"), t("Nothing new starts.", "لا يبدأ شيء جديد.")]];
+  const choices: [Mode, string, string][] = [["ask", t("Ask me", "اسألني"), t("Raqimo prepares, you say yes.", "رقيمو يجهز وأنت توافق.")], ...(canAuto ? [["auto", t("By itself", "تلقائي"), AUTO[w.key] ?? t("No question needed.", "لا يحتاج سؤالًا.")] as [Mode, string, string]] : []), ["off", t("Off", "إيقاف"), t("Nothing new starts.", "لا يبدأ شيء جديد.")]];
   const shown = w.key === "brief" || w.key === "grow" ? choices.filter(([k]) => k !== "ask") : choices;
   return (
     <Modal title={(isAr ? w.label.ar : w.label.en) ?? ""} onClose={onClose}>
@@ -72,7 +82,7 @@ const SettingsModal: React.FC<{ w: WorkflowInfo; onClose: () => void; onSaved: (
           </button>
         ))}
       </div>
-      {sale && mode === "auto" && <Field label={t(`Confirm without asking up to (${currency})`, `تأكيد بدون سؤال حتى (${currency})`)} hint={t("Bigger orders, and items without a price, still ask you.", "الطلبات الأكبر والأصناف بلا سعر ستسألك.")}><input className={input} type="number" min={0} inputMode="decimal" value={upTo} onChange={(e) => setUpTo(e.target.value)} placeholder="0" /></Field>}
+      {limited && mode === "auto" && <Field label={t(`Without asking up to (${currency})`, `بدون سؤال حتى (${currency})`)} hint={noLimit ? t("Set a limit. Without one, Raqimo still asks you every time.", "حدد مبلغًا. بدونه سيسألك رقيمو كل مرة.") : t("Bigger amounts, and items without a price, still ask you.", "المبالغ الأكبر والأصناف بلا سعر ستسألك.")}><input className={input} type="number" min={0} inputMode="decimal" value={upTo} onChange={(e) => setUpTo(e.target.value)} placeholder="0" /></Field>}
       {sale && <Field label={t("Keep the item for the customer (minutes)", "حجز الصنف للعميل (بالدقائق)")} hint={t("Empty = Raqimo's usual time for your business.", "فارغ = الوقت المعتاد لنشاطك.")}><input className={input} type="number" min={5} inputMode="numeric" value={hold} onChange={(e) => setHold(e.target.value)} /></Field>}
       {sale && businessType === "other" && <Field label={t("When a customer says yes", "عندما يوافق العميل")}>
         <span className="flex gap-2">{([["quote", t("Quotation first", "عرض سعر أولًا")], ["order", t("Order from stock", "طلب من المخزون")]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={path === k} onClick={() => setPath(k)} className={`rqx-chip ${path === k ? "is-on" : ""}`}>{l}</button>)}</span>
