@@ -52,6 +52,8 @@ export function canSee(def: SectionDef, input: Pick<NavInput, "role" | "modules"
   const manager = isManager(input.role);
   if (def.managerOnly && !manager) return false;
   if (def.invoiceWriter && !(manager || input.role === "accountant")) return false;
+  if (def.roles && !(input.role && def.roles.includes(input.role))) return false;
+  if (def.types && !(input.businessType && def.types.includes(input.businessType))) return false;
   if (!def.module || !input.modules) return true;
   const typed = !!verticalFor(input.businessType);
   // Customer channels are shared by every business: managers always get them.

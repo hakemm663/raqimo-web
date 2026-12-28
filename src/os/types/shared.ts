@@ -5,6 +5,10 @@ export type CurrencyCode = "USD" | "EGP" | "SAR" | "AED";
 export type NavSectionId =
   // Command Center
   | "home"
+  | "approvals"
+  | "workflows"
+  | "ops-purchasing"
+  | "kitchen"
   // Sales & Customers
   | "crm-overview"
   | "crm-leads"

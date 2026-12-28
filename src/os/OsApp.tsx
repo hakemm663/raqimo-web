@@ -54,6 +54,10 @@ const CalendarPage = lazy(() => import("./components/tasks/CalendarPage").then((
 const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
+const ApprovalsPage = lazy(() => import("../features/workflows/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
+const WorkflowsPage = lazy(() => import("../features/workflows/WorkflowsPage").then((m) => ({ default: m.WorkflowsPage })));
+const PurchasingPage = lazy(() => import("../features/workflows/PurchasingPage").then((m) => ({ default: m.PurchasingPage })));
+const KitchenPage = lazy(() => import("../features/workflows/KitchenPage").then((m) => ({ default: m.KitchenPage })));
 const CashierScreen = lazy(() => import("./v2/pages/CashierScreen").then((m) => ({ default: m.CashierScreen })));
 const DeliveriesPage = lazy(() => import("./v2/pages/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
 const TeamOverviewPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.TeamOverviewPage })));
@@ -257,6 +261,10 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   const render = () => {
     switch (section) {
       case "home": return <CommandCenterPage />;
+      case "approvals": return <ApprovalsPage />;
+      case "workflows": return <WorkflowsPage />;
+      case "ops-purchasing": return <PurchasingPage />;
+      case "kitchen": return <KitchenPage />;
       case "reports": return <ReportsHub />;
       case "invoices": return <InvoicesTab mode="invoices" />;
       case "expenses": return <InvoicesTab mode="expenses" />;

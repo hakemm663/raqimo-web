@@ -1,3 +1,4 @@
+import { ConsentCard } from "../../features/workflows/ConsentCard";
 import { Avatar } from "../v2/Avatar";
 import { SelectField } from "@/src/components/ui/select-field";
 import { useTerms } from "../../features/verticals/useTerms";
@@ -332,6 +333,8 @@ const CustomerSheet: React.FC<{
             </ul>
           )}
         </div>
+
+        <ConsentCard customerId={c.id} />
 
         {error && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />{error}</p>}
 
