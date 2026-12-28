@@ -121,8 +121,8 @@ export const privacy: LegalPage = {
       h: bi("How long we keep it", "مدة الاحتفاظ بها"),
       body: [
         bi(
-          "We keep your data for as long as your account is active. When you delete your account, we delete your personal data and business records, except where we must keep limited information to meet a legal obligation or resolve disputes. Uploaded files, such as receipt photos, are not removed automatically: email us and we will delete them. Backups are removed on our regular backup cycle. If you are an employee, the work records belong to the business you work for; ask the business to correct or delete them.",
-          "نحتفظ ببياناتك طالما ظل حسابك نشطًا. وعند حذف حسابك نحذف بياناتك الشخصية وسجلات نشاطك، إلا ما يلزمنا الاحتفاظ به من معلومات محدودة للوفاء بالتزام قانوني أو لحلّ النزاعات. أما الملفات المرفوعة، مثل صور الإيصالات، فلا تُحذف تلقائيًا: راسلنا وسنحذفها. وتُزال النسخ الاحتياطية ضمن دورة النسخ المعتادة. وإذا كنت موظفًا، فسجلات العمل تخص النشاط الذي تعمل لديه؛ اطلب منه تصحيحها أو حذفها."
+          "We keep your data for as long as your account is active. When you delete your account, we delete your personal data and business records, except where we must keep limited information to meet a legal obligation or resolve disputes. Uploaded files, such as receipt photos, are removed too. Backups are removed on our regular backup cycle. If you are an employee, the work records belong to the business you work for; ask the business to correct or delete them.",
+          "نحتفظ ببياناتك طالما ظل حسابك نشطًا. وعند حذف حسابك نحذف بياناتك الشخصية وسجلات نشاطك، إلا ما يلزمنا الاحتفاظ به من معلومات محدودة للوفاء بالتزام قانوني أو لحلّ النزاعات. وتُحذف أيضًا الملفات المرفوعة مثل صور الإيصالات. وتُزال النسخ الاحتياطية ضمن دورة النسخ المعتادة. وإذا كنت موظفًا، فسجلات العمل تخص النشاط الذي تعمل لديه؛ اطلب منه تصحيحها أو حذفها."
         ),
       ],
     },
@@ -439,14 +439,16 @@ export const deleteAccount: LegalPage = {
       list: [
         bi("Your profile and login.", "ملفك الشخصي وبيانات الدخول."),
         bi("The businesses you own and their customers, invoices, expenses, and other records.", "الأنشطة التي تملكها وعملاؤها وفواتيرها ومصروفاتها وسجلاتها الأخرى."),
+        bi("Files uploaded to those businesses: receipts, product photos, documents, chat files and logos.", "الملفات المرفوعة لتلك الأنشطة: الإيصالات وصور المنتجات والمستندات وملفات المحادثات والشعارات."),
+        bi("If you only work for a business, your account is removed and the business keeps its own records.", "إذا كنت موظفًا فقط، يُحذف حسابك ويحتفظ النشاط بسجلاته."),
       ],
     },
     {
       h: bi("What we may keep", "ما قد نحتفظ به"),
       body: [
         bi(
-          "We may keep limited records where the law requires it (for example, records of a completed payment) and remove data from backups on our regular backup cycle. Uploaded files, such as receipt photos, are not removed automatically: email us and we will delete them.",
-          "قد نحتفظ بسجلات محدودة حيثما يتطلّب القانون ذلك (مثل سجلات دفعة مكتملة)، ونزيل البيانات من النسخ الاحتياطية ضمن دورة النسخ المعتادة. أما الملفات المرفوعة، مثل صور الإيصالات، فلا تُحذف تلقائيًا: راسلنا وسنحذفها."
+          "We keep a short record that the deletion was done: your email address, the date and the address the request came from. We may keep other limited records where the law requires it. Copies in our database backups disappear when those backups are replaced on our regular backup cycle.",
+          "نحتفظ بسجل قصير يثبت إتمام الحذف: بريدك الإلكتروني والتاريخ وعنوان الإنترنت الذي جاء منه الطلب. وقد نحتفظ بسجلات محدودة أخرى حيثما يتطلّب القانون ذلك. أما النسخ الموجودة في النسخ الاحتياطية لقاعدة البيانات فتختفي عند استبدال تلك النسخ ضمن دورتها المعتادة."
         ),
       ],
     },

@@ -17,6 +17,7 @@ import { FLOW } from "../../components/ui/chart-kit";
 import { LATE, MoneyChart, MoneyLegend, None, wholeMoney } from "../reports/kit";
 import { SetupCard } from "./SetupCard";
 import { DoNext, Happened } from "./AgentFeed";
+import { WaitingStrip } from "../../features/workflows/ApprovalsPage";
 import { TodayStrip, type TileData } from "./TodayStrip";
 import { AgingPanel, AiPanel, OperationsPanel, Panel, Row, SalesPanel, StockPanel, TeamPanel, TopCustomersPanel, TopProductsPanel, unwrap, type Period, type WidgetCtx } from "./widgets";
 
@@ -131,6 +132,8 @@ export const BusinessOverviewPage: React.FC = () => {
 
       {manager && workspaceStatus === "ready" && !businessType && <ChooseTypeCard t={t} />}
       {manager && <SetupCard t={t} isAr={isAr} go={go} businessKey={app.business?.id ?? "-"} />}
+
+      <WaitingStrip onAll={() => go("approvals")} />
 
       {tiles.length > 0 && <TodayStrip title={t("Today", "اليوم")} isAr={isAr} go={go}
         date={new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" })}

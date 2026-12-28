@@ -9,6 +9,7 @@
  * fallback to `/ai/ask`. Everything shown is real run data; parts the backend
  * did not send are not rendered.
  */
+import { AnswerCharts } from "./AnswerCharts";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { ArrowDown, Check, Copy, History, Maximize2, MessageSquarePlus, Mic, Pencil, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
 import { Bubble, BubbleContent } from "@/src/components/ui/bubble";
@@ -89,6 +90,7 @@ const AssistantMessage: React.FC<{
         )}
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
         {turn.answer && <AgentMarkdown text={turn.answer} onNavigate={onNavigate} />}
+        {turn.status === "done" && !!turn.charts?.length && <AnswerCharts charts={turn.charts} isAr={isAr} t={t} />}
         {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} t={t} />}
         {turn.proposals.map((p) => (
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}

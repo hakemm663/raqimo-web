@@ -1,3 +1,4 @@
+import { useWaitingCount } from "../../features/workflows/useWaitingCount";
 import { Avatar as PersonAvatar } from "../../components/v2/Avatar";
 import React, { useEffect, useRef, useState } from "react";
 import { CURRENT_USER_ID } from "../services/workspaceSeed";
@@ -77,6 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
   // Navigation for this business type, its switched-on modules and this role.
   const { groups, vertical, loading, error, retry } = useVerticalNav({
     invoices: invoiceCount || undefined,
+    approvals: useWaitingCount() || undefined,
   });
 
   // Open state per group id; groups not toggled yet use their default.
