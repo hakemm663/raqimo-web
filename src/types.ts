@@ -154,6 +154,9 @@ export interface Expense {
   receiptSignedUrl?: string;
   /** True when a receipt file is actually stored for this expense. */
   hasReceipt: boolean;
+  /** The VAT inside amount, when it can be reclaimed. */
+  vatAmount?: number;
+  paidFrom?: "cash" | "bank" | "wallet" | "card" | "unpaid";
 }
 
 export interface Customer {

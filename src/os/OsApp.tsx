@@ -56,6 +56,7 @@ const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
 const ApprovalsPage = lazy(() => import("../features/workflows/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
 const SystemHealthPage = lazy(() => import("../features/ops/SystemHealthPage").then((m) => ({ default: m.SystemHealthPage })));
+const AccountsPage = lazy(() => import("../features/accounts/AccountsPage").then((m) => ({ default: m.AccountsPage })));
 const LivePage = lazy(() => import("../features/live/LivePage").then((m) => ({ default: m.LivePage })));
 const WorkflowsPage = lazy(() => import("../features/workflows/WorkflowsPage").then((m) => ({ default: m.WorkflowsPage })));
 const PurchasingPage = lazy(() => import("../features/workflows/PurchasingPage").then((m) => ({ default: m.PurchasingPage })));
@@ -270,6 +271,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "ops-purchasing": return <PurchasingPage />;
       case "kitchen": return <KitchenPage />;
       case "reports": return <ReportsHub />;
+      case "accounts": return <AccountsPage />;
       case "invoices": return <InvoicesTab mode="invoices" />;
       case "expenses": return <InvoicesTab mode="expenses" />;
       case "new-invoice": return <CreateInvoiceTab />;
