@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockedByMeta, cartToOrder, isHiddenCard, isPhoneCard, phoneIn, readAppointment, maxProducts, readAbout, readCard, statusFile } from "../../src/os/social/chatCards";
+import { blockedByMeta, cartToOrder, isHiddenCard, isUnsent, isPhoneCard, phoneIn, readAppointment, maxProducts, readAbout, readCard, statusFile } from "../../src/os/social/chatCards";
 import { previewText } from "../../src/os/social/chatKind";
 
 const line = { productId: "p1", name: "Shirt", qty: 2, price: 100, image: null, current: 120 };
@@ -40,4 +40,10 @@ describe("cards from Instagram and Messenger", () => {
     expect(readAppointment({ card: "appointment", start: at })?.start).toBe(at); expect(readAppointment({ card: "appointment", start: "soon" })).toBeNull();
     expect(blockedByMeta("Meta only lets this app message its admins until App Review approves messaging.")).toBe(true); expect(blockedByMeta(null)).toBe(false);
   });
+});
+
+it("an unsent message is named and keeps nothing", () => {
+  expect(isUnsent({ payload: { card: "unsent" } })).toBe(true);
+  expect(isUnsent({ payload: null })).toBe(false);
+  expect(previewText("This message was unsent.\nx", false)).toBe("Message unsent");
 });

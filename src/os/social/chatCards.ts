@@ -42,6 +42,9 @@ type Row = { kind: string; direction: string; created_at: string; body: string |
 export const isHiddenCard = (m: Row, platform: string) =>
   platform !== "whatsapp" && ((obj(m.payload) && m.payload.card === "unsupported") || (m.kind === "other" && !m.body && !m.media_url));
 
+/** Taken back by its sender: the server keeps no content. */
+export const isUnsent = (m: { payload?: unknown }) => obj(m.payload) && m.payload.card === "unsent";
+
 /** A message that is only a phone number, ready for wa.me and tel: (Egyptian numbers get +20), or null. */
 export function phoneIn(body: string | null | undefined): string | null {
   const raw = (body ?? "").trim().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));

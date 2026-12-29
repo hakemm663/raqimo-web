@@ -19,7 +19,7 @@ import { confirmDialog } from "@/src/components/ConfirmHost";
 import { matchConversation, takeInboxOpen, type InboxTarget } from "../../features/whatsapp/inboxRoute";
 import { LeadPanel } from "./LeadPanel";
 import { AboutLine, AnswerThere, AppointmentCard, CardView, HiddenCard, OrderPicker, orderFromCart, PhoneActions, ProductPicker } from "./ProductCards";
-import { blockedByMeta, isHiddenCard, isPhoneCard, phoneIn, readAbout, readAppointment, readCard } from "./chatCards";
+import { blockedByMeta, isHiddenCard, isUnsent, isPhoneCard, phoneIn, readAbout, readAppointment, readCard } from "./chatCards";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { hasModule } from "../../features/verticals/dashboard";
 
@@ -251,7 +251,7 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
                         {booked && <AppointmentCard a={booked} platform={c.platform} />}
                         {hidden && <HiddenCard platform={c.platform} mine={mine} />}
                         {!card && !hidden && m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : kindLabel(m.kind, isAr)}</p>}
-                        {!card && !booked && !hidden && m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
+                        {isUnsent(m) ? <p className="italic opacity-70">{t("Message unsent", "الرسالة اتمسحت")}</p> : !card && !booked && !hidden && m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
                         {phone && <PhoneActions phone={phone} />}
                       </BubbleContent>
                       {reactions && <BubbleReactions align={mine ? "start" : "end"} aria-label={t("Reactions", "التفاعلات")}><span>{m.customer_reaction}{m.reaction}</span></BubbleReactions>}
