@@ -8,7 +8,7 @@ import { btnGhost, btnPrimary, card, ErrorBox, Loading, Modal, tile, useLoad } f
 import { Chips } from "../../components/v2/ui";
 import { Closing } from "./Closing";
 import { Journal } from "./Journal";
-import { printStatement, saveExcel } from "./exports";
+import { printStatement, saveExcel, saveForAccountant } from "./exports";
 import { accountsApi, periodName, periodOf, step, tableOf, type Books, type Kind, type ReportId, type Statements } from "./model";
 
 type Tab = "now" | "reports" | "journal" | "close";
@@ -47,17 +47,22 @@ const TurnOn: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 };
 
 const Open: React.FC<{ books: Books; reload: () => void }> = ({ books, reload }) => {
-  const { t, isAr, money } = useCrm(); const { data } = useWorkspace();
+  const { t, isAr, money } = useCrm(); const { data, pushToast } = useWorkspace(); const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("now"); const [report, setReport] = useState<ReportId>("profit"); const [kind, setKind] = useState<Kind>("month"); const [day, setDay] = useState(books.today!); const [code, setCode] = useState<{ code: string; name: string } | null>(null);
   const period = periodOf(kind, day, books.yearMonth); const s = useLoad(() => accountsApi.statements(period.from, period.to), [period.from, period.to]);
   const name = periodName(period, kind, isAr);
   const table = tab === "reports" && s.data ? tableOf(report, s.data, isAr) : null;
   const plain = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const forAccountant = async () => {
+    setSaving(true);
+    try { await saveForAccountant(period, name, isAr); } catch (e) { pushToast(t("The file could not be made", "تعذّر تجهيز الملف"), (e as Error).message, "error"); } finally { setSaving(false); }
+  };
   const move = (by: number) => setDay(step(period.from, kind, by));
   return <>
-    <Head t={t} actions={table ? <div className="flex gap-2">
+    <Head t={t} actions={tab !== "close" ? <div className="flex flex-wrap gap-2">{table && <>
       <button type="button" className={`${btnGhost} min-h-11`} onClick={() => saveExcel(table, name, isAr, `${report}-${period.from}`)}><FileSpreadsheet className="size-4" aria-hidden="true" />Excel</button>
-      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => printStatement(table, { business: data.businessProfile.name, period: name, isAr, money })}><Printer className="size-4" aria-hidden="true" />{t("Print or PDF", "طباعة أو PDF")}</button></div> : undefined} />
+      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => printStatement(table, { business: data.businessProfile.name, period: name, isAr, money })}><Printer className="size-4" aria-hidden="true" />{t("Print or PDF", "طباعة أو PDF")}</button></>}
+      <button type="button" className={`${btnGhost} min-h-11`} disabled={saving} onClick={forAccountant}><FileSpreadsheet className="size-4" aria-hidden="true" />{saving ? t("Preparing…", "جارٍ التجهيز…") : t("Excel for the accountant", "ملف Excel للمحاسب")}</button></div> : undefined} />
     {!!books.problems && <p role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{t(`${books.problems} documents are not in the accounts yet. Raqimo tries again every day.`, `${books.problems} مستند لم يدخل الحسابات بعد. رقيمو يحاول كل يوم.`)}</p>}
     <Chips value={tab} onChange={(v) => setTab(v as Tab)} label={t("Accounts", "الحسابات")} items={[{ id: "now", label: t("Overview", "نظرة عامة") }, { id: "reports", label: t("Reports", "التقارير") }, { id: "journal", label: t("Journal", "دفتر اليومية") }, { id: "close", label: t("Closing", "الإقفال") }]} />
     {tab !== "close" && <div className="flex flex-wrap items-center gap-2">
@@ -81,7 +86,7 @@ const Overview: React.FC<{ s: Statements; money: (n: number) => string; t: T; is
   const still = useReducedMotion(); const p = s.profitLoss; const top = Math.max(p.income.total, p.goods.total + p.expenses.total, 1); const net = p.net.amount;
   const was = s.before && p.net.before ? net - p.net.before : null;
   const bars = [{ k: "in", label: t("Income", "الإيرادات"), v: p.income.total, from: 0, look: "bg-sky-500" }, { k: "goods", label: t("Cost of what was sold", "تكلفة المبيعات"), v: p.goods.total, from: p.income.total - p.goods.total, look: "bg-indigo-500" },
-    { k: "out", label: t("Expenses", "المصروفات"), v: p.expenses.total, from: p.income.total - p.goods.total - p.expenses.total, look: "bg-slate-500" }].filter((b) => b.k !== "goods" || b.v !== 0);
+    { k: "out", label: t("Expenses", "المصروفات"), v: p.expenses.total, from: p.income.total - p.goods.total - p.expenses.total, look: "bg-rose-500" }].filter((b) => b.k !== "goods" || b.v !== 0);
   const at = (code: string) => s.balanceSheet.assets.lines.find((l) => l.code === code)?.amount ?? 0;
   const facts = [{ icon: Landmark, label: t("Money you have", "الأموال المتاحة"), v: s.cashFlow.end, hint: t("Cash, bank, wallets and cards", "نقدية وبنك ومحافظ وبطاقات") }, { icon: Users, label: t("Customers owe you", "لك عند العملاء"), v: at("1100"), hint: t("Invoices not paid yet", "فواتير لم تُسدد بعد") },
     { icon: Truck, label: t("You owe suppliers", "عليك للموردين"), v: s.ageing.suppliers.total, hint: s.ageing.suppliers.d90 > 0 ? t(`${money(s.ageing.suppliers.d90)} is older than 90 days`, `${money(s.ageing.suppliers.d90)} أقدم من ٩٠ يومًا`) : t("Goods received, not paid", "بضاعة استلمتها ولم تُسدد") },
@@ -94,7 +99,7 @@ const Overview: React.FC<{ s: Statements; money: (n: number) => string; t: T; is
         {was !== null && was !== 0 && <p className="mt-1 text-xs text-white/60">{was > 0 ? t(`${money(was)} better than the period before`, `أفضل من الفترة السابقة بمقدار ${money(was)}`) : t(`${money(-was)} less than the period before`, `أقل من الفترة السابقة بمقدار ${money(-was)}`)}</p>}</div>
       {p.income.total === 0 && p.expenses.total === 0 && p.goods.total === 0 ? <p className="text-sm text-white/60">{t("Nothing was recorded in this period.", "لم يُسجّل شيء في هذه الفترة.")}</p> :
       <ul className="space-y-4">{bars.map((b, i) => { const left = Math.max(0, Math.min(b.from, b.from + b.v)); return (
-        <li key={b.k}><span className="mb-1.5 flex justify-between gap-3 text-xs"><span className="font-bold text-white/75">{b.label}</span><b className="tabular-nums text-white"><bdi>{money(b.v)}</bdi></b></span>
+        <li key={b.k}><span className="mb-1.5 flex justify-between gap-3 text-xs"><span className="font-bold text-white/75">{b.label}</span><b className={`tabular-nums ${b.k === "out" && b.v > 0 ? "text-rose-400" : "text-white"}`}><bdi>{money(b.v)}</bdi></b></span>
           <span className="relative block h-3.5 overflow-hidden rounded-full rq-inset" aria-hidden="true"><motion.i className={`absolute inset-y-0 rounded-full ${b.look}`} style={{ insetInlineStart: `${(left / top) * 100}%`, width: `${Math.max((Math.min(Math.abs(b.v), top) / top) * 100, b.v ? 1 : 0)}%`, transformOrigin: isAr ? "right" : "left" }}
             initial={still ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.45, delay: i * 0.08, ease: "easeOut" }} /></span></li>); })}</ul>}
     </section>

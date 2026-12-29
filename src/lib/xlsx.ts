@@ -5,7 +5,8 @@
  */
 export type CellType = "text" | "money" | "number" | "date";
 export interface XlsxColumn { header: string; type?: CellType; width?: number }
-export interface XlsxSheet { name: string; rtl?: boolean; columns: XlsxColumn[]; rows: unknown[][] }
+/** `strong`: rows (from 0) written in bold, such as totals. */
+export interface XlsxSheet { name: string; rtl?: boolean; columns: XlsxColumn[]; rows: unknown[][]; strong?: number[] }
 
 const enc = new TextEncoder();
 // Control characters are not allowed in XML at all, and Excel refuses the whole file for one.
@@ -20,15 +21,17 @@ const excelDate = (v: unknown): number | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? ""));
   return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86_400_000) + 25_569 : null;
 };
-const STYLE: Record<CellType, number> = { text: 0, money: 2, number: 0, date: 3 };
+const STYLE: Record<CellType, number> = { text: 0, money: 2, number: 0, date: 3 }, STRONG: Record<CellType, number> = { text: 4, money: 5, number: 4, date: 3 };
 
 function sheetXml(s: XlsxSheet): string {
+  const strong = new Set((s.strong ?? []).map((i) => i + 2));
   const cell = (v: unknown, r: number, c: number, type: CellType) => {
     const ref = `${colName(c)}${r}`;
-    if (v === null || v === undefined || v === "") return "";
+    // Written although empty: the preview on a Mac hides all rows below one that does not start at column A.
+    if (v === null || v === undefined || v === "") return `<c r="${ref}"/>`;
     const n = type === "date" ? excelDate(v) : type === "text" ? null : Number(v);
-    if (n !== null && Number.isFinite(n)) return `<c r="${ref}" s="${STYLE[type]}"><v>${n}</v></c>`;
-    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+    if (n !== null && Number.isFinite(n)) return `<c r="${ref}" s="${(strong.has(r) ? STRONG : STYLE)[type]}"><v>${n}</v></c>`;
+    return `<c r="${ref}"${strong.has(r) ? ` s="${STRONG.text}"` : ""} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
   const last = `${colName(s.columns.length - 1)}${s.rows.length + 1}`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -40,7 +43,7 @@ function sheetXml(s: XlsxSheet): string {
 }
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts><fonts count="3"><font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -72,17 +75,20 @@ function zip(files: Array<[string, string]>): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function makeXlsx(sheet: XlsxSheet): Uint8Array<ArrayBuffer> {
+/** One sheet, or several in one file. */
+export function makeXlsx(input: XlsxSheet | XlsxSheet[]): Uint8Array<ArrayBuffer> {
   const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", P = "http://schemas.openxmlformats.org/package/2006";
+  const sheets = Array.isArray(input) ? input : [input];
   // Excel: at most 31 characters and none of these.
-  const name = esc(sheet.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Raqimo");
+  const nameOf = (s: XlsxSheet) => esc(s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Raqimo");
+  const each = (f: (s: XlsxSheet, n: number) => string) => sheets.map((s, i) => f(s, i + 1)).join("");
   return zip([
-    ["[Content_Types].xml", `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["[Content_Types].xml", `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((_s, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ["_rels/.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${each((s, n) => `<sheet name="${nameOf(s)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${P}/relationships">${each((_s, n) => `<Relationship Id="rId${n}" Type="${R}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml", STYLES],
-    ["xl/worksheets/sheet1.xml", sheetXml(sheet)],
+    ...sheets.map((s, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
   ]);
 }
