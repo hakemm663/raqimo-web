@@ -46,6 +46,16 @@ export const accountsApi = {
   accounts: () => ok(apiRequest<{ data: Account[] }>("/accounting/accounts")).then((r) => (Array.isArray(r) ? (r as Account[]) : r.data)),
   ledger: (code: string, from: string, to: string) => ok(apiRequest<{ data: LedgerRow[]; total: number }>(`/accounting/accounts/${code}?${span(from, to)}&limit=200`)),
   journal: (from: string, to: string, offset = 0) => ok(apiRequest<{ data: Entry[]; total: number }>(`/accounting/journal?${span(from, to)}&limit=30&offset=${offset}`)),
+  /** All entries of a period, page by page. Stops with an error when a page is missing: half a journal must never look whole. */
+  wholeJournal: async (from: string, to: string): Promise<Entry[]> => {
+    const all = new Map<string, Entry>();
+    for (let offset = 0, total = 1; offset < total; offset += 200) {
+      const page = await ok(apiRequest<{ data: Entry[]; total: number }>(`/accounting/journal?${span(from, to)}&limit=200&offset=${offset}`));
+      total = Number(page.total) || 0; for (const e of page.data) all.set(e.id, e);
+      if (offset + 200 >= total && all.size < total) throw new Error(document.documentElement.lang === "ar" ? "تغيّر دفتر اليومية أثناء القراءة. حاول مرة أخرى." : "The journal changed while it was read. Please try again.");
+    }
+    return [...all.values()];
+  },
   post: (b: { key: string; date: string; memo: string; lines: { code: string; debit?: number; credit?: number }[] }) => ok(apiRequest<{ id: string }>("/accounting/journal", send("POST", b))),
   reverse: (id: string, date: string, reason: string) => ok(apiRequest<{ id: string }>(`/accounting/journal/${id}/reverse`, send("POST", { date, reason }))),
   opening: (balances: Record<string, number>) => ok(apiRequest<Record<string, number>>("/accounting/opening", send("PUT", { balances }))),

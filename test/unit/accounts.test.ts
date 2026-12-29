@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { sheetOf, statementHtml } from "../../src/features/accounts/exports";
-import { entryProblem, months, periodOf, step, tableOf, yearToClose, type Books, type Statements } from "../../src/features/accounts/model";
+import { describe, expect, it, vi } from "vitest";
+import { accountantSheets, sheetOf, statementHtml } from "../../src/features/accounts/exports";
+import { accountsApi, entryProblem, months, periodOf, step, tableOf, yearToClose, type Books, type Statements } from "../../src/features/accounts/model";
+import { makeXlsx } from "../../src/lib/xlsx";
 import { buildNav } from "../../src/features/verticals/nav";
 import { reportHtml } from "../../src/lib/printReport";
 
+const api = vi.hoisted(() => vi.fn());
+vi.mock("../../src/lib/api", async (real) => ({ ...(await real<object>()), apiRequest: api }));
 const n = (en: string) => ({ en, ar: `${en}-ar` });
 const S: Statements = {
   period: { from: "2027-01-01", to: "2027-01-31" }, before: { from: "2026-12-01", to: "2026-12-31" },
@@ -51,6 +54,25 @@ describe("accounts", () => {
     const html = statementHtml(tableOf("profit", S, false), { business: "A & B", period: "January", isAr: false, money: (v) => `EGP ${v}` });
     expect(html).toContain('dir="ltr"'); expect(html).toContain("A &amp; B"); expect(html).not.toContain("Rent <b>");
     expect(reportHtml({ title: "x", isAr: true, head: ["a", "b"], rows: [], format: String })).toContain("Cairo,");
+  });
+  it("puts every report and every journal line in one file for the accountant, oldest first, and it adds up", () => {
+    const entry = (no: number, kind = "normal", lines = [{ code: "1010", debit: 0.1, credit: 0 }, { code: "4010", debit: 0, credit: 0.1 }]) => ({ id: String(no), entry_no: no, entry_date: "2027-01-05", source: "invoice", kind, memo: "=1+1", by_name: null, lines });
+    const sheets = accountantSheets(S, [entry(3, "reversal"), entry(2), entry(1)], [{ code: "1010", name: "Cash", name_ar: "النقدية", is_active: true }], "January 2027", false);
+    expect(sheets.map((x) => x.name)).toEqual(["Profit and loss", "Balance sheet", "Cash flow", "Trial balance", "VAT", "Journal"]);
+    const j = sheets.at(-1)!; expect(j.rows).toHaveLength(7); expect(j.rows[0].slice(0, 8)).toEqual([1, "2027-01-05", "Invoice", "=1+1", "1010", "Cash", 0.1, null]); expect(j.rows[4][2]).toBe("Reversal");
+    expect(j.rows[6].slice(6, 8)).toEqual([0.3, 0.3]); expect(j.strong).toEqual([6]);
+    const file = new TextDecoder().decode(makeXlsx(sheets));
+    expect(file.match(/<sheet name=/g)).toHaveLength(6); expect(file).toContain('Target="worksheets/sheet6.xml"'); expect(file).toContain('Id="rId7"'); expect(file).not.toContain("<f>");
+  });
+  it("never gives half a journal", async () => {
+    const page = (from: number, count: number, total: number) => ({ success: true, data: { data: Array.from({ length: count }, (_, i) => ({ id: `e${from + i}`, entry_no: from + i, lines: [] })), total } });
+    api.mockImplementation(async (u: string) => (u.includes("offset=200") ? page(200, 50, 250) : page(0, 200, 250)));
+    expect(await accountsApi.wholeJournal("2027-01-01", "2027-01-31")).toHaveLength(250); expect(api).toHaveBeenCalledTimes(2);
+    api.mockImplementation(async () => page(0, 10, 11));
+    await expect(accountsApi.wholeJournal("2027-01-01", "2027-01-31")).rejects.toThrow("changed while it was read");
+  });
+  it("writes empty cells too, so a preview shows every row", () => {
+    expect(new TextDecoder().decode(makeXlsx({ name: "a", columns: [{ header: "x" }, { header: "y" }], rows: [["", "b"]] }))).toContain('<c r="A2"/><c r="B2"');
   });
   it("is in the menu for the people who may open it, and nobody else", () => {
     const has = (role: string) => JSON.stringify(buildNav({ businessType: "retail", role, modules: ["reports", "invoices", "expenses"] } as never)).includes('"accounts"');
