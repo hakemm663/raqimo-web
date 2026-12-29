@@ -420,8 +420,8 @@ export const deleteAccount: LegalPage = {
       h: bi("Delete from the app", "الحذف من التطبيق"),
       body: [
         bi(
-          "The quickest way: open Settings in the web dashboard, or Account & security in the mobile app, and choose Delete account. This permanently removes your account and the businesses you own.",
-          "أسرع طريقة: افتح الإعدادات في لوحة التحكم، أو الحساب والأمان في تطبيق الموبايل، واختر حذف الحساب. سيؤدي ذلك إلى إزالة حسابك والأنشطة التي تملكها نهائيًا."
+          "The quickest way: open Settings in the web dashboard, or Settings and then My details in the mobile app, and choose Delete account. This permanently removes your account and the businesses you own.",
+          "أسرع طريقة: افتح الإعدادات في لوحة التحكم، أو الإعدادات ثم بياناتي في تطبيق الموبايل، واختر حذف الحساب. سيؤدي ذلك إلى إزالة حسابك والأنشطة التي تملكها نهائيًا."
         ),
       ],
     },
@@ -439,7 +439,7 @@ export const deleteAccount: LegalPage = {
       list: [
         bi("Your profile and login.", "ملفك الشخصي وبيانات الدخول."),
         bi("The businesses you own and their customers, invoices, expenses, and other records.", "الأنشطة التي تملكها وعملاؤها وفواتيرها ومصروفاتها وسجلاتها الأخرى."),
-        bi("Files uploaded to those businesses: receipts, product photos, documents, chat files and logos.", "الملفات المرفوعة لتلك الأنشطة: الإيصالات وصور المنتجات والمستندات وملفات المحادثات والشعارات."),
+        bi("Files uploaded to those businesses: receipts, product photos, documents, chat files, videos and logos.", "الملفات المرفوعة لتلك الأنشطة: الإيصالات وصور المنتجات والمستندات وملفات المحادثات والفيديوهات والشعارات."),
         bi("If you only work for a business, your account is removed and the business keeps its own records.", "إذا كنت موظفًا فقط، يُحذف حسابك ويحتفظ النشاط بسجلاته."),
       ],
     },

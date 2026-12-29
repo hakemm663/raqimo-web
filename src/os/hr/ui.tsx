@@ -79,7 +79,7 @@ export const Empty: React.FC<{ icon?: React.ReactNode; title: string; hint?: str
   </div>
 );
 
-export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, onClose, children, wide }) => {
+export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean | "xl" }> = ({ title, onClose, children, wide }) => {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -89,7 +89,7 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   return createPortal(
     <div className="rq-scrim fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl rq-panel border border-white/10 space-y-4`}>
+        className={`w-full ${wide === "xl" ? "max-w-4xl" : wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto p-6 rounded-3xl rq-panel border border-white/10 space-y-4`}>
         <div className="flex items-center justify-between">
           <h3 className="text-base font-black text-white">{title}</h3>
           <button type="button" aria-label={document.documentElement.lang === "ar" ? "إغلاق" : "Close"} onClick={onClose} className="-me-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-xl bg-white/5 text-white/60 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>

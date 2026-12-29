@@ -25,6 +25,7 @@ import { Volume2, VolumeX, BellRing, MessageCircle, Wallet, Users, Briefcase, Pa
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useApp } from "../../context/AppContext";
 import { setSound, soundOn, chime } from "../notifications/alerts";
+import { openTab } from "../social/postActivity";
 import type { WorkspaceNotification } from "../types/shared";
 
 const DevicesPanel = lazy(() => import("../../features/devices/DevicesPanel").then((m) => ({ default: m.DevicesPanel })));
@@ -498,7 +499,7 @@ export const Header: React.FC<HeaderProps> = ({
                           markNotificationRead(ntf.id);
                           setNotificationsOpen(false);
                           if (ntf.entityType && ntf.entityId) openEntity(ntf.entityType, ntf.entityId);
-                          else setActiveSection(ntf.targetSection);
+                          else { setActiveSection(ntf.targetSection); openTab(ntf.tab); }
                         }}
                         className={`w-full text-start p-2.5 rounded-2xl border transition-colors cursor-pointer flex items-start justify-between gap-2 ${
                           ntf.unread
