@@ -19,11 +19,14 @@ export const MissingNotice: React.FC<{ channels: PageActivity[]; what: "comments
   const need = what === "comments" ? ["pages_read_user_content", "pages_manage_engagement", "instagram_manage_comments"] : ["read_insights", "instagram_manage_insights"];
   const hit = channels.filter((c) => c.missing.some((m) => need.includes(m)) || c.problem);
   if (!hit.length) return null;
-  const names = hit.map((c) => c.name).join(t(", ", "، "));
+  const list = (x: PageActivity[]) => x.map((c) => c.name).join(t(", ", "، ")); const names = list(hit);
+  // Nothing can be read there yet, so nothing there may be called live.
+  const closed = hit.filter((c) => c.problem === "permission_missing");
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-3">
       <p className="min-w-52 flex-1 text-xs text-amber-300">{what === "comments"
         ? t(`Meta has not allowed Raqimo to read and answer comments on ${names} yet. Connect Meta again and allow comments.`, `Meta لسه ماسمحتش لرقيمو يقرا ويرد على تعليقات ${names}. اربط Meta تاني واسمح بالتعليقات.`)
+        : closed.length ? t(`Meta has not allowed Raqimo to read the posts of ${list(closed)} yet, so their likes and views are missing here. Connect Meta again and allow everything it asks for.`, `Meta لسه ماسمحتش لرقيمو يقرا منشورات ${list(closed)}، عشان كده الإعجابات والمشاهدات بتاعتها مش ظاهرة هنا. اربط Meta تاني واسمح بكل اللي بيطلبه.`)
         : t(`Likes and followers are live. For views and reach on ${names}, connect Meta again and allow insights.`, `الإعجابات والمتابعين شغالين. عشان المشاهدات والوصول على ${names}، اربط Meta تاني واسمح بالإحصاءات.`)}</p>
       {onConnect && <button className={btnPrimary + " min-h-11"} onClick={onConnect}><BrandIcon brand="meta" size={14} mono />{t("Connect Meta again", "إعادة ربط Meta")}</button>}
     </div>
