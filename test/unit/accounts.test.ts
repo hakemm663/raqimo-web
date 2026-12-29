@@ -57,12 +57,13 @@ describe("accounts", () => {
   });
   it("puts every report and every journal line in one file for the accountant, oldest first, and it adds up", () => {
     const entry = (no: number, kind = "normal", lines = [{ code: "1010", debit: 0.1, credit: 0 }, { code: "4010", debit: 0, credit: 0.1 }]) => ({ id: String(no), entry_no: no, entry_date: "2027-01-05", source: "invoice", kind, memo: "=1+1", by_name: null, lines });
-    const sheets = accountantSheets(S, [entry(3, "reversal"), entry(2), entry(1)], [{ code: "1010", name: "Cash", name_ar: "النقدية", is_active: true }], "January 2027", false);
-    expect(sheets.map((x) => x.name)).toEqual(["Profit and loss", "Balance sheet", "Cash flow", "Trial balance", "VAT", "Journal"]);
-    const j = sheets.at(-1)!; expect(j.rows).toHaveLength(7); expect(j.rows[0].slice(0, 8)).toEqual([1, "2027-01-05", "Invoice", "=1+1", "1010", "Cash", 0.1, null]); expect(j.rows[4][2]).toBe("Reversal");
+    const sheets = accountantSheets(S, [entry(3, "reversal"), entry(2), entry(1)], [{ code: "1010", name: "Cash", name_ar: "النقدية", is_active: true }], "January 2027", false, { on: true, start: "2027-01-01", today: "2027-02-10", closedThrough: "2027-01-31" } as any);
+    expect(sheets.map((x) => x.name)).toEqual(["Overview", "Profit and loss", "Balance sheet", "Cash flow", "Trial balance", "VAT", "Journal", "Closing"]);
+    expect(sheets.at(-1)!.rows.map((r) => r[3])).toEqual(["Still running", "Closed"]); expect(sheets[0].rows[3]).toEqual(["Loss in this period", -200]);
+    const j = sheets.at(-2)!; expect(j.rows).toHaveLength(7); expect(j.rows[0].slice(0, 8)).toEqual([1, "2027-01-05", "Invoice", "=1+1", "1010", "Cash", 0.1, null]); expect(j.rows[4][2]).toBe("Reversal");
     expect(j.rows[6].slice(6, 8)).toEqual([0.3, 0.3]); expect(j.strong).toEqual([6]);
     const file = new TextDecoder().decode(makeXlsx(sheets));
-    expect(file.match(/<sheet name=/g)).toHaveLength(6); expect(file).toContain('Target="worksheets/sheet6.xml"'); expect(file).toContain('Id="rId7"'); expect(file).not.toContain("<f>");
+    expect(file.match(/<sheet name=/g)).toHaveLength(8); expect(file).toContain('Target="worksheets/sheet8.xml"'); expect(file).toContain('Id="rId9"'); expect(file).not.toContain("<f>");
   });
   it("never gives half a journal", async () => {
     const page = (from: number, count: number, total: number) => ({ success: true, data: { data: Array.from({ length: count }, (_, i) => ({ id: `e${from + i}`, entry_no: from + i, lines: [] })), total } });

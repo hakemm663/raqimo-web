@@ -529,23 +529,3 @@ html {
 :root[data-theme="light"] .rq-auth .text-emerald-400 { color: #047857; }
 :root[data-theme="light"] .rq-auth :is(.text-cyan-400, .text-brand-teal) { color: #0369A1; }
 
-/* Live view (src/features/live): always deep space, in light mode too. a building, b brand, c detail, g floor, p/n/m what travels: the drawn picture for devices without 3D. */
-.rq-live { --a1: #3b6fd0; --a2: #1c4592; --a3: #12306b; --c1: #d6efff; --c2: #6fa8e8; --c3: #3f73b5; --g1: #0f2452; --g2: #0a1a40; --g3: #07132f; --road: #0d1f49; --dash: #19c3ff; --n1: #a16a10; --n2: #7a4d08; --n3: #5f3b05; --need: #ffc25c; border: 1px solid rgba(25, 195, 255, .22); box-shadow: 0 30px 80px -30px rgba(31, 123, 255, .45), inset 0 0 0 1px rgba(18, 240, 184, .05); }
-.rq-live-stage { background: radial-gradient(60% 55% at 50% 30%, #0b2f7a, transparent 70%), radial-gradient(45% 45% at 88% 85%, #064c43, transparent 70%), #020714; }
-.rq-live-hud { pointer-events: none; }
-.rq-live-canvas { mask-image: linear-gradient(transparent, #000 48px); }
- .rq-live-say { color: #f1f8ff; } .rq-live-soft { color: #a9c3e6; } .rq-live-money { color: #3df5c6; } .rq-live-tag-line { color: var(--need); }
-.rq-live-a .f-top { fill: var(--a1); } .rq-live-a .f-left { fill: var(--a2); } .rq-live-a .f-right { fill: var(--a3); }
-.rq-live-b .f-top { fill: #19c3ff; } .rq-live-b .f-left { fill: #1f7bff; } .rq-live-b .f-right { fill: #1558c0; }
-.rq-live-c .f-top { fill: var(--c1); } .rq-live-c .f-left { fill: var(--c2); } .rq-live-c .f-right { fill: var(--c3); }
-.rq-live-g .f-top { fill: var(--g1); } .rq-live-g .f-left { fill: var(--g2); } .rq-live-g .f-right { fill: var(--g3); }
-.rq-live-p .f-top { fill: #8feaff; } .rq-live-p .f-left { fill: #19c3ff; } .rq-live-p .f-right { fill: #0e7fb0; }
-.rq-live-n .f-top { fill: #ffd58a; } .rq-live-n .f-left { fill: #ffab2e; } .rq-live-n .f-right { fill: #b8720c; }
-.rq-live-m .f-top { fill: #9dfbe1; } .rq-live-m .f-left { fill: #12f0b8; } .rq-live-m .f-right { fill: #0a9a77; }
-.rq-live-need .rq-live-g .f-top { fill: var(--n1); } .rq-live-need .rq-live-g .f-left { fill: var(--n2); } .rq-live-need .rq-live-g .f-right { fill: var(--n3); }
-.rq-live-road { stroke: var(--road); stroke-linecap: round; } .rq-live-dash { stroke: var(--dash); } .rq-live-glow { fill: #19c3ff; fill-opacity: .22; } .rq-live-ring { fill: none; stroke: #12f0b8; stroke-width: 3; }
-.rq-live-tag { --glow: #19c3ff; background: linear-gradient(180deg, rgba(14, 34, 78, .86), rgba(5, 13, 34, .9)); border-color: color-mix(in srgb, var(--glow) 48%, transparent); box-shadow: 0 0 22px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .09); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-.rq-live-tag:hover, .rq-live-tag:focus-visible { transform: translateY(-2px); border-color: var(--glow); box-shadow: 0 0 34px -6px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .16); }
-.rq-live-tag-need { background: linear-gradient(180deg, rgba(66, 42, 8, .9), rgba(24, 15, 4, .93)); }
-.rq-live-tag-icon { color: var(--glow); background: color-mix(in srgb, var(--glow) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 38%, transparent); }
-@media (prefers-reduced-motion: reduce) { .rq-live-tag { transition: none; } .rq-live-tag:hover { transform: none; } }

@@ -50,6 +50,28 @@ function useServices() {
   return list;
 }
 
+/** A picture, or a quiet placeholder when the address is not one. */
+const Thumb: React.FC<{ url: string | null; label: string }> = ({ url, label }) => {
+  const [bad, setBad] = useState(false);
+  useEffect(() => setBad(false), [url]);
+  return url && !bad ? <img src={url} alt="" onError={() => setBad(true)} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+    : <div className="w-16 h-16 rounded-xl bg-white/5 flex flex-col items-center justify-center gap-1 shrink-0 text-center text-[10px] leading-tight text-white/60"><ImageIcon className="w-4 h-4" aria-hidden="true" />{url ? label : null}</div>;
+};
+
+/** Is there a picture at this address? For safety the site shows pictures only from trusted places, so an address that ends like a picture is "unseen", not wrong. */
+function usePictureCheck(url: string): "none" | "checking" | "ok" | "unseen" | "bad" {
+  const [s, setS] = useState<{ url: string; ok: boolean } | null>(null);
+  const u = url.trim();
+  useEffect(() => {
+    if (!u) return;
+    if (!/^https:\/\/\S+$/.test(u)) { setS({ url: u, ok: false }); return; }
+    let on = true; const img = new Image();
+    const i = setTimeout(() => { img.onload = () => on && setS({ url: u, ok: true }); img.onerror = () => on && setS({ url: u, ok: false }); img.src = u; }, 400);
+    return () => { on = false; clearTimeout(i); };
+  }, [u]);
+  return !u ? "none" : s?.url !== u ? "checking" : s.ok ? "ok" : /^https:\/\/[^?#]+\.(jpe?g|png|webp)([?#]|$)/i.test(u) ? "unseen" : "bad";
+}
+
 const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: () => void; onSaved: () => void }> = ({ channels, initial, onClose, onSaved }) => {
   const { t, fail, pushToast, money, role } = useCrm();
   // Publishing and scheduling go out to the public page: owner/admin only (sales save drafts for approval).
@@ -89,10 +111,22 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
     setUploading(true);
     try { const url = await socialApi.uploadPostImage(file); setF((x) => ({ ...x, mediaUrl: url })); } catch (e) { fail(e); } finally { setUploading(false); }
   };
+  const picture = usePictureCheck(f.mediaUrl);
+  const [over, setOver] = useState(false);
+  const drop = (files?: FileList | null) => { const x = [...(files ?? [])].find((y) => y.type.startsWith("image/")); if (x) void upload(x); else if (files?.length) pushToast(t("This is not a picture.", "هذا الملف ليس صورة."), "error"); };
+  // A copied picture (Cmd+V) lands here too, wherever the cursor is. Copied text still pastes as text.
+  const dropRef = useRef(drop); dropRef.current = drop;
+  useEffect(() => {
+    if (!canPublish) return;
+    const paste = (e: ClipboardEvent) => { if ([...(e.clipboardData?.files ?? [])].some((x) => x.type.startsWith("image/"))) { e.preventDefault(); dropRef.current(e.clipboardData?.files); } };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [canPublish]);
   const needsImage = pubs.some((c) => f.ids.includes(c.id) && c.platform === "instagram") && !f.mediaUrl.trim();
   const save = async (mode: "now" | "schedule" | "draft") => {
     if (!f.caption.trim() && !f.mediaUrl.trim()) return pushToast(t("Write something or add an image.", "اكتب نصًا أو أضف صورة."), "error");
     if (mode !== "draft" && !f.ids.length) return pushToast(t("Pick where to post.", "اختر مكان النشر."), "error");
+    if (mode !== "draft" && (picture === "checking" || picture === "bad")) return pushToast(picture === "checking" ? t("Still checking the picture. Try again in a second.", "ما زلنا نراجع الصورة. حاول بعد ثانية.") : t("The picture link does not open a picture. Upload the picture instead.", "رابط الصورة لا يفتح صورة. ارفع الصورة نفسها."), "error");
     if (needsImage && mode !== "draft") return pushToast(t("Instagram needs an image.", "إنستجرام يحتاج صورة."), "error");
     if (mode === "schedule" && (!f.when || Date.parse(f.when) < Date.now() + 5 * 60_000)) return pushToast(t("Pick a time at least 5 minutes from now.", "اختر وقتًا بعد 5 دقائق على الأقل."), "error");
     setBusy(true);
@@ -137,18 +171,22 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
         ); })}
       </div>
       <Field label={t("Caption", "النص")}><textarea className={input} rows={5} maxLength={2200} value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} dir="auto" /></Field>
+      {canPublish && <>
+        <input ref={picker} type="file" accept="image/*" className="hidden" data-testid="post-image-file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" className={`w-full min-h-24 rounded-2xl border border-dashed p-4 text-xs font-bold flex flex-col items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${over ? "border-cyan-400 bg-cyan-500/15 text-white" : "border-cyan-500/50 bg-cyan-500/5 hover:bg-cyan-500/10 text-white/80"}`} disabled={uploading} onClick={() => picker.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); drop(e.dataTransfer.files); }}><Upload className="w-5 h-5 text-cyan-400" aria-hidden="true" />{uploading ? t("Uploading…", "جارٍ الرفع…") : f.mediaUrl ? t("Upload another picture", "ارفع صورة أخرى") : t("Upload a picture", "ارفع صورة")}
+          {!uploading && <span className="font-medium text-white/60">{t("Click to choose, drag it here, or copy it and press Ctrl or Cmd + V", "اضغط للاختيار، أو اسحبها هنا، أو انسخها واضغط Ctrl أو Cmd مع V")}</span>}</button>
+      </>}
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label={t("Image URL (https)", "رابط الصورة (https)")} hint={needsImage ? t("Required for Instagram.", "مطلوب لإنستجرام.") : undefined}><input className={input} dir="ltr" value={f.mediaUrl} onChange={(e) => setF({ ...f, mediaUrl: e.target.value })} placeholder="https://…" /></Field>
+        <Field label={t("Or a link to a picture", "أو رابط صورة")} hint={needsImage ? t("Required for Instagram.", "مطلوب لإنستجرام.") : undefined}><input className={input} dir="ltr" value={f.mediaUrl} onChange={(e) => setF({ ...f, mediaUrl: e.target.value })} placeholder="https://…" /></Field>
         <Field label={t("Link (optional)", "رابط (اختياري)")}><input className={input} dir="ltr" value={f.linkUrl} onChange={(e) => setF({ ...f, linkUrl: e.target.value })} placeholder="https://…" /></Field>
         {canPublish && <Field label={t("Schedule for", "جدولة في")}><DateTimeField className={input} value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
       </div>
-      {canPublish && <>
-        <input ref={picker} type="file" accept="image/*" className="hidden" data-testid="post-image-file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-        <button type="button" className={btnGhost + " w-full min-h-11"} disabled={uploading} onClick={() => picker.current?.click()}><Upload className="w-3.5 h-3.5" />{uploading ? t("Uploading…", "جارٍ الرفع…") : f.mediaUrl ? t("Upload another picture", "ارفع صورة أخرى") : t("Upload a picture", "ارفع صورة")}</button>
-      </>}
       {canPublish && drawn && !f.mediaUrl.trim() && <button type="button" className={btnGhost + " w-full min-h-11"} disabled={uploading} onClick={() => void makePicture()} data-testid="make-picture"><ImageIcon className="w-3.5 h-3.5" />{t("Make the picture", "اعمل الصورة")}</button>}
       {!f.mediaUrl.trim() && <CreativePrompts image={initial?.creative?.image_prompt} video={initial?.creative?.video_prompt} t={t} />}
-      {f.mediaUrl.startsWith("https://") && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
+      {picture === "bad" && <p role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{t("This link opens a page, not a picture. Save the picture on your computer, then upload it here.", "هذا الرابط يفتح صفحة وليس صورة. احفظ الصورة على جهازك ثم ارفعها هنا.")}</p>}
+      {picture === "unseen" && <p role="status" className="text-xs text-white/65">{t("Raqimo cannot show this picture here. To see it before you publish, upload it.", "لا يمكن لرقيمو عرض هذه الصورة هنا. لتراها قبل النشر، ارفعها.")}</p>}
+      {picture === "ok" && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
       <div className="flex flex-wrap justify-end gap-2">
         <button className={btnGhost} disabled={busy} onClick={() => save("draft")}>{t("Save draft", "حفظ كمسودة")}</button>
         {canPublish ? <>
@@ -203,7 +241,7 @@ export const PublishingAdsPage: React.FC = () => {
             ) : (
               <ul className="space-y-2">{posts.data.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-start gap-3 p-3 rounded-2xl rq-inset border border-white/5">
-                  {p.media_url ? <img src={p.media_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0"><ImageIcon className="w-5 h-5 text-white/30" /></div>}
+                  <Thumb url={p.media_url} label={t("No picture", "بلا صورة")} />
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs text-white line-clamp-2" dir="auto">{p.caption?.replace(/\s*\n+\s*/g, " · ") || "—"}</p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">

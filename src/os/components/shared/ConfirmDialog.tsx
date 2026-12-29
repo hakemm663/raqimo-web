@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel: string;
   variant?: "danger" | "primary";
+  /** Staying is the safe choice: it wears Raqimo's own colour and is the one already chosen. */
+  brandCancel?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,6 +21,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel,
   cancelLabel,
   variant = "danger",
+  brandCancel,
   onConfirm,
   onCancel,
 }) => {
@@ -58,7 +61,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </div>
           <button
             onClick={onCancel}
-            aria-label="Close dialog"
+            aria-label={document.documentElement.lang === "ar" ? "إغلاق" : "Close"}
             className="p-1.5 rounded-xl text-white/50 hover:text-white hover:bg-white/5 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -70,15 +73,16 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
+            autoFocus={brandCancel}
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/80 cursor-pointer whitespace-nowrap"
+            className={`px-4 py-2 rounded-xl text-xs cursor-pointer whitespace-nowrap ${brandCancel ? "min-h-11 bg-brand-gradient font-bold text-white" : "bg-white/5 hover:bg-white/10 border border-white/10 font-semibold text-white/80"}`}
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${brandCancel ? "min-h-11 " : ""}${
               variant === "danger"
                 ? "bg-rose-500 hover:bg-rose-600 text-white"
                 : "bg-brand-gradient text-white shadow-md hover:opacity-95"

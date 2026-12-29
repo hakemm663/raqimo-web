@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SignOutDialog } from "../../components/shared/SignOutDialog";
 import { Clock, Globe, LogOut, Moon, Sun, Wallet, X } from "lucide-react";
 import { GlassCard } from "../../../components/v2/ui";
 import { CompanyMark } from "../../../components/CompanyMark";
@@ -23,6 +24,8 @@ export const CashierScreen: React.FC<{ canExit: boolean; onExit: () => void }> =
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const stay = useCallback(() => setLeaving(false), []);
   const [closed, setClosed] = useState<PosShift | null>(null);
 
   const load = useCallback(async () => {
@@ -37,6 +40,7 @@ export const CashierScreen: React.FC<{ canExit: boolean; onExit: () => void }> =
 
   return (
     <div className="rq-app min-h-screen flex flex-col">
+      <SignOutDialog open={leaving} isAr={isAr} onStay={stay} onLeave={() => { setLeaving(false); void app.signOut(); }} />
       <header className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-3 border-b border-white/10 rqx-glass !rounded-none">
         <CompanyMark name={business} logoUrl={ctx?.business.logoUrl} className="size-9" />
         <div className="min-w-0 me-auto">
@@ -52,7 +56,7 @@ export const CashierScreen: React.FC<{ canExit: boolean; onExit: () => void }> =
         <GhostButton aria-label={t("Theme", "المظهر")} onClick={() => app.setIsDark(!app.isDark)}>{app.isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</GhostButton>
         {canExit
           ? <GhostButton onClick={onExit}><X className="w-4 h-4" />{t("Exit cashier screen", "خروج من شاشة الكاشير")}</GhostButton>
-          : <GhostButton onClick={() => void app.signOut()}><LogOut className="w-4 h-4" />{t("Sign out", "خروج")}</GhostButton>}
+          : <GhostButton onClick={() => setLeaving(true)}><LogOut className="w-4 h-4" />{t("Sign out", "خروج")}</GhostButton>}
       </header>
 
       <main className="flex-1 p-3 sm:p-5">
@@ -65,7 +69,7 @@ export const CashierScreen: React.FC<{ canExit: boolean; onExit: () => void }> =
           </GlassCard>
         )}
         {state === "ready" && !shift && !closed && <OpenShift onOpened={setShift} />}
-        {state === "ready" && !shift && closed && <ShiftSummary shift={closed} onNew={() => setClosed(null)} onSignOut={canExit ? onExit : () => void app.signOut()} canExit={canExit} />}
+        {state === "ready" && !shift && closed && <ShiftSummary shift={closed} onNew={() => setClosed(null)} onSignOut={canExit ? onExit : () => setLeaving(true)} canExit={canExit} />}
         {state === "ready" && shift && <PosRegister counter onSold={() => void load()} />}
       </main>
 

@@ -1,7 +1,7 @@
 import { esc, printHtml, REPORT_CSS } from "../../lib/printReport";
 import { saveFile } from "../../lib/saveFile";
 import { makeXlsx, type XlsxSheet } from "../../lib/xlsx";
-import { type Account, accountsApi, type Entry, type ReportId, SOURCE, type Statements, type Table, tableOf } from "./model";
+import { type Account, accountsApi, type Books, type Entry, type ReportId, months, type MonthState, periodName, SOURCE, type Statements, type Table, tableOf } from "./model";
 
 export const sheetOf = (t: Table, period: string, isAr: boolean): XlsxSheet => ({
   name: t.title, rtl: isAr,
@@ -11,25 +11,57 @@ export const sheetOf = (t: Table, period: string, isAr: boolean): XlsxSheet => (
 });
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/** Everything an accountant asks for, in one file: the four reports, VAT, and every journal line (oldest first). */
-export function accountantSheets(s: Statements, entries: Entry[], accounts: Account[], period: string, isAr: boolean): XlsxSheet[] {
+/** The Overview tab as a table: the same numbers, in the same order. */
+export function overviewSheet(s: Statements, period: string, isAr: boolean): XlsxSheet {
+  const t = (en: string, ar: string) => (isAr ? ar : en); const p = s.profitLoss;
+  const owed = s.balanceSheet.assets.lines.find((l) => l.code === "1100")?.amount ?? 0;
+  return { name: t("Overview", "نظرة عامة"), rtl: isAr, columns: [{ header: period, width: 42 }, { header: t("Amount", "المبلغ"), type: "money", width: 18 }], strong: [3], rows: [
+    [t("Income", "الإيرادات"), p.income.total], [t("Cost of what was sold", "تكلفة المبيعات"), p.goods.total], [t("Expenses", "المصروفات"), p.expenses.total],
+    [p.net.amount < 0 ? t("Loss in this period", "خسارة هذه الفترة") : t("Profit in this period", "ربح هذه الفترة"), p.net.amount],
+    [t("Money you have", "الأموال المتاحة"), s.cashFlow.end], [t("Customers owe you", "لك عند العملاء"), owed], [t("You owe suppliers", "عليك للموردين"), s.ageing.suppliers.total],
+    [s.vat.toPay < 0 ? t("VAT to get back", "ضريبة لك") : t("VAT to pay", "ضريبة مستحقة"), Math.abs(s.vat.toPay)],
+  ] };
+}
+export const MONTH_WORD: Record<MonthState, [string, string]> = { locked: ["Year closed", "السنة مقفلة"], closed: ["Closed", "مقفل"], ready: ["Ready to close", "جاهز للإقفال"], waiting: ["After the month before", "بعد الشهر السابق"], now: ["Still running", "لم ينتهِ بعد"] };
+/** The Closing tab as a table: every month since the first day, and where it stands. */
+export function closingSheet(books: Books, isAr: boolean): XlsxSheet {
+  const t = (en: string, ar: string) => (isAr ? ar : en);
+  return { name: t("Closing", "الإقفال"), rtl: isAr, columns: [{ header: t("Month", "الشهر"), width: 24 }, { header: t("From", "من"), type: "date", width: 13 }, { header: t("To", "إلى"), type: "date", width: 13 }, { header: t("State", "الحالة"), width: 26 }],
+    rows: months(books).map((m) => [periodName(m, "month", isAr), m.from, m.to, t(...MONTH_WORD[m.state])]) };
+}
+/** Every journal line, oldest first, with its totals. */
+export function journalSheet(entries: Entry[], accounts: Account[], isAr: boolean): XlsxSheet {
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const named = new Map(accounts.map((a) => [a.code, isAr ? a.name_ar : a.name])); const last = [...entries].sort((a, b) => a.entry_no - b.entry_no);
   const lines = last.flatMap((e) => e.lines.map((l) => [e.entry_no, e.entry_date, e.kind === "reversal" ? t("Reversal", "عكس") : SOURCE[e.source] ? t(SOURCE[e.source].en, SOURCE[e.source].ar) : e.source, e.memo, l.code, named.get(l.code) ?? "", l.debit || null, l.credit || null, e.by_name ?? "Raqimo"]));
   const sum = (k: "debit" | "credit") => Math.round(last.reduce((a, e) => a + e.lines.reduce((b, l) => b + Number(l[k]), 0), 0) * 100) / 100;
-  return [...(["profit", "balance", "cash", "trial"] as ReportId[]).map((id) => sheetOf(tableOf(id, s, isAr), period, isAr)),
+  return { name: t("Journal", "دفتر اليومية"), rtl: isAr, strong: [lines.length], rows: [...lines, ["", "", "", t("Total", "الإجمالي"), "", "", sum("debit"), sum("credit"), ""]],
+    columns: [{ header: t("No.", "رقم القيد"), type: "number", width: 10 }, { header: t("Date", "التاريخ"), type: "date", width: 13 }, { header: t("Type", "النوع"), width: 16 }, { header: t("Description", "البيان"), width: 40 }, { header: t("Account no.", "رقم الحساب"), width: 13 }, { header: t("Account", "الحساب"), width: 30 },
+      { header: t("Debit", "مدين"), type: "money", width: 16 }, { header: t("Credit", "دائن"), type: "money", width: 16 }, { header: t("Written by", "كتبه"), width: 18 }] };
+}
+
+/** Everything an accountant asks for, in one file: a sheet for every tab of this page, and VAT. */
+export function accountantSheets(s: Statements, entries: Entry[], accounts: Account[], period: string, isAr: boolean, books: Books): XlsxSheet[] {
+  const t = (en: string, ar: string) => (isAr ? ar : en);
+  return [overviewSheet(s, period, isAr), ...(["profit", "balance", "cash", "trial"] as ReportId[]).map((id) => sheetOf(tableOf(id, s, isAr), period, isAr)),
     { name: t("VAT", "ضريبة القيمة المضافة"), rtl: isAr, columns: [{ header: period, width: 42 }, { header: t("Amount", "المبلغ"), type: "money", width: 18 }], strong: [2],
       rows: [[t("VAT on sales", "ضريبة على المبيعات"), s.vat.onSales], [t("VAT on purchases", "ضريبة على المشتريات"), s.vat.onPurchases], [s.vat.toPay < 0 ? t("VAT to get back", "ضريبة لك") : t("VAT to pay", "ضريبة مستحقة"), Math.abs(s.vat.toPay)]] },
-    { name: t("Journal", "دفتر اليومية"), rtl: isAr, strong: [lines.length], rows: [...lines, ["", "", "", t("Total", "الإجمالي"), "", "", sum("debit"), sum("credit"), ""]],
-      columns: [{ header: t("No.", "رقم القيد"), type: "number", width: 10 }, { header: t("Date", "التاريخ"), type: "date", width: 13 }, { header: t("Type", "النوع"), width: 16 }, { header: t("Description", "البيان"), width: 40 }, { header: t("Account no.", "رقم الحساب"), width: 13 }, { header: t("Account", "الحساب"), width: 30 },
-        { header: t("Debit", "مدين"), type: "money", width: 16 }, { header: t("Credit", "دائن"), type: "money", width: 16 }, { header: t("Written by", "كتبه"), width: 18 }] }];
+    journalSheet(entries, accounts, isAr), closingSheet(books, isAr)];
 }
-export async function saveForAccountant(p: { from: string; to: string }, period: string, isAr: boolean) {
+export interface MadeFile { blob: Blob; name: string; sheets: number; rows: number }
+const make = (sheets: XlsxSheet[], name: string): MadeFile => ({ blob: new Blob([makeXlsx(sheets)], { type: XLSX }), name: `${name}.xlsx`, sheets: sheets.length, rows: sheets.reduce((n, s) => n + s.rows.length, 0) });
+export async function fileForAccountant(books: Books, p: { from: string; to: string }, period: string, isAr: boolean): Promise<MadeFile> {
   const [s, accounts, entries] = await Promise.all([accountsApi.statements(p.from, p.to), accountsApi.accounts(), accountsApi.wholeJournal(p.from, p.to)]);
-  return saveFile(new Blob([makeXlsx(accountantSheets(s, entries, accounts, period, isAr))], { type: XLSX }), `raqimo-accounts-${p.from}-${p.to}.xlsx`);
+  return make(accountantSheets(s, entries, accounts, period, isAr, books), `raqimo-accountant-${p.from}-${p.to}`);
 }
-export const saveExcel = (t: Table, period: string, isAr: boolean, file: string) =>
-  saveFile(new Blob([makeXlsx(sheetOf(t, period, isAr))], { type: XLSX }), `raqimo-${file}.xlsx`);
+/** Only the table that is open on the screen. */
+export async function fileForTab(tab: "now" | "reports" | "journal" | "close", report: ReportId, books: Books, p: { from: string; to: string }, period: string, isAr: boolean): Promise<MadeFile> {
+  if (tab === "close") return make([closingSheet(books, isAr)], `raqimo-closing-${books.today}`);
+  if (tab === "journal") { const [accounts, entries] = await Promise.all([accountsApi.accounts(), accountsApi.wholeJournal(p.from, p.to)]); return make([journalSheet(entries, accounts, isAr)], `raqimo-journal-${p.from}-${p.to}`); }
+  const s = await accountsApi.statements(p.from, p.to);
+  return tab === "now" ? make([overviewSheet(s, period, isAr)], `raqimo-overview-${p.from}-${p.to}`) : make([sheetOf(tableOf(report, s, isAr), period, isAr)], `raqimo-${report}-${p.from}-${p.to}`);
+}
+export const saveMade = (f: MadeFile) => saveFile(f.blob, f.name);
 
 export function statementHtml(t: Table, o: { business?: string; period: string; isAr: boolean; money: (n: number) => string }): string {
   const cells = (v: (number | undefined)[]) => t.columns.map((_, i) => `<td class="v">${v[i] === undefined ? "" : `<bdi>${esc(o.money(v[i]!))}</bdi>`}</td>`).join("");

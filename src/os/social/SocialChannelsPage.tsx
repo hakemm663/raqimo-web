@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bot, Check, CheckCircle2, Clock, Info, Link2, PlugZap, Power, RefreshCw, ShieldCheck } from "lucide-react";
+import { Bot, Check, CheckCircle2, Clock, Info, Link2, MessageCircleQuestion, PlugZap, Power, RefreshCw, ShieldCheck } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
 import { useCrm } from "../crm/shared";
@@ -114,6 +114,35 @@ const ChannelSettings: React.FC<{ ch: Channel; onClose: () => void; onSaved: () 
   );
 };
 
+const STARTERS = 4;
+/** Meta's own chat buttons: a new customer taps a question instead of typing, and Raqimo AI answers it. */
+const StartersModal: React.FC<{ ch: Channel; onClose: () => void }> = ({ ch, onClose }) => {
+  const { t, isAr, fail, pushToast } = useCrm();
+  const now = useLoad(() => socialApi.starters(ch.id), [ch.id]);
+  const [q, setQ] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const list = q ?? Array.from({ length: STARTERS }, (_, i) => now.data?.questions[i] ?? "");
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    try { const r = await socialApi.saveStarters(ch.id, list.map((x) => x.trim()).filter(Boolean)); pushToast(r.questions.length ? t("Saved on Meta. New customers see it when they open the chat.", "حُفظت على Meta. يراها العميل الجديد عند فتح المحادثة.") : t("Removed from Meta.", "أُزيلت من Meta."), "success"); onClose(); }
+    catch (x) { fail(x); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title={`${t("First questions", "الأسئلة الأولى")} · ${ch.name}`} onClose={onClose}>
+      <p className="text-xs text-white/65">{t("A new customer sees these when they open the chat, and taps one instead of typing. Raqimo AI answers it.", "يراها العميل الجديد عند فتح المحادثة ويضغط واحدة بدل الكتابة. ومساعد رقيمو يرد عليها.")}</p>
+      {!now.data ? (now.error ? <ErrorBox message={now.error} onRetry={now.reload} retryLabel={t("Retry", "إعادة المحاولة")} /> : <Loading />) : (
+        <form className="space-y-3" onSubmit={save}>
+          {list.map((x, i) => <Field key={i} label={t(`Question ${i + 1}`, `السؤال ${i + 1}`)}><input className={`${input} min-h-11`} dir="auto" maxLength={80} value={x} onChange={(e) => setQ(list.map((y, k) => (k === i ? e.target.value : y)))} /></Field>)}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={`${btnGhost} min-h-11 me-auto`} onClick={() => setQ([...now.data!.suggested[isAr ? "ar" : "en"]])}>{t("Use Raqimo's suggestions", "استخدم اقتراحات رقيمو")}</button>
+            <button type="button" className={`${btnGhost} min-h-11`} onClick={onClose}>{t("Cancel", "إلغاء")}</button>
+            <button type="submit" className={`${btnPrimary} min-h-11`} disabled={busy}><Check className="w-3.5 h-3.5" />{busy ? t("Saving…", "جارٍ الحفظ…") : t("Save on Meta", "احفظ على Meta")}</button>
+          </div>
+        </form>)}
+    </Modal>
+  );
+};
+
 export function useMetaReturnToast() {
   const { t, pushToast } = useCrm();
   useEffect(() => {
@@ -169,6 +198,7 @@ export const SocialChannelsPage: React.FC = () => {
   const st = useLoad(() => socialApi.status(), []);
   const [editing, setEditing] = useState<Channel | null>(null);
   const [disc, setDisc] = useState<Channel | null>(null);
+  const [asking, setAsking] = useState<Channel | null>(null);
   // Read before useMetaReturnToast strips the query: a fresh connection
   // imports existing chats once (webhooks only carry messages sent from now on).
   const [justConnected] = useState(() => new URLSearchParams(window.location.search).get("meta") === "connected");
@@ -250,8 +280,8 @@ export const SocialChannelsPage: React.FC = () => {
                     </div>
                   </div>
                   {p.key !== "facebook" && live.map((c) => (
-                    <div key={c.id} className="p-3 rounded-2xl rq-inset border border-white/5 flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
+                    <div key={c.id} className="p-3 rounded-2xl rq-inset border border-white/5 flex flex-wrap items-center gap-2">
+                      <div className="min-w-40 flex-1">
                         <p className="text-xs font-bold text-white truncate">{c.name}</p>
                         <p className="text-[11px] text-white/50 truncate flex items-center gap-1"><Bot className="w-3 h-3 text-cyan-400" />{isAr ? AI_MODE[c.ai_mode].ar : AI_MODE[c.ai_mode].en}{c.handle ? <span dir="ltr"> · {c.handle}</span> : null}</p>
                         {!s.aiAgent && c.ai_mode !== "off" && <p className="text-[10px] text-amber-400">{t("Raqimo AI isn't connected on the server yet", "رقيمو الذكي غير متصل على الخادم بعد")}</p>}
@@ -262,6 +292,7 @@ export const SocialChannelsPage: React.FC = () => {
                       </div>
                       {manager && <>
                         {c.platform !== "whatsapp" && <button className={btnGhost} disabled={syncing !== null} aria-label={t("Import chats", "استيراد المحادثات")} title={t("Import recent chats from Meta", "استيراد آخر المحادثات من Meta")} onClick={() => void syncChats([c])}><RefreshCw className={`w-3.5 h-3.5 ${syncing === c.id ? "animate-spin" : ""}`} /></button>}
+                        <button className={btnGhost} onClick={() => setAsking(c)}><MessageCircleQuestion className="w-3.5 h-3.5" />{t("First questions", "الأسئلة الأولى")}</button>
                         <button className={btnGhost} onClick={() => setEditing(c)}><Bot className="w-3.5 h-3.5" />{t("AI", "الذكاء")}</button>
                         <button className={btnDanger} aria-label={t("Disconnect", "فصل")} title={t("Disconnect", "فصل")} onClick={() => setDisc(c)}><Power className="w-3.5 h-3.5" /></button>
                       </>}
@@ -288,6 +319,7 @@ export const SocialChannelsPage: React.FC = () => {
         </>
       )}
       {editing && <ChannelSettings ch={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void st.reload(); }} />}
+      {asking && <StartersModal ch={asking} onClose={() => setAsking(null)} />}
       {disc && (
         <Modal title={t("Disconnect", "فصل") + ` · ${disc.name}`} onClose={() => setDisc(null)}>
           <p className="text-xs text-white/60">{t("New messages from this channel stop arriving in Raqimo. Past chats stay. You can reconnect anytime.", "ستتوقف الرسائل الجديدة من هذه القناة. تبقى المحادثات السابقة، ويمكنك الربط مجددًا.")}</p>
