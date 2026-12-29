@@ -1,7 +1,7 @@
 import { DateTimeField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2, Upload } from "lucide-react";
+import { BarChart3, CalendarClock, Check, ExternalLink, Globe, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2, Upload, UserRound } from "lucide-react";
 import { raqimoApi } from "../../lib/api";
 import { askRaqimo } from "../ai/agentApi";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -17,6 +17,12 @@ import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 const STATUS_TONE: Record<Post["status"], "grey" | "cyan" | "amber" | "green" | "rose"> = { draft: "grey", scheduled: "cyan", publishing: "amber", published: "green", partly_failed: "amber", failed: "rose" };
 
 const STATUS_WORD: Record<Post["status"], [string, string]> = { draft: ["Draft", "مسودة"], scheduled: ["Scheduled", "مجدول"], publishing: ["Publishing", "جارٍ النشر"], published: ["Published", "منشور"], partly_failed: ["Partly published", "نُشر جزئيًا"], failed: ["Not published", "لم يُنشر"] };
+
+/** Only the Meta apps have a brand mark; a lead from the website or a friend must not wear Facebook's. */
+const SourceIcon: React.FC<{ source: string }> = ({ source }) => {
+  const brand = source.startsWith("instagram") ? "instagram" : source.startsWith("whatsapp") ? "whatsapp" : source.startsWith("messenger") ? "messenger" : /^(facebook|meta)/.test(source) ? "facebook" : null;
+  return brand ? <BrandIcon brand={brand} size={12} /> : source === "website" ? <Globe className="w-3 h-3" /> : <UserRound className="w-3 h-3" />;
+};
 
 const isAiPost = (p: Post) => p.source === "ai" || p.created_by_ai === true;
 
@@ -169,6 +175,7 @@ export const PublishingAdsPage: React.FC = () => {
   useMetaReturnToast();
   const chById = useMemo(() => new Map((st.data?.channels ?? []).map((c) => [c.id, c])), [st.data]);
   const publish = async (p: Post) => { try { await socialApi.publish(p.id); void posts.reload(); } catch (e) { fail(e); } };
+  const reconnect = async () => { try { window.location.href = (await socialApi.connectUrl()).url; } catch (e) { fail(e); } };
   const remove = async (p: Post) => { try { await socialApi.removePost(p.id); void posts.reload(); } catch (e) { fail(e); } };
 
   return (
@@ -233,7 +240,7 @@ export const PublishingAdsPage: React.FC = () => {
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
                   {ads.data.attribution.map((a) => (
                     <div key={a.source} className="p-3 rounded-2xl rq-inset border border-white/5 space-y-1">
-                      <p className="text-[11px] text-white/60 flex items-center gap-1.5"><BrandIcon brand={a.source.startsWith("instagram") ? "instagram" : a.source === "whatsapp" ? "whatsapp" : "facebook"} size={12} />{srcLabel(a.source, isAr)}</p>
+                      <p className="text-[11px] text-white/60 flex items-center gap-1.5"><SourceIcon source={a.source} />{srcLabel(a.source, isAr)}</p>
                       <p className="text-lg font-black text-white">{a.leads} <span className="text-[10px] font-normal text-white/40">{t("leads", "عملاء")}</span></p>
                       <p className="text-[10px] text-white/50">{a.qualified} {t("qualified", "مؤهلون")} · <span className="text-emerald-400">{money(a.wonValue)}</span></p>
                     </div>
@@ -243,7 +250,12 @@ export const PublishingAdsPage: React.FC = () => {
               <section className={card + " space-y-3"}>
                 <h2 className="text-sm font-black text-white flex items-center gap-2"><BarChart3 className="w-4 h-4 text-cyan-400" />{t("Ad campaigns (Meta Ads)", "الحملات الإعلانية (Meta)")}</h2>
                 {!ads.data.connected ? <p className="text-xs text-white/50">{t("Connect Meta in Channels to see ad spend and results here.", "اربط Meta من القنوات لرؤية الإنفاق والنتائج.")}</p>
-                  : ads.data.adsPermission === false ? <p className="text-xs text-amber-300">{t("Reconnect Meta and allow “ads_read” to see campaigns.", "أعد الربط واسمح بـ ads_read.")}</p>
+                  : ads.data.adsPermission === false ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-xs text-amber-300 flex-1 min-w-52">{t("Raqimo can't see your ads yet. Connect Meta again and, when it asks, choose your ad account too.", "رقيمو لا يرى إعلاناتك بعد. أعد ربط Meta، وعندما يسألك اختر الحساب الإعلاني أيضًا.")}</p>
+                      {(role === "owner" || role === "admin") && <button className={btnPrimary + " min-h-11"} onClick={reconnect}><BrandIcon brand="meta" size={14} mono />{t("Connect Meta again", "إعادة ربط Meta")}</button>}
+                    </div>
+                  )
                   : ads.data.campaigns.length === 0 ? <p className="text-xs text-white/50">{t("No campaign ran in this period.", "لا توجد حملات في هذه الفترة.")}</p> : (
                   <>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
