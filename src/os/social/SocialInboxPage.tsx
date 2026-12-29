@@ -1,6 +1,6 @@
 import { Avatar as DefaultAvatar } from "../../components/v2/Avatar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle, Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download } from "lucide-react";
+import { ArrowDown, AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox, Lock, MessageSquare, PauseCircle, PlayCircle, Search, Send, Sparkles, UserRound, X, Paperclip, SmilePlus, Trash2, Download, Package, ReceiptText, RotateCcw } from "lucide-react";
 import { useInboxLive } from "./live";
 import { PageHeader } from "../components/shared/PageHeader";
 import { btnGhost, btnPrimary, ErrorBox, Field, input, Loading, Modal, useLoad } from "../hr/ui";
@@ -18,6 +18,10 @@ import { MessageScroller, MessageScrollerButton, MessageScrollerContent, Message
 import { confirmDialog } from "@/src/components/ConfirmHost";
 import { matchConversation, takeInboxOpen, type InboxTarget } from "../../features/whatsapp/inboxRoute";
 import { LeadPanel } from "./LeadPanel";
+import { AboutLine, AnswerThere, AppointmentCard, CardView, HiddenCard, OrderPicker, orderFromCart, PhoneActions, ProductPicker } from "./ProductCards";
+import { blockedByMeta, isHiddenCard, isUnsent, isPhoneCard, phoneIn, readAbout, readAppointment, readCard } from "./chatCards";
+import { useWorkspace } from "../context/WorkspaceContext";
+import { hasModule } from "../../features/verticals/dashboard";
 
 const time = (iso: string, isAr: boolean) => new Date(iso).toLocaleTimeString(isAr ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" });
 const remaining = (iso: string | null) => {
@@ -112,7 +116,10 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
   const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
-  const [modal, setModal] = useState<null | "template" | "contact" | "deal" | "lead">(null);
+  const [modal, setModal] = useState<null | "template" | "contact" | "deal" | "lead" | "products" | "order">(null);
+  const [making, setMaking] = useState<string | null>(null);
+  const { serverModules } = useWorkspace();
+  const sellsOrders = hasModule(serverModules, "orders");
   const qr = useQuickReplies();
   const [qrOpen, setQrOpen] = useState(false);
   useEffect(() => { if (canWrite) socialApi.read(id).then(onChanged).catch(() => undefined); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,12 +131,19 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
   if (th.error) return <div className="p-4"><ErrorBox message={th.error} onRetry={th.reload} /></div>;
   if (!th.data) return <Loading />;
   const c = th.data;
-  const msgs = c.messages.filter((m) => m.status !== "discarded");
+  const msgs = c.messages.filter((m) => m.status !== "discarded").filter((m, i, all) => !isPhoneCard(m, all[i - 1], c.platform));
   const sendFile = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) { fail(new Error(t("Files up to 8 MB can be sent.", "يمكن إرسال ملفات حتى 8 ميجابايت."))); return; }
     setBusy(true);
     try { await socialApi.sendFile(c.id, file, text.trim() || undefined); setText(""); await th.reload(); onChanged(); } catch (e) { fail(e); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ""; }
+  };
+  const makeOrder = async (m: Message) => {
+    const card = readCard(m.payload);
+    if (card?.card !== "cart") return;
+    setMaking(m.id);
+    try { const o = await orderFromCart(m.id, c, card); pushToast(t(`Order ${o.order_number} is ready to check. Send it to the customer from here.`, `الطلب ${o.order_number} جاهز للمراجعة. ابعته للعميل من هنا.`)); setModal("order"); }
+    catch (e) { fail(e); } finally { setMaking(null); }
   };
   const react = async (m: Message, emoji: string | null) => {
     setPicker(null);
@@ -174,7 +188,8 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
               {c.ai_paused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}<Bot className="w-3.5 h-3.5" />
             </button>
             {c.customer && <button className={btnGhost + " xl:hidden"} onClick={() => setModal("lead")} aria-label={t("Lead & qualification", "العميل والتأهيل")} title={t("Lead & qualification", "العميل والتأهيل")}><Sparkles className="w-3.5 h-3.5" /></button>}
-            <button className={btnGhost} onClick={() => update({ status: c.status === "open" ? "closed" : "open" })}>{c.status === "open" ? t("Mark done", "إنهاء") : t("Reopen", "إعادة فتح")}</button>
+            <button className={btnGhost} onClick={() => update({ status: c.status === "open" ? "closed" : "open" })} aria-label={c.status === "open" ? t("Mark done", "إنهاء") : t("Reopen", "إعادة فتح")}>
+              {c.status === "open" ? <Check className="w-4 h-4 sm:hidden" /> : <RotateCcw className="w-4 h-4 sm:hidden" />}<span className="hidden sm:inline">{c.status === "open" ? t("Mark done", "إنهاء") : t("Reopen", "إعادة فتح")}</span></button>
           </div>}
         </div>
 
@@ -207,11 +222,11 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
                       <BubbleContent className="space-y-2 rounded-2xl">
                         {edit?.id === m.id ? <textarea className={input} rows={3} value={edit.text} onChange={(e) => setEdit({ id: m.id, text: e.target.value })} dir="auto" aria-label={t("Edit the suggestion", "تعديل الاقتراح")} />
                           : <p className="whitespace-pre-wrap text-foreground" dir="auto">{m.body}</p>}
-                        {m.error && <p className="text-[11px] text-destructive">{m.error}</p>}
+                        {blockedByMeta(m.error) ? <AnswerThere platform={c.platform} text={m.body ?? ""} /> : m.error && <p className="text-[11px] text-destructive">{m.error}</p>}
                       </BubbleContent>
                     </Bubble>
                     {canWrite && <MessageFooter className="gap-1.5">
-                      <button className={btnPrimary} disabled={busy || waClosed || !!closedAll} onClick={() => approve(m, edit?.id === m.id ? edit.text : undefined)}><Send className="w-3.5 h-3.5 rtl:-scale-x-100" />{t("Send", "إرسال")}</button>
+                      <button className={blockedByMeta(m.error) ? btnGhost : btnPrimary} disabled={busy || waClosed || !!closedAll} onClick={() => approve(m, edit?.id === m.id ? edit.text : undefined)}><Send className="w-3.5 h-3.5 rtl:-scale-x-100" />{blockedByMeta(m.error) ? t("Try again", "حاول مرة أخرى") : t("Send", "إرسال")}</button>
                       {edit?.id !== m.id && <button className={btnGhost} onClick={() => setEdit({ id: m.id, text: m.body ?? "" })}>{t("Edit", "تعديل")}</button>}
                       <button className={btnGhost} onClick={() => discard(m)} aria-label={t("Discard suggestion", "تجاهل الاقتراح")}><X className="w-3.5 h-3.5" /></button>
                     </MessageFooter>}
@@ -219,18 +234,25 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
                 </ChatRow></MessageScrollerItem>
               </React.Fragment>
             );
+            const card = readCard(m.payload), about = readAbout(m.payload), booked = readAppointment(m.payload), hidden = isHiddenCard(m, c.platform), phone = m.kind === "text" ? phoneIn(m.body) : null;
+            const bare = !!(card || booked || hidden); // a card has its own frame
             return (
               <React.Fragment key={m.id}>
                 {day && <MessageScrollerItem>{day}</MessageScrollerItem>}
                 <MessageScrollerItem messageId={m.id}><ChatRow align={mine ? "end" : "start"} className="group">
                   {!mine && <MessageAvatar className="bg-transparent rounded-xl">{lastOfRun ? <Avatar c={c} size={28} badge={false} /> : <span className="w-7" />}</MessageAvatar>}
                   <MessageContent className="gap-1">
-                    <Bubble variant={mine ? (m.author === "ai" ? "tinted" : "default") : "muted"}
+                    <Bubble variant={bare ? "ghost" : mine ? (m.author === "ai" ? "tinted" : "default") : "muted"}
                       className={`${failed ? "*:data-[slot=bubble-content]:ring-1 *:data-[slot=bubble-content]:ring-destructive/60" : ""} ${reactions ? "mb-3" : ""}`}>
-                      <BubbleContent className={mine && m.author !== "ai" ? "" : "text-foreground"}>
+                      <BubbleContent className={mine && m.author !== "ai" && !bare ? "" : "text-foreground"}>
                         <Media m={m} />
-                        {m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : kindLabel(m.kind, isAr)}</p>}
-                        {m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
+                        {about && <AboutLine a={about} />}
+                        {card && <CardView card={card} making={making === m.id} onMakeOrder={!mine && canWrite && sellsOrders ? () => void makeOrder(m) : undefined} />}
+                        {booked && <AppointmentCard a={booked} platform={c.platform} />}
+                        {hidden && <HiddenCard platform={c.platform} mine={mine} />}
+                        {!card && !hidden && m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : kindLabel(m.kind, isAr)}</p>}
+                        {isUnsent(m) ? <p className="italic opacity-70">{t("Message unsent", "الرسالة اتمسحت")}</p> : !card && !booked && !hidden && m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
+                        {phone && <PhoneActions phone={phone} />}
                       </BubbleContent>
                       {reactions && <BubbleReactions align={mine ? "start" : "end"} aria-label={t("Reactions", "التفاعلات")}><span>{m.customer_reaction}{m.reaction}</span></BubbleReactions>}
                     </Bubble>
@@ -251,7 +273,8 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
                         </span>
                       )}
                     </MessageFooter>
-                    {failed && m.error && (
+                    {failed && blockedByMeta(m.error) && <div className="max-w-[85%] self-end rounded-2xl border border-border p-3"><AnswerThere platform={c.platform} text={m.body ?? ""} /></div>}
+                    {failed && m.error && !blockedByMeta(m.error) && (
                       <Marker role="alert" className={`text-[11px] text-destructive max-w-[80%] ${mine ? "self-end" : ""}`}>
                         <MarkerIcon><AlertTriangle /></MarkerIcon>
                         <MarkerContent>{m.error}</MarkerContent>
@@ -282,18 +305,24 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
             ) : closedAll ? (
               <p className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200">{t("More than 7 days passed. Meta allows a reply when the customer writes again.", "مرت أكثر من 7 أيام. يمكنك الرد عندما يكتب العميل مجددًا.")}</p>
             ) : (
-              <div className="flex items-end gap-2">
-                {aiAgent && <button className={btnGhost} disabled={busy} title={t("Suggest a reply with AI", "اقتراح رد بالذكاء الاصطناعي")} onClick={draft}><Sparkles className="w-4 h-4" /></button>}
-                <QuickRepliesButton onClick={() => setQrOpen(true)} />
-                <button className={btnGhost} disabled={busy} title={t("Send a photo or file (the text becomes its caption)", "إرسال صورة أو ملف (يصبح النص تعليقًا عليه)")} aria-label={t("Attach a file", "إرفاق ملف")} onClick={() => fileRef.current?.click()}><Paperclip className="w-4 h-4" /></button>
-                <input ref={fileRef} type="file" accept={ACCEPT} className="hidden" onChange={(e) => void sendFile(e.target.files?.[0])} />
-                <div className="relative flex-1 flex">
+              <div className="space-y-2">
+                <div className="flex items-end gap-2">
+                <div className="relative flex flex-1 min-w-0">
                 <QuickReplyMenu text={text} items={qr.data ?? []} onPick={setText} />
                 <textarea className={`${input} flex-1 resize-none`} rows={2} value={text} onChange={(e) => setText(e.target.value)} dir="auto"
                   placeholder={humanOnly ? t("Reply as a human agent (allowed up to 7 days)…", "رد كموظف (مسموح حتى 7 أيام)…") : t("Type a reply, or / for saved replies… (Enter to send)", "اكتب ردًا أو / للردود المحفوظة… (Enter للإرسال)")}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !text.startsWith("/")) { e.preventDefault(); void send(); } }} />
                 </div>
-                <button className={btnPrimary} disabled={busy || !text.trim()} onClick={() => send()} aria-label={t("Send", "إرسال")}><Send className="w-4 h-4 rtl:-scale-x-100" /></button>
+                <button className={`${btnPrimary} min-h-11 min-w-11`} disabled={busy || !text.trim()} onClick={() => send()} aria-label={t("Send", "إرسال")}><Send className="w-4 h-4 rtl:-scale-x-100" /></button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                {aiAgent && <button className={btnGhost} disabled={busy} title={t("Suggest a reply with AI", "اقتراح رد بالذكاء الاصطناعي")} onClick={draft}><Sparkles className="w-4 h-4" /></button>}
+                <QuickRepliesButton onClick={() => setQrOpen(true)} />
+                <button className={btnGhost} disabled={busy} title={t("Send a photo or file (the text becomes its caption)", "إرسال صورة أو ملف (يصبح النص تعليقًا عليه)")} aria-label={t("Attach a file", "إرفاق ملف")} onClick={() => fileRef.current?.click()}><Paperclip className="w-4 h-4" /></button>
+                <input ref={fileRef} type="file" accept={ACCEPT} className="hidden" onChange={(e) => void sendFile(e.target.files?.[0])} />
+                <button className={btnGhost} disabled={busy} title={t("Send products", "إرسال منتجات")} aria-label={t("Send products", "إرسال منتجات")} onClick={() => setModal("products")}><Package className="w-4 h-4" /></button>
+                {sellsOrders && <button className={btnGhost} disabled={busy} title={t("Send an order", "إرسال طلب")} aria-label={t("Send an order", "إرسال طلب")} onClick={() => setModal("order")}><ReceiptText className="w-4 h-4" /></button>}
+                </div>
               </div>
             )}
           </div>
@@ -337,6 +366,8 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
       </aside>
 
       {qrOpen && <QuickRepliesModal items={qr.data ?? []} canWrite={canWrite} onClose={() => setQrOpen(false)} onPick={setText} onChanged={() => void qr.reload()} />}
+      {modal === "products" && <ProductPicker conv={c} text={text} onClose={() => setModal(null)} onSent={() => { setModal(null); setText(""); void th.reload(); onChanged(); }} />}
+      {modal === "order" && <OrderPicker conv={c} onClose={() => setModal(null)} onSent={() => { setModal(null); void th.reload(); onChanged(); }} />}
       {modal === "template" && <TemplateModal conv={c} onClose={() => setModal(null)} onSent={() => { setModal(null); void th.reload(); onChanged(); }} />}
       {modal === "lead" && c.customer && (
         <Modal title={t("Lead & qualification", "العميل والتأهيل")} onClose={() => setModal(null)}>

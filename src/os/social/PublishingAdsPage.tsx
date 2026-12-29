@@ -13,6 +13,7 @@ import { addPicture, readCard, siteIn } from "./postCard";
 import { useApp } from "../../context/AppContext";
 import { Channel, Post, socialApi } from "./socialApi";
 import { PostPreview } from "./PostPreview";
+import { ShareStatus, StatusButton } from "./ShareStatus";
 import { clock, frameAt, isVideoFile, isVideoUrl, openVideo, videoAdvice, videoProblem, videoType, type VideoInfo } from "./postMedia";
 import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 
@@ -84,6 +85,7 @@ function usePictureCheck(url: string): "none" | "checking" | "ok" | "unseen" | "
 }
 
 const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: () => void; onSaved: () => void }> = ({ channels, initial, onClose, onSaved }) => {
+  const [toStatus, setToStatus] = useState(false);
   const { t, fail, pushToast, money, role } = useCrm();
   // Publishing and scheduling go out to the public page: owner/admin only (sales save drafts for approval).
   const canPublish = role === "owner" || role === "admin";
@@ -279,6 +281,8 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
       <aside className={`space-y-3 lg:sticky lg:top-0 lg:self-start ${picture === "ok" || video ? "" : "hidden lg:block"}`}>
         <PostPreview format={format} caption={f.caption} link={f.linkUrl} media={clip?.src ?? (video || picture === "ok" ? f.mediaUrl : null)} video={video} cover={frame?.src ?? cover} channels={pubs.filter((c) => f.ids.includes(c.id))} t={t} />
         {canPublish && (picture === "ok" || video) && <button type="button" className={btnGhost + " mx-auto min-h-11"} onClick={removeMedia}><Trash2 className="w-3.5 h-3.5" />{video ? t("Remove the video", "احذف الفيديو") : t("Remove the picture", "احذف الصورة")}</button>}
+        {f.mediaUrl.trim() && (picture === "ok" || video) && <div className="flex justify-center"><StatusButton label onClick={() => setToStatus(true)} /></div>}
+        {toStatus && <ShareStatus url={f.mediaUrl.trim()} video={video} caption={format === "story" ? "" : f.caption} onClose={() => setToStatus(false)} />}
       </aside>
       </div>
       <div className="flex flex-wrap justify-end gap-2">
@@ -303,6 +307,7 @@ export const PublishingAdsPage: React.FC = () => {
   const ads = useLoad(() => socialApi.ads(days), [days], finance && tab === "ads");
   const [composing, setComposing] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
+  const [toStatus, setToStatus] = useState<Post | null>(null);
   const aiDrafts = (posts.data ?? []).filter((p) => p.status === "draft" && isAiPost(p)).length;
   useMetaReturnToast();
   // A Reel takes Meta a minute or more: look again by itself until it is out.
@@ -358,11 +363,14 @@ export const PublishingAdsPage: React.FC = () => {
                       ) : null; })}
                     </div>
                   </div>
-                  {canWrite && ["draft", "scheduled", "failed"].includes(p.status) && <div className="ms-auto flex gap-1.5 shrink-0">
+                  <div className="ms-auto flex gap-1.5 shrink-0">
+                  {p.media_url && <StatusButton onClick={() => setToStatus(p)} />}
+                  {canWrite && ["draft", "scheduled", "failed"].includes(p.status) && <>
                     {(role === "owner" || role === "admin") && <button className={btnPrimary + " min-h-11 min-w-11"} onClick={() => publish(p)} aria-label={t("Publish now", "انشر الآن")} title={t("Publish now", "انشر الآن")}><Send className="w-3.5 h-3.5" /></button>}
                     {p.status !== "failed" && <button className={btnGhost + " min-h-11 min-w-11"} onClick={() => setEditing(p)} aria-label={t("Review & schedule", "مراجعة وجدولة")} title={t("Review & schedule", "مراجعة وجدولة")}><Pencil className="w-3.5 h-3.5" /></button>}
                     <button className={btnDanger + " min-h-11 min-w-11"} onClick={() => remove(p)} aria-label={t("Delete", "حذف")} title={t("Delete", "حذف")}><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>}
+                  </>}
+                  </div>
                 </li>
               ))}</ul>
             )}
@@ -418,6 +426,7 @@ export const PublishingAdsPage: React.FC = () => {
         </div>
       )}
       {composing && <Composer channels={st.data?.channels ?? []} onClose={() => setComposing(false)} onSaved={() => { setComposing(false); void posts.reload(); }} />}
+      {toStatus?.media_url && <ShareStatus url={toStatus.media_url} video={isVideoUrl(toStatus.media_url)} caption={toStatus.format === "story" ? "" : toStatus.caption ?? ""} onClose={() => setToStatus(null)} />}
       {editing && <Composer channels={st.data?.channels ?? []} initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void posts.reload(); }} />}
     </div>
   );
