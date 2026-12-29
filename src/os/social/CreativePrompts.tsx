@@ -5,7 +5,7 @@ import { Check, Clapperboard, Copy, Image as ImageIcon } from "lucide-react";
  * Raqimo writes the words but can not make pictures or film. These are the ready
  * prompts for any image or video tool: copy, make it there, upload it here.
  */
-export const CreativePrompts: React.FC<{ image?: string | null; video?: string | null; t: (en: string, ar: string) => string }> = ({ image, video, t }) => {
+export const CreativePrompts: React.FC<{ image?: string | null; video?: string | null; drawn?: boolean; t: (en: string, ar: string) => string }> = ({ image, video, drawn, t }) => {
   const [copied, setCopied] = useState<string | null>(null);
   const rows = [
     { key: "image", icon: ImageIcon, title: t("Picture prompt", "وصف الصورة"), text: image },
@@ -17,7 +17,7 @@ export const CreativePrompts: React.FC<{ image?: string | null; video?: string |
   };
   return (
     <section className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs" data-testid="creative-prompts">
-      <p className="text-muted-foreground">{t("Raqimo can't make pictures or video yet. Copy a prompt into your image or video tool, then upload what you get.", "رقيمو لا ينشئ صورًا أو فيديو بعد. انسخ الوصف في أداة الصور أو الفيديو، ثم ارفع النتيجة هنا.")}</p>
+      <p className="text-muted-foreground">{drawn ? t("The picture above is ready. For a real photo or a video, copy a prompt into your image or video tool and upload what you get.", "الصورة اللي فوق جاهزة. لو عايز صورة حقيقية أو فيديو، انسخ الوصف في أداة الصور أو الفيديو وارفع النتيجة.") : t("Raqimo can't make pictures or video yet. Copy a prompt into your image or video tool, then upload what you get.", "رقيمو لا ينشئ صورًا أو فيديو بعد. انسخ الوصف في أداة الصور أو الفيديو، ثم ارفع النتيجة هنا.")}</p>
       {rows.map(({ key, icon: Icon, title, text }) => (
         <div key={key} className="space-y-1">
           <div className="flex items-center justify-between gap-2">

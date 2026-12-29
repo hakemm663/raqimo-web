@@ -13,7 +13,7 @@ import type { T } from "./AgentTrace";
 type StepState = "planned" | "waiting" | "working" | "done" | "failed" | "cancelled";
 
 const INTENT: Record<string, [string, string]> = {
-  create_post: ["Write a post", "كتابة منشور"], close_deal: ["Close a deal", "إغلاق صفقة"], assign_work: ["Give out work", "توزيع العمل"], research: ["Look it up", "بحث"],
+  create_post: ["Write a post", "كتابة منشور"], create_campaign: ["Marketing campaign", "حملة تسويق"], close_deal: ["Close a deal", "إغلاق صفقة"], assign_work: ["Give out work", "توزيع العمل"], research: ["Look it up", "بحث"],
 };
 
 /**
@@ -21,6 +21,12 @@ const INTENT: Record<string, [string, string]> = {
  * the agent works in order, so "write the caption" is over once the post card exists.
  */
 export function planStates(plan: AgentPlan, proposals: AgentProposal[], states: Record<string, ProposalState>, steps: AgentStep[] = []): StepState[] {
+  // A campaign's cards are all its last step; the ones before it are over once the cards exist.
+  if (plan.intent === "create_campaign" && proposals.length) {
+    const all = proposals.map((p) => states[p.id]?.status ?? "pending");
+    const end: StepState = all.includes("working") ? "working" : all.includes("pending") ? "waiting" : all.includes("failed") ? "failed" : all.includes("done") ? "done" : "cancelled";
+    return plan.steps.map((_, i) => (i < plan.steps.length - 1 ? "done" : end));
+  }
   const read = new Set(steps.filter((s) => s.status === "done" && s.tool).map((s) => s.tool));
   const own = plan.steps.map((s): StepState => { const st = stateFor(s.n, s.tool, proposals, states); return st === "planned" && s.tool && read.has(s.tool) ? "done" : st; });
   const last = own.reduce((at, st, i) => (st === "planned" ? at : i), -1);

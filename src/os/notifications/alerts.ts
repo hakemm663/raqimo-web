@@ -67,7 +67,7 @@ export function toWorkspaceNotification(n: any): WorkspaceNotification {
   return {
     id: `srv_${n.id}`,
     titleEn: n.title_en, titleAr: n.title_ar, descriptionEn: n.body_en, descriptionAr: n.body_ar,
-    category: (route && CAT[route]) || (social ? "social" : type.startsWith("ai") ? "ai" : "finance"),
+    category: (route && CAT[route]) || (social ? "social" : type.startsWith("ai") || type.startsWith("post_") ? "ai" : "finance"),
     unread: !n.read_at,
     createdAt: n.created_at,
     targetSection: (route && SECTION[route]) || (social ? "social-inbox"

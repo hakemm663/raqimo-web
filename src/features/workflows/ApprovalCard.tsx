@@ -5,6 +5,9 @@ import { arDigits } from "../../utils/digits";
 import { useCrm } from "../../os/crm/shared";
 import { btnGhost, btnPrimary, input } from "../../os/hr/ui";
 import { ACTION_LABEL, AI_ACTION_EVENT, actionLabel } from "../../os/ai/agentApi";
+import { PostPicture } from "../../os/social/PostPicture";
+import { pictureAfterSave, readCard, siteIn } from "../../os/social/postCard";
+import { useApp } from "../../context/AppContext";
 import { flowApi, shareLeft, timeLeft, type SaleLine, type WaitingItem } from "./api";
 
 const LOOK: Record<string, { icon: React.ElementType; yes: [string, string]; no: [string, string]; tone: string }> = {
@@ -36,6 +39,7 @@ export const TimeRing: React.FC<{ share: number; urgent: boolean; children: Reac
 /** One question for one person: what it is, what a yes does, and how long there is to answer. */
 export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; compact?: boolean }> = ({ item, onDone, compact }) => {
   const { t, isAr, money, fail, pushToast } = useCrm();
+  const { business } = useApp();
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
   const [refusing, setRefusing] = useState(false);
   const [note, setNote] = useState("");
@@ -47,16 +51,22 @@ export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; com
   const d = item.data ?? {};
   const lines: SaleLine[] = item.kind === "sale" && Array.isArray(d.lines) ? d.lines : [];
   const quote = d.path === "quote";
+  const post = item.kind === "draft_social_post" ? readCard(d.headline, d.card_rows) : null;
+  const brand = { name: business.businessName || "", logoUrl: business.logoUrl };
   const detail = (isAr ? arDigits(item.detail.ar ?? "") : item.detail.en) ?? "";
   // A tool's code name says nothing to an owner.
   const about = item.source === "ai" && ACTION_LABEL[detail] ? actionLabel(detail, isAr) : detail;
-  const yes = item.kind === "sale" && quote ? t("Make the quotation", "إنشاء عرض السعر") : t(...look.yes);
+  const yes = item.kind === "sale" && quote ? t("Make the quotation", "إنشاء عرض السعر") : post ? t("Save as draft", "احفظ كمسودة") : t(...look.yes);
 
   const answer = async (approve: boolean) => {
     setBusy(approve ? "yes" : "no");
     try {
       const r = await flowApi.decide(item, approve, note);
       const outcome = r?.run?.outcome;
+      if (approve && post && !(await pictureAfterSave(r?.result, d, brand))) {
+        pushToast(t("Saved without the picture. Open the draft in Publishing and press Make the picture.", "تم الحفظ بدون الصورة. افتح المسودة في النشر واضغط «اعمل الصورة»."), "warning");
+        return;
+      }
       pushToast(!approve ? t("Done. Nothing was made.", "تم. لم يتم إنشاء شيء.")
         : outcome === "sold_out" ? t("Too late: the item was sold. The customer needs a call.", "للأسف بيع الصنف. تواصل مع العميل.") : t("Done.", "تم."), outcome === "sold_out" ? "warning" : "success");
       if (item.source === "ai") window.dispatchEvent(new CustomEvent(AI_ACTION_EVENT, { detail: { tool: item.kind } }));
@@ -86,6 +96,7 @@ export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; com
       {(d.address || d.startWeek || d.notes) && lines.length > 0 && (
         <p className="break-words text-[11px] text-white/55" dir="auto">{[d.address && `${t("To", "إلى")}: ${d.address}`, d.startWeek && t(`Can start in the week of ${d.startWeek}`, `يمكن البدء في أسبوع ${d.startWeek}`), d.notes].filter(Boolean).join(" · ")}</p>
       )}
+      {post && <PostPicture card={post} brand={{ ...brand, site: siteIn(d.caption) }} className="h-auto w-full max-w-56 self-center rounded-2xl border border-white/10" />}
       {d.caption ? <blockquote className="whitespace-pre-line rounded-2xl rq-inset border border-white/5 p-3 text-xs text-white/75 max-h-56 overflow-y-auto" dir={/[\u0600-\u06ff]/.test(String(d.caption)) ? "rtl" : "ltr"}>{String(d.caption ?? "")}</blockquote> : null}
       {refusing && item.source === "workflow" && (
         <input className={input} autoFocus maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Why? (optional, only your team sees it)", "السبب؟ (اختياري، يراه فريقك فقط)")} aria-label={t("Reason", "السبب")} />
