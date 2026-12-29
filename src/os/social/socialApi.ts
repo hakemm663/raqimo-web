@@ -32,7 +32,12 @@ export interface Template { name: string; language: string; category: string; bo
 export interface Post {
   id: string; caption: string | null; media_url: string | null; link_url: string | null; channel_ids: string[]; status: "draft" | "scheduled" | "publishing" | "published" | "partly_failed" | "failed";
   scheduled_at: string | null; published_at: string | null; created_at: string;
-  results: { channelId: string; platform?: Platform; status: "published" | "failed"; url?: string | null; error?: string }[];
+  /** post = feed, reel = video, story = 24 hours. */
+  format: "post" | "reel" | "story";
+  /** The picture shown for a video. */
+  cover_url?: string | null;
+  /** "processing" = Meta is still preparing the video. */
+  results: { channelId: string; platform?: Platform; status: "processing" | "published" | "failed"; url?: string | null; error?: string }[];
   /** Who wrote it: "ai" when Raqimo AI drafted it (newer backends; absent = a person). */
   source?: string | null;
   created_by_ai?: boolean | null;
@@ -57,6 +62,8 @@ async function ok<T>(p: Promise<ApiResponse<T>>): Promise<T> {
   if (!r.success) throw new Error(r.error || "Something went wrong. Please try again.");
   return r.data as T;
 }
+/** What a post is made of when it is saved. */
+export interface PostBody { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds?: string[]; scheduledAt?: string | null; format?: Post["format"]; coverUrl?: string | null }
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 const qs = (o: Record<string, string | number | boolean | undefined>) => {
   const p = new URLSearchParams();
@@ -66,7 +73,7 @@ const qs = (o: Record<string, string | number | boolean | undefined>) => {
 };
 
 /** Any picture the browser can open → JPEG, at most 1440 px on its long side, on white (a clear background turns black in JPEG). */
-export async function toJpeg(file: File): Promise<Blob> {
+export async function toJpeg(file: Blob): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1440 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
@@ -117,11 +124,27 @@ export const socialApi = {
   discard: (messageId: string) => ok(apiRequest<{ ok: true }>(`/social/messages/${messageId}/discard`, json("POST"))),
 
   posts: () => ok(apiRequest<Post[]>("/social/posts")),
-  createPost: (body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds: string[]; scheduledAt?: string | null }) => ok(apiRequest<Post>("/social/posts", json("POST", body))),
-  updatePost: (id: string, body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds?: string[]; scheduledAt?: string | null }) =>
-    ok(apiRequest<Post>(`/social/posts/${id}`, json("PATCH", body))),
+  createPost: (body: PostBody) => ok(apiRequest<Post>("/social/posts", json("POST", body))),
+  updatePost: (id: string, body: PostBody) => ok(apiRequest<Post>(`/social/posts/${id}`, json("PATCH", body))),
+  /** Uploads a video for a Reel or a Story straight to storage, telling how far it is (0 to 1). */
+  uploadPostVideo: async (file: File, contentType: "video/mp4" | "video/quicktime", onProgress: (part: number) => void, signal?: AbortSignal) => {
+    const u = await ok(apiRequest<{ signedUrl: string; publicUrl: string }>("/social/posts/video-upload-url", json("POST", { fileSizeBytes: file.size, contentType })));
+    signal?.throwIfAborted();
+    // fetch can not tell how much was sent; this can.
+    await new Promise<void>((done, no) => {
+      const x = new XMLHttpRequest();
+      const failed = () => no(new Error("The upload failed. Check your connection and try again."));
+      x.open("PUT", u.signedUrl); x.setRequestHeader("Content-Type", contentType);
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = () => (x.status >= 200 && x.status < 300 ? done() : failed());
+      x.onerror = failed; x.onabort = () => no(new DOMException("Stopped", "AbortError"));
+      signal?.addEventListener("abort", () => x.abort());
+      x.send(file);
+    });
+    return u.publicUrl;
+  },
   /** Uploads a picture for a post (converted to JPEG, the only kind Instagram takes) and returns its public address. */
-  uploadPostImage: async (file: File) => {
+  uploadPostImage: async (file: Blob) => {
     const jpeg = await toJpeg(file);
     const u = await ok(apiRequest<{ signedUrl: string; publicUrl: string }>("/social/posts/image-upload-url", json("POST", { fileSizeBytes: jpeg.size })));
     const put = await fetch(u.signedUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: jpeg });
