@@ -19,13 +19,19 @@ export interface Conversation {
   assigned_user_id: string | null; ai_paused: boolean; unread_count: number; last_message_at: string | null; last_inbound_at: string | null;
   last_message_preview: string | null; customer_id: string | null; avatar_url?: string | null; window_open: boolean; window_closes_at: string | null; human_agent_until: string | null;
   ai_summary: { intent?: string; interest?: string | null; budget?: number | null; name?: string | null; handoff?: boolean; reason?: string | null; at?: string } | null;
-  channel: { id: string; platform: Platform; name: string; handle: string | null; picture_url: string | null; ai_mode: AiMode } | null;
+  channel: { id: string; platform: Platform; name: string; handle: string | null; picture_url: string | null; ai_mode: AiMode; catalog_id?: string | null } | null;
   customer: { id: string; name: string; phone: string | null; email: string | null; lifecycle_stage: string; lead_status: string | null } | null;
 }
 export interface Message {
   id: string; direction: "in" | "out"; author: "customer" | "agent" | "ai"; author_user_id: string | null; kind: string; body: string | null;
   template_name: string | null; media_url?: string | null; reaction?: string | null; customer_reaction?: string | null; status: "received" | "pending_approval" | "queued" | "sent" | "delivered" | "read" | "failed" | "discarded";
   error: string | null; created_at: string;
+  /** A product, cart or order card, or the product a message is about (chatCards.ts reads it). */
+  payload?: unknown;
+}
+export interface WhatsAppCatalog {
+  catalogId: string | null; visible: boolean | null; cart: boolean | null; feedUrl: string;
+  products: number; ready: number; withoutPicture: number; withoutPrice: number; found: { id: string; name: string }[];
 }
 export interface QuickReply { id: string; shortcut: string; body: string; updated_at: string }
 export interface Template { name: string; language: string; category: string; body: string; params: number }
@@ -57,7 +63,7 @@ export interface Usage {
   freeFor: string[];
 }
 
-async function ok<T>(p: Promise<ApiResponse<T>>): Promise<T> {
+export async function ok<T>(p: Promise<ApiResponse<T>>): Promise<T> {
   const r = await p;
   if (!r.success) throw new Error(r.error || "Something went wrong. Please try again.");
   return r.data as T;
@@ -117,6 +123,11 @@ export const socialApi = {
     ok(apiRequest<Conversation>(`/social/conversations/${id}`, json("PATCH", body))),
   read: (id: string) => ok(apiRequest<{ ok: true }>(`/social/conversations/${id}/read`, json("POST"))),
   send: (id: string, text: string) => ok(apiRequest<Message>(`/social/conversations/${id}/messages`, json("POST", { text }))),
+  sendProducts: (id: string, body: { productIds: string[]; text?: string; clientKey?: string }) => ok(apiRequest<Message>(`/social/conversations/${id}/products`, json("POST", body))),
+  chatOrders: (id: string) => ok(apiRequest<{ id: string; order_number: string; status: string; total: number; currency_code: string; created_at: string }[]>(`/social/conversations/${id}/orders`)),
+  sendOrder: (id: string, body: { orderId: string; clientKey?: string }) => ok(apiRequest<Message>(`/social/conversations/${id}/order`, json("POST", body))),
+  catalog: (channelId: string) => ok(apiRequest<WhatsAppCatalog>(`/social/channels/${channelId}/catalog`)),
+  setCatalog: (channelId: string, body: { catalogId: string | null; visible?: boolean }) => ok(apiRequest<WhatsAppCatalog>(`/social/channels/${channelId}/catalog`, json("PUT", body))),
   templates: (id: string) => ok(apiRequest<Template[]>(`/social/conversations/${id}/templates`)),
   sendTemplate: (id: string, body: { name: string; language: string; params?: string[] }) => ok(apiRequest<Message>(`/social/conversations/${id}/template`, json("POST", body))),
   aiDraft: (id: string) => ok(apiRequest<{ ok: true; handoff: boolean }>(`/social/conversations/${id}/ai-draft`, json("POST"))),
