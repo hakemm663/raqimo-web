@@ -1,5 +1,5 @@
 import { Avatar } from "../../components/v2/Avatar";
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CURRENT_USER_ID } from "../services/workspaceSeed";
 import {
   Activity,
@@ -26,6 +26,8 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import { useApp } from "../../context/AppContext";
 import { setSound, soundOn, chime } from "../notifications/alerts";
 import type { WorkspaceNotification } from "../types/shared";
+
+const DevicesPanel = lazy(() => import("../../features/devices/DevicesPanel").then((m) => ({ default: m.DevicesPanel })));
 
 const CAT_ICON: Record<WorkspaceNotification["category"], { icon: React.ElementType; tone: string }> = {
   social: { icon: MessageCircle, tone: "text-pink-400 bg-pink-500/10" },
@@ -113,7 +115,6 @@ export const Header: React.FC<HeaderProps> = ({
   const [desktopPerm, setDesktopPerm] = useState<string>(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
-  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const profileRef = useDismiss(profileMenuOpen, () => setProfileMenuOpen(false));
   const notificationsRef = useDismiss(notificationsOpen, () => setNotificationsOpen(false));
 
@@ -285,7 +286,7 @@ export const Header: React.FC<HeaderProps> = ({
                     role="menuitem"
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      setSignOutConfirmOpen(true);
+                      signOutDemo();
                     }}
                     className="w-full flex items-center gap-2 px-2.5 py-2.5 rounded-xl hover:bg-rose-500/10 text-rose-400 cursor-pointer"
                   >
@@ -528,94 +529,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </header>
 
-      {/* Mobile app */}
-      {mobileModalOpen && (
-        <div
-          className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={isAr ? "تطبيق رقيمو" : "Raqimo Mobile"}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileModalOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setMobileModalOpen(false);
-          }}
-        >
-          <div className="w-full max-w-sm p-6 rounded-3xl rq-panel border border-white/10 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-white text-base">
-                <Smartphone className="w-5 h-5 text-cyan-400" />
-                <span>{isAr ? "تطبيق رقيمو" : "Raqimo Mobile"}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileModalOpen(false)}
-                aria-label={isAr ? "إغلاق" : "Close"}
-                className="p-1 rounded-lg text-white/60 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-white/70 leading-relaxed">
-              {isAr
-                ? "إدارة الفواتير، حضور الفريق الجغرافي، وصندوق رسائل العملاء لحظياً عبر هاتفك الذكي."
-                : "Manage invoices, geofenced attendance, orders, and unified social inbox on iOS & Android."}
-            </p>
-            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
-              <span className="text-xs font-mono text-cyan-400 font-bold">App Store & Google Play</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sign out confirmation */}
-      {signOutConfirmOpen && (
-        <div
-          className="rq-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={isAr ? "تأكيد تسجيل الخروج" : "Sign out?"}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSignOutConfirmOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setSignOutConfirmOpen(false);
-          }}
-        >
-          <div className="w-full max-w-sm p-6 rounded-3xl rq-panel border border-white/10 shadow-2xl space-y-4">
-            <div className="flex items-center gap-2.5 text-white font-bold text-sm">
-              <LogOut className="w-5 h-5 text-rose-400" />
-              <span>{isAr ? "تسجيل الخروج من رقيمو؟" : "Sign out of Raqimo?"}</span>
-            </div>
-            <p className="text-xs text-white/60">
-              {isAr
-                ? "بياناتك محفوظة في حسابك. يمكنك تسجيل الدخول مرة أخرى في أي وقت."
-                : "Your data stays safe in your account. You can sign back in any time."}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setSignOutConfirmOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 text-white/80 text-xs font-bold cursor-pointer"
-              >
-                {isAr ? "إلغاء" : "Cancel"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignOutConfirmOpen(false);
-                  signOutDemo();
-                }}
-                className="px-4 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer"
-              >
-                {isAr ? "تسجيل الخروج" : "Sign out"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {mobileModalOpen && <Suspense fallback={null}><DevicesPanel owner={platformOwner} isAr={isAr} onClose={() => setMobileModalOpen(false)} /></Suspense>}
     </>
   );
 };

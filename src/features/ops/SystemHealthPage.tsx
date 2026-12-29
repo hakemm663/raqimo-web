@@ -5,11 +5,14 @@ import { PageHeader } from "../../os/components/shared/PageHeader";
 import { useApp } from "../../context/AppContext";
 import { Badge, btnGhost, card, Empty, ErrorBox, Loading, tile } from "../../os/hr/ui";
 import { testResult } from "../../components/tabs/NotificationsTab";
+import { useWorkspace } from "../../os/context/WorkspaceContext";
+import type { NavSectionId } from "../../os/types/shared";
+import { fmtTime } from "../../os/hr/ui";
 
 type Status = "open" | "resolved" | "muted";
 interface Incident {
   id: string; source: string; level: "error" | "warn"; title: string; detail: string | null; request_id: string | null; version: string | null;
-  status: Status; count: number; first_seen: string; last_seen: string;
+  status: Status; count: number; plain?: { en: string; ar: string; todoEn: string; todoAr: string; route?: NavSectionId } | null; first_seen: string; last_seen: string;
 }
 interface Overview {
   version: string; at: string; ai: { up: boolean; ms: number } | null; push: { configured: boolean };
@@ -32,6 +35,8 @@ export const SystemHealthPage: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>(null);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const { setActiveSection } = useWorkspace();
 
   const load = async () => {
     const r = await apiRequest<Overview>("/ops/overview");
@@ -43,6 +48,7 @@ export const SystemHealthPage: React.FC = () => {
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const refresh = async () => { setReading(true); await load(); setReading(false); };
   const mark = async (i: Incident, status: Status) => {
     const r = await apiRequest<Incident>(`/ops/incidents/${i.id}`, { method: "PATCH", body: JSON.stringify({ status }) });
     if (r.success) setData((d) => d && { ...d, incidents: d.incidents.map((x) => (x.id === i.id ? { ...x, status } : x)) });
@@ -72,11 +78,12 @@ export const SystemHealthPage: React.FC = () => {
       <PageHeader breadcrumb={t("Only you", "لك وحدك")} title={t("System health", "حالة النظام")} icon={<Activity />}
         subtitle={t("What broke in Raqimo, where, and how often. You get a notification for each new problem.", "ما الذي تعطل في رقيمو، وأين، وكم مرة. يصلك إشعار بكل مشكلة جديدة.")}
         actions={<>
-          <button type="button" className="rqx-chip" onClick={() => void load()}><RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />{t("Refresh", "تحديث")}</button>
-          <button type="button" className="rqx-chip" onClick={() => void sendTest()} disabled={busy}><Send className="w-3.5 h-3.5" aria-hidden="true" />{t("Send me a test", "أرسل لي تجربة")}</button>
+          <button type="button" className="rqx-chip" disabled={reading} onClick={() => void refresh()}><RefreshCw className={`w-3.5 h-3.5 ${reading ? "animate-spin" : ""}`} aria-hidden="true" />{reading ? t("Checking…", "جارٍ الفحص…") : t("Refresh", "تحديث")}</button>
+          <button type="button" className="rqx-chip" onClick={() => void sendTest()} disabled={busy}><Send className="w-3.5 h-3.5" aria-hidden="true" />{busy ? t("Sending…", "جارٍ الإرسال…") : t("Send me a test", "أرسل لي تجربة")}</button>
         </>} />
+      <p role="status" className="text-xs text-white/60">{t(`Checked at ${fmtTime(data.at, false)}. Checks again every 30 seconds.`, `آخر فحص ${fmtTime(data.at, true)}. يعيد الفحص كل 30 ثانية.`)}</p>
       {error && <ErrorBox message={error} onRetry={() => void load()} retryLabel={t("Retry", "إعادة المحاولة")} />}
-      {test && <p role="status" className={`text-xs font-semibold ${test.ok ? "text-white/80" : "text-amber-400"}`}>{test.text}</p>}
+      {test && <p role="status" className={`rounded-2xl border p-3 text-xs font-semibold ${test.ok ? "border-emerald-500/30 bg-emerald-500/10 text-white/85" : "border-amber-500/30 bg-amber-500/10 text-amber-400"}`}>{test.text}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {signals.map((s) => (
@@ -110,20 +117,23 @@ export const SystemHealthPage: React.FC = () => {
                 <span className="min-w-0 space-y-1.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <Badge tone={i.level === "error" ? "rose" : "amber"}>{SOURCE[i.source]?.[isAr ? 1 : 0] ?? i.source}</Badge>
-                    <span className="text-xs text-white/60">{t(`${i.count} times · last ${time(i.last_seen)}`, `${i.count} مرة · آخرها ${time(i.last_seen)}`)}</span>
+                    <span className="text-xs text-white/60">{i.count === 1 ? t(`Once · ${time(i.last_seen)}`, `مرة واحدة · ${time(i.last_seen)}`) : t(`${i.count} times · last ${time(i.last_seen)}`, `${i.count} مرات · آخرها ${time(i.last_seen)}`)}</span>
                   </span>
-                  <span className="block text-sm font-semibold text-white break-words text-left" dir="ltr">{i.title}</span>
+                  {i.plain ? <><span className="block text-sm font-semibold text-white">{isAr ? i.plain.ar : i.plain.en}</span><span className="block text-xs text-white/70">{isAr ? i.plain.todoAr : i.plain.todoEn}</span></>
+                    : <span className="block text-sm font-semibold text-white break-words text-left" dir="ltr">{i.title}</span>}
                 </span>
                 <ChevronDown className={`w-4 h-4 shrink-0 text-white/60 transition-transform ${openId === i.id ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
               {openId === i.id && (
                 <div className="mt-3 space-y-3">
+                  {i.plain && <p dir="ltr" className="break-words text-left text-xs text-white/60">{i.title}</p>}
                   {i.detail && <pre dir="ltr" tabIndex={0} className={`${tile} text-xs text-white/80 whitespace-pre-wrap break-words max-h-60 overflow-auto`}>{i.detail}</pre>}
                   <p className="text-xs text-white/60">
                     {t(`First seen ${time(i.first_seen)}`, `أول مرة ${time(i.first_seen)}`)}{i.version ? ` · ${t("version", "الإصدار")} ${i.version}` : ""}
                     {i.request_id && <> · <span dir="ltr">{i.request_id}</span></>}
                   </p>
                   <div className="flex flex-wrap gap-2">
+                    {i.plain?.route && <button type="button" className={btnGhost} onClick={() => setActiveSection(i.plain!.route!)}>{t("Open the page to fix it", "افتح الصفحة لإصلاحه")}</button>}
                     {i.status !== "resolved" && <button type="button" className={btnGhost} onClick={() => void mark(i, "resolved")}><Check className="w-3.5 h-3.5" aria-hidden="true" />{t("Solved", "تم الحل")}</button>}
                     {i.status === "open" && <button type="button" className={btnGhost} onClick={() => void mark(i, "muted")}><BellOff className="w-3.5 h-3.5" aria-hidden="true" />{t("Mute", "كتم")}</button>}
                     {i.status !== "open" && <button type="button" className={btnGhost} onClick={() => void mark(i, "open")}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />{t("Open again", "إعادة فتح")}</button>}

@@ -8,7 +8,7 @@ import { btnGhost, btnPrimary, card, ErrorBox, Loading, Modal, tile, useLoad } f
 import { Chips } from "../../components/v2/ui";
 import { Closing } from "./Closing";
 import { Journal } from "./Journal";
-import { printStatement, saveExcel, saveForAccountant } from "./exports";
+import { fileForAccountant, fileForTab, printStatement, saveMade, type MadeFile } from "./exports";
 import { accountsApi, periodName, periodOf, step, tableOf, type Books, type Kind, type ReportId, type Statements } from "./model";
 
 type Tab = "now" | "reports" | "journal" | "close";
@@ -47,22 +47,26 @@ const TurnOn: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 };
 
 const Open: React.FC<{ books: Books; reload: () => void }> = ({ books, reload }) => {
-  const { t, isAr, money } = useCrm(); const { data, pushToast } = useWorkspace(); const [saving, setSaving] = useState(false);
+  const { t, isAr, money } = useCrm(); const { data, pushToast } = useWorkspace(); const [saving, setSaving] = useState<"tab" | "all" | null>(null); const [made, setMade] = useState<MadeFile | null>(null);
   const [tab, setTab] = useState<Tab>("now"); const [report, setReport] = useState<ReportId>("profit"); const [kind, setKind] = useState<Kind>("month"); const [day, setDay] = useState(books.today!); const [code, setCode] = useState<{ code: string; name: string } | null>(null);
   const period = periodOf(kind, day, books.yearMonth); const s = useLoad(() => accountsApi.statements(period.from, period.to), [period.from, period.to]);
   const name = periodName(period, kind, isAr);
   const table = tab === "reports" && s.data ? tableOf(report, s.data, isAr) : null;
   const plain = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const forAccountant = async () => {
-    setSaving(true);
-    try { await saveForAccountant(period, name, isAr); } catch (e) { pushToast(t("The file could not be made", "تعذّر تجهيز الملف"), (e as Error).message, "error"); } finally { setSaving(false); }
+  const file = async (which: "tab" | "all") => {
+    setSaving(which); setMade(null);
+    try { const f = await (which === "all" ? fileForAccountant(books, period, name, isAr) : fileForTab(tab, report, books, period, name, isAr)); saveMade(f); setMade(f); }
+    catch (e) { pushToast(t("The file could not be made", "تعذّر تجهيز الملف"), (e as Error).message, "error"); } finally { setSaving(null); }
   };
   const move = (by: number) => setDay(step(period.from, kind, by));
   return <>
-    <Head t={t} actions={tab !== "close" ? <div className="flex flex-wrap gap-2">{table && <>
-      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => saveExcel(table, name, isAr, `${report}-${period.from}`)}><FileSpreadsheet className="size-4" aria-hidden="true" />Excel</button>
-      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => printStatement(table, { business: data.businessProfile.name, period: name, isAr, money })}><Printer className="size-4" aria-hidden="true" />{t("Print or PDF", "طباعة أو PDF")}</button></>}
-      <button type="button" className={`${btnGhost} min-h-11`} disabled={saving} onClick={forAccountant}><FileSpreadsheet className="size-4" aria-hidden="true" />{saving ? t("Preparing…", "جارٍ التجهيز…") : t("Excel for the accountant", "ملف Excel للمحاسب")}</button></div> : undefined} />
+    <Head t={t} actions={<div className="flex flex-wrap gap-2">
+      <button type="button" className={`${btnGhost} min-h-11`} disabled={!!saving} onClick={() => void file("tab")} title={t("Only the table you see now", "الجدول المفتوح الآن فقط")}><FileSpreadsheet className="size-4" aria-hidden="true" />{saving === "tab" ? t("Preparing…", "جارٍ التجهيز…") : t("Excel: this table", "Excel: هذا الجدول")}</button>
+      {table && <button type="button" className={`${btnGhost} min-h-11`} onClick={() => printStatement(table, { business: data.businessProfile.name, period: name, isAr, money })}><Printer className="size-4" aria-hidden="true" />{t("Print or PDF", "طباعة أو PDF")}</button>}
+      <button type="button" className={`${btnPrimary} min-h-11`} disabled={!!saving} onClick={() => void file("all")} title={t("All tables in one file", "كل الجداول في ملف واحد")}><FileSpreadsheet className="size-4" aria-hidden="true" />{saving === "all" ? t("Preparing…", "جارٍ التجهيز…") : t("Excel for the accountant", "ملف Excel للمحاسب")}</button></div>} />
+    {made && <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-white/80"><CircleCheck className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
+      <span className="min-w-0 flex-1"><b className="block break-all text-white" dir="ltr">{made.name}</b>{t(`${made.sheets} ${made.sheets === 1 ? "sheet" : "sheets"}, ${made.rows} rows. Look in your Downloads folder.`, `عدد الجداول ${made.sheets}، عدد الصفوف ${made.rows}. ستجده في مجلد التنزيلات.`)}</span>
+      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => saveMade(made)}>{t("Save again", "احفظه مرة أخرى")}</button></div>}
     {!!books.problems && <p role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{t(`${books.problems} documents are not in the accounts yet. Raqimo tries again every day.`, `${books.problems} مستند لم يدخل الحسابات بعد. رقيمو يحاول كل يوم.`)}</p>}
     <Chips value={tab} onChange={(v) => setTab(v as Tab)} label={t("Accounts", "الحسابات")} items={[{ id: "now", label: t("Overview", "نظرة عامة") }, { id: "reports", label: t("Reports", "التقارير") }, { id: "journal", label: t("Journal", "دفتر اليومية") }, { id: "close", label: t("Closing", "الإقفال") }]} />
     {tab !== "close" && <div className="flex flex-wrap items-center gap-2">

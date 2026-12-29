@@ -2,7 +2,7 @@ import { SelectField } from "@/src/components/ui/select-field";
 import React, { useState, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import { CurrencyCode } from "../../types";
-import { ConfirmDialog } from "../ConfirmDialog";
+import { SignOutDialog } from "../../os/components/shared/SignOutDialog";
 import { PageHeader } from "../v2/ui";
 import { invalidateAccess } from "../../os/v2/shared";
 import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
@@ -170,15 +170,7 @@ export const SettingsTab: React.FC = () => {
         }
       />
 
-      <ConfirmDialog
-        isOpen={confirmSignOut}
-        title={isAr ? "تسجيل الخروج؟" : "Sign out?"}
-        message={isAr ? "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى عملك." : "You'll need to sign in again to get back to your work."}
-        confirmLabel={isAr ? "تسجيل الخروج" : "Sign out"}
-        cancelLabel={isAr ? "إلغاء" : "Cancel"}
-        onConfirm={() => { setConfirmSignOut(false); signOut(); }}
-        onCancel={() => setConfirmSignOut(false)}
-      />
+      <SignOutDialog open={confirmSignOut} isAr={isAr} onStay={() => setConfirmSignOut(false)} onLeave={() => { setConfirmSignOut(false); void signOut(); }} />
 
       {/* Website + what Raqimo AI knows: its own page (Settings → Business & AI knowledge). */}
       {canTeachAi && ws && (

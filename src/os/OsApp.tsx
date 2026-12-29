@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SignOutDialog } from "./components/shared/SignOutDialog";
 import "./future.css";
 import { FloatingAIAssistant } from "./components/intelligence/FloatingAIAssistant";
 import { calm } from "../lib/calm";
@@ -476,6 +477,8 @@ export const OsApp: React.FC = () => {
   const app = useApp();
   const [section, setSection] = useState<NavSectionId>(() => sectionFromPath(window.location.pathname));
   const [tourOpen, setTourOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const stay = useCallback(() => setLeaving(false), []);
   const tourKey = `raqimo_tour_v2_done:${app.user?.id ?? "anon"}`;
 
   /** Navigate inside the workspace. Every page gets its own URL so the
@@ -664,8 +667,9 @@ export const OsApp: React.FC = () => {
         seed={seed}
         finance={finance}
         bridge={bridge}
-        onSignOut={() => void app.signOut()}
+        onSignOut={() => setLeaving(true)}
       >
+        <SignOutDialog open={leaving} isAr={app.language === "ar"} onStay={stay} onLeave={() => { setLeaving(false); void app.signOut(); }} />
         <Shell section={section} go={go} tourOpen={tourOpen} onCloseTour={closeTour} />
       </WorkspaceProvider>
   );
