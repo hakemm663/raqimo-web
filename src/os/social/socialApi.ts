@@ -37,7 +37,7 @@ export interface Post {
   source?: string | null;
   created_by_ai?: boolean | null;
   /** Prompts to make the picture and the video in any AI tool. */
-  creative?: { image_prompt?: string; video_prompt?: string } | null;
+  creative?: { image_prompt?: string; video_prompt?: string; card?: { headline: string; rows: [string, string][] }; publish_on?: string } | null;
 }
 export interface AdsInsights {
   connected: boolean; adsPermission?: boolean; asOf: string;
