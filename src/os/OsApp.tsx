@@ -56,6 +56,7 @@ const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
 const ApprovalsPage = lazy(() => import("../features/workflows/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
 const SystemHealthPage = lazy(() => import("../features/ops/SystemHealthPage").then((m) => ({ default: m.SystemHealthPage })));
+const LivePage = lazy(() => import("../features/live/LivePage").then((m) => ({ default: m.LivePage })));
 const WorkflowsPage = lazy(() => import("../features/workflows/WorkflowsPage").then((m) => ({ default: m.WorkflowsPage })));
 const PurchasingPage = lazy(() => import("../features/workflows/PurchasingPage").then((m) => ({ default: m.PurchasingPage })));
 const KitchenPage = lazy(() => import("../features/workflows/KitchenPage").then((m) => ({ default: m.KitchenPage })));
@@ -263,6 +264,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
     switch (section) {
       case "home": return <CommandCenterPage />;
       case "approvals": return <ApprovalsPage />;
+      case "live": return <LivePage onOpen={go} />;
       case "workflows": return <WorkflowsPage />;
       case "system-health": return <SystemHealthPage />;
       case "ops-purchasing": return <PurchasingPage />;

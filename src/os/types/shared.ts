@@ -7,6 +7,7 @@ export type NavSectionId =
   | "home"
   | "approvals"
   | "workflows"
+  | "live"
   | "ops-purchasing"
   | "kitchen"
   // Sales & Customers
