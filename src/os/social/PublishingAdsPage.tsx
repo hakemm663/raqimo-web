@@ -13,6 +13,9 @@ import { addPicture, readCard, siteIn } from "./postCard";
 import { useApp } from "../../context/AppContext";
 import { Channel, Post, socialApi } from "./socialApi";
 import { PostPreview } from "./PostPreview";
+import { CommentsTab } from "./PostComments";
+import { PostResults } from "./PostResults";
+import { type PublishTab, TAB_EVENT, takeTab } from "./postActivity";
 import { ShareStatus, StatusButton } from "./ShareStatus";
 import { clock, frameAt, isVideoFile, isVideoUrl, openVideo, videoAdvice, videoProblem, videoType, type VideoInfo } from "./postMedia";
 import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
@@ -299,12 +302,18 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
 export const PublishingAdsPage: React.FC = () => {
   const { t, isAr, money, canWrite, role, fail } = useCrm();
   const finance = role === "owner" || role === "admin" || role === "accountant";
-  const [tab, setTab] = useState<"posts" | "ads">("posts");
+  const [tab, setTab] = useState<PublishTab>(() => takeTab() ?? "posts");
+  useEffect(() => { const go = () => { const to = takeTab(); if (to) setTab(to); }; window.addEventListener(TAB_EVENT, go); return () => window.removeEventListener(TAB_EVENT, go); }, []);
   const [days, setDays] = useState(30);
+  const [waiting, setWaiting] = useState(0);
   const st = useLoad(() => socialApi.status(), []);
   const pubChannels = (st.data?.channels ?? []).filter((c) => c.status === "active" && c.platform !== "whatsapp");
   const posts = useLoad(() => socialApi.posts(), [], pubChannels.length > 0);
-  const ads = useLoad(() => socialApi.ads(days), [days], finance && tab === "ads");
+  const ads = useLoad(() => socialApi.ads(days), [days], finance && tab === "results");
+  const activity = useLoad(() => socialApi.activity(days), [days], pubChannels.length > 0 && tab !== "posts");
+  // Read Meta now when somebody looks, then show what came in.
+  const look = tab !== "posts" && pubChannels.length > 0; const freshen = activity.reload;
+  useEffect(() => { if (!look) return; let on = true; socialApi.syncActivity().then((r) => { if (on && r.synced) void freshen(); }, () => undefined); return () => { on = false; }; }, [look, freshen]);
   const [composing, setComposing] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
   const [toStatus, setToStatus] = useState<Post | null>(null);
@@ -316,6 +325,7 @@ export const PublishingAdsPage: React.FC = () => {
   useEffect(() => { if (!going) return; const i = setInterval(() => { if (!document.hidden) void again(); }, 6000); return () => clearInterval(i); }, [going, again]);
   const chById = useMemo(() => new Map((st.data?.channels ?? []).map((c) => [c.id, c])), [st.data]);
   const publish = async (p: Post) => { try { await socialApi.publish(p.id); void posts.reload(); } catch (e) { fail(e); } };
+  const admin = role === "owner" || role === "admin";
   const reconnect = async () => { try { window.location.href = (await socialApi.connectUrl()).url; } catch (e) { fail(e); } };
   const remove = async (p: Post) => { try { await socialApi.removePost(p.id); void posts.reload(); } catch (e) { fail(e); } };
 
@@ -323,11 +333,11 @@ export const PublishingAdsPage: React.FC = () => {
     <div className="space-y-5 pb-12">
       <PageHeader icon={<Megaphone className="w-5 h-5" />} breadcrumb={t("Sales & Social / Publishing & Ads", "المبيعات / النشر والإعلانات")}
         title={t("Publishing & Ads", "النشر والإعلانات")}
-        subtitle={t("Post to your Facebook Page and Instagram, schedule ahead, and see which ads bring leads and money.", "انشر على صفحة فيسبوك وإنستجرام، جدول مسبقًا، واعرف أي إعلان يجلب عملاء وأموالًا.")}
+        subtitle={t("Post to Facebook and Instagram, answer comments, and see what brings people and money.", "انشر على فيسبوك وإنستجرام، رد على التعليقات، واعرف إيه بيجيب ناس وفلوس.")}
         actions={canWrite && pubChannels.length > 0 && tab === "posts" && <button className={btnPrimary} onClick={() => setComposing(true)}><Plus className="w-3.5 h-3.5" />{t("New post", "منشور جديد")}</button>} />
-      <div className="flex gap-1.5">
-        {([["posts", t("Posts", "المنشورات")], ["ads", t("Ads & results", "الإعلانات والنتائج")]] as const).filter(([k]) => k === "posts" || finance).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`rqx-chip ${tab === k ? "is-on" : ""}`}>{l}</button>
+      <div className="flex flex-wrap gap-1.5">
+        {([["posts", t("Posts", "المنشورات")], ["comments", t("Comments", "التعليقات")], ["results", t("Results & ads", "النتائج والإعلانات")]] as const).filter(([k]) => k !== "comments" || role !== "accountant").map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rqx-chip ${tab === k ? "is-on" : ""}`}>{l}{k === "comments" && waiting > 0 && <span className="ms-1.5 tabular-nums">{waiting}</span>}</button>
         ))}
       </div>
 
@@ -376,14 +386,18 @@ export const PublishingAdsPage: React.FC = () => {
             )}
           </div>
         )
+      ) : pubChannels.length === 0 && (tab === "comments" || !finance) ? <ConnectFirst what="publishing" /> : tab === "comments" ? (
+        activity.error ? <ErrorBox message={activity.error} onRetry={activity.reload} /> : !activity.data ? <Loading /> : <CommentsTab activity={activity.data} reload={activity.reload} onConnect={admin ? reconnect : undefined} onCount={setWaiting} />
       ) : (
         <div className="space-y-4">
-          <div className="flex gap-1.5">{[7, 30, 90].map((d) => <button key={d} onClick={() => setDays(d)} className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${days === d ? "bg-white/10 border-white/30 text-white" : "border-white/10 text-white/50"}`}>{t(`Last ${d} days`, `آخر ${d} يوم`)}</button>)}</div>
-          {ads.error ? <ErrorBox message={ads.error} onRetry={ads.reload} /> : !ads.data ? <Loading /> : (
+          <div className="flex flex-wrap gap-1.5">{[7, 30, 90].map((d) => <button key={d} aria-pressed={days === d} onClick={() => setDays(d)} className={`min-h-10 px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer border ${days === d ? "bg-white/10 border-white/30 text-white" : "border-white/10 text-white/50"}`}>{t(`Last ${d} days`, `آخر ${d} يوم`)}</button>)}</div>
+          {pubChannels.length > 0 && (activity.error ? <ErrorBox message={activity.error} onRetry={activity.reload} /> : !activity.data ? <Loading /> : <PostResults activity={activity.data} busy={activity.loading} onConnect={admin ? reconnect : undefined} />)}
+          {!finance ? null : ads.error ? <ErrorBox message={ads.error} onRetry={ads.reload} /> : !ads.data ? <Loading /> : (
             <>
               <section className={card + " space-y-3"}>
                 <h2 className="text-sm font-black text-white">{t("What each channel brought you (Raqimo data)", "ما جلبته كل قناة (بيانات رقيمو)")}</h2>
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+                {ads.data.attribution.length === 0 && <p className="text-xs text-white/60" role="status">{t(`No new customers from any channel in the last ${days} days. Choose a longer period to see earlier ones.`, `مفيش عملاء جداد من أي قناة في آخر ${days} يوم. اختار مدة أطول تشوف اللي قبلهم.`)}</p>}
+                <div className={`grid grid-cols-2 lg:grid-cols-5 gap-2 ${ads.loading ? "opacity-60" : ""}`} aria-busy={ads.loading}>
                   {ads.data.attribution.map((a) => (
                     <div key={a.source} className="p-3 rounded-2xl rq-inset border border-white/5 space-y-1">
                       <p className="text-[11px] text-white/60 flex items-center gap-1.5"><SourceIcon source={a.source} />{srcLabel(a.source, isAr)}</p>

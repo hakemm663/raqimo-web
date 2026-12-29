@@ -1,3 +1,4 @@
+import type { Activity, CommentPage, PostComment } from "./postActivity";
 import { apiRequest, ApiResponse } from "../../lib/api";
 
 export type Platform = "whatsapp" | "messenger" | "instagram";
@@ -90,6 +91,14 @@ export async function toJpeg(file: Blob): Promise<Blob> {
 }
 
 export const socialApi = {
+  /** Followers, likes, comments, views and every post of the last days. */
+  activity: (days: number) => ok(apiRequest<Activity>(`/social/activity${qs({ days })}`)),
+  syncActivity: () => ok(apiRequest<{ synced: number }>("/social/activity/sync", json("POST"))),
+  comments: (q: { status?: "waiting" | "answered" | "all"; postId?: string; channelId?: string; before?: string }) => ok(apiRequest<CommentPage>(`/social/comments${qs(q)}`)),
+  replyComment: (id: string, text: string) => ok(apiRequest<PostComment>(`/social/comments/${id}/reply`, json("POST", { text }))),
+  suggestComment: (id: string) => ok(apiRequest<PostComment>(`/social/comments/${id}/suggest`, json("POST"))),
+  hideComment: (id: string, hidden: boolean) => ok(apiRequest<PostComment>(`/social/comments/${id}/hide`, json("POST", { hidden }))),
+  commentStatus: (id: string, status: "new" | "done") => ok(apiRequest<PostComment>(`/social/comments/${id}`, json("PATCH", { status }))),
   quickReplies: () => ok(apiRequest<QuickReply[]>("/social/quick-replies")),
   addQuickReply: (b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>("/social/quick-replies", json("POST", b))),
   updateQuickReply: (id: string, b: { shortcut: string; body: string }) => ok(apiRequest<QuickReply>(`/social/quick-replies/${id}`, json("PATCH", b))),
@@ -101,7 +110,7 @@ export const socialApi = {
   /** Questions a new customer can tap. Read from Meta and saved there. */
   starters: (id: string) => ok(apiRequest<{ questions: string[]; suggested: { ar: string[]; en: string[] } }>(`/social/channels/${id}/starters`)),
   saveStarters: (id: string, questions: string[]) => ok(apiRequest<{ questions: string[] }>(`/social/channels/${id}/starters`, json("PUT", { questions }))),
-  updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
+  updateChannel: (id: string, body: { aiMode?: AiMode; commentMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
   react: (messageId: string, emoji: string | null) => ok(apiRequest<{ id: string; reaction: string | null }>(`/social/messages/${messageId}/react`, json("POST", { emoji }))),
   hideMessage: (messageId: string) => ok(apiRequest<{ id: string }>(`/social/messages/${messageId}`, json("DELETE"))),
   avatars: (ids: string[]) => ok(apiRequest<Record<string, string | null>>("/social/conversations/avatars", json("POST", { ids }))),
