@@ -70,6 +70,7 @@ export function toWorkspaceNotification(n: any): WorkspaceNotification {
     category: (route && CAT[route]) || (social ? "social" : type.startsWith("ai") || type.startsWith("post_") ? "ai" : "finance"),
     unread: !n.read_at,
     createdAt: n.created_at,
+    ...(typeof n.data?.tab === "string" ? { tab: n.data.tab } : {}),
     targetSection: (route && SECTION[route]) || (social ? "social-inbox"
       : type.includes("invoice") || type.includes("payment") || type.includes("overdue") || type.includes("installment") ? "invoices" : "home"),
   };

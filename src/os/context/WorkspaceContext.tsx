@@ -9,6 +9,7 @@ import { commentIn, isServerId, milestoneIn, projectIn, projectOut, taskIn, task
 import { raqimoApi } from "../../lib/api";
 import type { WorkspaceNotification } from "../types/shared";
 import { chime, desktopAlert, toWorkspaceNotification } from "../notifications/alerts";
+import { openTab } from "../social/postActivity";
 import { supabase } from "../../lib/supabase";
 import { Contact } from "../types/crm";
 import { BoardTemplateId, Milestone, Project, Task, TaskComment, TaskStatus } from "../types/tasks";
@@ -375,7 +376,7 @@ export const WorkspaceProvider: React.FC<{
         const body = isAr ? n.descriptionAr : n.descriptionEn;
         chime();
         pushToast(title, body, "info");
-        desktopAlert(title, body, () => setActiveSection(n.targetSection));
+        desktopAlert(title, body, () => { setActiveSection(n.targetSection); openTab(n.tab); });
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };

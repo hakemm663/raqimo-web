@@ -198,6 +198,8 @@ export interface WorkspaceNotification {
   unread: boolean;
   createdAt: string;
   targetSection: NavSectionId;
+  /** A tab inside the page, for pages that have them. */
+  tab?: string;
   entityType?: RelatedEntityType;
   entityId?: string;
 }
