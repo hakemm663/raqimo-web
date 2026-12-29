@@ -15,7 +15,7 @@ import {
   waPhone,
   generateWhatsAppLink,
   PAYMENT_METHOD_LABELS,
-  exportInvoicesToCsv,
+  exportInvoices,
   businessToday,
 } from '../../src/utils/formatters';
 import type { Invoice, InvoiceStatus } from '../../src/types';
@@ -111,7 +111,7 @@ describe('PAYMENT_METHOD_LABELS', () => {
   });
 });
 
-describe('exportInvoicesToCsv (spreadsheet-safe)', () => {
+describe('exportInvoices (spreadsheet-safe)', () => {
   function makeInvoice(overrides: Partial<Invoice>): Invoice {
     return {
       invoiceNumber: 'QA-INV-0001',
@@ -148,13 +148,14 @@ describe('exportInvoicesToCsv (spreadsheet-safe)', () => {
       return el;
     });
 
-    exportInvoicesToCsv([makeInvoice({ customerName: '=HYPERLINK("http://evil")' })], 'QA Biz');
+    exportInvoices([makeInvoice({ customerName: '=HYPERLINK("http://evil")', balanceDue: -5 })], 'csv', false, 'QA Biz');
 
     const anchor = created.at(-1)!;
     expect(anchor.download).toMatch(/^qa_biz_invoices_\d{4}-\d{2}-\d{2}\.csv$/);
     // Leading '=' must be prefixed with a single quote so Excel won't execute it.
     expect(csvText).toContain('"\'=HYPERLINK');
     expect(csvText).toContain('QA-INV-0001');
+    expect(csvText).toMatch(/,-5$/);
   });
 });
 

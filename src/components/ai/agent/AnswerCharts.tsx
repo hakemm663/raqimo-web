@@ -2,31 +2,26 @@ import React from "react";
 import { FileSpreadsheet, Printer } from "lucide-react";
 import { motion } from "motion/react";
 import type { AskChart } from "../../../lib/ai/askContract";
+import { printReport } from "../../../lib/printReport";
+import { saveFile } from "../../../lib/saveFile";
+import { makeXlsx, type XlsxSheet } from "../../../lib/xlsx";
 import { Button } from "../../ui/button";
 
 type T = (en: string, ar: string) => string;
-const csvCell = (v: string | number) => { const s = String(v); return /^[=+\-@\t\r]/.test(s) && typeof v === "string" ? `"'${s.replace(/"/g, '""')}"` : `"${s.replace(/"/g, '""')}"`; };
-/** Opens in Excel with Arabic intact (the first character is the UTF-8 mark). Names can not run as formulas. */
-export const chartCsv = (c: AskChart, head: [string, string]) => `\uFEFF${[head, ...c.points.map((p) => [p.label, p.value] as [string, number])].map((r) => r.map(csvCell).join(",")).join("\r\n")}`;
+/** The rows of one chart as a sheet: names as text, values as numbers. */
+export const chartSheet = (c: AskChart, head: [string, string], rtl: boolean): XlsxSheet => ({
+  name: c.title, rtl, columns: [{ header: head[0], width: 42 }, { header: head[1], type: c.unit === "money" ? "money" : "number", width: 18 }],
+  rows: c.points.map((p) => [p.label, p.value]),
+});
 
 /** Bars from the rows the answer was read from. The numbers are the server's, never the model's. */
-export const AnswerCharts: React.FC<{ charts: AskChart[]; isAr: boolean; t: T }> = ({ charts, isAr, t }) => {
+export const AnswerCharts: React.FC<{ charts: AskChart[]; isAr: boolean; t: T; businessName?: string }> = ({ charts, isAr, t, businessName }) => {
   const num = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { maximumFractionDigits: 2 });
-  const save = (c: AskChart) => {
-    const url = URL.createObjectURL(new Blob([chartCsv(c, [c.title, c.unit === "money" ? t("Amount", "المبلغ") : t("Quantity", "الكمية")])], { type: "text/csv;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `raqimo-${c.id}.csv` });
-    a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  };
-  const print = (c: AskChart) => {
-    const w = window.open("", "_blank", "width=820,height=900");
-    if (!w) return;
-    const d = w.document; const top = Math.max(...c.points.map((p) => Math.abs(p.value)), 1);
-    d.documentElement.dir = isAr ? "rtl" : "ltr"; d.title = c.title;
-    const css = d.createElement("style"); css.textContent = "body{font:14px system-ui,sans-serif;margin:32px;color:#0b1220}h1{font-size:20px}table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #e5e9f0}td:last-child{text-align:end;font-variant-numeric:tabular-nums;font-weight:700}i{display:block;height:8px;border-radius:4px;background:#1fa6c9;-webkit-print-color-adjust:exact;print-color-adjust:exact}"; d.head.append(css);
-    const h = d.createElement("h1"); h.textContent = c.title; const tb = d.createElement("table");
-    for (const p of c.points) { const tr = tb.insertRow(); tr.insertCell().textContent = p.label; const b = d.createElement("i"); b.style.width = `${(Math.abs(p.value) / top) * 100}%`; const m = tr.insertCell(); m.style.width = "45%"; m.append(b); tr.insertCell().textContent = num(p.value); }
-    d.body.append(h, tb); w.focus(); setTimeout(() => w.print(), 150);
-  };
+  const head = (c: AskChart): [string, string] => [t("Name", "الاسم"), c.unit === "money" ? t("Amount", "المبلغ") : t("Quantity", "الكمية")];
+  const save = (c: AskChart) =>
+    saveFile(new Blob([makeXlsx(chartSheet(c, head(c), isAr))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `raqimo-${c.id}.xlsx`);
+  const print = (c: AskChart) =>
+    printReport({ title: c.title, business: businessName, isAr, head: head(c), rows: c.points, format: num, total: t("Total", "الإجمالي") });
   return <>{charts.map((c) => {
     const top = Math.max(...c.points.map((p) => Math.abs(p.value)), 1);
     return (

@@ -6,7 +6,7 @@ import { PageHeader, LoadError } from "../v2/ui";
 import {
   FileText, Wallet, Search, Plus, Scan, FileSpreadsheet, Trash2, Paperclip, Receipt, ChevronRight, Loader2, Pencil,
 } from "lucide-react";
-import { formatCurrency, formatDate, getStatusBadge, exportInvoicesToCsv, exportExpensesToCsv } from "../../utils/formatters";
+import { formatCurrency, formatDate, getStatusBadge, exportInvoices, exportExpenses, type ExportFormat } from "../../utils/formatters";
 import { Expense, InvoiceStatus } from "../../types";
 import { ReceiptViewerModal } from "../modals/ReceiptViewerModal";
 import { FixedCosts } from "../../features/finance/FixedCosts";
@@ -96,13 +96,15 @@ export const InvoicesTab: React.FC<{ mode?: "invoices" | "expenses" }> = ({ mode
           : isAr ? "كل ما صرفته على العمل، مع الإيصالات." : "Everything you've spent on the business, with receipts."}
         actions={
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => (mode === "invoices" ? exportInvoicesToCsv(filteredInvoices, business.businessName) : exportExpensesToCsv(filteredExpenses, business.businessName))}
-            disabled={mode === "invoices" ? !filteredInvoices.length : !filteredExpenses.length}
-            className="rqx-chip h-11 disabled:opacity-40"
-          >
-            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> CSV
-          </button>
+          {(["xlsx", "csv"] as ExportFormat[]).map((format) => (
+            <button key={format}
+              onClick={() => (mode === "invoices" ? exportInvoices(filteredInvoices, format, isAr, business.businessName) : exportExpenses(filteredExpenses, format, isAr, business.businessName, catLabel))}
+              disabled={mode === "invoices" ? !filteredInvoices.length : !filteredExpenses.length}
+              className="rqx-chip h-11 disabled:opacity-40"
+            >
+              <FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> {format === "xlsx" ? "Excel" : "CSV"}
+            </button>
+          ))}
           {canRecord && mode === "expenses" && (
             <button onClick={() => setIsReceiptScanModalOpen(true)}
               className="rqx-chip h-11">

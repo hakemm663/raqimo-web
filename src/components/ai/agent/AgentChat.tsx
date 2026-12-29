@@ -75,6 +75,7 @@ const AssistantMessage: React.FC<{
 }> = ({ turn, isLast, busy, isAr, t, onNavigate, onDecide }) => {
   const live = turn.status === "pending" || turn.status === "streaming";
   // The "answer" step is the reply itself; it is listed only when it failed (e.g. the run hit its time budget).
+  const { business } = useApp();
   const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
   const hasActivity = !!turn.reasoning?.text || steps.length > 0;
   return (
@@ -90,7 +91,7 @@ const AssistantMessage: React.FC<{
         )}
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
         {turn.answer && <AgentMarkdown text={turn.answer} onNavigate={onNavigate} />}
-        {turn.status === "done" && !!turn.charts?.length && <AnswerCharts charts={turn.charts} isAr={isAr} t={t} />}
+        {turn.status === "done" && !!turn.charts?.length && <AnswerCharts charts={turn.charts} isAr={isAr} t={t} businessName={business?.businessName} />}
         {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} t={t} />}
         {turn.proposals.map((p) => (
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}

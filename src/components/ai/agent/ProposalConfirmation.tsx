@@ -14,6 +14,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemMedia,
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/src/components/ui/trace";
 import { useApp } from "../../../context/AppContext";
 import { raqimoApi } from "../../../lib/api";
+import { saveFile } from "../../../lib/saveFile";
 import { formatCurrency, formatDate, PAYMENT_METHOD_LABELS } from "../../../utils/formatters";
 import type { CurrencyCode, PaymentMethod } from "../../../types";
 import type { AgentProposal } from "../../../lib/ai/askContract";
@@ -362,13 +363,9 @@ export const ProposalConfirmation: React.FC<{
             <Button size="sm" variant="outline" disabled={pdfBusy} aria-label={t("Download PDF", "تنزيل PDF")}
               onClick={async () => {
                 setPdfBusy(true);
-                const res = await raqimoApi.downloadInvoicePdf(result.id!);
+                const res = await raqimoApi.downloadInvoicePdf(result.id!, isAr ? "ar" : "en");
                 if (res.success && res.data) {
-                  const url = URL.createObjectURL(res.data);
-                  const link = document.createElement("a");
-                  link.href = url; link.download = `${result.invoice_number || "invoice"}.pdf`;
-                  document.body.appendChild(link); link.click(); link.remove();
-                  setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  saveFile(res.data, `${result.invoice_number || "invoice"}.pdf`);
                 }
                 setPdfBusy(false);
               }}>
