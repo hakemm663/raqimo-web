@@ -55,6 +55,7 @@ const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((
 const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
 const ApprovalsPage = lazy(() => import("../features/workflows/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
+const SystemHealthPage = lazy(() => import("../features/ops/SystemHealthPage").then((m) => ({ default: m.SystemHealthPage })));
 const WorkflowsPage = lazy(() => import("../features/workflows/WorkflowsPage").then((m) => ({ default: m.WorkflowsPage })));
 const PurchasingPage = lazy(() => import("../features/workflows/PurchasingPage").then((m) => ({ default: m.PurchasingPage })));
 const KitchenPage = lazy(() => import("../features/workflows/KitchenPage").then((m) => ({ default: m.KitchenPage })));
@@ -263,6 +264,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       case "home": return <CommandCenterPage />;
       case "approvals": return <ApprovalsPage />;
       case "workflows": return <WorkflowsPage />;
+      case "system-health": return <SystemHealthPage />;
       case "ops-purchasing": return <PurchasingPage />;
       case "kitchen": return <KitchenPage />;
       case "reports": return <ReportsHub />;

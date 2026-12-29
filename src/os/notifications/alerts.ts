@@ -52,7 +52,7 @@ const SECTION: Record<string, NavSectionId> = {
   orders: "ops-orders", deliveries: "ops-deliveries", tasks: "tasks-my", leave: "hr-leave", crm: "crm-deals",
   followups: "crm-followups", inventory: "ops-inventory", proposals: "proposals", expenses: "expenses",
   budgets: "expenses", billing: "settings-plan", home: "home", social: "social-inbox", "social-publishing": "social-publishing",
-  approvals: "approvals", workflows: "workflows", purchasing: "ops-purchasing",
+  "system-health": "system-health", approvals: "approvals", workflows: "workflows", purchasing: "ops-purchasing",
 };
 const CAT: Record<string, WorkspaceNotification["category"]> = {
   orders: "ops", deliveries: "ops", inventory: "ops", tasks: "ops", leave: "hr", crm: "crm", followups: "crm",

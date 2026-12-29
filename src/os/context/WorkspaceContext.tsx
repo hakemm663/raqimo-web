@@ -46,6 +46,8 @@ interface WorkspaceContextValue {
   /** Real role/user from the backend (owner, admin, accountant, viewer, sales, courier, staff). */
   serverRole: string | null;
   serverUserId: string | null;
+  /** Raqimo's own owner: shows System health in the profile menu. The server checks again. */
+  platformOwner: boolean;
   /** Modules the caller's role may open (from the backend); null until loaded. */
   serverModules: string[] | null;
   /** Modules the business's plan includes; null when unknown (nothing is shown as locked). */
@@ -144,6 +146,7 @@ export const WorkspaceProvider: React.FC<{
   }
   // Real role + global currency (Settings → business currency) from the backend.
   const [serverRole, setServerRole] = useState<string | null>(null);
+  const [platformOwner, setPlatformOwner] = useState(false);
   const [serverUserId, setServerUserId] = useState<string | null>(null);
   const [serverModules, setServerModules] = useState<string[] | null>(null);
   const [planModules, setPlanModules] = useState<string[] | null>(null);
@@ -216,6 +219,7 @@ export const WorkspaceProvider: React.FC<{
       return;
     }
     setServerRole(res.data.me.role);
+    setPlatformOwner(res.data.me.platformOwner === true);
     setServerUserId(res.data.me.userId);
     setServerModules(Array.isArray(res.data.modules) ? res.data.modules.map((m) => m.key) : null);
     setPlanModules(Array.isArray(res.data.planModules) ? res.data.planModules : null);
@@ -790,6 +794,7 @@ export const WorkspaceProvider: React.FC<{
         language,
         formatMoney,
         serverRole,
+        platformOwner,
         serverUserId,
         serverModules,
         planModules,

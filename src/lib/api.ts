@@ -911,7 +911,7 @@ export const raqimoApi = {
         canSwitchType?: boolean;
         geofence: { lat: number; lng: number; radiusM: number } | null;
       };
-      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean; platformOwner?: boolean };
       /** Modules switched on for the business (before role limits). */
       enabledModules: string[];
       /** Enabled modules this role may open. */
@@ -1022,6 +1022,10 @@ export const raqimoApi = {
   async getAccountHealth() {
     return request<{ percent: number; completed: number; total: number; missing: Array<{ key: string; done?: boolean; labelEn: string; labelAr: string }> }>(
       '/notifications/account-health');
+  },
+  /** A test push to this person's own devices, with what happened on each. */
+  async sendTestNotification() {
+    return request<{ configured: boolean; devices: Array<{ platform: string; lastSeenAt: string; result: "sent" | "removed" | "failed" }> }>('/notifications/test', { method: 'POST' });
   },
   /** Register this browser's FCM push token. */
   async registerNotificationToken(fcmToken: string) {
