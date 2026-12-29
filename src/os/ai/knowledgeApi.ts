@@ -355,14 +355,25 @@ export const ANSWER_LABEL: Record<string, [string, string]> = {
   contact_phone: ["Phone", "الهاتف"],
   contact_email: ["E-mail", "البريد"],
   wants_social_setup: ["Wants social setup", "يريد تجهيز السوشيال"],
+  plan_choice: ["Plan they chose", "الباقة التي اختارها"],
+  contact: ["Contact details", "بيانات التواصل"],
 };
+/** The fixed words the AI saves (playbook.py), for people who read Arabic. Free text stays as the customer wrote it. */
+const VALUE_AR: Record<string, string> = {
+  whatsapp: "واتساب", messenger: "ماسنجر", facebook: "فيسبوك", instagram: "إنستجرام", tiktok: "تيك توك", phone: "الهاتف", website: "الموقع",
+  now: "الآن", this_month: "هذا الشهر", this_quarter: "خلال ٣ شهور", later: "لاحقًا", exploring: "يستكشف",
+  starter: "المبتدئ", pro: "برو", business: "أعمال",
+  restaurant: "مطعم أو كافيه", retail: "متجر تجزئة", pharmacy: "صيدلية", furniture: "أثاث", ecommerce: "متجر إلكتروني", agency: "وكالة", services: "شركة خدمات", freelancer: "فريلانسر", other: "نشاط آخر",
+  social_inbox: "الرد على الرسائل", pos: "كاشير", inventory: "مخزون", invoicing: "فواتير", invoices: "فواتير", stock: "مخزون", team_hr: "موظفين وحضور", excel: "إكسل", paper: "دفتر", other_app: "برنامج آخر", none: "لا شيء", accounting: "حسابات", expenses: "مصروفات", crm: "عملاء وصفقات", projects: "مشاريع", hr: "موظفين", team: "فريق", deliveries: "توصيل", delivery: "توصيل", orders: "طلبات", reports: "تقارير", ai: "ذكاء اصطناعي", marketing: "تسويق",
+};
+const word = (x: unknown, isAr: boolean) => (isAr && VALUE_AR[String(x).toLowerCase()]) || String(x).replace(/_/g, " ");
 export const answerLabel = (k: string, isAr: boolean) => (ANSWER_LABEL[k] ? ANSWER_LABEL[k][isAr ? 1 : 0] : k.replace(/_/g, " "));
 export const answerValue = (v: unknown, isAr: boolean): string => {
   if (v === true) return isAr ? "نعم" : "Yes";
   if (v === false) return isAr ? "لا" : "No";
-  if (Array.isArray(v)) return v.map((x) => String(x).replace(/_/g, " ")).join(", ");
+  if (Array.isArray(v)) return v.map((x) => word(x, isAr)).join(isAr ? "، " : ", ");
   if (v === null || v === undefined || v === "") return "—";
-  return typeof v === "object" ? JSON.stringify(v) : String(v).replace(/_/g, " ");
+  return typeof v === "object" ? JSON.stringify(v) : word(v, isAr);
 };
 
 export const STAGE_LABEL: Record<string, [string, string]> = {

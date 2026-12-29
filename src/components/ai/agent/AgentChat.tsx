@@ -77,14 +77,16 @@ const AssistantMessage: React.FC<{
   // The "answer" step is the reply itself; it is listed only when it failed (e.g. the run hit its time budget).
   const { business } = useApp();
   const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
-  const hasActivity = !!turn.reasoning?.text || steps.length > 0;
+  // The model thinks in English. In the Arabic app that is noise; the steps below say the same in Arabic.
+  const thinking = turn.reasoning?.text && (!isAr || /[\u0600-\u06ff]/.test(turn.reasoning.text)) ? turn.reasoning.text : null;
+  const hasActivity = !!thinking || steps.length > 0;
   return (
     <Message data-testid="ai-assistant-turn" data-status={turn.status} className="group/turn">
       <MessageContent className="gap-3">
         {hasActivity && (
           <Trace>
-            {turn.reasoning?.text && (
-              <ReasoningRow text={turn.reasoning.text} durationMs={turn.reasoning.durationMs} running={live && !turn.answer} t={t} />
+            {thinking && (
+              <ReasoningRow text={thinking} durationMs={turn.reasoning?.durationMs} running={live && !turn.answer} t={t} />
             )}
             {steps.length > 0 && <StepsRow steps={steps} turnStatus={turn.status} t={t} />}
           </Trace>
@@ -92,7 +94,7 @@ const AssistantMessage: React.FC<{
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
         {turn.answer && <AgentMarkdown text={turn.answer} onNavigate={onNavigate} />}
         {turn.status === "done" && !!turn.charts?.length && <AnswerCharts charts={turn.charts} isAr={isAr} t={t} businessName={business?.businessName} />}
-        {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} t={t} />}
+        {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} steps={turn.steps} t={t} />}
         {turn.proposals.map((p) => (
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}
             onEdit={() => agentChat.editDraft(t(`Change this before doing it — ${p.summary || actionLabel(p.tool, false)}: `, `غيّر هذا قبل التنفيذ — ${p.summary || actionLabel(p.tool, true)}: `))} />
