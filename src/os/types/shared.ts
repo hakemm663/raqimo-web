@@ -56,6 +56,7 @@ export type NavSectionId =
   | "expenses"
   | "customers"
   | "reports"
+  | "accounts"
   // Intelligence
   | "ai"
   | "ai-providers"

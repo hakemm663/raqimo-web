@@ -521,6 +521,10 @@ html {
 @media (prefers-reduced-motion: reduce) { .rq-live-dot, .rq-day-seg, .rq-day-now { animation: none !important; transition: none !important; } }
 
 /* Sign-in pages load before os.css, so they need its readable light-mode accents themselves. */
+:root[data-theme="light"] .rq-accounts :is(.text-cyan-400) { color: #0369A1; }
+:root[data-theme="light"] .rq-accounts :is(.text-emerald-400) { color: #047857; }
+:root[data-theme="light"] .rq-accounts :is(.text-rose-400) { color: #BE123C; }
+:root[data-theme="light"] .rq-accounts :is(.text-amber-200, .text-amber-300, .text-amber-400) { color: #92400E; }
 :root[data-theme="light"] .rq-auth .text-rose-400 { color: #BE123C; }
 :root[data-theme="light"] .rq-auth .text-emerald-400 { color: #047857; }
 :root[data-theme="light"] .rq-auth :is(.text-cyan-400, .text-brand-teal) { color: #0369A1; }

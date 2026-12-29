@@ -83,7 +83,7 @@ const moneyGroup = (open: boolean, ...extra: NavEntry[]): NavGroupDef => ({
   en: "Money",
   ar: "المالية",
   defaultOpen: open,
-  items: ["invoices", "new-invoice", "expenses", ...extra, "reports"],
+  items: ["invoices", "new-invoice", "expenses", ...extra, "reports", "accounts"],
 });
 
 const teamGroup = (open = false): NavGroupDef => ({
@@ -146,7 +146,7 @@ export const GENERIC_NAV: NavGroupDef[] = [
   { ...teamGroup(), id: "hr", en: "Team", ar: "الفريق" },
   {
     id: "finance", en: "Finance & Analytics", ar: "المالية والتحليلات", defaultOpen: true,
-    items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
+    items: ["invoices", "new-invoice", "expenses", "customers", "reports", "accounts"],
   },
   { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["live", "ai", "workflows", "ai-automations", "ai-history"] },
   { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },

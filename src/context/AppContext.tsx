@@ -90,6 +90,9 @@ export interface NewExpenseInput {
   category: string;
   date?: string;
   currency?: CurrencyCode;
+  vatAmount?: number;
+  paidFrom?: Expense["paidFrom"];
+  paidOn?: string;
 }
 
 export interface NewCustomerInput {
@@ -328,6 +331,8 @@ export function mapApiExpense(e: ApiRow): Expense {
     notes: str(e.description),
     receiptStoragePath: optStr(e.receipt_path),
     hasReceipt: Boolean(e.receipt_path),
+    vatAmount: num(e.vat_amount),
+    paidFrom: (optStr(e.paid_from) as Expense["paidFrom"]) ?? "cash",
   };
 }
 
@@ -1087,6 +1092,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       category: input.category.trim() || "Other",
       spentAt: input.date,
       currency: input.currency,
+      ...(input.vatAmount !== undefined ? { vatAmount: input.vatAmount } : {}),
+      ...(input.paidFrom !== undefined ? { paidFrom: input.paidFrom } : {}),
     });
     if (!res.success || !res.data) return fail(res, "The expense was not saved.");
     await afterWrite();
@@ -1099,6 +1106,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (input.amount !== undefined) patch.amount = input.amount;
     if (input.category !== undefined) patch.category = input.category;
     if (input.date !== undefined) patch.spentAt = input.date;
+    if (input.vatAmount !== undefined) patch.vatAmount = input.vatAmount;
+    if (input.paidFrom !== undefined) patch.paidFrom = input.paidFrom;
+    if (input.paidOn !== undefined) patch.paidOn = input.paidOn;
     const res = await raqimoApi.updateExpense(id, patch);
     if (!res.success || !res.data) return fail(res, "The expense was not updated.");
     await afterWrite();
