@@ -26,7 +26,7 @@ export const CreativePrompts: React.FC<{ image?: string | null; video?: string |
               {copied === key ? <Check className="size-4" /> : <Copy className="size-4" />}<span aria-live="polite">{copied === key ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}</span>
             </button>
           </div>
-          <p dir={/[\u0600-\u06ff]/.test(text) ? "rtl" : "ltr"} lang={/[\u0600-\u06ff]/.test(text) ? "ar" : "en"} className="max-h-28 overflow-y-auto whitespace-pre-wrap text-start text-muted-foreground" tabIndex={0}>{text}</p>
+          <p dir={/[\u0600-\u06ff]/.test(text!) ? "rtl" : "ltr"} lang={/[\u0600-\u06ff]/.test(text!) ? "ar" : "en"} className="max-h-28 overflow-y-auto whitespace-pre-wrap text-start text-muted-foreground" tabIndex={0}>{text}</p>
         </div>
       ))}
     </section>
