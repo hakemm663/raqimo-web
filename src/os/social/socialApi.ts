@@ -85,6 +85,9 @@ export const socialApi = {
   whatsappSignup: (body: { code: string; wabaId?: string; phoneNumberId?: string; redirectUri?: string; pin?: string }) =>
     ok(apiRequest<{ channelId: string; name: string; handle: string | null }>("/social/whatsapp/embedded-signup", json("POST", body))),
   connectUrl: () => ok(apiRequest<{ url: string }>("/social/connect-url")),
+  /** Questions a new customer can tap. Read from Meta and saved there. */
+  starters: (id: string) => ok(apiRequest<{ questions: string[]; suggested: { ar: string[]; en: string[] } }>(`/social/channels/${id}/starters`)),
+  saveStarters: (id: string, questions: string[]) => ok(apiRequest<{ questions: string[] }>(`/social/channels/${id}/starters`, json("PUT", { questions }))),
   updateChannel: (id: string, body: { aiMode?: AiMode; aiInstructions?: string | null }) => ok(apiRequest<Channel>(`/social/channels/${id}`, json("PATCH", body))),
   react: (messageId: string, emoji: string | null) => ok(apiRequest<{ id: string; reaction: string | null }>(`/social/messages/${messageId}/react`, json("POST", { emoji }))),
   hideMessage: (messageId: string) => ok(apiRequest<{ id: string }>(`/social/messages/${messageId}`, json("DELETE"))),

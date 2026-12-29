@@ -30,11 +30,11 @@ const HOME: Record<string, NavSectionId> = { care: "social-channels", paid: "ai-
 const MODE: Record<Mode, { l: [string, string]; tone: "green" | "amber" | "grey" }> = {
   auto: { l: ["By itself", "تلقائي"], tone: "green" }, ask: { l: ["Asks you", "يسألك"], tone: "amber" }, off: { l: ["Off", "متوقف"], tone: "grey" },
 };
-const RUN: Record<RunRow["status"], { l: [string, string]; tone: "green" | "amber" | "grey" | "rose" | "cyan" }> = {
+export const RUN: Record<RunRow["status"], { l: [string, string]; tone: "green" | "amber" | "grey" | "rose" | "cyan" }> = {
   running: { l: ["Running", "يعمل"], tone: "cyan" }, waiting: { l: ["Waiting for a person", "ينتظر شخصًا"], tone: "amber" }, done: { l: ["Finished", "انتهى"], tone: "green" },
   stopped: { l: ["Replaced", "استُبدل"], tone: "grey" }, failed: { l: ["Needs you", "يحتاجك"], tone: "rose" },
 };
-const OUTCOME: Record<string, [string, string]> = {
+export const OUTCOME: Record<string, [string, string]> = {
   order_created: ["Order made", "تم إنشاء الطلب"], quote_created: ["Quotation made", "تم إنشاء عرض السعر"], not_available: ["Not enough stock", "المخزون غير كافٍ"], sold_out: ["Sold before the answer", "بيع قبل الرد"],
   rejected: ["Refused", "مرفوض"], expired: ["Nobody answered", "لم يرد أحد"], purchase_ready: ["Purchase order ready", "أمر الشراء جاهز"], enough: ["Enough already", "الكمية كافية"], kept: ["Kept", "مستمر"],
   stopped: ["Stopped", "توقف"], no_answer: ["Nobody answered", "لم يرد أحد"], messaged: ["Message sent", "أُرسلت الرسالة"], follow_up: ["Follow-up added", "أُضيفت متابعة"], draft_ready: ["Draft ready", "المسودة جاهزة"],
@@ -93,15 +93,16 @@ const SettingsModal: React.FC<{ w: WorkflowInfo; onClose: () => void; onSaved: (
   );
 };
 
-const RunDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+export const stepState = (s: RunStep): PathNode["state"] => (s.status === "waiting" ? "now" : s.status === "failed" || s.decision === "rejected" || s.decision === "expired" ? "failed" : s.status === "skipped" ? "skipped" : "done");
+
+export const RunDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
   const { t, isAr } = useCrm();
   const r = useLoad(() => flowApi.run(id), [id]);
   const run = r.data;
-  const state = (s: RunStep): PathNode["state"] => (s.status === "waiting" ? "now" : s.status === "failed" || s.decision === "rejected" || s.decision === "expired" ? "failed" : s.status === "skipped" ? "skipped" : "done");
   return (
     <Drawer title={run ? (isAr ? run.title_ar : run.title_en) : "…"} subtitle={run && <span className="flex flex-wrap gap-2"><Badge tone={RUN[run.status].tone}>{t(...RUN[run.status].l)}</Badge>{run.outcome && <span>{OUTCOME[run.outcome] ? t(...OUTCOME[run.outcome]) : run.outcome}</span>}</span>} onClose={onClose}>
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : !run ? <Loading /> : <>
-        <FlowPath label={t("Steps", "الخطوات")} live={run.status === "waiting" || run.status === "running"} nodes={run.steps.map((s) => ({ key: s.id, kind: s.kind, label: isAr ? s.label_ar : s.label_en, state: state(s) }))} />
+        <FlowPath label={t("Steps", "الخطوات")} live={run.status === "waiting" || run.status === "running"} nodes={run.steps.map((s) => ({ key: s.id, kind: s.kind, label: isAr ? s.label_ar : s.label_en, state: stepState(s) }))} />
         <ol className="space-y-2">{run.steps.map((s) => (
           <li key={s.id} className="rounded-2xl rq-panel border border-white/5 p-3 text-xs">
             <div className="flex items-baseline justify-between gap-3"><b className="text-white" dir="auto">{isAr ? s.label_ar : s.label_en}</b><time className="shrink-0 text-[11px] text-white/50">{when(s.decided_at ?? s.created_at, isAr)}</time></div>
