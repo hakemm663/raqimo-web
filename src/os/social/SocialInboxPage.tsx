@@ -9,6 +9,7 @@ import { ContactDrawer } from "../crm/ContactDrawer";
 import { BrandIcon } from "./brands";
 import { Conversation, Message, Platform, socialApi, Template } from "./socialApi";
 import { QuickRepliesButton, QuickRepliesModal, QuickReplyMenu, useQuickReplies } from "./QuickReplies";
+import { kindLabel, previewText } from "./chatKind";
 import { ConnectFirst, PLATFORM_LABEL, useMetaReturnToast } from "./SocialChannelsPage";
 import { Message as ChatRow, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from "@/src/components/ui/message";
 import { Bubble, BubbleContent, BubbleReactions } from "@/src/components/ui/bubble";
@@ -228,7 +229,7 @@ const Thread: React.FC<{ id: string; initialText?: string; onBack: () => void; o
                       className={`${failed ? "*:data-[slot=bubble-content]:ring-1 *:data-[slot=bubble-content]:ring-destructive/60" : ""} ${reactions ? "mb-3" : ""}`}>
                       <BubbleContent className={mine && m.author !== "ai" ? "" : "text-foreground"}>
                         <Media m={m} />
-                        {m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : `[${m.kind}]`}</p>}
+                        {m.kind !== "text" && !m.media_url && <p className="text-[11px] opacity-70 mb-0.5">{m.kind === "template" ? <><FileText className="w-3 h-3 inline" /> {m.template_name}</> : kindLabel(m.kind, isAr)}</p>}
                         {m.body && <p className="whitespace-pre-wrap" dir="auto">{m.body}</p>}
                       </BubbleContent>
                       {reactions && <BubbleReactions align={mine ? "start" : "end"} aria-label={t("Reactions", "التفاعلات")}><span>{m.customer_reaction}{m.reaction}</span></BubbleReactions>}
@@ -430,7 +431,7 @@ export const SocialInboxPage: React.FC = () => {
                     <span className="text-[10px] text-white/40 shrink-0">{c.last_message_at ? relDay(c.last_message_at, isAr) === (isAr ? "اليوم" : "Today") ? time(c.last_message_at, isAr) : relDay(c.last_message_at, isAr) : ""}</span>
                   </span>
                   <span className="flex items-center justify-between gap-2 mt-0.5">
-                    <span className={`text-[11px] truncate ${c.unread_count ? "text-white/80" : "text-white/40"}`} dir="auto">{c.last_message_preview}</span>
+                    <span className={`text-[11px] truncate ${c.unread_count ? "text-white/80" : "text-white/40"}`} dir="auto">{previewText(c.last_message_preview, isAr)}</span>
                     {c.unread_count > 0 && <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-[10px] font-black text-black flex items-center justify-center">{c.unread_count}</span>}
                   </span>
                   <span className="flex items-center gap-1.5 mt-1">

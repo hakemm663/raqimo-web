@@ -1,0 +1,11 @@
+/** What a message without text is, in plain words. The server stores "[image]", "[other]"… as the preview. */
+const WORDS: Record<string, [string, string]> = {
+  image: ["Photo", "صورة"], video: ["Video", "فيديو"], audio: ["Voice message", "رسالة صوتية"], document: ["File", "ملف"],
+  sticker: ["Sticker", "ملصق"], location: ["Location", "موقع"], attachment: ["Attachment", "مرفق"], template: ["Ready message", "رسالة جاهزة"],
+  other: ["Something this chat can't show: open it in the app it came from", "محتوى لا يظهر هنا: افتحه من التطبيق نفسه"],
+};
+export const kindLabel = (kind: string, isAr: boolean) => (WORDS[kind] ?? WORDS.other)[isAr ? 1 : 0];
+export const previewText = (text: string | null | undefined, isAr: boolean) => {
+  const m = /^\[([a-z]+)\]$/.exec(text ?? "");
+  return m && WORDS[m[1]] ? kindLabel(m[1], isAr) : text ?? "";
+};

@@ -4,6 +4,7 @@
  * they press Confirm; the backend re-validates on POST /ai/confirm/:id. Once
  * answered it becomes a plain Trace line ("Saved …" / "Cancelled …").
  */
+import { CreativePrompts } from "../../../os/social/CreativePrompts";
 import React, { useState } from "react";
 import {
   CalendarClock, CheckCircle2, CircleAlert, CircleCheck, CircleSlash, Copy, CreditCard, Download, ExternalLink, FileText, Handshake, Lightbulb,
@@ -110,6 +111,7 @@ function useDetails(proposal: AgentProposal, isAr: boolean) {
             <p className="whitespace-pre-wrap text-foreground" dir="auto">{String(a.caption ?? a.message ?? "")}</p>
             {typeof a.link_url === "string" && a.link_url && <p className="truncate text-primary" dir="ltr">{a.link_url}</p>}
           </div>
+          {!media && <CreativePrompts image={str(a.image_prompt)} video={str(a.video_prompt)} t={(en, ar) => (isAr ? ar : en)} />}
           <Row label={isAr ? "الإجراء" : "Action"}>
             {mode === "publish" ? (isAr ? "نشر الآن" : "Publish now") : mode === "schedule" ? (isAr ? "جدولة" : "Schedule") : (isAr ? "حفظ كمسودة" : "Save as draft")}
           </Row>
@@ -260,6 +262,7 @@ const NeedsPrice: React.FC<{ on: "invoice" | "deal" | "lead" | null; isAr: boole
   );
 };
 
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const isPostTool = (tool: string) => tool === "draft_social_post" || tool === "create_social_post";
 
 /** The payment-link URL an executed action returned, if any (create_payment_link / close_deal). */

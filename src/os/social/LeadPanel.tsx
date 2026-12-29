@@ -54,7 +54,7 @@ export const LeadPanel: React.FC<{ customerId: string; onUseText?: (text: string
         {qual.error ? <ErrorBox message={qual.error} onRetry={qual.reload} retryLabel={t("Retry", "إعادة المحاولة")} />
           : qual.loading && !q ? <Loading />
           : forbidden ? <p className="text-xs text-white/60" data-testid="lead-qual-forbidden">{t("The lead's qualification isn't available for your role. Ask the owner or an admin.", "تأهيل العميل غير متاح لدورك. اسأل المالك أو المسؤول.")}</p>
-          : q ? <QualificationCard q={q} isAr={isAr} compact />
+          : q ? <QualificationCard q={q} isAr={isAr} compact hasDeal={!!deal} />
           : <p className="text-xs text-white/40">{t("Not qualified yet. When the AI salesperson talks with this lead, the answers, fit and next step show here.", "لم يُؤهَّل بعد. عندما يتحدث مندوب المبيعات الذكي مع هذا العميل، تظهر الإجابات ومدى الملاءمة والخطوة التالية هنا.")}</p>}
 
         <div className="border-t border-white/5 pt-3 space-y-2">
@@ -72,6 +72,7 @@ export const LeadPanel: React.FC<{ customerId: string; onUseText?: (text: string
               </div>
             )}
 
+          {canWrite && deal && !link && deal.value <= 0 && <p className="text-[11px] text-amber-300" data-testid="lead-deal-no-price">{t("This deal has no price yet. Open Deals and give it one, then make the link.", "هذه الصفقة بلا سعر. افتح الصفقات وحدد السعر، ثم أنشئ الرابط.")}</p>}
           {canWrite && deal && !link && (
             <button className={btnPrimary + " w-full min-h-11"} disabled={busy || deal.value <= 0} onClick={() => void makeLink()} data-testid="lead-payment-link"
               title={deal.value <= 0 ? t("Give the deal a value first.", "حدد قيمة للصفقة أولًا.") : undefined}>

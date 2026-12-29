@@ -1,17 +1,20 @@
 import { DateTimeField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
-import React, { useEffect, useMemo, useState } from "react";
-import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2, Upload } from "lucide-react";
 import { raqimoApi } from "../../lib/api";
 import { askRaqimo } from "../ai/agentApi";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";
 import { srcLabel, Stat, useCrm } from "../crm/shared";
 import { BrandIcon } from "./brands";
+import { CreativePrompts } from "./CreativePrompts";
 import { Channel, Post, socialApi } from "./socialApi";
 import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 
 const STATUS_TONE: Record<Post["status"], "grey" | "cyan" | "amber" | "green" | "rose"> = { draft: "grey", scheduled: "cyan", publishing: "amber", published: "green", partly_failed: "amber", failed: "rose" };
+
+const STATUS_WORD: Record<Post["status"], [string, string]> = { draft: ["Draft", "مسودة"], scheduled: ["Scheduled", "مجدول"], publishing: ["Publishing", "جارٍ النشر"], published: ["Published", "منشور"], partly_failed: ["Partly published", "نُشر جزئيًا"], failed: ["Not published", "لم يُنشر"] };
 
 const isAiPost = (p: Post) => p.source === "ai" || p.created_by_ai === true;
 
@@ -64,6 +67,13 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
     onClose();
   };
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    try { const url = await socialApi.uploadPostImage(file); setF((x) => ({ ...x, mediaUrl: url })); } catch (e) { fail(e); } finally { setUploading(false); }
+  };
   const needsImage = pubs.some((c) => f.ids.includes(c.id) && c.platform === "instagram") && !f.mediaUrl.trim();
   const save = async (mode: "now" | "schedule" | "draft") => {
     if (!f.caption.trim() && !f.mediaUrl.trim()) return pushToast(t("Write something or add an image.", "اكتب نصًا أو أضف صورة."), "error");
@@ -117,6 +127,11 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
         <Field label={t("Link (optional)", "رابط (اختياري)")}><input className={input} dir="ltr" value={f.linkUrl} onChange={(e) => setF({ ...f, linkUrl: e.target.value })} placeholder="https://…" /></Field>
         {canPublish && <Field label={t("Schedule for", "جدولة في")}><DateTimeField className={input} value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
       </div>
+      {canPublish && <>
+        <input ref={picker} type="file" accept="image/*" className="hidden" data-testid="post-image-file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" className={btnGhost + " w-full min-h-11"} disabled={uploading} onClick={() => picker.current?.click()}><Upload className="w-3.5 h-3.5" />{uploading ? t("Uploading…", "جارٍ الرفع…") : f.mediaUrl ? t("Upload another picture", "ارفع صورة أخرى") : t("Upload a picture", "ارفع صورة")}</button>
+      </>}
+      {!f.mediaUrl.trim() && <CreativePrompts image={initial?.creative?.image_prompt} video={initial?.creative?.video_prompt} t={t} />}
       {f.mediaUrl.startsWith("https://") && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
       <div className="flex flex-wrap justify-end gap-2">
         <button className={btnGhost} disabled={busy} onClick={() => save("draft")}>{t("Save draft", "حفظ كمسودة")}</button>
@@ -175,7 +190,7 @@ export const PublishingAdsPage: React.FC = () => {
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs text-white line-clamp-2 whitespace-pre-wrap" dir="auto">{p.caption || "—"}</p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
-                      <Badge tone={STATUS_TONE[p.status]}>{p.status.replace("_", " ")}</Badge>
+                      <Badge tone={STATUS_TONE[p.status]}>{t(...STATUS_WORD[p.status])}</Badge>
                       {isAiPost(p) && <Badge tone="cyan"><span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("Drafted by Raqimo AI", "كتبه رقيمو")}</span></Badge>}
                       {p.scheduled_at && p.status === "scheduled" && <span>{t("for", "في")} {new Date(p.scheduled_at).toLocaleString(isAr ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" })}</span>}
                       {p.published_at && <span>{fmtDate(p.published_at, isAr)}</span>}

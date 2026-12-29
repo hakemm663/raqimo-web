@@ -4,7 +4,7 @@ import { Check, HandCoins, Loader2, Megaphone, Repeat2, ShoppingBag, Sparkles, T
 import { arDigits } from "../../utils/digits";
 import { useCrm } from "../../os/crm/shared";
 import { btnGhost, btnPrimary, input } from "../../os/hr/ui";
-import { AI_ACTION_EVENT } from "../../os/ai/agentApi";
+import { ACTION_LABEL, AI_ACTION_EVENT, actionLabel } from "../../os/ai/agentApi";
 import { flowApi, shareLeft, timeLeft, type SaleLine, type WaitingItem } from "./api";
 
 const LOOK: Record<string, { icon: React.ElementType; yes: [string, string]; no: [string, string]; tone: string }> = {
@@ -47,6 +47,9 @@ export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; com
   const d = item.data ?? {};
   const lines: SaleLine[] = item.kind === "sale" && Array.isArray(d.lines) ? d.lines : [];
   const quote = d.path === "quote";
+  const detail = (isAr ? arDigits(item.detail.ar ?? "") : item.detail.en) ?? "";
+  // A tool's code name says nothing to an owner.
+  const about = item.source === "ai" && ACTION_LABEL[detail] ? actionLabel(detail, isAr) : detail;
   const yes = item.kind === "sale" && quote ? t("Make the quotation", "إنشاء عرض السعر") : t(...look.yes);
 
   const answer = async (approve: boolean) => {
@@ -79,11 +82,11 @@ export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; com
           ))}
           <li className="flex items-baseline justify-between gap-3 py-2 text-xs"><span className="text-white/50">{t("Total before VAT", "الإجمالي قبل الضريبة")}</span><b className="tabular-nums text-white">{money(Number(d.total ?? 0), d.currency)}</b></li>
         </ul>
-      ) : <p className="whitespace-pre-line break-words text-xs text-white/65" dir={isAr ? "rtl" : "ltr"}>{(isAr ? arDigits(item.detail.ar ?? "") : item.detail.en) ?? ""}</p>}
+      ) : <p className="whitespace-pre-line break-words text-xs text-white/65" dir={isAr ? "rtl" : "ltr"}>{about}</p>}
       {(d.address || d.startWeek || d.notes) && lines.length > 0 && (
         <p className="break-words text-[11px] text-white/55" dir="auto">{[d.address && `${t("To", "إلى")}: ${d.address}`, d.startWeek && t(`Can start in the week of ${d.startWeek}`, `يمكن البدء في أسبوع ${d.startWeek}`), d.notes].filter(Boolean).join(" · ")}</p>
       )}
-      {item.kind === "season" || item.kind === "ads" ? <blockquote className="whitespace-pre-line rounded-2xl rq-inset border border-white/5 p-3 text-xs text-white/75" dir="auto">{String(d.caption ?? "")}</blockquote> : null}
+      {d.caption ? <blockquote className="whitespace-pre-line rounded-2xl rq-inset border border-white/5 p-3 text-xs text-white/75 max-h-56 overflow-y-auto" dir={/[\u0600-\u06ff]/.test(String(d.caption)) ? "rtl" : "ltr"}>{String(d.caption ?? "")}</blockquote> : null}
       {refusing && item.source === "workflow" && (
         <input className={input} autoFocus maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Why? (optional, only your team sees it)", "السبب؟ (اختياري، يراه فريقك فقط)")} aria-label={t("Reason", "السبب")} />
       )}
