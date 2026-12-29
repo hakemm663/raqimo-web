@@ -72,6 +72,9 @@ const inflight = new Map<string, Promise<unknown>>();
 /** Collections the server answered 403 for, per business (not retried until reload). */
 const refused = new Map<string, Set<string>>();
 
+/** Same content, same text: the database returns keys in its own order, which is not a change. */
+const textOf = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
 function collectionsOf(snapshot: WorkspaceStore): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(snapshot)) if (SYNCED.has(k)) out[k] = v;
@@ -99,7 +102,7 @@ export const workspaceSync = {
     for (const [name, c] of Object.entries(res.data.collections ?? {})) {
       if (!SYNCED.has(name)) continue;
       versions[name] = c.version;
-      sent[name] = JSON.stringify(c.data);
+      sent[name] = textOf(c.data);
       patch[name] = c.data;
     }
     serverVersion.set(businessId, versions);
@@ -130,7 +133,7 @@ export const workspaceSync = {
     for (const [name, value] of Object.entries(collectionsOf(snapshot))) {
       // Only the changed settings, and only for a role that may save them.
       if (!canSaveCollection(role) || denied.has(name)) continue;
-      const json = JSON.stringify(value);
+      const json = textOf(value);
       if (sent[name] === json) continue;
       const res = await apiRequest<{ version: number }>(`/workspace/state/${encodeURIComponent(name)}`, {
         method: "PUT",

@@ -6,13 +6,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+let stored: Record<string, unknown> = {};
 const calls: { endpoint: string; method?: string }[] = [];
 let answer: (endpoint: string) => { success: boolean; data?: unknown; status?: number } = () => ({ success: true, data: { version: 1 } });
 
 vi.mock('../../src/lib/api', () => ({
   apiRequest: vi.fn(async (endpoint: string, options: RequestInit = {}) => {
     calls.push({ endpoint, method: options.method });
-    if (endpoint === '/workspace/state') return { success: true, data: { collections: {} } };
+    if (endpoint === '/workspace/state') return { success: true, data: { collections: stored } };
     return answer(endpoint);
   }),
 }));
@@ -26,7 +27,7 @@ const snapshot = (over: Record<string, unknown> = {}) => ({
 
 const puts = () => calls.filter((c) => c.method === 'PUT').map((c) => decodeURIComponent(c.endpoint.replace('/workspace/state/', ''))).sort();
 
-beforeEach(() => { calls.length = 0; answer = () => ({ success: true, data: { version: 1 } }); });
+beforeEach(() => { calls.length = 0; stored = {}; answer = () => ({ success: true, data: { version: 1 } }); });
 
 describe('canSaveCollection', () => {
   it('only the owner and admins save shared settings; an unknown role saves nothing', () => {
@@ -64,5 +65,16 @@ describe('workspaceSync.push', () => {
     calls.length = 0;
     await workspaceSync.push('biz-403', snapshot({ businessProfile: { name: 'Y' } }), 'owner');
     expect(puts()).toEqual([]);
+  });
+});
+
+describe('workspaceSync.pull then push', () => {
+  it('the same settings in another key order are not saved again; a real change is', async () => {
+    stored = { businessProfile: { version: 4, data: { a: 1, name: 'X', more: { y: 2, z: 3 } } } };
+    await workspaceSync.pull('order-biz');
+    await workspaceSync.push('order-biz', snapshot({ businessProfile: { name: 'X', more: { z: 3, y: 2 }, a: 1 } }), 'owner');
+    expect(puts()).toEqual([]);
+    await workspaceSync.push('order-biz', snapshot({ businessProfile: { name: 'Y', more: { z: 3, y: 2 }, a: 1 } }), 'owner');
+    expect(puts()).toEqual(['businessProfile']);
   });
 });

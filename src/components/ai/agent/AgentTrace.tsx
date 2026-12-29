@@ -18,7 +18,7 @@ import {
 import type { AgentStep, AskError, Citation } from "../../../lib/ai/askContract";
 import type { AssistantTurn } from "../../../lib/ai/agentChat";
 import type { NavSectionId } from "../../../os/types/shared";
-import { sectionForHref } from "./AgentMarkdown";
+import { sectionForHref } from "./sectionForHref";
 
 export type T = (en: string, ar: string) => string;
 

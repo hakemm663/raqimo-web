@@ -1,6 +1,6 @@
 import React from "react";
 import { FileSpreadsheet, Printer } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import type { AskChart } from "../../../lib/ai/askContract";
 import { printReport } from "../../../lib/printReport";
 import { saveFile } from "../../../lib/saveFile";
@@ -22,7 +22,7 @@ export const AnswerCharts: React.FC<{ charts: AskChart[]; isAr: boolean; t: T; b
     saveFile(new Blob([makeXlsx(chartSheet(c, head(c), isAr))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `raqimo-${c.id}.xlsx`);
   const print = (c: AskChart) =>
     printReport({ title: c.title, business: businessName, isAr, head: head(c), rows: c.points, format: num, total: t("Total", "الإجمالي") });
-  return <>{charts.map((c) => {
+  return <MotionConfig reducedMotion="user">{charts.map((c) => {
     const top = Math.max(...c.points.map((p) => Math.abs(p.value)), 1);
     return (
       <figure key={c.id} className="rounded-2xl border border-border bg-card p-4" data-testid="answer-chart">
@@ -36,5 +36,5 @@ export const AnswerCharts: React.FC<{ charts: AskChart[]; isAr: boolean; t: T; b
         ))}</ul>
       </figure>
     );
-  })}</>;
+  })}</MotionConfig>;
 };

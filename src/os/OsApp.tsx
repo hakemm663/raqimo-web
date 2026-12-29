@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./future.css";
 import { FloatingAIAssistant } from "./components/intelligence/FloatingAIAssistant";
-import { MotionConfig } from "motion/react";
+import { calm } from "../lib/calm";
 import { useApp, type NavTab } from "../context/AppContext";
 import { shouldOfferSetup, viewerName } from "../lib/viewer";
 import type { Invoice, Expense, Customer } from "../types";
@@ -19,13 +19,8 @@ import { nextWorkspaceIdentity, type WorkspaceIdentity } from "./workspaceKey";
 import type { DemoExpense, DemoInvoice, NavSectionId, CurrencyCode } from "./types/shared";
 import { GlobalCommandPalette } from "./components/shared/GlobalCommandPalette";
 import { AttendancePresence } from "./components/hr/AttendancePresence";
-import { GlobalQuickCreate } from "./components/shared/GlobalQuickCreate";
 import { ToastHost } from "./components/shared/ToastHost";
-import { ProductTour } from "./components/tour/ProductTour";
-import { QuickActionModal } from "../components/QuickActionModal";
-import { ShareInvoiceModal } from "../components/modals/ShareInvoiceModal";
 import { readTarget } from "./notifications/alerts";
-import { InvoiceDetailDrawer } from "../components/invoices/InvoiceDetailDrawer";
 import "./os.css";
 import { ALL_SECTIONS, SECTION_BY_ID } from "../features/verticals/sections";
 import { canSee } from "../features/verticals/nav";
@@ -54,13 +49,13 @@ const CalendarPage = lazy(() => import("./components/tasks/CalendarPage").then((
 const TimelinePage = lazy(() => import("./components/tasks/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const WorkloadPage = lazy(() => import("./components/tasks/WorkloadPage").then((m) => ({ default: m.WorkloadPage })));
 const CommercePage = lazy(() => import("./v2/pages/CommercePage").then((m) => ({ default: m.CommercePage })));
-const ApprovalsPage = lazy(() => import("../features/workflows/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
+const ApprovalsPage = lazy(() => calm(() => import("../features/workflows/ApprovalsPage").then((m) => m.ApprovalsPage)));
 const SystemHealthPage = lazy(() => import("../features/ops/SystemHealthPage").then((m) => ({ default: m.SystemHealthPage })));
-const AccountsPage = lazy(() => import("../features/accounts/AccountsPage").then((m) => ({ default: m.AccountsPage })));
-const LivePage = lazy(() => import("../features/live/LivePage").then((m) => ({ default: m.LivePage })));
-const WorkflowsPage = lazy(() => import("../features/workflows/WorkflowsPage").then((m) => ({ default: m.WorkflowsPage })));
+const AccountsPage = lazy(() => calm(() => import("../features/accounts/AccountsPage").then((m) => m.AccountsPage)));
+const LivePage = lazy(() => calm(() => import("../features/live/LivePage").then((m) => m.LivePage)));
+const WorkflowsPage = lazy(() => calm(() => import("../features/workflows/WorkflowsPage").then((m) => m.WorkflowsPage)));
 const PurchasingPage = lazy(() => import("../features/workflows/PurchasingPage").then((m) => ({ default: m.PurchasingPage })));
-const KitchenPage = lazy(() => import("../features/workflows/KitchenPage").then((m) => ({ default: m.KitchenPage })));
+const KitchenPage = lazy(() => calm(() => import("../features/workflows/KitchenPage").then((m) => m.KitchenPage)));
 const CashierScreen = lazy(() => import("./v2/pages/CashierScreen").then((m) => ({ default: m.CashierScreen })));
 const DeliveriesPage = lazy(() => import("./v2/pages/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
 const TeamOverviewPage = lazy(() => import("./components/hr/TeamOverviewEmployees").then((m) => ({ default: m.TeamOverviewPage })));
@@ -90,6 +85,25 @@ const AiAccountantTab = lazy(() => import("../components/tabs/AiAccountantTab").
 const NotificationsTab = lazy(() => import("../components/tabs/NotificationsTab").then((m) => ({ default: m.NotificationsTab })));
 const SettingsTab = lazy(() => import("../components/tabs/SettingsTab").then((m) => ({ default: m.SettingsTab })));
 const SubscriptionPage = lazy(() => import("../features/billing/SubscriptionPage").then((m) => ({ default: m.SubscriptionPage })));
+// Windows that open over the page: downloaded at first use, or when the browser is idle.
+const windows = {
+  create: () => import("./components/shared/GlobalQuickCreate").then((m) => ({ default: m.GlobalQuickCreate })),
+  actions: () => import("../components/QuickActionModal").then((m) => ({ default: m.QuickActionModal })),
+  share: () => import("../components/modals/ShareInvoiceModal").then((m) => ({ default: m.ShareInvoiceModal })),
+  invoice: () => import("../components/invoices/InvoiceDetailDrawer").then((m) => ({ default: m.InvoiceDetailDrawer })),
+};
+const GlobalQuickCreate = lazy(windows.create);
+const QuickActionModal = lazy(windows.actions);
+const ShareInvoiceModal = lazy(windows.share);
+const InvoiceDetailDrawer = lazy(windows.invoice);
+const ProductTour = lazy(() => import("./components/tour/ProductTour").then((m) => ({ default: m.ProductTour })));
+
+/** Mounts its children the first time `when` is true and keeps them, so closing still animates and keeps its state. */
+const Once: React.FC<{ when: boolean; children: React.ReactNode }> = ({ when, children }) => {
+  const used = useRef(false);
+  if (when) used.current = true;
+  return used.current ? <Suspense fallback={null}>{children}</Suspense> : null;
+};
 const ReceiptScanModal = lazy(() => import("../components/modals/ReceiptScanModal").then((m) => ({ default: m.ReceiptScanModal })));
 
 const Fallback: React.FC = () => (
@@ -197,7 +211,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
   onCloseTour,
 }) => {
   const app = useApp();
-  const { setCommandPaletteOpen, openQuickCreate, data, serverRole, serverModules, planModules, businessType, workspaceStatus } = useWorkspace();
+  const { setCommandPaletteOpen, openQuickCreate, quickCreateDefaults, data, serverRole, serverModules, planModules, businessType, workspaceStatus } = useWorkspace();
   // Desktop: expanded or icon rail, remembered per browser.
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
@@ -214,6 +228,14 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       // ignore
     }
   }, []);
+
+  // Some seconds after the page is ready, when the browser rests, fetch the windows people open most, so they open at once.
+  useEffect(() => {
+    if (workspaceStatus !== "ready" || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const warm = () => { for (const load of Object.values(windows)) void load().catch(() => undefined); };
+    const id = setTimeout(() => (typeof requestIdleCallback === "function" ? requestIdleCallback(warm) : warm()), 5000);
+    return () => clearTimeout(id);
+  }, [workspaceStatus]);
 
   // Business setup: opens by itself for an owner/admin whose business has no
   // type yet, and on demand. "Set up later" lasts for this browser session
@@ -419,10 +441,10 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       </div>
       <GlobalCommandPalette />
       {serverModules?.includes("attendance") && <AttendancePresence isAr={app.language === "ar"} />}
-      <GlobalQuickCreate />
+      <Once when={!!quickCreateDefaults}><GlobalQuickCreate /></Once>
       <ToastHost />
       <ErrorBoundary language={app.language}><FloatingAIAssistant /></ErrorBoundary>
-      <ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} />
+      <Once when={tourOpen && !wizardOpen}><ProductTour open={tourOpen && !wizardOpen} isAr={app.language === "ar"} section={section} go={go} onClose={onCloseTour} /></Once>
       <Suspense fallback={null}>
         {isManager && !app.viewer.invited && wizardOpen && (
           <OnboardingWizard
@@ -434,11 +456,11 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
             }}
           />
         )}
-        <QuickActionModal />
-        <ShareInvoiceModal />
-        <InvoiceDetailDrawer />
-        <ReceiptScanModal isOpen={app.isReceiptScanModalOpen} onClose={() => app.setIsReceiptScanModalOpen(false)} />
       </Suspense>
+      <Once when={app.quickActionOpen}><QuickActionModal /></Once>
+      <Once when={!!app.shareModalInvoice}><ShareInvoiceModal /></Once>
+      <Once when={!!app.detailInvoiceId}><InvoiceDetailDrawer /></Once>
+      <Once when={app.isReceiptScanModalOpen}><ReceiptScanModal isOpen={app.isReceiptScanModalOpen} onClose={() => app.setIsReceiptScanModalOpen(false)} /></Once>
     </SidebarProvider>
     </DirectionProvider>
   );
@@ -632,7 +654,6 @@ export const OsApp: React.FC = () => {
   );
 
   return (
-    <MotionConfig reducedMotion="user">
       <WorkspaceProvider
         key={workspaceKey}
         activeSection={section}
@@ -647,7 +668,6 @@ export const OsApp: React.FC = () => {
       >
         <Shell section={section} go={go} tourOpen={tourOpen} onCloseTour={closeTour} />
       </WorkspaceProvider>
-    </MotionConfig>
   );
 };
 

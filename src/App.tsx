@@ -18,7 +18,17 @@ const BILLING_RETURN_KEY = "raqimo.billing.return";
 // A sign-up link that names a plan/add-on (`/auth?mode=signup&plan=pro&addon=social_setup`):
 // remember it before any redirect so the plans page can pre-select it later.
 if (typeof window !== "undefined") captureSignupIntent();
-const OsApp = lazy(() => import("./os/OsApp").then((m) => ({ default: m.OsApp })));
+const loadOs = () => import("./os/OsApp").then((m) => ({ default: m.OsApp }));
+const OsApp = lazy(loadOs);
+// Someone who is already signed in will need the workspace: fetch it now, beside the session check, not after it.
+if (typeof window !== "undefined" && /^\/app(\/|$)/.test(window.location.pathname)) {
+  try {
+    if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) {
+      void loadOs().catch(() => undefined);
+      if (/^\/app\/?$/.test(window.location.pathname)) void import("./os/overview/BusinessOverviewPage").catch(() => undefined);
+    }
+  } catch { /* storage unavailable */ }
+}
 
 const ScreenFallback: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-live="polite">

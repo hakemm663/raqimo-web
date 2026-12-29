@@ -17,7 +17,7 @@ import { FLOW } from "../../components/ui/chart-kit";
 import { LATE, MoneyChart, MoneyLegend, None, wholeMoney } from "../reports/kit";
 import { SetupCard } from "./SetupCard";
 import { DoNext, Happened } from "./AgentFeed";
-import { WaitingStrip } from "../../features/workflows/ApprovalsPage";
+import { WaitingStrip } from "../../features/workflows/WaitingStrip";
 import { TodayStrip, type TileData } from "./TodayStrip";
 import { AgingPanel, AiPanel, OperationsPanel, Panel, Row, SalesPanel, StockPanel, TeamPanel, TopCustomersPanel, TopProductsPanel, unwrap, type Period, type WidgetCtx } from "./widgets";
 
