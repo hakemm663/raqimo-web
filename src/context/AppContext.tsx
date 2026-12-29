@@ -10,7 +10,6 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import confetti from "canvas-confetti";
 import { User, Session } from "@supabase/supabase-js";
 import {
   AiChatMessage,
@@ -90,6 +89,9 @@ export interface NewExpenseInput {
   category: string;
   date?: string;
   currency?: CurrencyCode;
+  vatAmount?: number;
+  paidFrom?: Expense["paidFrom"];
+  paidOn?: string;
 }
 
 export interface NewCustomerInput {
@@ -123,7 +125,9 @@ interface AppContextType {
   dataError: boolean;
   retryDataLoad: () => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
-  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any }>;
+  /** `needsConfirmation`: the account waits for the link in the email; nobody is signed in yet. */
+  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any; needsConfirmation?: boolean }>;
+  resendConfirmation: (email: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<void>;
   sendPasswordResetOtp: (email: string) => Promise<{ error: any }>;
   verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: any }>;
@@ -326,6 +330,8 @@ export function mapApiExpense(e: ApiRow): Expense {
     notes: str(e.description),
     receiptStoragePath: optStr(e.receipt_path),
     hasReceipt: Boolean(e.receipt_path),
+    vatAmount: num(e.vat_amount),
+    paidFrom: (optStr(e.paid_from) as Expense["paidFrom"]) ?? "cash",
   };
 }
 
@@ -755,7 +761,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const waitMs = signInCooldownRemaining(email);
     if (waitMs > 0) {
       const secs = Math.ceil(waitMs / 1000);
-      return { error: { message: `Too many attempts. Please wait ${secs} second${secs === 1 ? "" : "s"} and try again.` } };
+      return { error: { code: "too_many_attempts", message: `Too many attempts. Please wait ${secs} second${secs === 1 ? "" : "s"} and try again.` } };
     }
     const res = await supabase.auth.signInWithPassword({ email, password: pass });
     if (!res.error && res.data.user) {
@@ -790,6 +796,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
     }
+    return { error: res.error, needsConfirmation: !res.error && !res.data.session };
+  };
+
+  const resendConfirmation = async (email: string) => {
+    if (!isSupabaseConfigured) return { error: { message: "Sign-up is not available right now." } };
+    const res = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin + "/auth/callback" } });
     return { error: res.error };
   };
 
@@ -1051,7 +1063,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await afterWrite();
     const fresh = await refreshInvoice(invoiceId);
     if (fresh?.status === "paid" && !prefersReducedMotion()) {
-      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })?.catch?.(() => undefined);
+      void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })).catch(() => undefined);
     }
     return fresh ? { ok: true, data: fresh } : { ok: false, error: "Payment saved — refresh to see the latest status." };
   };
@@ -1079,6 +1091,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       category: input.category.trim() || "Other",
       spentAt: input.date,
       currency: input.currency,
+      ...(input.vatAmount !== undefined ? { vatAmount: input.vatAmount } : {}),
+      ...(input.paidFrom !== undefined ? { paidFrom: input.paidFrom } : {}),
     });
     if (!res.success || !res.data) return fail(res, "The expense was not saved.");
     await afterWrite();
@@ -1091,6 +1105,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (input.amount !== undefined) patch.amount = input.amount;
     if (input.category !== undefined) patch.category = input.category;
     if (input.date !== undefined) patch.spentAt = input.date;
+    if (input.vatAmount !== undefined) patch.vatAmount = input.vatAmount;
+    if (input.paidFrom !== undefined) patch.paidFrom = input.paidFrom;
+    if (input.paidOn !== undefined) patch.paidOn = input.paidOn;
     const res = await raqimoApi.updateExpense(id, patch);
     if (!res.success || !res.data) return fail(res, "The expense was not updated.");
     await afterWrite();
@@ -1253,7 +1270,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showLandingPage, setShowLandingPage,
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
         dataError, retryDataLoad: () => { loadedForUserRef.current = null; fetchApiData(); },
-        signInWithEmail, signUpWithEmail, signInWithGoogle,
+        signInWithEmail, signUpWithEmail, resendConfirmation, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,

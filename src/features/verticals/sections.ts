@@ -4,14 +4,14 @@ import {
   CalendarRange, CheckSquare, Clock, CreditCard, FileSignature, FileText, FolderKanban, GanttChart, Handshake, History, Kanban,
   LayoutDashboard, Lock, MapPin, Megaphone, MessageSquare, Package, PackageCheck, Plug, PlugZap, PlusCircle,
   Monitor, Receipt, Settings, ShieldCheck, ShoppingBag, Sliders, Sparkles, ListChecks, Timer, Truck, UserCheck, UserPlus, Users, UsersRound,
-  Wallet, Webhook, Zap, BookOpen, Terminal, RefreshCw,
+  Scale, Wallet, Webhook, Zap, ChefHat, PackagePlus, UserRoundCheck, Radio, Workflow, BookOpen, Terminal, RefreshCw,
 } from "lucide-react";
 import type { NavSectionId } from "../../os/types/shared";
 
 /** Backend module keys (raqimo-backend `workspace.presets.ts` → MODULES). */
 export type ModuleKey =
   | "dashboard" | "invoices" | "expenses" | "customers" | "products" | "proposals" | "crm" | "orders" | "pos"
-  | "inventory" | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "social" | "settings";
+  | "inventory" | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "social" | "settings" | "purchasing" | "workflows";
 
 export interface Label { en: string; ar: string }
 
@@ -33,11 +33,15 @@ export interface SectionDef extends Label {
   managerOnly?: boolean;
   /** Creates invoices: owner/admin/accountant only (the API's invoice write roles; sales reads). */
   invoiceWriter?: boolean;
+  /** Only these roles (the API has the same list). */
+  roles?: readonly string[];
+  /** Only these kinds of business. */
+  types?: readonly string[];
 }
 
 const S = (
   id: NavSectionId, en: string, ar: string, icon: SectionDef["icon"],
-  extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly" | "invoiceWriter">> = {},
+  extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly" | "invoiceWriter" | "roles" | "types">> = {},
 ): SectionDef => ({ id, en, ar, icon, ...extra });
 
 /**
@@ -46,6 +50,7 @@ const S = (
  */
 export const SECTION_DEFS: readonly SectionDef[] = [
   S("home", "Business Overview", "نظرة عامة للأعمال", LayoutDashboard, { module: "dashboard" }),
+  S("approvals", "Waiting for you", "في انتظارك", UserRoundCheck, { roles: ["owner", "admin", "accountant", "sales", "staff"] }),
 
   S("crm-overview", "Sales Overview", "نظرة عامة على المبيعات", LayoutDashboard, { module: "crm" }),
   S("crm-leads", "Leads", "العملاء المحتملون", UserPlus, { module: "crm" }),
@@ -72,6 +77,8 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("products", "Products & Services", "المنتجات والخدمات", Package, { module: "products" }),
   S("ops-inventory", "Inventory & Warehouses", "المخزون والمستودعات", Boxes, { module: "inventory" }),
   S("ops-movements", "Stock Movements", "حركات المخزون", ArrowLeftRight, { module: "inventory" }),
+  S("ops-purchasing", "Purchasing", "المشتريات", PackagePlus, { module: "purchasing", roles: ["owner", "admin", "accountant", "staff"] }),
+  S("kitchen", "Kitchen", "المطبخ", ChefHat, { module: "orders", types: ["restaurant"] }),
   S("pos", "Cashier screen", "شاشة الكاشير", Monitor, { module: "pos" }),
   S("ops-orders", "Orders", "الطلبات", ShoppingBag, { module: "orders" }),
   S("ops-fulfillment", "Fulfillment", "التجهيز والتغليف", PackageCheck, { module: "orders" }),
@@ -92,8 +99,11 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("expenses", "Expenses", "المصروفات", Wallet, { module: "expenses" }),
   S("customers", "Customers", "العملاء", Users, { module: "customers" }),
   S("reports", "Reports", "التقارير", BarChart3, { module: "reports" }),
+  S("accounts", "Accounts", "الحسابات", Scale, { module: "reports", roles: ["owner", "admin", "accountant"] }),
 
   S("ai", "AI Agents Hub", "وكلاء رقيمو AI", Sparkles, { module: "ai" }),
+  S("live", "Live view", "نشاطك الآن", Radio, { module: "workflows", managerOnly: true }),
+  S("workflows", "My workflows", "مسارات العمل", Workflow, { module: "workflows", managerOnly: true }),
   S("ai-automations", "Automations & Rules", "الأتمتة والتذكيرات", Zap, { module: "ai" }),
   S("ai-history", "Audit & AI History", "سجل التدقيق وAI", History, { module: "ai" }),
 
@@ -110,6 +120,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   S("settings-ai", "Business & AI knowledge", "معرفة النشاط والذكاء", Sparkles, { managerOnly: true }),
   S("settings-automations", "Onboarding checklists", "قوائم التهيئة", ListChecks, { managerOnly: true }),
 
+  S("system-health", "System health", "حالة النظام", Activity),
   S("docs", "Raqimo Docs", "توثيق رقيمو", BookOpen),
 ];
 
@@ -121,10 +132,10 @@ export const ALL_SECTIONS: NavSectionId[] = SECTION_DEFS.map((s) => s.id);
 /**
  * Routed (deep links and reloads work) but never listed in the sidebar: the
  * docs open from the header, the connection sub-pages from the tabs on the
- * Integrations page (webhooks and the REST tester sit there under "Developer",
+ * Integrations page, System health from the profile menu of Raqimo's own owner (webhooks and the REST tester sit there under "Developer",
  * owners/admins only, so SME owners are not shown developer material first).
  */
-export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "conn-webhooks", "conn-rest", "conn-sync"]);
+export const OFF_SIDEBAR_SECTIONS: ReadonlySet<NavSectionId> = new Set<NavSectionId>(["docs", "system-health", "conn-webhooks", "conn-rest", "conn-sync"]);
 
 /** What employees call the self-service HR pages. */
 export const SELF_SERVICE_LABEL: Partial<Record<NavSectionId, Label>> = {

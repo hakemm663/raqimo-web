@@ -36,6 +36,8 @@ export interface Post {
   /** Who wrote it: "ai" when Raqimo AI drafted it (newer backends; absent = a person). */
   source?: string | null;
   created_by_ai?: boolean | null;
+  /** Prompts to make the picture and the video in any AI tool. */
+  creative?: { image_prompt?: string; video_prompt?: string; card?: { headline: string; rows: [string, string][] }; publish_on?: string } | null;
 }
 export interface AdsInsights {
   connected: boolean; adsPermission?: boolean; asOf: string;
@@ -62,6 +64,17 @@ const qs = (o: Record<string, string | number | boolean | undefined>) => {
   const s = p.toString();
   return s ? `?${s}` : "";
 };
+
+/** Any picture the browser can open → JPEG, at most 1440 px on its long side, on white (a clear background turns black in JPEG). */
+export async function toJpeg(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1440 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("This picture could not be read."))), "image/jpeg", 0.9));
+}
 
 export const socialApi = {
   quickReplies: () => ok(apiRequest<QuickReply[]>("/social/quick-replies")),
@@ -104,6 +117,14 @@ export const socialApi = {
   createPost: (body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds: string[]; scheduledAt?: string | null }) => ok(apiRequest<Post>("/social/posts", json("POST", body))),
   updatePost: (id: string, body: { caption?: string; mediaUrl?: string | null; linkUrl?: string | null; channelIds?: string[]; scheduledAt?: string | null }) =>
     ok(apiRequest<Post>(`/social/posts/${id}`, json("PATCH", body))),
+  /** Uploads a picture for a post (converted to JPEG, the only kind Instagram takes) and returns its public address. */
+  uploadPostImage: async (file: File) => {
+    const jpeg = await toJpeg(file);
+    const u = await ok(apiRequest<{ signedUrl: string; publicUrl: string }>("/social/posts/image-upload-url", json("POST", { fileSizeBytes: jpeg.size })));
+    const put = await fetch(u.signedUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: jpeg });
+    if (!put.ok) throw new Error("The upload failed. Check your connection and try again.");
+    return u.publicUrl;
+  },
   removePost: (id: string) => ok(apiRequest<{ ok: true }>(`/social/posts/${id}`, json("DELETE"))),
   publish: (id: string) => ok(apiRequest<Post>(`/social/posts/${id}/publish`, json("POST"))),
   ads: (days = 30) => ok(apiRequest<AdsInsights>(`/social/ads/insights?days=${days}`)),

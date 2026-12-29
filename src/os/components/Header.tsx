@@ -2,6 +2,7 @@ import { Avatar } from "../../components/v2/Avatar";
 import React, { useEffect, useRef, useState } from "react";
 import { CURRENT_USER_ID } from "../services/workspaceSeed";
 import {
+  Activity,
   ArrowUpRight,
   Bell,
   Building2,
@@ -102,6 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
     markAllNotificationsRead,
     signOutDemo,
     serverRole,
+    platformOwner,
     businessType,
   } = useWorkspace();
   const { enableWebPush } = useApp();
@@ -228,6 +230,12 @@ export const Header: React.FC<HeaderProps> = ({
                     <CreditCard className="w-3.5 h-3.5 text-blue-400" />
                     <span>{isAr ? "الاشتراك والخطة" : "Subscription & plan"}</span>
                   </button>
+                  {platformOwner && (
+                    <button type="button" role="menuitem" onClick={() => go("system-health")} className={MENU_ITEM}>
+                      <Activity className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>{isAr ? "حالة النظام" : "System health"}</span>
+                    </button>
+                  )}
                   {/* Phone-only copies of header buttons that hide on small screens. */}
                   <button type="button" role="menuitem" onClick={() => go("docs")} className={`${MENU_ITEM} md:hidden`}>
                     <BookOpen className="w-3.5 h-3.5 text-cyan-400" />

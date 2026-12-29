@@ -314,7 +314,8 @@ async function send<T>(endpoint: string, options: RequestInit): Promise<ApiRespo
 
     if (!response.ok) {
       const raw = json && (json.message || json.error);
-      const message = Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
+      const missingRoute = response.status === 404 && /^Cannot (GET|POST|PUT|PATCH|DELETE) \//.test(String(raw ?? '')); // web is newer than the API
+      const message = missingRoute ? 'This is not available on the server yet. Please try again later.' : Array.isArray(raw) ? raw.join(' ') : raw ? String(raw) : fallbackMessage(response.status);
       // 5xx bodies are generic by design; keep the friendly text. A 503 is the
       // exception: the backend writes it for the user (e.g. "card payments are
       // temporarily unavailable"), so show it.
@@ -548,12 +549,12 @@ export const raqimoApi = {
     return request<{ plan: string; limit: number | null; used: number; remaining: number | null; resets_at: string }>('/invoices/quota');
   },
 
-  /** Download the official PDF (same design the customer gets). */
-  async downloadInvoicePdf(id: string): Promise<ApiResponse<Blob>> {
+  /** The official PDF (same design the customer gets), with the reader's language first. */
+  async downloadInvoicePdf(id: string, lang: 'en' | 'ar' = 'en'): Promise<ApiResponse<Blob>> {
     const token = await currentToken();
     const businessId = await resolveBusinessId();
     try {
-      const res = await fetch(`${API_BASE_URL}/invoices/${id}/pdf`, {
+      const res = await fetch(`${API_BASE_URL}/invoices/${id}/pdf?lang=${lang}`, {
         headers: { Authorization: `Bearer ${token}`, ...(businessId ? { 'x-business-id': businessId } : {}) },
       });
       if (!res.ok) {
@@ -910,7 +911,7 @@ export const raqimoApi = {
         canSwitchType?: boolean;
         geofence: { lat: number; lng: number; radiusM: number } | null;
       };
-      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean };
+      me: { userId: string; role: string; displayName: string | null; isEmployee: boolean; platformOwner?: boolean };
       /** Modules switched on for the business (before role limits). */
       enabledModules: string[];
       /** Enabled modules this role may open. */
@@ -1021,6 +1022,10 @@ export const raqimoApi = {
   async getAccountHealth() {
     return request<{ percent: number; completed: number; total: number; missing: Array<{ key: string; done?: boolean; labelEn: string; labelAr: string }> }>(
       '/notifications/account-health');
+  },
+  /** A test push to this person's own devices, with what happened on each. */
+  async sendTestNotification() {
+    return request<{ configured: boolean; devices: Array<{ platform: string; lastSeenAt: string; result: "sent" | "removed" | "failed" }> }>('/notifications/test', { method: 'POST' });
   },
   /** Register this browser's FCM push token. */
   async registerNotificationToken(fcmToken: string) {

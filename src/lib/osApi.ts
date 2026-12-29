@@ -9,7 +9,7 @@ import { apiRequest, ApiResponse } from "./api";
 export type Role = "owner" | "admin" | "accountant" | "viewer" | "sales" | "courier" | "staff" | "cashier";
 export type ModuleKey =
   | "dashboard" | "invoices" | "expenses" | "customers" | "products" | "crm" | "orders" | "pos" | "inventory"
-  | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "settings";
+  | "deliveries" | "projects" | "tasks" | "team" | "attendance" | "reports" | "ai" | "settings" | "purchasing" | "workflows";
 
 export interface WorkspaceContext {
   business: { id: string; name: string | null; type: string | null; currency: string; vatRate?: number; logoUrl: string | null; onboarded: boolean;
@@ -18,7 +18,7 @@ export interface WorkspaceContext {
     /** Printed at the bottom of till and return receipts. */
     receiptFooter?: string | null;
     geofence: { lat: number; lng: number; radiusM: number } | null };
-  me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean };
+  me: { userId: string; role: Role; displayName: string | null; jobTitle: string | null; isEmployee: boolean; /** Raqimo's own owner. */ platformOwner?: boolean };
   enabledModules: ModuleKey[];
   modules: { key: ModuleKey; canWrite: boolean }[];
   /** Effective plan (free, trial, starter, pro, business, expired); absent on older backends. */
@@ -32,7 +32,7 @@ export interface WorkspacePresets {
   typePresets: Record<string, ModuleKey[]>;
   roleModules: Record<Role, ModuleKey[]>;
 }
-export type Today = Partial<Record<"myOpenTasks" | "myOverdueTasks" | "activeDeliveries" | "openDeals" | "followUpsDue" | "ordersToFulfil" | "lowStock" | "pendingLeave", number>>;
+export type Today = Partial<Record<"myOpenTasks" | "myOverdueTasks" | "activeDeliveries" | "openDeals" | "followUpsDue" | "ordersToFulfil" | "lowStock" | "pendingLeave" | "waitingChats", number>>;
 
 export const DEAL_STAGES = ["new", "qualified", "proposal", "negotiation", "won", "lost"] as const;
 export type DealStage = (typeof DEAL_STAGES)[number];

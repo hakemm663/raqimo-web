@@ -367,7 +367,7 @@ snd.addEventListener("click",function(){if(v.muted){v.muted=false;if(!heard){hea
 pl.addEventListener("click",toggle);v.addEventListener("click",toggle);
 cc.addEventListener("click",function(){cap(cc.getAttribute("aria-pressed")!=="true")});
 ["play","pause","volumechange"].forEach(function(e){v.addEventListener(e,paint)});
-cap(S.ar);paint();held=matchMedia("(prefers-reduced-motion: reduce)").matches;
+cap(S.ar);paint();var net=navigator.connection||{};held=matchMedia("(prefers-reduced-motion: reduce)").matches||net.saveData===true||/2g|3g/.test(net.effectiveType||"");
 if("IntersectionObserver" in window)new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting){if(!held&&v.paused)go()}else if(!v.paused){v.pause()}},{threshold:.35}).observe(r);})();`;
 }
 

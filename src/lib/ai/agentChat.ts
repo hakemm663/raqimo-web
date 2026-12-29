@@ -4,7 +4,7 @@
  * AI page and the floating assistant so the two never drift.
  */
 import { proposalExtras, toPlan } from "./askContract";
-import type { AgentPlan, AgentProposal, AgentStep, AskError, AskResponse, AskStreamEvent, AskUsage, Citation, AskLocale } from "./askContract";
+import type { AgentPlan, AgentProposal, AgentStep, AskError, AskChart, AskResponse, AskStreamEvent, AskUsage, Citation, AskLocale } from "./askContract";
 
 export type ProposalStatus = "pending" | "working" | "done" | "rejected" | "failed";
 export interface ProposalState { status: ProposalStatus; error?: string; result?: unknown }
@@ -31,6 +31,7 @@ export interface AssistantTurn {
   proposalStates: Record<string, ProposalState>;
   citations: Citation[];
   suggestions: string[];
+  charts?: AskChart[];
   usage?: AskUsage;
   error?: AskError;
   /** Loaded from the saved conversation (text only, no run details). */
@@ -113,6 +114,7 @@ function applyDone(t: AssistantTurn, r: AskResponse, at?: number): AssistantTurn
   if (plan) next.plan = plan;
   if (Array.isArray(r.citations)) next.citations = dedupeCitations(r.citations);
   if (Array.isArray(r.suggestions)) next.suggestions = r.suggestions.filter((s) => typeof s === "string" && s.trim()).slice(0, 3);
+  if (Array.isArray(r.charts) && r.charts.length) next.charts = r.charts;
   if (r.usage && typeof r.usage.contextWindow === "number") next.usage = r.usage;
   return next;
 }

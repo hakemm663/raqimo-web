@@ -1,17 +1,22 @@
 import { DateTimeField } from "@/src/components/ui/date-field";
 import { SelectField } from "@/src/components/ui/select-field";
-import React, { useEffect, useMemo, useState } from "react";
-import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BarChart3, CalendarClock, Check, ExternalLink, Image as ImageIcon, Megaphone, Pencil, Plus, Send, Sparkles, Trash2, Upload } from "lucide-react";
 import { raqimoApi } from "../../lib/api";
 import { askRaqimo } from "../ai/agentApi";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Badge, btnDanger, btnGhost, btnPrimary, card, Empty, ErrorBox, Field, fmtDate, input, Loading, Modal, useLoad } from "../hr/ui";
 import { srcLabel, Stat, useCrm } from "../crm/shared";
 import { BrandIcon } from "./brands";
+import { CreativePrompts } from "./CreativePrompts";
+import { addPicture, readCard, siteIn } from "./postCard";
+import { useApp } from "../../context/AppContext";
 import { Channel, Post, socialApi } from "./socialApi";
 import { ConnectFirst, useMetaReturnToast } from "./SocialChannelsPage";
 
 const STATUS_TONE: Record<Post["status"], "grey" | "cyan" | "amber" | "green" | "rose"> = { draft: "grey", scheduled: "cyan", publishing: "amber", published: "green", partly_failed: "amber", failed: "rose" };
+
+const STATUS_WORD: Record<Post["status"], [string, string]> = { draft: ["Draft", "مسودة"], scheduled: ["Scheduled", "مجدول"], publishing: ["Publishing", "جارٍ النشر"], published: ["Published", "منشور"], partly_failed: ["Partly published", "نُشر جزئيًا"], failed: ["Not published", "لم يُنشر"] };
 
 const isAiPost = (p: Post) => p.source === "ai" || p.created_by_ai === true;
 
@@ -64,6 +69,20 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
     onClose();
   };
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const { business } = useApp();
+  const drawn = initial?.creative?.card ? readCard(initial.creative.card.headline, initial.creative.card.rows) : null;
+  const makePicture = async () => {
+    if (!drawn || !initial) return;
+    setUploading(true);
+    try { const url = await addPicture(initial, drawn, { name: business.businessName || "", logoUrl: business.logoUrl, site: siteIn(f.caption) }); setF((x) => ({ ...x, mediaUrl: url })); } catch (e) { fail(e); } finally { setUploading(false); }
+  };
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    try { const url = await socialApi.uploadPostImage(file); setF((x) => ({ ...x, mediaUrl: url })); } catch (e) { fail(e); } finally { setUploading(false); }
+  };
   const needsImage = pubs.some((c) => f.ids.includes(c.id) && c.platform === "instagram") && !f.mediaUrl.trim();
   const save = async (mode: "now" | "schedule" | "draft") => {
     if (!f.caption.trim() && !f.mediaUrl.trim()) return pushToast(t("Write something or add an image.", "اكتب نصًا أو أضف صورة."), "error");
@@ -117,6 +136,12 @@ const Composer: React.FC<{ channels: Channel[]; initial?: Post | null; onClose: 
         <Field label={t("Link (optional)", "رابط (اختياري)")}><input className={input} dir="ltr" value={f.linkUrl} onChange={(e) => setF({ ...f, linkUrl: e.target.value })} placeholder="https://…" /></Field>
         {canPublish && <Field label={t("Schedule for", "جدولة في")}><DateTimeField className={input} value={f.when} onChange={(e) => setF({ ...f, when: e.target.value })} /></Field>}
       </div>
+      {canPublish && <>
+        <input ref={picker} type="file" accept="image/*" className="hidden" data-testid="post-image-file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" className={btnGhost + " w-full min-h-11"} disabled={uploading} onClick={() => picker.current?.click()}><Upload className="w-3.5 h-3.5" />{uploading ? t("Uploading…", "جارٍ الرفع…") : f.mediaUrl ? t("Upload another picture", "ارفع صورة أخرى") : t("Upload a picture", "ارفع صورة")}</button>
+      </>}
+      {canPublish && drawn && !f.mediaUrl.trim() && <button type="button" className={btnGhost + " w-full min-h-11"} disabled={uploading} onClick={() => void makePicture()} data-testid="make-picture"><ImageIcon className="w-3.5 h-3.5" />{t("Make the picture", "اعمل الصورة")}</button>}
+      {!f.mediaUrl.trim() && <CreativePrompts image={initial?.creative?.image_prompt} video={initial?.creative?.video_prompt} t={t} />}
       {f.mediaUrl.startsWith("https://") && <img src={f.mediaUrl} alt="" className="max-h-48 rounded-2xl border border-white/10 object-cover" />}
       <div className="flex flex-wrap justify-end gap-2">
         <button className={btnGhost} disabled={busy} onClick={() => save("draft")}>{t("Save draft", "حفظ كمسودة")}</button>
@@ -170,14 +195,15 @@ export const PublishingAdsPage: React.FC = () => {
                 action={canWrite && <button className={btnPrimary} onClick={() => setComposing(true)}><Plus className="w-3.5 h-3.5" />{t("New post", "منشور جديد")}</button>} />
             ) : (
               <ul className="space-y-2">{posts.data.map((p) => (
-                <li key={p.id} className="flex gap-3 p-3 rounded-2xl rq-inset border border-white/5">
+                <li key={p.id} className="flex flex-wrap items-start gap-3 p-3 rounded-2xl rq-inset border border-white/5">
                   {p.media_url ? <img src={p.media_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center shrink-0"><ImageIcon className="w-5 h-5 text-white/30" /></div>}
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-xs text-white line-clamp-2 whitespace-pre-wrap" dir="auto">{p.caption || "—"}</p>
+                    <p className="text-xs text-white line-clamp-2" dir="auto">{p.caption?.replace(/\s*\n+\s*/g, " · ") || "—"}</p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
-                      <Badge tone={STATUS_TONE[p.status]}>{p.status.replace("_", " ")}</Badge>
+                      <Badge tone={STATUS_TONE[p.status]}>{t(...STATUS_WORD[p.status])}</Badge>
                       {isAiPost(p) && <Badge tone="cyan"><span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{t("Drafted by Raqimo AI", "كتبه رقيمو")}</span></Badge>}
                       {p.scheduled_at && p.status === "scheduled" && <span>{t("for", "في")} {new Date(p.scheduled_at).toLocaleString(isAr ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" })}</span>}
+                      {p.status === "draft" && p.creative?.publish_on && <span>{t("Suggested day:", "اليوم المقترح:")} {fmtDate(p.creative.publish_on, isAr)}</span>}
                       {p.published_at && <span>{fmtDate(p.published_at, isAr)}</span>}
                       {p.channel_ids.map((id) => { const c = chById.get(id); const r = p.results.find((x) => x.channelId === id); return c ? (
                         <span key={id} className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md ${r?.status === "failed" ? "bg-rose-500/10 text-rose-300" : "bg-white/5"}`} title={r?.error}>
@@ -187,7 +213,7 @@ export const PublishingAdsPage: React.FC = () => {
                       ) : null; })}
                     </div>
                   </div>
-                  {canWrite && ["draft", "scheduled", "failed"].includes(p.status) && <div className="flex flex-col gap-1.5 shrink-0">
+                  {canWrite && ["draft", "scheduled", "failed"].includes(p.status) && <div className="ms-auto flex gap-1.5 shrink-0">
                     {(role === "owner" || role === "admin") && <button className={btnPrimary + " min-h-11 min-w-11"} onClick={() => publish(p)} aria-label={t("Publish now", "انشر الآن")} title={t("Publish now", "انشر الآن")}><Send className="w-3.5 h-3.5" /></button>}
                     {p.status !== "failed" && <button className={btnGhost + " min-h-11 min-w-11"} onClick={() => setEditing(p)} aria-label={t("Review & schedule", "مراجعة وجدولة")} title={t("Review & schedule", "مراجعة وجدولة")}><Pencil className="w-3.5 h-3.5" /></button>}
                     <button className={btnDanger + " min-h-11 min-w-11"} onClick={() => remove(p)} aria-label={t("Delete", "حذف")} title={t("Delete", "حذف")}><Trash2 className="w-3.5 h-3.5" /></button>

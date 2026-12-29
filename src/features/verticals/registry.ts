@@ -83,7 +83,7 @@ const moneyGroup = (open: boolean, ...extra: NavEntry[]): NavGroupDef => ({
   en: "Money",
   ar: "المالية",
   defaultOpen: open,
-  items: ["invoices", "new-invoice", "expenses", ...extra, "reports"],
+  items: ["invoices", "new-invoice", "expenses", ...extra, "reports", "accounts"],
 });
 
 const teamGroup = (open = false): NavGroupDef => ({
@@ -106,7 +106,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
     id: "intelligence",
     en: "Raqimo AI",
     ar: "ذكاء رقيمو",
-    items: ["ai", "ai-automations", "ai-history"],
+    items: ["live", "ai", "workflows", "ai-automations", "ai-history"],
   },
   {
     id: "settings",
@@ -124,7 +124,7 @@ export const SHARED_TAIL: NavGroupDef[] = [
  * the full, generic workspace, grouped as it always was.
  */
 export const GENERIC_NAV: NavGroupDef[] = [
-  { id: "command", en: "Command Center", ar: "مركز القيادة", defaultOpen: true, items: ["home"] },
+  { id: "command", en: "Command Center", ar: "مركز القيادة", defaultOpen: true, items: ["home", "approvals"] },
   {
     id: "sales", en: "Sales & Social", ar: "المبيعات والتواصل", defaultOpen: true,
     items: [
@@ -141,14 +141,14 @@ export const GENERIC_NAV: NavGroupDef[] = [
   },
   {
     id: "operations", en: "Operations & Stock", ar: "العمليات والمخزون", defaultOpen: true,
-    items: ["products", "ops-inventory", "ops-orders", "ops-deliveries"],
+    items: ["products", "ops-inventory", "ops-purchasing", "ops-orders", "ops-deliveries"],
   },
   { ...teamGroup(), id: "hr", en: "Team", ar: "الفريق" },
   {
     id: "finance", en: "Finance & Analytics", ar: "المالية والتحليلات", defaultOpen: true,
-    items: ["invoices", "new-invoice", "expenses", "customers", "reports"],
+    items: ["invoices", "new-invoice", "expenses", "customers", "reports", "accounts"],
   },
-  { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["ai", "ai-automations", "ai-history"] },
+  { id: "intelligence", en: "Raqimo Intelligence", ar: "ذكاء رقيمو AI", items: ["live", "ai", "workflows", "ai-automations", "ai-history"] },
   { id: "connections", en: "Connections", ar: "التكاملات والربط", items: ["conn-integrations"] },
   {
     id: "settings", en: "Settings", ar: "الإعدادات",
@@ -193,6 +193,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "clients", en: "Clients & Sales", ar: "العملاء والمبيعات", defaultOpen: true,
         items: [
           named("home", "Overview", "نظرة عامة"),
+          "approvals",
           named("customers", "Clients", "العملاء"),
           "crm-leads",
           named("crm-deals", "Pipeline", "خط الصفقات"),
@@ -225,6 +226,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "clients", en: "Clients & Deals", ar: "العملاء والصفقات", defaultOpen: true,
         items: [
           named("home", "Agency Overview", "نظرة عامة للوكالة"),
+          "approvals",
           named("customers", "Clients", "العملاء"),
           "crm-leads",
           named("crm-deals", "Pipeline", "خط الصفقات"),
@@ -258,6 +260,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "clients", en: "Clients & Sales", ar: "العملاء والمبيعات", defaultOpen: true,
         items: [
           named("home", "Overview", "نظرة عامة"),
+          "approvals",
           named("customers", "Clients", "العملاء"),
           "crm-leads",
           named("crm-deals", "Pipeline", "خط الصفقات"),
@@ -290,10 +293,12 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "store", en: "Store", ar: "المتجر", defaultOpen: true,
         items: [
           named("home", "Store Overview", "نظرة عامة على المتجر"),
+          "approvals",
           "pos",
           named("ops-orders", "Sales & Orders", "المبيعات والطلبات"),
           named("products", "Products", "المنتجات"),
           named("ops-inventory", "Inventory", "المخزون"),
+          "ops-purchasing",
           "customers",
         ],
       },
@@ -327,10 +332,12 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "pharmacy", en: "Pharmacy", ar: "الصيدلية", defaultOpen: true,
         items: [
           named("home", "Pharmacy Overview", "نظرة عامة على الصيدلية"),
+          "approvals",
           "pos",
           named("ops-orders", "Sales", "المبيعات"),
           named("products", "Medicines & items", "الأدوية والأصناف"),
           named("ops-inventory", "Stock", "المخزون"),
+          "ops-purchasing",
           "customers",
         ],
       },
@@ -358,6 +365,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "showroom", en: "Showroom & Sales", ar: "المعرض والمبيعات", defaultOpen: true,
         items: [
           named("home", "Showroom Overview", "نظرة عامة على المعرض"),
+          "approvals",
           "customers",
           "crm-leads",
           named("crm-deals", "Quotes pipeline", "خط عروض الأسعار"),
@@ -373,6 +381,7 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
           named("tasks-projects", "Production projects", "مشاريع التصنيع"),
           named("tasks-my", "Tasks", "المهام"),
           named("ops-inventory", "Materials & stock", "الخامات والمخزون"),
+          "ops-purchasing",
           named("ops-deliveries", "Delivery & installation", "التوصيل والتركيب"),
         ],
       },
@@ -396,10 +405,13 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "restaurant", en: "Restaurant", ar: "المطعم", defaultOpen: true,
         items: [
           named("home", "Restaurant Overview", "نظرة عامة على المطعم"),
+          "approvals",
+          "kitchen",
           "pos",
           "ops-orders",
           named("products", "Menu", "قائمة الطعام"),
           named("ops-inventory", "Ingredients & stock", "المكونات والمخزون"),
+          "ops-purchasing",
           "customers",
         ],
       },
@@ -427,9 +439,11 @@ export const VERTICALS: Record<BusinessType, VerticalDefinition> = {
         id: "store", en: "Store", ar: "المتجر", defaultOpen: true,
         items: [
           named("home", "Store Overview", "نظرة عامة على المتجر"),
+          "approvals",
           "ops-orders",
           named("products", "Products", "المنتجات"),
           named("ops-inventory", "Inventory", "المخزون"),
+          "ops-purchasing",
           "customers",
           "crm-leads",
         ],

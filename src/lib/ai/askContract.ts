@@ -85,6 +85,8 @@ export interface AskUsage {
   model: string;
 }
 
+export interface AskChart { id: string; type: "bar"; title: string; unit: "money" | "count"; points: { label: string; value: number }[] }
+
 /** The full (v1 + v2) response of `/ai/ask`, also sent as the stream's `done` event. */
 export interface AskResponse {
   type?: "answer" | "proposal";
@@ -101,6 +103,8 @@ export interface AskResponse {
   citations?: Citation[];
   reasoning?: { text: string; durationMs?: number } | null;
   suggestions?: string[];
+  /** Bars from rows the tools returned to this person. */
+  charts?: AskChart[];
   usage?: AskUsage;
   plan?: AgentPlan | null;
 }

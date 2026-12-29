@@ -4,7 +4,7 @@ export const RaqimoLogo: React.FC<{ className?: string; size?: number }> = ({ cl
   return (
     <div className={`relative flex items-center justify-center shrink-0 ${className}`} style={size ? { width: size, height: size } : undefined}>
       <img
-        src="/raqimo_logo.png"
+        src="/raqimo-logo-192.webp"
         alt="Raqimo"
         className="w-full h-full object-contain rounded-xl"
         onError={(e) => {

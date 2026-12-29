@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-// The CSP build: its worker is a file on our own site, not a blob, so `worker-src 'self'` stays strict.
-import maplibregl from "maplibre-gl/dist/maplibre-gl-csp";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url";
+import { getWorkerUrl, Map as MapView, Marker as MapMarker, setWorkerUrl } from "maplibre-gl";
+// The worker is a file on our own site, not a blob, so `worker-src 'self'` stays strict.
+// `?url` ships it untouched: bundling it again (`?worker`) breaks it and the streets stay empty.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { GeoJSONSource, LngLatBoundsLike, Map as GlMap, Marker, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-// By path: the package hides its browser file from normal imports.
-import rtlPlugin from "../../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url";
 import { Box, LocateFixed, Minus, Plus } from "lucide-react";
 import { MAP_COLOR, type MapProps, type TileCircle, type TilePin } from "./TileMap";
 import { MAP_STYLE_URL } from "./mapHosts";
@@ -22,8 +21,7 @@ const CAIRO: [number, number] = [31.2357, 30.0444];
 let source: Promise<StyleSpecification> | null = null;
 const loadStyle = () => (source ??= fetch(STYLE_URL).then((r) => { if (!r.ok) throw new Error("style"); return r.json(); }).catch((e) => { source = null; throw e; }));
 
-maplibregl.setWorkerUrl(workerUrl);
-if (maplibregl.getRTLTextPluginStatus() === "unavailable") void maplibregl.setRTLTextPlugin(rtlPlugin, true).catch(() => undefined);
+if (getWorkerUrl() !== workerUrl) setWorkerUrl(workerUrl);
 
 function ring(c: TileCircle): [number, number][] {
   const dLat = c.radiusM / 111_320, dLng = dLat / Math.cos((c.lat * Math.PI) / 180);
@@ -67,7 +65,7 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
     let m: GlMap | null = null;
     loadStyle().then((style) => {
       if (gone || !box.current) return;
-      m = new maplibregl.Map({
+      m = new MapView({
         container: box.current, style: brandStyle(style, { dark: isDark, lang: isAr ? "ar" : "en" }),
         center: CAIRO, zoom: 11, maxPitch: 60, attributionControl: false,
       });
@@ -107,7 +105,7 @@ const VectorMap: React.FC<MapProps & { onFail: () => void }> = ({ pins, circles 
       const old = markers.current.get(p.id);
       if (old && old.look === look) { old.m.setLngLat([p.lng, p.lat]); continue; }
       old?.m.remove();
-      markers.current.set(p.id, { look, m: new maplibregl.Marker({ element: pinElement(p) }).setLngLat([p.lng, p.lat]).addTo(m) });
+      markers.current.set(p.id, { look, m: new MapMarker({ element: pinElement(p) }).setLngLat([p.lng, p.lat]).addTo(m) });
     }
     for (const [id, { m: mk }] of markers.current) if (!seen.has(id)) { mk.remove(); markers.current.delete(id); }
     // Follow until the person moves the map; after that, only when the area leaves the screen.

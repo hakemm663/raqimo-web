@@ -1,9 +1,16 @@
 import { DateField } from "@/src/components/ui/date-field";
 import React, { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
+import { SelectField } from "@/src/components/ui/select-field";
 import { useApp } from "../../context/AppContext";
 import { businessToday } from "../../utils/formatters";
 import { Expense, SUGGESTED_EXPENSE_CATEGORIES } from "../../types";
+
+type PaidFrom = NonNullable<Expense["paidFrom"]>;
+const PAID_FROM: { id: PaidFrom; en: string; ar: string }[] = [
+  { id: "cash", en: "Cash", ar: "نقدًا" }, { id: "bank", en: "Bank or InstaPay", ar: "البنك أو إنستاباي" }, { id: "wallet", en: "Mobile wallet", ar: "محفظة إلكترونية" },
+  { id: "card", en: "Card", ar: "بطاقة" }, { id: "unpaid", en: "Not paid yet", ar: "لم يُدفع بعد" },
+];
 
 export const AR_CATEGORY: Record<string, string> = {
   Rent: "إيجار", Salaries: "رواتب", Utilities: "مرافق (كهرباء/إنترنت)", Supplies: "مستلزمات", Software: "برامج واشتراكات",
@@ -28,6 +35,8 @@ export const ExpenseFormModal: React.FC<{
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Other");
   const [date, setDate] = useState(businessToday());
+  const [vat, setVat] = useState("");
+  const [paid, setPaid] = useState<PaidFrom>("cash");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,11 +48,15 @@ export const ExpenseFormModal: React.FC<{
       setAmount(String(expense.amount));
       setCategory(expense.category);
       setDate(expense.date || businessToday());
+      setVat(expense.vatAmount ? String(expense.vatAmount) : "");
+      setPaid(expense.paidFrom ?? "cash");
     } else {
       setTitle(prefill?.title ?? "");
       setAmount(prefill?.amount ? String(prefill.amount) : "");
       setCategory(prefill?.category ?? "Other");
       setDate(prefill?.date ?? businessToday());
+      setVat("");
+      setPaid("cash");
     }
   }, [open, expense?.id, prefill?.amount, prefill?.title, prefill?.category, prefill?.date]);
 
@@ -63,8 +76,14 @@ export const ExpenseFormModal: React.FC<{
     if (!Number.isFinite(value) || value <= 0) return setError(isAr ? "أدخل مبلغًا أكبر من صفر." : "Enter an amount greater than zero.");
     if (date > businessToday()) return setError(isAr ? "التاريخ لا يمكن أن يكون في المستقبل." : "The date can't be in the future.");
     if (!category.trim()) return setError(isAr ? "اختر تصنيفًا." : "Choose a category.");
+    const tax = Number(vat || 0);
+    if (!Number.isFinite(tax) || tax >= value) return setError(isAr ? "الضريبة جزء من المبلغ، فيجب أن تكون أقل منه." : "The VAT is part of the amount, so it must be smaller.");
     setBusy(true);
-    const input = { title: title.trim() || undefined, amount: Number(value.toFixed(2)), category: category.trim(), date };
+    const books = {
+      ...(tax !== (expense?.vatAmount ?? 0) ? { vatAmount: Number(tax.toFixed(2)) } : {}),
+      ...(paid !== (expense?.paidFrom ?? "cash") ? { paidFrom: paid, ...(expense?.paidFrom === "unpaid" ? { paidOn: businessToday() } : {}) } : {}),
+    };
+    const input = { title: title.trim() || undefined, amount: Number(value.toFixed(2)), category: category.trim(), date, ...books };
     const res = expense ? await updateExpense(expense.id, input) : await addExpense({ ...input, currency });
     setBusy(false);
     if (!res.ok) return setError(res.error);
@@ -113,7 +132,21 @@ export const ExpenseFormModal: React.FC<{
             className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
 
-        {error && <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="exp-paid" className="block text-[11px] font-bold text-white/60">{isAr ? "كيف دُفع" : "Paid from"}</label>
+            <SelectField id="exp-paid" value={paid} onChange={(e) => setPaid(e.target.value as PaidFrom)} className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+              {PAID_FROM.map((p) => <option key={p.id} value={p.id}>{isAr ? p.ar : p.en}</option>)}
+            </SelectField>
+          </div>
+          <div>
+            <label htmlFor="exp-vat" className="block text-[11px] font-bold text-white/60">{isAr ? "منها ضريبة قيمة مضافة (اختياري)" : "VAT inside it (optional)"}</label>
+            <input id="exp-vat" inputMode="decimal" value={vat} onChange={(e) => setVat(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0"
+              className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}
 
         <button type="submit" disabled={busy} className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2">
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}

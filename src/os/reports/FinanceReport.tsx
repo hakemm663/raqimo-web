@@ -122,11 +122,11 @@ export const FinanceReport: React.FC = () => {
                 <b className="rqx-strong tabular-nums">{money(a.amount)}</b>
               </li>))}</ul>
           </>}
-          <dl className="grid grid-cols-3 gap-2 mt-5">
+          <div className="grid grid-cols-3 gap-2 mt-5">
             <Fact label={t("Average days to pay", "متوسط أيام السداد")} value={data.speed?.avg_days != null ? String(Math.round(Number(data.speed.avg_days))) : "—"} />
             <Fact label={t("Paid on time", "سُددت في موعدها")} value={data.speed?.paid_invoice_count > 0 ? `${data.speed.on_time_count}/${data.speed.paid_invoice_count}` : "—"} />
             <Fact label={t("This period's invoices paid", "المدفوع من فواتير الفترة")} value={home.collection_rate != null ? `${Math.round(home.collection_rate)}%` : "—"} />
-          </dl>
+          </div>
         </Panel>
         <WhatIf key={period} now={{ received: home.collected, costs: home.expenses, overdue }} money={money} t={t} />
       </div>

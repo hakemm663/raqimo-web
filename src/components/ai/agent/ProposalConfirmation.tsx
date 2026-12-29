@@ -4,6 +4,9 @@
  * they press Confirm; the backend re-validates on POST /ai/confirm/:id. Once
  * answered it becomes a plain Trace line ("Saved …" / "Cancelled …").
  */
+import { CreativePrompts } from "../../../os/social/CreativePrompts";
+import { PostPicture } from "../../../os/social/PostPicture";
+import { readCard, siteIn } from "../../../os/social/postCard";
 import React, { useState } from "react";
 import {
   CalendarClock, CheckCircle2, CircleAlert, CircleCheck, CircleSlash, Copy, CreditCard, Download, ExternalLink, FileText, Handshake, Lightbulb,
@@ -14,6 +17,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemMedia,
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/src/components/ui/trace";
 import { useApp } from "../../../context/AppContext";
 import { raqimoApi } from "../../../lib/api";
+import { saveFile } from "../../../lib/saveFile";
 import { formatCurrency, formatDate, PAYMENT_METHOD_LABELS } from "../../../utils/formatters";
 import type { CurrencyCode, PaymentMethod } from "../../../types";
 import type { AgentProposal } from "../../../lib/ai/askContract";
@@ -99,6 +103,7 @@ function useDetails(proposal: AgentProposal, isAr: boolean) {
     const mode = String(a.mode || "draft");
     const mediaArg = a.media_url ?? a.image_url;
     const media = typeof mediaArg === "string" && mediaArg.startsWith("https://") ? mediaArg : null;
+    const picture = media ? null : readCard(a.headline, a.card_rows);
     return {
       icon: <Megaphone />, title: isAr ? "منشور على السوشيال" : "Social media post",
       body: (
@@ -106,12 +111,16 @@ function useDetails(proposal: AgentProposal, isAr: boolean) {
           {/* Post preview, as it will look on the page. Caption is model text: plain text only. */}
           <div className="rounded-xl border border-border bg-background p-3 space-y-2" data-testid="ai-post-preview">
             {media && <img src={media} alt="" className="max-h-48 w-full rounded-lg object-cover" />}
+            {typeof a.audience === "string" && a.audience && <p className="font-semibold text-primary" dir="auto">{a.audience}</p>}
+            {picture && <PostPicture card={picture} brand={{ name: business.businessName || "", logoUrl: business.logoUrl, site: siteIn(a.caption ?? a.message) }} theme={(proposal.step ?? 1) - 1} />}
             <p className="whitespace-pre-wrap text-foreground" dir="auto">{String(a.caption ?? a.message ?? "")}</p>
             {typeof a.link_url === "string" && a.link_url && <p className="truncate text-primary" dir="ltr">{a.link_url}</p>}
           </div>
+          {!media && <CreativePrompts drawn={!!picture} image={str(a.image_prompt)} video={str(a.video_prompt)} t={(en, ar) => (isAr ? ar : en)} />}
           <Row label={isAr ? "الإجراء" : "Action"}>
             {mode === "publish" ? (isAr ? "نشر الآن" : "Publish now") : mode === "schedule" ? (isAr ? "جدولة" : "Schedule") : (isAr ? "حفظ كمسودة" : "Save as draft")}
           </Row>
+          {!a.scheduled_at && typeof a.publish_on === "string" && <Row label={isAr ? "اليوم المقترح" : "Suggested day"}>{formatDate(a.publish_on, isAr)}</Row>}
           {a.scheduled_at && <Row label={isAr ? "الموعد" : "When"}><span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />{new Date(String(a.scheduled_at)).toLocaleString(isAr ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" })}</span></Row>}
         </>
       ),
@@ -259,6 +268,7 @@ const NeedsPrice: React.FC<{ on: "invoice" | "deal" | "lead" | null; isAr: boole
   );
 };
 
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const isPostTool = (tool: string) => tool === "draft_social_post" || tool === "create_social_post";
 
 /** The payment-link URL an executed action returned, if any (create_payment_link / close_deal). */
@@ -362,13 +372,9 @@ export const ProposalConfirmation: React.FC<{
             <Button size="sm" variant="outline" disabled={pdfBusy} aria-label={t("Download PDF", "تنزيل PDF")}
               onClick={async () => {
                 setPdfBusy(true);
-                const res = await raqimoApi.downloadInvoicePdf(result.id!);
+                const res = await raqimoApi.downloadInvoicePdf(result.id!, isAr ? "ar" : "en");
                 if (res.success && res.data) {
-                  const url = URL.createObjectURL(res.data);
-                  const link = document.createElement("a");
-                  link.href = url; link.download = `${result.invoice_number || "invoice"}.pdf`;
-                  document.body.appendChild(link); link.click(); link.remove();
-                  setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  saveFile(res.data, `${result.invoice_number || "invoice"}.pdf`);
                 }
                 setPdfBusy(false);
               }}>
@@ -389,7 +395,7 @@ export const ProposalConfirmation: React.FC<{
       <ItemMedia variant="icon">{icon}</ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="flex-wrap">
-          {step && <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{t(`Step ${step} of ${proposal.stepCount}`, `الخطوة ${step} من ${proposal.stepCount}`)}</span>}
+          {step && <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{proposal.arguments?.headline ? t(`Post ${step} of ${proposal.stepCount}`, `منشور ${step} من ${proposal.stepCount}`) : t(`Step ${step} of ${proposal.stepCount}`, `الخطوة ${step} من ${proposal.stepCount}`)}</span>}
           {title}
           <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${status === "failed" ? "bg-destructive/10 text-destructive" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}>
             {status === "failed" ? t("Failed", "فشل") : suggestOnly ? t("Suggestion", "اقتراح") : t("Waiting for your OK", "بانتظار موافقتك")}

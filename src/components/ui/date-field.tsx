@@ -1,8 +1,6 @@
 import * as React from "react";
-import { arEG, enGB } from "date-fns/locale";
 import { CalendarIcon, X } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { Calendar } from "./calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { SelectField } from "./select-field";
 
@@ -14,6 +12,11 @@ export const toDay = (iso?: string): Date | undefined => {
 export const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const cairoToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 const inArabic = () => typeof document !== "undefined" && document.documentElement.dir === "rtl";
+
+/** The calendar and its dates library are downloaded when a date is first opened (or about to be). */
+const loadPanel = () => import("./day-panel").then((m) => ({ default: m.DayPanel }));
+const DayPanel = React.lazy(loadPanel);
+const warmPanel = () => { void loadPanel().catch(() => undefined); };
 
 type Change = (e: React.ChangeEvent<HTMLInputElement>) => void;
 const emit = (onChange: Change | undefined, value: string) =>
@@ -39,16 +42,15 @@ export const DateField: React.FC<DateFieldProps> = ({ value, onChange, min, max,
   const text = day?.toLocaleDateString(ar ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger id={id} type="button" disabled={disabled} aria-label={rest["aria-label"] ? `${rest["aria-label"]}${text ? `: ${text}` : ""}` : undefined}
+      <PopoverTrigger id={id} type="button" disabled={disabled} onPointerEnter={warmPanel} onFocus={warmPanel} aria-label={rest["aria-label"] ? `${rest["aria-label"]}${text ? `: ${text}` : ""}` : undefined}
         className={cn("flex min-h-9 items-center justify-between gap-2 text-start tabular-nums disabled:opacity-50", !day && "opacity-70", className)}>
         <span className="truncate">{text ?? (ar ? "اختر تاريخًا" : "Pick a date")}</span>
         <CalendarIcon className="size-4 shrink-0 opacity-60" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto gap-2 rounded-2xl p-2" onKeyDown={(e) => { if (e.key === "Escape") e.nativeEvent.stopPropagation(); }}>
-        <Calendar mode="single" autoFocus selected={day} defaultMonth={day ?? (to && today > (max ?? "") ? to : toDay(today))} today={toDay(today)}
-          onSelect={(d) => d && choose(toIso(d))} weekStartsOn={6} locale={ar ? arEG : enGB} dir={ar ? "rtl" : "ltr"}
-          formatters={ar ? { formatWeekdayName: (d) => ["ح", "ن", "ث", "ر", "خ", "ج", "س"][d.getDay()] } : undefined} numerals={ar ? "arab" : "latn"}
-          disabled={[...(from ? [{ before: from }] : []), ...(to ? [{ after: to }] : [])]} />
+        <React.Suspense fallback={<div className="h-[17.5rem] w-[15.75rem]" aria-busy="true" />}>
+          <DayPanel day={day} start={day ?? (to && today > (max ?? "") ? to : toDay(today))} today={toDay(today)} from={from} to={to} ar={ar} onPick={(d) => choose(toIso(d))} />
+        </React.Suspense>
         <div className="flex items-center justify-between px-1 pb-1 text-xs font-semibold">
           {!required && value
             ? <button type="button" className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-muted-foreground hover:bg-muted" onClick={() => choose("")}><X className="size-3.5" />{ar ? "مسح" : "Clear"}</button>

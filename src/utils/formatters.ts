@@ -1,3 +1,5 @@
+import { saveFile } from "../lib/saveFile";
+import { makeXlsx, type CellType, type XlsxSheet } from "../lib/xlsx";
 import { CurrencyCode, InvoiceStatus, Invoice, Expense, PaymentMethod } from "../types";
 
 export function formatCurrency(
@@ -111,38 +113,59 @@ function csvCell(v: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-function downloadCsv(filename: string, rows: unknown[][]) {
-  const csv = "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 const filePrefix = (businessName?: string) =>
   businessName ? `${businessName.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/gi, "_")}_` : "raqimo_";
 
-export function exportInvoicesToCsv(invoices: Invoice[], businessName?: string) {
-  downloadCsv(`${filePrefix(businessName)}invoices_${new Date().toISOString().slice(0, 10)}.csv`, [
-    ["Invoice", "Customer", "Phone", "Issue date", "Due date", "Status", "Currency", "Subtotal", "Discount", "VAT %", "VAT", "Total", "Paid", "Balance due"],
-    ...invoices.map((i) => [
-      i.invoiceNumber, i.customerName, i.customerPhone, i.issueDate, i.dueDate ?? "", i.status, i.currency,
-      i.subtotal, i.discount, i.vatRate, i.vatAmount, i.total, i.amountPaid, i.balanceDue,
-    ]),
-  ]);
+export type ExportFormat = "xlsx" | "csv";
+const CATEGORY_FALLBACK = (c: string) => c.replace(/_/g, " ");
+
+function exportSheet(name: string, sheet: XlsxSheet, format: ExportFormat, businessName?: string) {
+  const file = `${filePrefix(businessName)}${name}_${businessToday()}`;
+  if (format === "xlsx") return saveFile(new Blob([makeXlsx(sheet)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${file}.xlsx`);
+  saveFile(new Blob([toCsvText(sheet)], { type: "text/csv;charset=utf-8" }), `${file}.csv`);
 }
 
-export function exportExpensesToCsv(expenses: Expense[], businessName?: string) {
-  downloadCsv(`${filePrefix(businessName)}expenses_${new Date().toISOString().slice(0, 10)}.csv`, [
-    ["Date", "Category", "Description", "Amount", "Currency", "Receipt"],
-    ...expenses.map((e) => [e.date, e.category, e.title, e.amount, e.currency, e.hasReceipt ? "yes" : "no"]),
-  ]);
+/** Numbers stay plain numbers (a minus is a minus, not a formula); only text is guarded. */
+export function toCsvText(sheet: XlsxSheet): string {
+  const line = (row: unknown[], types: (CellType | undefined)[]) =>
+    row.map((v, i) => (types[i] && types[i] !== "text" && v !== "" && v != null && (types[i] === "date" || Number.isFinite(Number(v))) ? String(v) : csvCell(v))).join(",");
+  return "\uFEFF" + [line(sheet.columns.map((c) => c.header), []), ...sheet.rows.map((r) => line(r, sheet.columns.map((c) => c.type)))].join("\r\n");
 }
+
+export function invoicesSheet(invoices: Invoice[], isAr: boolean): XlsxSheet {
+  const t = (en: string, ar: string) => (isAr ? ar : en);
+  return {
+    name: t("Invoices", "الفواتير"), rtl: isAr,
+    columns: [
+      { header: t("Invoice", "رقم الفاتورة"), width: 18 }, { header: t("Customer", "العميل"), width: 26 }, { header: t("Phone", "الهاتف"), width: 18 },
+      { header: t("Issue date", "تاريخ الإصدار"), type: "date", width: 14 }, { header: t("Due date", "تاريخ الاستحقاق"), type: "date", width: 14 },
+      { header: t("Status", "الحالة"), width: 18 }, { header: t("Currency", "العملة"), width: 10 },
+      { header: t("Subtotal", "المجموع"), type: "money", width: 14 }, { header: t("Discount", "الخصم"), type: "money", width: 12 },
+      { header: t("VAT %", "نسبة الضريبة"), type: "number", width: 12 }, { header: t("VAT", "الضريبة"), type: "money", width: 12 },
+      { header: t("Total", "الإجمالي"), type: "money", width: 14 }, { header: t("Paid", "المدفوع"), type: "money", width: 14 }, { header: t("Balance due", "المتبقي"), type: "money", width: 14 },
+    ],
+    rows: invoices.map((i) => [
+      i.invoiceNumber, (isAr && i.customerNameAr) || i.customerName, i.customerPhone, i.issueDate?.slice(0, 10), i.dueDate?.slice(0, 10) ?? "", getStatusBadge(i.status, isAr).label, i.currency,
+      i.subtotal, i.discount, i.vatRate, i.vatAmount, i.total, i.amountPaid, i.balanceDue,
+    ]),
+  };
+}
+
+export function expensesSheet(expenses: Expense[], isAr: boolean, categoryLabel: (c: string) => string = CATEGORY_FALLBACK): XlsxSheet {
+  const t = (en: string, ar: string) => (isAr ? ar : en);
+  return {
+    name: t("Expenses", "المصروفات"), rtl: isAr,
+    columns: [
+      { header: t("Date", "التاريخ"), type: "date", width: 14 }, { header: t("Category", "الفئة"), width: 20 }, { header: t("Description", "الوصف"), width: 36 },
+      { header: t("Amount", "المبلغ"), type: "money", width: 14 }, { header: t("Currency", "العملة"), width: 10 }, { header: t("Receipt", "إيصال"), width: 10 },
+    ],
+    rows: expenses.map((e) => [e.date?.slice(0, 10), categoryLabel(e.category), (isAr && e.titleAr) || e.title, e.amount, e.currency, e.hasReceipt ? t("Yes", "نعم") : t("No", "لا")]),
+  };
+}
+
+export const exportInvoices = (list: Invoice[], format: ExportFormat, isAr: boolean, businessName?: string) => exportSheet("invoices", invoicesSheet(list, isAr), format, businessName);
+export const exportExpenses = (list: Expense[], format: ExportFormat, isAr: boolean, businessName?: string, categoryLabel?: (c: string) => string) =>
+  exportSheet("expenses", expensesSheet(list, isAr, categoryLabel), format, businessName);
 
 /** YYYY-MM-DD for "today" in Cairo (the business calendar used by the backend). */
 export function businessToday(): string {

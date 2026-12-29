@@ -1,16 +1,52 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { PageHeader } from "../v2/ui";
 import { tidyText } from "../../utils/tidyText";
 import { useApp } from "../../context/AppContext";
-import { Bell, AlertCircle, Eye, DollarSign, Calendar, CheckCheck, BellRing, Sparkles, Loader2, ChevronRight, BadgePercent, Rocket } from "lucide-react";
+import { Bell, AlertCircle, Eye, DollarSign, Calendar, CheckCheck, BellRing, Sparkles, Loader2, ChevronRight, BadgePercent, Rocket, Send } from "lucide-react";
 import { InboxNotification } from "../../types";
 import { useNotificationTarget, timeAgo } from "../notifications/useNotificationTarget";
 import { useOptionalWorkspace } from "../../os/context/WorkspaceContext";
 import { AgentFeed } from "../../os/overview/AgentFeed";
 import { DiscountDecision, usePendingDiscounts } from "../../os/ai/DiscountApprovals";
+import { raqimoApi } from "../../lib/api";
 import { onboardingDealId, StartOnboardingButton } from "../../features/lifecycle/onboarding";
 
 type Filter = "all" | "unread" | "payments" | "views" | "overdue";
+
+type PushState = "idle" | "asking" | "on" | "blocked" | "failed" | "unsupported";
+const PUSH_HELP: Partial<Record<PushState, { en: string; ar: string }>> = {
+  blocked: {
+    en: "This browser blocks Raqimo's notifications. Click the icon next to the address, allow notifications, then reload the page.",
+    ar: "هذا المتصفح يمنع إشعارات رقيمو. اضغط على الأيقونة بجانب العنوان، واسمح بالإشعارات، ثم أعد تحميل الصفحة.",
+  },
+  failed: {
+    en: "Notifications are allowed, but this browser could not be connected. You will still see everything here while Raqimo is open.",
+    ar: "الإشعارات مسموحة، لكن تعذّر ربط هذا المتصفح. ستظل ترى كل شيء هنا ما دام رقيمو مفتوحًا.",
+  },
+  unsupported: {
+    en: "This browser cannot show notifications here. On iPhone: tap Share, then Add to Home Screen, and open Raqimo from there.",
+    ar: "هذا المتصفح لا يعرض الإشعارات هنا. على الآيفون: اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية، وافتح رقيمو من هناك.",
+  },
+};
+const PLATFORM: Record<string, { en: string; ar: string }> = {
+  android: { en: "Android phone", ar: "هاتف أندرويد" }, ios: { en: "iPhone", ar: "آيفون" }, web: { en: "browser", ar: "متصفح" },
+};
+
+/** What the server says about each device, in one plain line. "Sent" is what we know; "shown" only the person can see. */
+export function testResult(r: { configured: boolean; devices: Array<{ platform: string; result: string }> }, isAr: boolean): { ok: boolean; text: string } {
+  if (!r.configured) return { ok: false, text: isAr ? "الإشعارات غير مفعّلة على الخادم." : "Push is not set up on the server." };
+  if (!r.devices.length) return { ok: false, text: isAr ? "لا يوجد جهاز مرتبط. افتح التطبيق على هاتفك واسمح بالإشعارات." : "No device is connected. Open the app on your phone and allow notifications." };
+  const names = (result: string) => r.devices.filter((d) => d.result === result).map((d) => PLATFORM[d.platform]?.[isAr ? "ar" : "en"] ?? d.platform).join(isAr ? "، " : ", ");
+  const sent = names("sent"), removed = names("removed"), failed = names("failed");
+  return {
+    ok: !!sent && !failed,
+    text: [
+      sent && (isAr ? `أُرسلت إلى: ${sent}. إن لم تظهر، راجع إعدادات الإشعارات على الجهاز.` : `Sent to: ${sent}. If it does not show, check the notification settings of that device.`),
+      failed && (isAr ? `فشلت على: ${failed}.` : `Failed on: ${failed}.`),
+      removed && (isAr ? `أجهزة قديمة أُزيلت: ${removed}.` : `Old devices removed: ${removed}.`),
+    ].filter(Boolean).join(" "),
+  };
+}
 
 const ICONS: Record<string, React.ReactNode> = {
   payment_received: <DollarSign className="w-5 h-5 text-cyan-400" aria-hidden="true" />,
@@ -31,9 +67,11 @@ export const NotificationsTab: React.FC = () => {
   const isAr = language === "ar";
   const openTarget = useNotificationTarget();
   const [filter, setFilter] = useState<Filter>("all");
-  const [push, setPush] = useState<"idle" | "asking" | "on" | "off">(
-    typeof Notification === "undefined" ? "off" : Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "off" : "idle",
-  );
+  const [push, setPush] = useState<PushState>(() =>
+    typeof Notification === "undefined" ? "unsupported" : Notification.permission === "granted" ? "asking" : Notification.permission === "denied" ? "blocked" : "idle");
+  // "Allowed" is not "working": it is on only when this browser is registered with the server.
+  useEffect(() => { if (typeof Notification !== "undefined" && Notification.permission === "granted") void turnOnPush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [test, setTest] = useState<{ busy: boolean; ok?: boolean; text?: string }>({ busy: false });
 
   const match = (n: InboxNotification) =>
     filter === "unread" ? !n.read_at
@@ -54,7 +92,13 @@ export const NotificationsTab: React.FC = () => {
   const turnOnPush = async () => {
     setPush("asking");
     const r = await enableWebPush();
-    setPush(r.success ? "on" : "off");
+    setPush(r.success ? "on" : typeof Notification !== "undefined" && Notification.permission === "denied" ? "blocked" : "failed");
+  };
+
+  const sendTest = async () => {
+    setTest({ busy: true });
+    const r = await raqimoApi.sendTestNotification();
+    setTest({ busy: false, ...(r.success && r.data ? testResult(r.data, isAr) : { ok: false, text: r.error || t("The test was not sent. Try again.", "لم تُرسل التجربة. حاول مرة أخرى.") }) });
   };
 
   const ws = useOptionalWorkspace();
@@ -69,11 +113,15 @@ export const NotificationsTab: React.FC = () => {
       <PageHeader breadcrumb={t("Settings", "الإعدادات")} title={t("Notifications", "الإشعارات")} icon={<Bell />}
         subtitle={t("When a customer opens an invoice, when a payment is recorded, and what's overdue.", "متى فتح عميلك فاتورة، ومتى سُجّلت دفعة، وما الذي تأخر.")}
         actions={<>
-          {push === "idle" || push === "asking" ? (
+          <button onClick={sendTest} disabled={test.busy} className="rqx-chip">
+            {test.busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Send className="w-3.5 h-3.5" aria-hidden="true" />}
+            {t("Send a test", "أرسل تجربة")}
+          </button>
+          {push === "idle" || push === "asking" || push === "failed" ? (
             <button onClick={turnOnPush} disabled={push === "asking"}
               className="rqx-chip">
               {push === "asking" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <BellRing className="w-3.5 h-3.5" aria-hidden="true" />}
-              {isAr ? "تنبيهات المتصفح" : "Browser alerts"}
+              {push === "failed" ? t("Try browser alerts again", "أعد محاولة تنبيهات المتصفح") : t("Browser alerts", "تنبيهات المتصفح")}
             </button>
           ) : null}
           {unreadNotificationsCount > 0 && (
@@ -82,6 +130,13 @@ export const NotificationsTab: React.FC = () => {
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" /> {isAr ? "تحديد الكل كمقروء" : "Mark all read"}
             </button>
           )}</>} />
+
+      {(PUSH_HELP[push] || test.text) && (
+        <div role="status" className="p-4 rounded-2xl border border-white/10 rq-panel space-y-1 text-xs text-white/70 leading-relaxed">
+          {PUSH_HELP[push] && <p>{isAr ? PUSH_HELP[push]!.ar : PUSH_HELP[push]!.en}</p>}
+          {test.text && <p className={test.ok ? "text-white font-semibold" : "text-amber-400 font-semibold"}>{test.text}</p>}
+        </div>
+      )}
 
       {ws && (ws.serverRole === "owner" || ws.serverRole === "admin") && (
         <AgentFeed t={(en, ar) => (isAr ? ar : en)} isAr={isAr} go={ws.setActiveSection} />

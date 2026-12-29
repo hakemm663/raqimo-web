@@ -5,6 +5,11 @@ export type CurrencyCode = "USD" | "EGP" | "SAR" | "AED";
 export type NavSectionId =
   // Command Center
   | "home"
+  | "approvals"
+  | "workflows"
+  | "live"
+  | "ops-purchasing"
+  | "kitchen"
   // Sales & Customers
   | "crm-overview"
   | "crm-leads"
@@ -51,6 +56,7 @@ export type NavSectionId =
   | "expenses"
   | "customers"
   | "reports"
+  | "accounts"
   // Intelligence
   | "ai"
   | "ai-providers"
@@ -69,6 +75,7 @@ export type NavSectionId =
   | "settings-plan"
   | "settings-ai"
   | "settings-automations"
+  | "system-health"
   | "docs";
 
 export interface TeamMember {

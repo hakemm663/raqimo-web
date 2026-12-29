@@ -1,3 +1,4 @@
+import { ConsentCard } from "../../features/workflows/ConsentCard";
 import { Avatar } from "../../components/v2/Avatar";
 import { DateField } from "@/src/components/ui/date-field";
 import React, { useState } from "react";
@@ -121,6 +122,8 @@ export const ContactDrawer: React.FC<{ id: string; onClose: () => void; onChange
           <div className="p-3 rounded-2xl rq-panel border border-white/5"><p className="text-white/40">{t("Owes you", "مستحق")}</p><p className={`font-black ${stmt.data.totals.outstanding > 0 ? "text-amber-400" : "text-white"}`}>{money(stmt.data.totals.outstanding)}</p></div>
         </div>
       )}
+
+      <ConsentCard customerId={p.id} canWrite={canWrite} />
 
       <section className="space-y-2">
         <h3 className="text-xs font-black text-white">{t("Deals", "الصفقات")}</h3>

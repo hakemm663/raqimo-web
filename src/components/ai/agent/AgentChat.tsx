@@ -9,7 +9,8 @@
  * fallback to `/ai/ask`. Everything shown is real run data; parts the backend
  * did not send are not rendered.
  */
-import React, { useCallback, useEffect, useMemo } from "react";
+import { AnswerCharts } from "./AnswerCharts";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { ArrowDown, Check, Copy, History, Maximize2, MessageSquarePlus, Mic, Pencil, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
 import { Bubble, BubbleContent } from "@/src/components/ui/bubble";
 import { Button } from "@/src/components/ui/button";
@@ -33,6 +34,7 @@ import { AgentMarkdown } from "./AgentMarkdown";
 import { ErrorRow, PendingRow, ReasoningRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
 import { ProposalConfirmation } from "./ProposalConfirmation";
 import { PlanCard } from "./PlanCard";
+import { pictureAfterSave } from "../../../os/social/postCard";
 import { ChatHistory } from "./ChatHistory";
 import { ContextUsage, PromptInput, QueueRow, SuggestionRow } from "./AgentComposer";
 
@@ -63,6 +65,20 @@ const CopyButton: React.FC<{ text: string; t: T; label?: string }> = ({ text, t,
   );
 };
 
+/** A campaign is several posts: one tap saves them all as drafts. Each card can still be rejected or edited first. */
+const ApproveAll: React.FC<{ turn: AssistantTurn; t: T; onDecide: (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => Promise<void> | void }> = ({ turn, t, onDecide }) => {
+  const [busy, setBusy] = useState(false);
+  const waiting = turn.proposals.filter((p) => p.tool === "draft_social_post" && (p.arguments?.mode ?? "draft") === "draft" && p.autonomy !== "suggest"
+    && !p.problems?.length && ["pending", "failed"].includes(turn.proposalStates[p.id]?.status ?? "pending"));
+  if (waiting.length < 2 && !busy) return null;
+  return (
+    <Button size="sm" className="self-start" disabled={busy} data-testid="ai-approve-all" onClick={async () => {
+      setBusy(true);
+      try { for (const p of waiting) await onDecide(turn, p, true); } finally { setBusy(false); }
+    }}>{busy ? t("Saving the drafts…", "جارٍ حفظ المسودات…") : t(`Save all ${waiting.length} as drafts`, `احفظ الـ ${waiting.length} كمسودات`)}</Button>
+  );
+};
+
 const AssistantMessage: React.FC<{
   turn: AssistantTurn;
   isLast: boolean;
@@ -70,26 +86,31 @@ const AssistantMessage: React.FC<{
   isAr: boolean;
   t: T;
   onNavigate?: (s: NavSectionId) => void;
-  onDecide: (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => void;
+  onDecide: (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => Promise<void> | void;
 }> = ({ turn, isLast, busy, isAr, t, onNavigate, onDecide }) => {
   const live = turn.status === "pending" || turn.status === "streaming";
   // The "answer" step is the reply itself; it is listed only when it failed (e.g. the run hit its time budget).
+  const { business } = useApp();
   const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
-  const hasActivity = !!turn.reasoning?.text || steps.length > 0;
+  // The model thinks in English. In the Arabic app that is noise; the steps below say the same in Arabic.
+  const thinking = turn.reasoning?.text && (!isAr || /[\u0600-\u06ff]/.test(turn.reasoning.text)) ? turn.reasoning.text : null;
+  const hasActivity = !!thinking || steps.length > 0;
   return (
     <Message data-testid="ai-assistant-turn" data-status={turn.status} className="group/turn">
       <MessageContent className="gap-3">
         {hasActivity && (
           <Trace>
-            {turn.reasoning?.text && (
-              <ReasoningRow text={turn.reasoning.text} durationMs={turn.reasoning.durationMs} running={live && !turn.answer} t={t} />
+            {thinking && (
+              <ReasoningRow text={thinking} durationMs={turn.reasoning?.durationMs} running={live && !turn.answer} t={t} />
             )}
             {steps.length > 0 && <StepsRow steps={steps} turnStatus={turn.status} t={t} />}
           </Trace>
         )}
         {live && !hasActivity && !turn.answer && <PendingRow t={t} />}
         {turn.answer && <AgentMarkdown text={turn.answer} onNavigate={onNavigate} />}
-        {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} t={t} />}
+        {turn.status === "done" && !!turn.charts?.length && <AnswerCharts charts={turn.charts} isAr={isAr} t={t} businessName={business?.businessName} />}
+        {turn.plan && <PlanCard plan={turn.plan} proposals={turn.proposals} states={turn.proposalStates} steps={turn.steps} t={t} />}
+        <ApproveAll turn={turn} t={t} onDecide={onDecide} />
         {turn.proposals.map((p) => (
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}
             onEdit={() => agentChat.editDraft(t(`Change this before doing it — ${p.summary || actionLabel(p.tool, false)}: `, `غيّر هذا قبل التنفيذ — ${p.summary || actionLabel(p.tool, true)}: `))} />
@@ -215,6 +236,10 @@ export const AgentChat: React.FC<{
   const onDecide = useCallback(async (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => {
     const r = await agentChat.decide(turn.id, p, confirm);
     if (r.ok && confirm) {
+      // The picture is drawn here (the server has no canvas) and put on the draft that was just saved.
+      if (p.tool === "draft_social_post" && !(await pictureAfterSave(r.result, p.arguments ?? {}, { name: app.business.businessName || "", logoUrl: app.business.logoUrl }, (p.step ?? 1) - 1))) {
+        ws?.pushToast(t("Saved without the picture", "تم الحفظ بدون الصورة"), t("Open the draft in Publishing and press Make the picture.", "افتح المسودة في النشر واضغط «اعمل الصورة»."), "warning");
+      }
       window.dispatchEvent(new CustomEvent(AI_ACTION_EVENT, { detail: { tool: p.tool } }));
       ws?.pushToast(t("Saved", "تم الحفظ"), p.summary, "success");
       void app.refreshData();

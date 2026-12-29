@@ -52,6 +52,7 @@ const SECTION: Record<string, NavSectionId> = {
   orders: "ops-orders", deliveries: "ops-deliveries", tasks: "tasks-my", leave: "hr-leave", crm: "crm-deals",
   followups: "crm-followups", inventory: "ops-inventory", proposals: "proposals", expenses: "expenses",
   budgets: "expenses", billing: "settings-plan", home: "home", social: "social-inbox", "social-publishing": "social-publishing",
+  "system-health": "system-health", approvals: "approvals", workflows: "workflows", purchasing: "ops-purchasing",
 };
 const CAT: Record<string, WorkspaceNotification["category"]> = {
   orders: "ops", deliveries: "ops", inventory: "ops", tasks: "ops", leave: "hr", crm: "crm", followups: "crm",
@@ -66,7 +67,7 @@ export function toWorkspaceNotification(n: any): WorkspaceNotification {
   return {
     id: `srv_${n.id}`,
     titleEn: n.title_en, titleAr: n.title_ar, descriptionEn: n.body_en, descriptionAr: n.body_ar,
-    category: (route && CAT[route]) || (social ? "social" : type.startsWith("ai") ? "ai" : "finance"),
+    category: (route && CAT[route]) || (social ? "social" : type.startsWith("ai") || type.startsWith("post_") ? "ai" : "finance"),
     unread: !n.read_at,
     createdAt: n.created_at,
     targetSection: (route && SECTION[route]) || (social ? "social-inbox"

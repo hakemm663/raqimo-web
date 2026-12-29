@@ -116,3 +116,22 @@ export const STEP_TARGET: Record<StepKey, NavSectionId | null> = {
 export function stepTarget(key: string): NavSectionId | null {
   return (STEP_TARGET as Record<string, NavSectionId | null>)[key] ?? null;
 }
+
+/** Shops need something to sell first; the others can bill right away. */
+const FIRST: Record<"goods" | "work", StepKey[]> = {
+  goods: ["first_product", "first_order", "first_invoice"],
+  work: ["first_invoice", "first_proposal", "first_customer"],
+};
+const GOODS = new Set(["retail", "pharmacy", "restaurant", "ecommerce"]);
+
+/** The one thing to do now: the first open step on the way to a first invoice or order. */
+export function firstAction(businessType: string, steps: readonly OnboardingStep[]): OnboardingStep | null {
+  const order = FIRST[GOODS.has(businessType) ? "goods" : "work"];
+  const result = order.includes("first_order") ? "first_order" : "first_invoice";
+  if (steps.some((s) => s.key === result && s.status === "completed")) return null;
+  for (const key of order) {
+    const s = steps.find((x) => x.key === key);
+    if (s?.status === "pending" && stepTarget(key)) return s;
+  }
+  return null;
+}

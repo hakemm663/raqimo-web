@@ -32,7 +32,7 @@ describe("DateField", () => {
     render(<DateField aria-label="Paid on" value="2026-12-10" max="2026-12-20" onChange={(e) => onChange(e.target.value)} />);
     await userEvent.click(screen.getByRole("button", { name: /Paid on/ }));
     const cell = (d: string) => document.querySelector<HTMLButtonElement>(`[data-day="${d}"] button`)!;
-    await waitFor(() => expect(cell("2026-12-15")).toBeTruthy());
+    await waitFor(() => expect(cell("2026-12-15")).toBeTruthy(), { timeout: 4000 }); // the calendar loads on first open; a busy CI machine needs over a second
     expect(cell("2026-12-21").disabled).toBe(true);
     await userEvent.click(cell("2026-12-15"));
     expect(onChange).toHaveBeenCalledWith("2026-12-15");

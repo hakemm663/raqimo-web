@@ -64,10 +64,13 @@ export default defineConfig(({ mode }) => {
           // (eager), even though only the lazy Dashboard/Insights tabs use it.
           // Left to Rollup it auto-splits into a shared chunk loaded on demand,
           // keeping initial eager JS well under the 250 KB-gzip budget.
-          manualChunks: {
-            supabase: ['@supabase/supabase-js'],
-            firebase: ['firebase/app', 'firebase/messaging'],
-            motion: ['motion/react'],
+          // React and the module loader get their own chunk on purpose: otherwise they land inside
+          // `motion`, and every visitor downloads the whole animation library before the first paint.
+          manualChunks(id) {
+            if (/vite\/preload-helper|commonjsHelpers|node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+            if (/node_modules\/(@supabase|iceberg-js)\//.test(id)) return 'supabase';
+            if (/node_modules\/(@firebase|firebase|idb)\//.test(id)) return 'firebase';
+            if (/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id)) return 'motion';
           },
         },
       },

@@ -22,6 +22,14 @@ describe("live refresh", () => {
     expect(got).toEqual([["invoices", "payments"]]);
     off();
   });
+  it("the settings copy the page saves by itself does not load every page again; a real settings change does", () => {
+    const { got, off } = heard();
+    noteWrite("/workspace/state/businessProfile"); vi.advanceTimersByTime(400);
+    expect(got).toEqual([]);
+    noteWrite("/workspace/profile"); vi.advanceTimersByTime(400);
+    expect(got).toEqual([["workspace"]]);
+    off();
+  });
   it("a heartbeat or a question to the AI is not a change; a confirmed AI action is", () => {
     const { got, off } = heard();
     noteWrite("/hr/attendance/ping"); noteWrite("/ai/ask"); noteWrite("/notifications/1/read");

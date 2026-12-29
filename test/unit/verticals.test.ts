@@ -12,7 +12,7 @@ import { ALL_SECTIONS, OFF_SIDEBAR_SECTIONS } from '../../src/features/verticals
 import { buildNav, visibleSections } from '../../src/features/verticals/nav';
 
 const BACKEND_BUSINESS_TYPES = ['freelancer', 'agency', 'services', 'retail', 'pharmacy', 'furniture', 'restaurant', 'ecommerce', 'other'];
-const ALL_MODULES = ['dashboard', 'invoices', 'expenses', 'customers', 'products', 'proposals', 'crm', 'orders', 'pos', 'inventory', 'deliveries', 'projects', 'tasks', 'team', 'attendance', 'reports', 'ai', 'social', 'settings'];
+const ALL_MODULES = ['dashboard', 'invoices', 'expenses', 'customers', 'products', 'proposals', 'crm', 'orders', 'pos', 'inventory', 'deliveries', 'projects', 'tasks', 'team', 'attendance', 'reports', 'ai', 'social', 'settings', 'purchasing', 'workflows'];
 const CORE = ['dashboard', 'invoices', 'expenses', 'customers', 'products', 'reports', 'ai', 'team', 'settings'];
 // TYPE_PRESETS + the 'attendance' module /workspace/context always adds.
 const PRESET: Record<string, string[]> = {
@@ -23,6 +23,8 @@ const PRESET: Record<string, string[]> = {
 
 const idOf = (e: NavEntry) => (typeof e === 'string' ? e : e.id);
 const sidebarSections = ALL_SECTIONS.filter((s) => !OFF_SIDEBAR_SECTIONS.has(s));
+/** The kitchen screen is only for a restaurant. */
+const pagesOf = (type: string) => sidebarSections.filter((s) => s !== 'kitchen' || type === 'restaurant').sort();
 
 describe('vertical registry', () => {
   it('uses exactly the business types the backend accepts', () => {
@@ -71,14 +73,14 @@ describe('buildNav', () => {
 
   it('keeps the full generic workspace for a business that chose "other"', () => {
     const ids = visibleSections({ businessType: 'other', role: 'owner', modules: ALL_MODULES }).map((i) => i.id);
-    expect(ids.sort()).toEqual([...sidebarSections].sort());
+    expect(ids.sort()).toEqual(pagesOf('other'));
   });
 
   it('never lists a section twice and reaches every page when all modules are on', () => {
     for (const type of BUSINESS_TYPES) {
       const ids = visibleSections({ businessType: type, role: 'owner', modules: ALL_MODULES }).map((i) => i.id);
       expect(new Set(ids).size, type).toBe(ids.length);
-      expect(ids.sort(), type).toEqual([...sidebarSections].sort());
+      expect(ids.sort(), type).toEqual(pagesOf(type));
     }
   });
 
@@ -109,6 +111,16 @@ describe('buildNav', () => {
     expect(ids).not.toContain('social-inbox'); // no CRM access → no channels
     expect(ids).not.toContain('hr-approvals'); // managers only
     expect(items.find((i) => i.id === 'hr-overview')?.en).toBe('My HR');
+  });
+
+  it('gives approvals to the people who can answer, and the engine and suppliers to the right roles', () => {
+    const ids = (role: string, businessType = 'retail') => visibleSections({ businessType, role, modules: ALL_MODULES }).map((i) => i.id);
+    for (const r of ['owner', 'admin', 'sales', 'accountant', 'staff']) expect(ids(r), r).toContain('approvals');
+    for (const r of ['courier', 'cashier', 'viewer']) expect(ids(r), r).not.toContain('approvals');
+    expect(ids('sales')).not.toContain('workflows');
+    expect(ids('sales')).not.toContain('ops-purchasing');
+    expect(ids('staff')).toContain('ops-purchasing');
+    expect(ids('staff', 'restaurant')).toContain('kitchen');
   });
 
   it('shows badges only when there is something to count', () => {

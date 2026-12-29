@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { confirmDialog } from "../ConfirmHost";
 import { vatPercent } from "../../lib/vat";
 import {
-  X, Send, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox,
+  X, Send, Share2, Download, Wallet, Ban, Trash2, MessageCircle, Loader2, AlertCircle, ExternalLink, Inbox, Printer,
 } from "lucide-react";
 import { useApp, mapApiInvoice } from "../../context/AppContext";
 import { raqimoApi } from "../../lib/api";
+import { printPdf, saveFile } from "../../lib/saveFile";
 import { supabase } from "../../lib/supabase";
 import { formatCurrency, formatDate, getStatusBadge, generateWhatsAppLink, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
 import { Invoice, PaymentMethod } from "../../types";
@@ -100,22 +101,16 @@ export const InvoiceDetailDrawer: React.FC = () => {
     return res.ok;
   };
 
-  const downloadPdf = async () => {
+  const withPdf = async (key: "pdf" | "print", use: (pdf: Blob) => void) => {
     if (!invoice) return;
-    await run("pdf", async () => {
-      const res = await raqimoApi.downloadInvoicePdf(invoice.id);
+    await run(key, async () => {
+      const res = await raqimoApi.downloadInvoicePdf(invoice.id, isAr ? "ar" : "en");
       if (!res.success || !res.data) return { ok: false, error: res.error };
-      const url = URL.createObjectURL(res.data);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${invoice.invoiceNumber}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      use(res.data);
       return { ok: true };
     });
   };
+  const downloadPdf = () => withPdf("pdf", (pdf) => saveFile(pdf, `${invoice?.invoiceNumber ?? "invoice"}.pdf`));
 
   const shareUrl = invoice ? `${window.location.origin}/i/${invoice.publicShareToken}` : "";
   const reminder = invoice && invoice.customerPhone && invoice.balanceDue > 0
@@ -231,6 +226,11 @@ export const InvoiceDetailDrawer: React.FC = () => {
                 {invoice.status !== "draft" && (
                   <button disabled={!!busy} onClick={downloadPdf} className="py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
                     {busy === "pdf" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
+                  </button>
+                )}
+                {invoice.status !== "draft" && (
+                  <button disabled={!!busy} onClick={() => void withPdf("print", printPdf)} className="py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+                    {busy === "print" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} {isAr ? "طباعة" : "Print"}
                   </button>
                 )}
                 {canRemind && (waConnected === false || remind?.kind === "fallback") ? (

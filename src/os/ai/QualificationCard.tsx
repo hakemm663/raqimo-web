@@ -10,7 +10,7 @@ const FIT: Record<Qualification["fit"], { en: string; ar: string; tone: "green" 
 };
 
 /** What the AI salesperson learned about a lead: answers, fit score, stage and the next step. Real data only. */
-export const QualificationCard: React.FC<{ q: Qualification; isAr: boolean; compact?: boolean }> = ({ q, isAr, compact }) => {
+export const QualificationCard: React.FC<{ q: Qualification; isAr: boolean; compact?: boolean; hasDeal?: boolean }> = ({ q, isAr, compact, hasDeal }) => {
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const f = FIT[q.fit];
   const FitIcon = f.icon;
@@ -45,7 +45,7 @@ export const QualificationCard: React.FC<{ q: Qualification; isAr: boolean; comp
       {q.missingQuestions.length > 0 && (
         <p className="text-white/50">{t("Still to ask", "لم يُسأل بعد")}: <span className="text-white/80">{q.missingQuestions.map((k) => answerLabel(k, isAr)).join(isAr ? "، " : ", ")}</span></p>
       )}
-      {q.nextAction && q.nextAction.type !== "none" && (
+      {q.nextAction && q.nextAction.type !== "none" && !(hasDeal && q.nextAction.type === "create_deal") && (
         <p className={`flex items-start gap-1.5 p-2 rounded-xl border ${q.nextAction.type === "handoff" ? "bg-amber-500/10 border-amber-500/20 text-amber-200" : "bg-cyan-500/10 border-cyan-500/20 text-cyan-200"}`}>
           <ArrowRight className="w-3.5 h-3.5 mt-0.5 shrink-0 rtl:rotate-180" />
           <span><b>{t("Next", "التالي")}:</b> {nextActionLabel(q.nextAction.type, isAr)}{q.nextAction.questionKey ? ` — ${answerLabel(q.nextAction.questionKey, isAr)}` : ""}{q.nextAction.reason ? <span className="block opacity-80" dir="auto">{q.nextAction.reason}</span> : null}</span>
