@@ -4,6 +4,7 @@ import { supabase } from "../../lib/supabase";
 import { navigate } from "../../lib/navigation";
 import { RaqimoLogo } from "../RaqimoLogo";
 import { useApp } from "../../context/AppContext";
+import { authMessage, type AuthFailure } from "../../lib/authMessages";
 
 /**
  * /auth/callback — completes an OAuth (Google) or email-link sign-in.
@@ -31,20 +32,20 @@ export const AuthCallback: React.FC = () => {
       }
     });
 
-    const fallbackMsg = isAr ? "تعذّر إكمال تسجيل الدخول. حاول مرة أخرى." : "Couldn't complete sign-in. Please try again.";
+    const say = (e?: AuthFailure | null) => authMessage(e, isAr, ["We could not finish signing you in. Please try again.", "تعذّر إكمال تسجيل الدخول. حاول مرة أخرى."]);
 
-    const readError = (): string | null => {
+    const readError = (): AuthFailure | null => {
       const q = new URLSearchParams(window.location.search);
       const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const desc =
         q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
-      return desc ? decodeURIComponent(desc.replace(/\+/g, " ")) : null;
+      return desc ? { code: q.get("error_code") || h.get("error_code") || q.get("error") || h.get("error") || undefined, message: desc.replace(/\+/g, " ") } : null;
     };
 
     const complete = async () => {
       const providerError = readError();
       if (providerError) {
-        if (!cancelled) setError(providerError);
+        if (!cancelled) setError(say(providerError));
         return;
       }
 
@@ -69,7 +70,7 @@ export const AuthCallback: React.FC = () => {
       if (code) {
         const { data: ex, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
         if (ex?.session) { finish(); return; }
-        if (!cancelled) setError((exErr || initErr)?.message || fallbackMsg);
+        if (!cancelled) setError(say(exErr || initErr));
         return;
       }
 
@@ -79,7 +80,7 @@ export const AuthCallback: React.FC = () => {
       }
 
       if (initErr) {
-        if (!cancelled) setError(initErr.message || fallbackMsg);
+        if (!cancelled) setError(say(initErr));
         return;
       }
 
@@ -91,7 +92,7 @@ export const AuthCallback: React.FC = () => {
         const { data } = await supabase.auth.getSession();
         if (data.session) { finish(); return; }
       }
-      if (!cancelled) setError(fallbackMsg);
+      if (!cancelled) setError(say());
     };
 
     const finish = () => {
@@ -112,12 +113,12 @@ export const AuthCallback: React.FC = () => {
   }, [isAr]);
 
   return (
-    <div className="min-h-screen rq-canvas flex items-center justify-center text-white font-sans p-4">
+    <div className="min-h-screen rq-canvas rq-auth flex items-center justify-center text-white font-sans p-4">
       <div className="w-full max-w-sm text-center space-y-5">
         <RaqimoLogo className="w-12 h-12 mx-auto" />
         {error ? (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono flex items-start gap-2 text-left rtl:text-right">
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm flex items-start gap-2 text-left rtl:text-right">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>

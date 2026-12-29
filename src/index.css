@@ -519,3 +519,8 @@ html {
 @keyframes rq-day-pulse { 50% { opacity: .45 } }
 @keyframes rq-day-flow { to { background-position: -200% 0 } }
 @media (prefers-reduced-motion: reduce) { .rq-live-dot, .rq-day-seg, .rq-day-now { animation: none !important; transition: none !important; } }
+
+/* Sign-in pages load before os.css, so they need its readable light-mode accents themselves. */
+:root[data-theme="light"] .rq-auth .text-rose-400 { color: #BE123C; }
+:root[data-theme="light"] .rq-auth .text-emerald-400 { color: #047857; }
+:root[data-theme="light"] .rq-auth :is(.text-cyan-400, .text-brand-teal) { color: #0369A1; }

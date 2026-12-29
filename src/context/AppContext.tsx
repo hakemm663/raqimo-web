@@ -123,7 +123,9 @@ interface AppContextType {
   dataError: boolean;
   retryDataLoad: () => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
-  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any }>;
+  /** `needsConfirmation`: the account waits for the link in the email; nobody is signed in yet. */
+  signUpWithEmail: (email: string, pass: string, businessName?: string, ownerName?: string) => Promise<{ error: any; needsConfirmation?: boolean }>;
+  resendConfirmation: (email: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<void>;
   sendPasswordResetOtp: (email: string) => Promise<{ error: any }>;
   verifyRecoveryOtp: (email: string, token: string) => Promise<{ error: any }>;
@@ -755,7 +757,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const waitMs = signInCooldownRemaining(email);
     if (waitMs > 0) {
       const secs = Math.ceil(waitMs / 1000);
-      return { error: { message: `Too many attempts. Please wait ${secs} second${secs === 1 ? "" : "s"} and try again.` } };
+      return { error: { code: "too_many_attempts", message: `Too many attempts. Please wait ${secs} second${secs === 1 ? "" : "s"} and try again.` } };
     }
     const res = await supabase.auth.signInWithPassword({ email, password: pass });
     if (!res.error && res.data.user) {
@@ -790,6 +792,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setShowLandingPage(false); setActiveTab("dashboard");
       await fetchApiData();
     }
+    return { error: res.error, needsConfirmation: !res.error && !res.data.session };
+  };
+
+  const resendConfirmation = async (email: string) => {
+    if (!isSupabaseConfigured) return { error: { message: "Sign-up is not available right now." } };
+    const res = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin + "/auth/callback" } });
     return { error: res.error };
   };
 
@@ -1253,7 +1261,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showLandingPage, setShowLandingPage,
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
         dataError, retryDataLoad: () => { loadedForUserRef.current = null; fetchApiData(); },
-        signInWithEmail, signUpWithEmail, signInWithGoogle,
+        signInWithEmail, signUpWithEmail, resendConfirmation, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         enableWebPush,
         googleAuthEnabled, isGoogleLinked, linkGoogle, unlinkGoogle,

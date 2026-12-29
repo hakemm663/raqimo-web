@@ -1,7 +1,7 @@
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Globe, Loader2, Lock, MinusCircle, Moon, PartyPopper, Sparkles, Sun, X,
+  ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Globe, Loader2, Lock, MinusCircle, Moon, Sparkles, Sun, X,
 } from "lucide-react";
 import { RaqimoLogo } from "../../os/components/RaqimoLogo";
 import { useApp } from "../../context/AppContext";
@@ -12,15 +12,17 @@ import { GlassCard, LoadError } from "../../components/v2/ui";
 import { buildNav } from "../verticals/nav";
 import { SHARED_TAIL, VERTICAL_LIST, VERTICALS, isBusinessType, type BusinessType } from "../verticals/registry";
 import type { ModuleKey } from "../verticals/sections";
+import { cleanPhone } from "../../lib/authMessages";
 import { onboardingApi } from "./onboardingApi";
 import {
-  OPTIONAL_MODULES, modulesToSave, optionalOn, stepTarget, type OnboardingSteps,
+  OPTIONAL_MODULES, firstAction, modulesToSave, optionalOn, stepTarget, type OnboardingSteps,
 } from "./onboardingModel";
 
 const SHARED_GROUP_IDS = new Set(SHARED_TAIL.map((g) => g.id));
 
-type StepId = "type" | "profile" | "tools" | "preview" | "checklist" | "done";
-const FLOW: StepId[] = ["type", "profile", "tools", "preview", "checklist", "done"];
+type StepId = "type" | "profile" | "tools" | "preview" | "checklist";
+/** Three screens to a first result. Choosing tools is a side road from the second one. */
+const FLOW: StepId[] = ["type", "profile", "checklist"];
 const CURRENCIES: CurrencyCode[] = ["EGP", "USD", "SAR", "AED", "EUR"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,8 +41,9 @@ interface Props {
 }
 
 /**
- * Business setup after sign-up: type → profile → tools → preview → first
- * steps. Saves through the real API only: the business profile
+ * Business setup after sign-up: type → details (saved with the usual tools of
+ * that type) → first result. Tools and preview are optional. Saves through the
+ * real API only: the business profile
  * (PATCH /businesses/:id), type + modules (PATCH /workspace/profile) and the
  * per-type checklist (/workspace/onboarding-steps). Every step can be left.
  */
@@ -153,8 +156,8 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
   if (!open) return null;
 
-  const index = FLOW.indexOf(step);
-  const visibleSteps = FLOW.length - 1; // "done" is not counted
+  const index = step === "tools" || step === "preview" ? 1 : FLOW.indexOf(step);
+  const visibleSteps = FLOW.length;
 
   // ── Step transitions ──────────────────────────────────────────────────────
   const fromType = () => {
@@ -168,14 +171,16 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
     setStep("profile");
   };
 
-  const fromProfile = async () => {
+  const fromProfile = async (then: "save" | "tools") => {
     setError(null);
     if (!name.trim()) return setError(t("Enter your business name.", "اكتب اسم نشاطك التجاري."));
     if (email.trim() && !EMAIL_RE.test(email.trim())) return setError(t("That email doesn't look right.", "البريد الإلكتروني غير صحيح."));
+    const tel = cleanPhone(phone);
+    if (tel === null) return setError(t("This phone number is not complete. Example: 01012345678", "رقم الهاتف غير مكتمل. مثال: 01012345678"));
     const b = app.business;
     const changes: Partial<BusinessProfile> = {};
     if (name.trim() !== (b.businessName || "")) changes.businessName = name.trim();
-    if (phone.trim() !== (b.phone || "")) changes.phone = phone.trim();
+    if (tel !== (b.phone || "")) changes.phone = tel;
     if (email.trim() !== (b.email || "")) changes.email = email.trim();
     if (address.trim() !== (b.address || "")) changes.address = address.trim();
     if (currency !== b.defaultCurrency) changes.defaultCurrency = currency;
@@ -187,7 +192,8 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
         return setError(typeof res.error === "string" ? res.error : t("We couldn't save your profile. Try again.", "تعذّر حفظ ملفك. حاول مرة أخرى."));
       }
     }
-    setStep("tools");
+    if (then === "tools") setStep("tools");
+    else await saveWorkspace();
   };
 
   const saveWorkspace = async () => {
@@ -359,7 +365,11 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               </label>
             </GlassCard>
             {errorBox}
-            {footer(back("type"), next(() => void fromProfile(), t("Save and continue", "حفظ ومتابعة")))}
+            {footer(back("type"), next(() => void fromProfile("save"), t("Set up my workspace", "جهّز مساحة عملي")))}
+            <p className="text-sm text-white/65 text-center">
+              {t(`You get the usual tools for ${vertical?.name.en ?? "your business"}.`, `ستحصل على الأدوات المعتادة لنشاط ${vertical?.name.ar ?? "ك"}.`)}{" "}
+              <button type="button" className="underline font-semibold text-white/85 cursor-pointer" disabled={saving} onClick={() => void fromProfile("tools")}>{t("Choose them myself", "أختارها بنفسي")}</button>
+            </p>
           </div>
         );
 
@@ -460,11 +470,13 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
 
       case "checklist": {
         const steps = checklist?.steps ?? [];
+        const now = checklist ? firstAction(checklist.businessType, steps) : null;
+        const nowTarget = now && stepTarget(now.key);
         return (
           <div className="space-y-5 max-w-2xl mx-auto">
             {title(
-              "Your first steps",
-              "خطواتك الأولى",
+              "Your workspace is ready",
+              "مساحة عملك جاهزة",
               "Raqimo ticks each one off as soon as it's done in your account.",
               "يضع رقيمو علامة على كل خطوة بمجرد إتمامها في حسابك.",
             )}
@@ -477,6 +489,17 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               </GlassCard>
             ) : (
               <>
+                {now && nowTarget && (
+                  <GlassCard className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-cyan-500/40">
+                    <div>
+                      <p className="rqx-eyebrow">{t("Start here", "ابدأ من هنا")}</p>
+                      <p className="text-lg font-black text-white mt-1">{isAr ? now.labelAr : now.labelEn}</p>
+                    </div>
+                    <button type="button" className={PRIMARY_BTN} onClick={() => onGo(nowTarget)} data-testid="first-action">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />{t("Do it now", "نفّذها الآن")}
+                    </button>
+                  </GlassCard>
+                )}
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] text-white/60">
                     <span>{t("Progress", "التقدّم")}</span>
@@ -487,7 +510,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                   </div>
                 </div>
                 <ul className="space-y-2">
-                  {steps.map((s) => {
+                  {steps.filter((s) => s.key !== now?.key).map((s) => {
                     const target = stepTarget(s.key);
                     const done = s.status === "completed";
                     const skipped = s.status === "skipped";
@@ -513,7 +536,7 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
                         {!done && (
                           <div className="flex items-center gap-1.5 shrink-0">
                             {!skipped && target && (
-                              <button type="button" className={`${PRIMARY_BTN} h-9 px-3 text-xs`} onClick={() => onGo(target)}>
+                              <button type="button" className={`${now ? GHOST_BTN : PRIMARY_BTN} h-9 px-3 text-xs`} onClick={() => onGo(target)}>
                                 {t("Start", "ابدأ")}
                               </button>
                             )}
@@ -534,27 +557,10 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               </>
             )}
             {errorBox}
-            {footer(null, next(() => setStep("done"), t("Finish", "إنهاء")))}
+            {footer(null, <button type="button" className={GHOST_BTN} onClick={() => onGo("home")}>{t("Go to my workspace", "اذهب إلى مساحة عملي")}<ArrowRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /></button>)}
           </div>
         );
       }
-
-      case "done":
-        return (
-          <GlassCard className="max-w-xl mx-auto text-center space-y-4 py-10">
-            <div className="rqx-icon-tile w-14 h-14 mx-auto" aria-hidden="true"><PartyPopper className="w-6 h-6" /></div>
-            {title(
-              "You're all set",
-              "كل شيء جاهز",
-              "Your workspace is ready. You can reopen setup any time from your account menu.",
-              "مساحة عملك جاهزة. يمكنك فتح الإعداد مرة أخرى في أي وقت من قائمة حسابك.",
-            )}
-            <button type="button" className={`${PRIMARY_BTN} mx-auto`} onClick={() => onGo("home")}>
-              <Sparkles className="w-4 h-4" />
-              {t("Go to my workspace", "اذهب إلى مساحة عملي")}
-            </button>
-          </GlassCard>
-        );
     }
   })();
 
@@ -569,14 +575,12 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
               <p className="text-[10px] text-white/50 truncate">{t("Business setup", "إعداد النشاط")}</p>
             </div>
           </div>
-          {step !== "done" && (
-            <div className={`flex items-center gap-2 text-[11px] text-white/60 ${isAr ? "" : "font-mono"}`} aria-live="polite">
+          <div className={`flex items-center gap-2 text-[11px] text-white/60 ${isAr ? "" : "font-mono"}`} aria-live="polite">
               <span>{isAr ? `الخطوة ${index + 1} من ${visibleSteps}` : `Step ${index + 1} of ${visibleSteps}`}</span>
               <div className="hidden sm:block w-32 h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div className="h-full bg-brand-gradient transition-all" style={{ width: `${Math.round(((index + 1) / visibleSteps) * 100)}%` }} />
               </div>
-            </div>
-          )}
+          </div>
           <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -597,9 +601,9 @@ export const OnboardingWizard: React.FC<Props> = ({ open, onClose, onGo }) => {
             <span>{isAr ? "EN" : "العربية"}</span>
           </button>
           <button type="button" onClick={onClose} disabled={saving} className={`${GHOST_BTN} px-3`}>
-            {step === "checklist" || step === "done" ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+            {step === "checklist" ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
             <span className="hidden sm:inline">
-              {step === "checklist" || step === "done" || businessType ? t("Close", "إغلاق") : t("Set up later", "لاحقاً")}
+              {step === "checklist" || businessType ? t("Close", "إغلاق") : t("Set up later", "لاحقاً")}
             </span>
           </button>
           </div>
