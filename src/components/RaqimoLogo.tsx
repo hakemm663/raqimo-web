@@ -10,7 +10,7 @@ export const RaqimoLogo: React.FC<{ className?: string; title?: string }> = ({
   title = "Raqimo",
 }) => (
   <img
-    src="/raqimo_logo.png"
+    src="/raqimo-logo-192.webp"
     alt={title}
     className={`${className} rounded-xl object-contain shrink-0`}
     draggable={false}

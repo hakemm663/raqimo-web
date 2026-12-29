@@ -17,8 +17,11 @@ const GROUPS: Topic[][] = [
   ["social", "crm", "customers"],
   ["businesses", "workspace", "reports"],
 ];
-/** Writes that change nothing on screen, or happen on their own (a heartbeat must not start a refresh). */
-const QUIET = /^\/(auth|me|app|public|pay|ai\/(ask|conversations)|notifications|billing\/quote)\b|\/(ping|presence|heartbeat|read|typing|preview|validate|activity)(\/|\?|$)/;
+/**
+ * Writes that change nothing on screen, or happen on their own (a heartbeat must not start a refresh).
+ * `workspace/state` is the settings copy this page saves by itself: announcing it loaded every page twice at start.
+ */
+const QUIET = /^\/(auth|me|app|public|pay|workspace\/state|ai\/(ask|conversations)|notifications|billing\/quote)\b|\/(ping|presence|heartbeat|read|typing|preview|validate|activity)(\/|\?|$)/;
 
 const listeners = new Set<Listener>();
 let reading: Set<Topic> | null = null;

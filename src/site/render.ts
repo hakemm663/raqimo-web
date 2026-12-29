@@ -146,7 +146,7 @@ function footer(page: PageKey, lang: Lang): string {
   const addr =
     lang === "ar" ? site.registeredAddressAr : site.registeredAddress;
   const col = (title: string, items: string) =>
-    `<div class="fcol"><h3>${esc(title)}</h3><ul>${items}</ul></div>`;
+    `<div class="fcol"><h2>${esc(title)}</h2><ul>${items}</ul></div>`;
   const li = (label: string, href: string) => `<li><a href="${href}">${esc(label)}</a></li>`;
   return `<footer class="site-footer">
   <div class="wrap footer-grid">
@@ -170,7 +170,7 @@ function footer(page: PageKey, lang: Lang): string {
       li(t(L.refunds, lang), pagePath("refunds", lang)) +
       li(t(L.deleteAccount, lang), pagePath("deleteAccount", lang)))}
     <div class="fcol fcontact">
-      <h3>${esc(t(f.contact, lang))}</h3>
+      <h2>${esc(t(f.contact, lang))}</h2>
       <ul>
         <li><a href="mailto:${site.supportEmail}">${esc(site.supportEmail)}</a></li>
         <li><a href="tel:${site.supportPhone}">${esc(site.supportPhoneDisplay)}</a></li>

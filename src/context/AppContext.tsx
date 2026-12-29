@@ -10,7 +10,6 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import confetti from "canvas-confetti";
 import { User, Session } from "@supabase/supabase-js";
 import {
   AiChatMessage,
@@ -1064,7 +1063,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await afterWrite();
     const fresh = await refreshInvoice(invoiceId);
     if (fresh?.status === "paid" && !prefersReducedMotion()) {
-      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })?.catch?.(() => undefined);
+      void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })).catch(() => undefined);
     }
     return fresh ? { ok: true, data: fresh } : { ok: false, error: "Payment saved — refresh to see the latest status." };
   };

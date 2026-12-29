@@ -1,9 +1,13 @@
-import React, { useEffect } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { Sparkles, X } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { AgentChat } from "../../../components/ai/agent/AgentChat";
 import { agentChat, useAgentChatState } from "../../../lib/ai/agentChatStore";
 import { pendingProposalCount } from "../../../lib/ai/agentChat";
+
+/** The chat is downloaded when someone reaches for the button, not with every page. */
+const loadChat = () => import("../../../components/ai/agent/AgentChat").then((m) => ({ default: m.AgentChat }));
+const AgentChat = lazy(loadChat);
+const warmChat = () => { void loadChat().catch(() => undefined); };
 
 /**
  * Raqimo AI on every page: a floating launcher that opens the same agent chat
@@ -52,10 +56,12 @@ export const FloatingAIAssistant: React.FC = () => {
     <>
       {open && (
         <div className="rq-ai-dock" role="dialog" aria-label={label} data-testid="ai-floating-panel">
-          <AgentChat variant="dock" onClose={() => setAssistantOpen(false)} onExpand={() => { setAssistantOpen(false); setActiveSection("ai"); }} />
+          <Suspense fallback={<div className="grid h-full min-h-40 place-items-center" role="status"><span className="sr-only">{t("Loading…", "جارٍ التحميل…")}</span><Sparkles className="size-6 animate-pulse opacity-60" aria-hidden="true" /></div>}>
+            <AgentChat variant="dock" onClose={() => setAssistantOpen(false)} onExpand={() => { setAssistantOpen(false); setActiveSection("ai"); }} />
+          </Suspense>
         </div>
       )}
-      <button type="button" data-testid="ai-floating-launcher" className="rq-ai-fab" aria-expanded={open}
+      <button type="button" data-testid="ai-floating-launcher" className="rq-ai-fab" aria-expanded={open} onPointerEnter={warmChat} onFocus={warmChat}
         onClick={() => { if (open) setAssistantOpen(false); else { setAssistantOpen(true); setAssistantMinimized(false); } }}
         aria-label={open ? t("Close Raqimo AI", "إغلاق رقيمو AI") : t("Open Raqimo AI", "افتح رقيمو AI")}
         title={`${label} (Ctrl/⌘ J)`}>

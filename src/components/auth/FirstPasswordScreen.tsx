@@ -36,7 +36,7 @@ export const FirstPasswordScreen: React.FC = () => {
     <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen rq-canvas rq-auth flex items-center justify-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm p-7 rounded-3xl rq-panel border border-white/10 space-y-4">
         <div className="text-center space-y-2">
-          <img src="/raqimo_logo.png" alt="Raqimo" className="w-12 h-12 rounded-xl mx-auto" />
+          <img src="/raqimo-logo-192.webp" alt="Raqimo" className="w-12 h-12 rounded-xl mx-auto" />
           <h1 className="text-lg font-black text-white">{t("Choose your password", "اختر كلمة مرورك")}</h1>
           <p className="text-xs text-white/60">{t("You signed in with a temporary password. Set your own to continue.", "سجّلت الدخول بكلمة مرور مؤقتة. عيّن كلمة مرورك للمتابعة.")}</p>
         </div>

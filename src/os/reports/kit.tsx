@@ -1,11 +1,10 @@
-import React from "react";
-import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import React, { lazy, Suspense } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { GlassCard } from "../../components/v2/ui";
-import { axisTick, chartCursor, ChartTip, FLOW } from "../../components/ui/chart-kit";
-import { buildTrend, hasMovement, trimLeadingEmpty, type TrendPoint } from "../../components/lib/reportTrend";
+import { FLOW } from "../../components/ui/chart-kit";
+import { buildTrend, hasMovement, type TrendPoint } from "../../components/lib/reportTrend";
 import { arDigits } from "../../utils/digits";
-import { running, soFar, sparkPath } from "./model";
+import { sparkPath } from "./model";
 
 /** The pieces the overview and the reports share, so both read as one product. */
 
@@ -17,9 +16,8 @@ export const wholeMoney = (full: (n: number, cur?: string) => string, base?: str
   const v = Math.round(Number(n || 0));
   return (v < 0 ? "−" : "") + full(Math.abs(v), cur).replace(/[.٫][0٠]{2}(?=\D|$)/, "");
 };
-const axisMoney = (isAr: boolean) => (v: number) => new Intl.NumberFormat(isAr ? "ar-EG" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 
-const WORDS = {
+export const WORDS = {
   income: ["Received", "مستلم"], expenses: ["Costs", "مصروفات"], balance: ["Cash left so far", "النقد المتبقي"],
   incomeSoFar: ["Received so far", "المستلم حتى الآن"], expensesSoFar: ["Costs so far", "المصروفات حتى الآن"],
 } as const;
@@ -38,41 +36,13 @@ export const MoneyLegend: React.FC<{ monthly: boolean; isAr: boolean }> = ({ mon
  * Money in and out. A month of days adds up as it goes (few businesses are paid every day, so daily
  * bars are mostly gaps); longer periods compare months side by side.
  */
-export const MoneyChart: React.FC<{ points: TrendPoint[] | null | undefined; monthly: boolean; money: (n: number) => string; isAr: boolean; className?: string }> = ({ points, monthly, money, isAr, className = "h-72" }) => {
-  const bars = buildTrend(points, monthly ? "month" : "day", isAr ? "ar-EG" : "en-GB");
-  if (!hasMovement(bars)) return <None>{isAr ? "لا حركة في هذه الفترة بعد." : "No money moved in this period yet."}</None>;
-  const nameOf = (i: { dataKey?: any }) => WORDS[i.dataKey as keyof typeof WORDS]?.[isAr ? 1 : 0];
-  const axes = [
-    <CartesianGrid key="g" vertical={false} stroke="var(--border)" strokeOpacity={0.6} />,
-    <XAxis key="x" dataKey="name" reversed={isAr} padding={{ left: monthly ? 14 : 4, right: monthly ? 14 : 4 }} tick={axisTick} axisLine={false} tickLine={false} minTickGap={36} interval="preserveStartEnd" />,
-    <YAxis key="y" orientation={isAr ? "right" : "left"} tick={axisTick} axisLine={false} tickLine={false} width={52} tickCount={5} tickFormatter={axisMoney(isAr)} />,
-  ];
-  const margin = { top: 8, right: 8, left: isAr ? 8 : -6, bottom: 0 };
-  return (
-    <div className={className} dir="ltr">
-      <ResponsiveContainer width="100%" height="100%">
-        {monthly ? (
-          <ComposedChart data={running(trimLeadingEmpty(bars))} margin={margin} barGap={2}>
-            {axes}
-            <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
-            <Tooltip cursor={chartCursor} content={<ChartTip format={(v) => money(v)} title={(l, p) => p?.fullLabel ?? l} nameOf={nameOf} />} />
-            <Bar dataKey="income" fill={FLOW.in} radius={[4, 4, 0, 0]} maxBarSize={26} />
-            <Bar dataKey="expenses" fill={FLOW.out} radius={[4, 4, 0, 0]} maxBarSize={26} />
-            <Line dataKey="balance" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          </ComposedChart>
-        ) : (
-          <AreaChart data={soFar(bars)} margin={margin}>
-            <defs>{([["in", FLOW.in], ["out", FLOW.out]] as const).map(([id, c]) => (
-              <linearGradient key={id} id={`flow-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity={0.32} /><stop offset="100%" stopColor={c} stopOpacity={0.02} /></linearGradient>))}</defs>
-            {axes}
-            <Tooltip cursor={{ stroke: "var(--muted-foreground)", strokeOpacity: 0.4 }} content={<ChartTip format={(v) => money(v)} title={(l, p) => p?.fullLabel ?? l} nameOf={nameOf} />} />
-            <Area dataKey="incomeSoFar" type="stepAfter" stroke={FLOW.in} strokeWidth={2.5} fill="url(#flow-in)" activeDot={{ r: 4 }} />
-            <Area dataKey="expensesSoFar" type="stepAfter" stroke={FLOW.out} strokeWidth={2.5} fill="url(#flow-out)" activeDot={{ r: 4 }} />
-          </AreaChart>
-        )}
-      </ResponsiveContainer>
-    </div>
-  );
+const ChartMissing: React.FC<MoneyChartProps> = ({ isAr }) => <None>{isAr ? "تعذّر عرض الرسم. حدّث الصفحة." : "The chart could not be shown. Refresh the page."}</None>;
+const MoneyChartView = lazy(() => import("./MoneyChart").then((m) => ({ default: m.MoneyChart }), () => ({ default: ChartMissing })));
+export interface MoneyChartProps { points: TrendPoint[] | null | undefined; monthly: boolean; money: (n: number) => string; isAr: boolean; className?: string }
+/** The chart library is downloaded after the numbers are on screen; its place is kept, so nothing jumps. */
+export const MoneyChart: React.FC<MoneyChartProps> = (p) => {
+  if (!hasMovement(buildTrend(p.points, p.monthly ? "month" : "day", p.isAr ? "ar-EG" : "en-GB"))) return <None>{p.isAr ? "لا حركة في هذه الفترة بعد." : "No money moved in this period yet."}</None>;
+  return <Suspense fallback={<div className={p.className ?? "h-72"} aria-hidden="true" />}><MoneyChartView {...p} /></Suspense>;
 };
 
 export const Kpi: React.FC<{ icon: React.ReactNode; label: string; hint: string; value: string; change?: number | null; invert?: boolean; negative?: boolean; line?: number[]; color?: string; isAr: boolean }> = ({ icon, label, hint, value, change, invert, negative, line, color, isAr }) => {
@@ -97,7 +67,7 @@ export const Panel: React.FC<{ icon: React.ReactNode; title: string; sub?: strin
   <GlassCard as="section">
     <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
       <div className="flex items-center gap-3 min-w-0"><span className="rqx-chip-icon rqx-default [&>svg]:size-4" aria-hidden="true">{icon}</span>
-        <div className="min-w-0"><h3 className="text-sm font-bold rqx-strong">{title}</h3>{sub && <p className="text-xs rqx-muted">{sub}</p>}</div></div>
+        <div className="min-w-0"><h2 className="text-sm font-bold rqx-strong">{title}</h2>{sub && <p className="text-xs rqx-muted">{sub}</p>}</div></div>
       {right}
     </div>
     {children}
@@ -105,7 +75,7 @@ export const Panel: React.FC<{ icon: React.ReactNode; title: string; sub?: strin
 );
 
 export const Fact: React.FC<{ label: string; value: string; strong?: boolean }> = ({ label, value, strong }) => (
-  <div className={`p-3 rounded-2xl rq-inset border ${strong ? "border-cyan-500/40!" : ""}`}><dd className="text-base font-bold rqx-strong tabular-nums">{value}</dd><dt className="text-xs rqx-muted mt-0.5">{label}</dt></div>
+  <div className={`p-3 rounded-2xl rq-inset border ${strong ? "border-cyan-500/40!" : ""}`}><p className="text-base font-bold rqx-strong tabular-nums">{value}</p><p className="text-xs rqx-muted mt-0.5">{label}</p></div>
 );
 export const Key: React.FC<{ color: string; line?: boolean; children: React.ReactNode }> = ({ color, line, children }) => (
   <span className="inline-flex items-center gap-1.5"><span className={line ? "w-3.5 h-0.5 rounded" : "size-2.5 rounded-sm"} style={{ background: color }} aria-hidden="true" />{children}</span>

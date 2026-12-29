@@ -4,7 +4,7 @@ import { tidyText } from "../../utils/tidyText";
 import { arDigits } from "../../utils/digits";
 import { ErrorBox, useLoad } from "../hr/ui";
 import { isForbidden, isMissing, knowledgeApi, type AttentionItem } from "../ai/knowledgeApi";
-import { sectionForHref } from "../../components/ai/agent/AgentMarkdown";
+import { sectionForHref } from "../../components/ai/agent/sectionForHref";
 import type { NavSectionId } from "../types/shared";
 import { Panel } from "./widgets";
 
