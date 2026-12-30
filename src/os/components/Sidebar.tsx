@@ -292,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ language, activeSection = "hom
                                   data-tour={`nav-${item.id}`}
                                   isActive={active}
                                   aria-current={active ? "page" : undefined}
-                                  aria-label={item.badge !== undefined ? `${label} (${item.badge})` : item.locked ? `${label} (${lockedHint})` : label}
+                                  aria-label={item.badge !== undefined ? `${label} (${item.badge} ${item.id === "invoices" ? (isAr ? "متأخرة" : "overdue") : isAr ? "بانتظارك" : "waiting"})` : item.locked ? `${label} (${lockedHint})` : label}
                                   tooltip={tip(label)}
                                   onClick={() => select(item.id)}
                                   className="relative h-9 cursor-pointer text-[13px] text-sidebar-foreground/75 in-data-[mobile=true]:h-11 group-has-data-[sidebar=menu-badge]/menu-item:pe-10"

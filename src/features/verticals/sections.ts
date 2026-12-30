@@ -39,6 +39,14 @@ export interface SectionDef extends Label {
   types?: readonly string[];
 }
 
+/** What a person types or remembers, for the page they mean. */
+export const SHORT_NAMES: Record<string, NavSectionId> = {
+  tasks: "tasks-my", projects: "tasks-projects", calendar: "tasks-calendar", leads: "crm-leads", contacts: "crm-contacts", companies: "crm-companies",
+  deals: "crm-deals", crm: "crm-overview", followups: "crm-followups", team: "hr-employees", employees: "hr-employees", attendance: "hr-attendance", leave: "hr-leave",
+  inbox: "social-inbox", posts: "social-publishing", channels: "social-channels", orders: "ops-orders", inventory: "ops-inventory", stock: "ops-inventory", deliveries: "ops-deliveries",
+  settings: "settings-profile", billing: "settings-plan",
+};
+
 const S = (
   id: NavSectionId, en: string, ar: string, icon: SectionDef["icon"],
   extra: Partial<Pick<SectionDef, "module" | "channel" | "managerOnly" | "invoiceWriter" | "roles" | "types">> = {},

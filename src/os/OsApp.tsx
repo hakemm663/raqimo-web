@@ -23,7 +23,8 @@ import { AttendancePresence } from "./components/hr/AttendancePresence";
 import { ToastHost } from "./components/shared/ToastHost";
 import { readTarget } from "./notifications/alerts";
 import "./os.css";
-import { ALL_SECTIONS, SECTION_BY_ID } from "../features/verticals/sections";
+import { BusinessSetupProblem, PageNotFound } from "./components/shared/AccountStates";
+import { ALL_SECTIONS, SECTION_BY_ID, SHORT_NAMES } from "../features/verticals/sections";
 import { canSee } from "../features/verticals/nav";
 
 // ── v2 modules (ported from the Raqimo design reference) ─────────────────────
@@ -152,13 +153,19 @@ function pathForSection(s: NavSectionId): string {
 }
 
 /** Retired pages whose old links should still land somewhere sensible. */
-const RETIRED: Record<string, NavSectionId> = { "finance-analytics": "reports" };
+const RETIRED: Record<string, NavSectionId> = { "finance-analytics": "reports", ...SHORT_NAMES };
 
 function sectionFromPath(pathname: string): NavSectionId {
   const seg = pathname.replace(/^\/app\/?/, "").split("/")[0];
-  if (RETIRED[seg]) return RETIRED[seg];
+  if (Object.hasOwn(RETIRED, seg)) return RETIRED[seg];
   return SECTIONS.includes(seg as NavSectionId) ? (seg as NavSectionId) : "home";
 }
+
+/** An address inside the app that leads nowhere. Outside /app ("/", a sign-in return) is just the way in. */
+const isUnknownPath = (pathname: string) => {
+  const seg = /^\/app\/([^/]+)/.exec(pathname)?.[1];
+  return !!seg && !Object.hasOwn(RETIRED, seg) && !SECTIONS.includes(seg as NavSectionId);
+};
 
 function toDemoInvoice(inv: Invoice): DemoInvoice {
   const status: DemoInvoice["status"] = inv.status === "void" ? "cancelled" : inv.status;
@@ -205,8 +212,9 @@ const ShellHeader: React.FC<Omit<React.ComponentProps<typeof Header>, "onToggleM
   return <Header {...props} onToggleMobileMenu={() => setOpenMobile(true)} />;
 };
 
-const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
+const Shell: React.FC<{ section: NavSectionId; lost: boolean; go: (s: NavSectionId) => void; tourOpen: boolean; onCloseTour: () => void }> = ({
   section,
+  lost,
   go,
   tourOpen,
   onCloseTour,
@@ -418,7 +426,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
       <Sidebar
         language={app.language}
         activeSection={section}
-        invoiceCount={app.listTotals?.invoices ?? data.invoices.length}
+        invoiceCount={data.invoices.filter((i) => i.status === "overdue").length}
         onSelectSection={go}
       />
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -435,7 +443,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
           <div key={section} className="rq-view max-w-[1600px] mx-auto">
             <PlanLockBanner section={section} planModules={planModules} isAr={app.language === "ar"} onUpgrade={() => go("settings-plan")} />
             <ErrorBoundary key={section} language={app.language}>
-              <Suspense fallback={<Fallback />}>{render()}</Suspense>
+              <Suspense fallback={<Fallback />}>{lost ? <PageNotFound isAr={app.language === "ar"} onHome={() => go("home")} /> : render()}</Suspense>
             </ErrorBoundary>
           </div>
         </main>
@@ -476,6 +484,7 @@ const Shell: React.FC<{ section: NavSectionId; go: (s: NavSectionId) => void; to
 export const OsApp: React.FC = () => {
   const app = useApp();
   const [section, setSection] = useState<NavSectionId>(() => sectionFromPath(window.location.pathname));
+  const [lost, setLost] = useState(() => isUnknownPath(window.location.pathname));
   const [tourOpen, setTourOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const stay = useCallback(() => setLeaving(false), []);
@@ -486,6 +495,7 @@ export const OsApp: React.FC = () => {
   const go = useCallback(
     (s: NavSectionId, opts?: { replace?: boolean }) => {
       setSection(s);
+      setLost(false);
       const path = pathForSection(s);
       if (window.location.pathname !== path) {
         if (opts?.replace) window.history.replaceState({ section: s }, "", path);
@@ -532,12 +542,13 @@ export const OsApp: React.FC = () => {
     const onPop = () => {
       const s = sectionFromPath(window.location.pathname);
       setSection(s);
+      setLost(isUnknownPath(window.location.pathname));
       const tab = SECTION_TO_TAB[s];
       if (tab) app.setActiveTab(tab);
     };
     window.addEventListener("popstate", onPop);
     // Normalise the first URL (e.g. "/" or an unknown path → /app).
-    if (window.location.pathname !== pathForSection(section)) {
+    if (!lost && window.location.pathname !== pathForSection(section)) {
       window.history.replaceState({ section }, "", pathForSection(section));
     }
     return () => window.removeEventListener("popstate", onPop);
@@ -656,6 +667,8 @@ export const OsApp: React.FC = () => {
     [app, go]
   );
 
+  if (app.setupError) return <BusinessSetupProblem reason={app.setupError} busy={app.isDataLoading} isAr={app.language === "ar"} onRetry={app.retryDataLoad} onSignOut={() => void app.signOut()} />;
+
   return (
       <WorkspaceProvider
         key={workspaceKey}
@@ -670,7 +683,7 @@ export const OsApp: React.FC = () => {
         onSignOut={() => setLeaving(true)}
       >
         <SignOutDialog open={leaving} isAr={app.language === "ar"} onStay={stay} onLeave={() => { setLeaving(false); void app.signOut(); }} />
-        <Shell section={section} go={go} tourOpen={tourOpen} onCloseTour={closeTour} />
+        <Shell section={section} lost={lost} go={go} tourOpen={tourOpen} onCloseTour={closeTour} />
       </WorkspaceProvider>
   );
 };
