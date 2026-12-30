@@ -265,7 +265,7 @@ export const PromptInput: React.FC<{
           </InputGroupAddon>
         </InputGroup>
       </form>
-      <p className="text-center text-[11px] text-muted-foreground">{t("Raqimo AI reads only your business data. Nothing is saved without your OK.", "رقيمو AI يقرأ بيانات عملك فقط. لا يُحفظ شيء بدون موافقتك.")}</p>
+      <p className="text-center text-[11px] text-muted-foreground">{t("Raqimo AI reads only your business data. You approve money, publishing and settings.", "رقيمو AI يقرأ بيانات عملك فقط. أنت توافق على الأموال والنشر والإعدادات.")}</p>
     </div>
   );
 };

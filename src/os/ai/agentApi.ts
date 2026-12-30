@@ -89,6 +89,8 @@ export const ACTION_LABEL: Record<string, [string, string]> = {
   close_deal: ["Close deals (won → invoice → payment link)", "إغلاق الصفقات (فوز ← فاتورة ← رابط دفع)"],
   assign_task_smart: ["Assign tasks to the right person", "إسناد المهام للشخص المناسب"],
   invite_employee: ["Add employees", "إضافة موظفين"],
+  set_working_hours: ["Set working hours", "ضبط ساعات العمل"],
+  set_workflow: ["Switch a workflow", "ضبط سير عمل"],
   notify_owner: ["Notify you", "تنبيهك"],
   update_lead_qualification: ["Record lead answers & fit", "تسجيل إجابات العميل ومدى ملاءمته"],
   start_onboarding: ["Start onboarding (project + tasks)", "بدء التهيئة (مشروع ومهام)"],
