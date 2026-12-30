@@ -11,7 +11,7 @@ import { PaymentLinkApprovals } from "./PaymentLinkApprovals";
 const GROUPS: { key: string; en: string; ar: string; icon: React.ElementType; tools: string[] }[] = [
   { key: "money", en: "Money", ar: "الفلوس", icon: Wallet, tools: ["create_invoice", "edit_invoice", "void_invoice", "record_payment", "record_expense", "send_payment_reminder", "create_customer"] },
   { key: "sales", en: "Sales", ar: "المبيعات", icon: Activity, tools: ["create_lead", "update_lead_status", "qualify_lead", "create_deal", "move_deal", "schedule_follow_up", "log_activity", "complete_follow_up", "update_lead_qualification", "close_deal", "send_payment_link", "send_trial_link", "request_discount_approval", "approve_discount", "create_service"] },
-  { key: "team", en: "Team & work", ar: "الفريق والعمل", icon: CheckCircle2, tools: ["create_task", "assign_task_smart", "update_task_status", "start_onboarding", "invite_employee", "decide_leave"] },
+  { key: "team", en: "Team & work", ar: "الفريق والعمل", icon: CheckCircle2, tools: ["create_task", "assign_task_smart", "update_task_status", "start_onboarding", "invite_employee", "decide_leave", "set_working_hours", "set_workflow"] },
   { key: "chats", en: "Customer chats", ar: "محادثات العملاء", icon: MessageCircle, tools: ["reply_to_chat", "assign_conversation", "hand_off_to_human", "draft_social_post"] },
 ];
 const READS: [string, string][] = [

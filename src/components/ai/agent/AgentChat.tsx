@@ -287,7 +287,7 @@ export const AgentChat: React.FC<{
           <div className="min-w-0">
             <h2 className="text-sm font-semibold leading-tight">{t("Raqimo AI", "رقيمو AI")}</h2>
             <p className="truncate text-xs text-muted-foreground">
-              {t("Answers from your real numbers — nothing is saved without you", "يجيب من أرقامك الحقيقية — لا شيء يُحفظ بدون تأكيدك")}
+              {t("Answers from your real numbers, and prepares the work for you", "يجيب من أرقامك الحقيقية ويجهّز لك العمل")}
             </p>
           </div>
         </div>

@@ -310,7 +310,6 @@ export const SettingsTab: React.FC = () => {
                 type="text"
                 value={form.ownerName}
                 onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                required
                 className="w-full rq-canvas border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-white/20 focus:outline-none focus:border-cyan-500 transition-colors"
                 placeholder="e.g. Karim Fouad"
               />
