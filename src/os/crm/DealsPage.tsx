@@ -59,6 +59,7 @@ const DealDrawer: React.FC<{ deal: Deal; onClose: () => void; onChanged: () => v
         <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center justify-between gap-2">
           <span>{deal.invoice_id ? t("Invoiced. Track payment in Invoices.", "تمت الفوترة. تابع الدفع في الفواتير.") : t("Won — now bill it so the money comes in.", "تم الفوز — أصدر الفاتورة لتحصيل المبلغ.")}</span>
           {deal.invoice_id ? <button className={btnGhost} onClick={() => setActiveSection("invoices")}><FileText className="w-3.5 h-3.5" />{t("Open invoices", "الفواتير")}</button>
+            : Number(deal.value) <= 0 ? <button className={btnPrimary} onClick={() => setModal("edit")}><Edit3 className="w-3.5 h-3.5" />{t("Add the value first", "أضف القيمة أولًا")}</button>
             : canInvoice ? <button className={btnPrimary} disabled={busy} onClick={invoice}><FileText className="w-3.5 h-3.5" />{t("Create invoice", "إنشاء فاتورة")}</button>
             : <span className="text-[11px]">{t("Ask the owner or accountant to invoice it.", "اطلب من المالك أو المحاسب إصدار الفاتورة.")}</span>}
         </div>
@@ -130,13 +131,14 @@ export const DealsPage: React.FC = () => {
   const monthStart = today.slice(0, 8) + "01";
   const wonMonth = rows.filter((d) => d.stage === "won" && (d.won_at ?? "") >= monthStart);
   const columns: DealStage[] = showClosed ? STAGES : OPEN;
+  const unbilled = all.filter((d) => d.stage === "won" && !d.invoice_id);
   const selected = all.find((d) => d.id === openId) ?? null;
 
   const moveTo = async (d: Deal, s: DealStage) => {
     if (d.stage === s) return;
     if (s === "lost") return setLost(d);
     list.setData((p) => (p ?? []).map((x) => (x.id === d.id ? { ...x, stage: s, probability: STAGE[s].p } : x)));
-    try { const r = await crmApi.moveDeal(d.id, s); if (s === "won") pushToast(wonMessage(r?.automation, t), "success"); void list.reload(); }
+    try { const r = await crmApi.moveDeal(d.id, s); if (s === "won") { pushToast(wonMessage(r?.automation, t), "success"); if (!d.invoice_id) setOpenId(d.id); } void list.reload(); }
     catch (e) { fail(e); void list.reload(); }
   };
 
@@ -144,7 +146,7 @@ export const DealsPage: React.FC = () => {
     <div className="space-y-5 pb-12">
       <PageHeader icon={<Handshake className="w-5 h-5" />} breadcrumb={t("Sales / Deals", "المبيعات / الصفقات")}
         title={t("Deals & Pipeline", "الصفقات وخط المبيعات")}
-        subtitle={t("Every sale you're working on, by stage. Drag a card when it moves forward; won deals turn into invoices.", "كل بيعة تعمل عليها حسب المرحلة. اسحب البطاقة عند تقدمها؛ الصفقات الرابحة تتحول إلى فواتير.")}
+        subtitle={t("Every sale you're working on, by stage. Drag a card when it moves forward. When you win one, Raqimo asks you to bill it.", "كل بيعة تعمل عليها حسب المرحلة. اسحب البطاقة عند تقدمها؛ وعند الفوز يطلب منك رقيمو إصدار الفاتورة.")}
         actions={canWrite && <button className={btnPrimary} onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" />{t("New deal", "صفقة جديدة")}</button>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -153,6 +155,15 @@ export const DealsPage: React.FC = () => {
         <Stat label={t("Won this month", "ربح هذا الشهر")} value={money(wonMonth.reduce((a, d) => a + Number(d.value), 0))} hint={`${wonMonth.length} ${t("deals", "صفقة")}`} tone="green" />
         <Stat label={t("Past close date", "تجاوزت موعد الإغلاق")} value={open.filter((d) => d.expected_close && d.expected_close < today).length} tone={open.some((d) => d.expected_close && d.expected_close < today) ? "rose" : undefined} hint={t("update the date or push them", "حدّث التاريخ أو تابعها")} />
       </div>
+
+      {unbilled.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-3" aria-label={t("Won, not billed yet", "صفقات رابحة بدون فاتورة")}>
+          <h2 className="text-xs font-bold text-amber-400">{t("Won, not billed yet", "صفقات رابحة بدون فاتورة")}</h2>
+          <div className="flex flex-wrap gap-2">
+            {unbilled.map((d) => <button key={d.id} type="button" className={`${btnGhost} min-h-11`} onClick={() => setOpenId(d.id)}><FileText className="w-3.5 h-3.5" aria-hidden="true" /><span dir="auto">{d.title}</span> · {Number(d.value) > 0 ? money(d.value, d.currency_code) : t("add the value", "أضف القيمة")}</button>)}
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[200px]"><Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-white/30" /><input className={`${input} ps-8`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search deal, customer, company…", "ابحث…")} /></div>

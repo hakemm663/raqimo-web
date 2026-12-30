@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Check, HandCoins, Loader2, Megaphone, Repeat2, ShoppingBag, Sparkles, Truck, X } from "lucide-react";
+import { CalendarDays, Check, HandCoins, Loader2, Megaphone, Repeat2, ShoppingBag, Sparkles, Truck, X } from "lucide-react";
 import { arDigits } from "../../utils/digits";
 import { useCrm } from "../../os/crm/shared";
 import { btnGhost, btnPrimary, input } from "../../os/hr/ui";
@@ -11,6 +11,7 @@ import { useApp } from "../../context/AppContext";
 import { flowApi, shareLeft, timeLeft, type SaleLine, type WaitingItem } from "./api";
 
 const LOOK: Record<string, { icon: React.ElementType; yes: [string, string]; no: [string, string]; tone: string }> = {
+  leave: { icon: CalendarDays, yes: ["Approve leave", "الموافقة على الإجازة"], no: ["Refuse", "رفض"], tone: "text-cyan-400" },
   sale: { icon: ShoppingBag, yes: ["Confirm order", "تأكيد الطلب"], no: ["Refuse", "رفض"], tone: "text-cyan-400" },
   purchase: { icon: Truck, yes: ["Buy", "شراء"], no: ["Not now", "ليس الآن"], tone: "text-amber-400" },
   cost: { icon: HandCoins, yes: ["Keep it", "نجدده"], no: ["Stop it", "إيقافه"], tone: "text-amber-400" },
@@ -67,7 +68,7 @@ export const ApprovalCard: React.FC<{ item: WaitingItem; onDone: () => void; com
         pushToast(t("Saved without the picture. Open the draft in Publishing and press Make the picture.", "تم الحفظ بدون الصورة. افتح المسودة في النشر واضغط «اعمل الصورة»."), "warning");
         return;
       }
-      pushToast(!approve ? t("Done. Nothing was made.", "تم. لم يتم إنشاء شيء.")
+      pushToast(item.source === "leave" ? (approve ? t("Leave approved. The employee is told.", "تمت الموافقة على الإجازة وسيصل إشعار للموظف.") : t("Leave refused. The employee is told.", "تم رفض الإجازة وسيصل إشعار للموظف.")) : !approve ? t("Done. Nothing was made.", "تم. لم يتم إنشاء شيء.")
         : outcome === "sold_out" ? t("Too late: the item was sold. The customer needs a call.", "للأسف بيع الصنف. تواصل مع العميل.") : t("Done.", "تم."), outcome === "sold_out" ? "warning" : "success");
       if (item.source === "ai") window.dispatchEvent(new CustomEvent(AI_ACTION_EVENT, { detail: { tool: item.kind } }));
     } catch (e) { fail(e); } finally { setBusy(null); onDone(); }

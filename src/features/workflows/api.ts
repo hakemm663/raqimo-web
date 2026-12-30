@@ -1,10 +1,11 @@
 import { apiRequest, ApiResponse } from "../../lib/api";
+import { hrApi, type LeaveRow } from "../../os/hr/hrApi";
 
 export type Bi = { en: string | null; ar: string | null };
 export type Mode = "auto" | "ask" | "off";
 export interface SaleLine { productId: string; name: string; qty: number; unitPrice: number | null; tracked?: boolean }
 export interface WaitingItem {
-  id: string; source: "workflow" | "ai"; runId: string | null; kind: string; title: Bi; detail: Bi;
+  id: string; source: "workflow" | "ai" | "leave"; runId: string | null; kind: string; title: Bi; detail: Bi;
   data: Record<string, any>; expiresAt: string | null; createdAt: string;
 }
 export interface StepDef { key: string; kind: "check" | "ai" | "action" | "approval" | "message" | "wait"; label: Bi }
@@ -37,10 +38,32 @@ const list = <T,>(d: unknown): T[] => (Array.isArray(d) ? d : Array.isArray((d a
 const get = <T,>(p: string) => ok(apiRequest<T>(p));
 const send = <T,>(method: string, p: string, b: unknown = {}) => ok(apiRequest<T>(p, { method, body: JSON.stringify(b) }));
 
+const LEAVE: Record<LeaveRow["kind"], [string, string]> = { annual: ["Annual leave", "إجازة سنوية"], sick: ["Sick leave", "إجازة مرضية"], unpaid: ["Unpaid leave", "إجازة بدون أجر"], other: ["Leave", "إجازة"] };
+/** A leave request in the same shape as every other question. It has no deadline: it waits until somebody answers. */
+export const leaveCard = (l: LeaveRow): WaitingItem => {
+  const who = l.employee?.fullName || null; const days = l.start_date === l.end_date;
+  return {
+    id: l.id, source: "leave", runId: null, kind: "leave", data: {}, expiresAt: null, createdAt: l.created_at,
+    title: { en: `${who ?? "An employee"} asks for leave`, ar: `${who ?? "أحد الموظفين"}: طلب إجازة` },
+    detail: {
+      en: [`${LEAVE[l.kind]?.[0] ?? "Leave"}: ${days ? l.start_date : `${l.start_date} to ${l.end_date}`}`, l.reason].filter(Boolean).join("\n"),
+      ar: [`${LEAVE[l.kind]?.[1] ?? "إجازة"}: ${days ? l.start_date : `من ${l.start_date} إلى ${l.end_date}`}`, l.reason].filter(Boolean).join("\n"),
+    },
+  };
+};
+
 export const flowApi = {
+  /** Every question for this person in one list. Leave is asked for only from owner and admin, who decide it. */
+  forMe: async (role: string | null | undefined): Promise<{ items: WaitingItem[]; total: number }> => {
+    const manager = role === "owner" || role === "admin";
+    const [flows, leave] = await Promise.allSettled([flowApi.waiting(), manager ? hrApi.leave({ status: "pending" }) : Promise.resolve([])]);
+    if (flows.status === "rejected" && (!manager || leave.status === "rejected")) throw flows.reason;
+    const items = [...(flows.status === "fulfilled" ? flows.value.items : []), ...(leave.status === "fulfilled" ? leave.value.map(leaveCard) : [])];
+    return { items, total: items.length };
+  },
   waiting: () => get<{ items: WaitingItem[]; total: number }>("/workflows/waiting"),
   /** An AI card is confirmed through the AI's own endpoint; a workflow's card through the engine. */
-  decide: (i: Pick<WaitingItem, "id" | "source">, approve: boolean, note?: string) => i.source === "ai"
+  decide: (i: Pick<WaitingItem, "id" | "source">, approve: boolean, note?: string): Promise<any> => i.source === "leave" ? hrApi.decideLeave(i.id, approve ? "approved" : "rejected") : i.source === "ai"
     ? send<any>("POST", `/ai/${approve ? "confirm" : "reject"}/${i.id}`)
     : send<{ run: { status: string; outcome: string | null } | null }>("POST", `/workflows/waiting/${i.id}`, { approve, ...(note?.trim() ? { note: note.trim() } : {}) }),
   list: () => get<{ stopped: boolean; workflows: WorkflowInfo[] }>("/workflows"),

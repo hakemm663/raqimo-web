@@ -80,7 +80,6 @@ export const v2 = {
   ),
   ctaPrimary: bi("Start free", "ابدأ مجانًا"),
   ctaSecondary: bi("See how it works", "شاهد كيف يعمل"),
-  counter: bi("businesses already run on Raqimo", "نشاط تجاري يعمل بالفعل على رقيمو"),
   film: {
     sound: bi("Watch with sound", "شاهد بالصوت"),
     mute: bi("Mute", "كتم الصوت"),
@@ -403,7 +402,6 @@ export function homeV2(lang: Lang, pricingHtml: string, faqHtml: string): string
       <a class="btn btn-grad btn-lg" href="/auth?mode=signup">${L(c.ctaPrimary)}${ic("arrow", "ic ic-dir")}</a>
       <a class="btn btn-ghost btn-lg" href="#how">${L(c.ctaSecondary)}</a>
     </div>
-    <p class="counter" data-counter hidden><b data-count>0</b>+ <span>${L(c.counter)}</span></p>
     <div class="stage film-stage">
       <div class="stage-frame glass film" data-film>
         <video class="film-video" poster="/media/raqimo-film-poster.webp" width="1920" height="1080" muted loop playsinline controls preload="none" aria-label="${esc(t(liveHome.heroAlt, lang))}">
@@ -564,5 +562,5 @@ try{var hd=d.querySelector(".v2-header");if(hd){var on=function(){hd.classList.t
 try{var els=d.querySelectorAll(".reveal");if(de.classList.contains("js-reveal")&&"IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px",threshold:.05});els.forEach(function(el){io.observe(el);});}else{els.forEach(function(el){el.classList.add("in");});}}catch(e){}
 try{var plans=d.querySelectorAll(".plan");plans.forEach(function(p){p.addEventListener("click",function(e){if(e.target.closest("a"))return;plans.forEach(function(x){x.classList.remove("selected");});p.classList.add("selected");});});}catch(e){}
 try{var dlg=d.querySelector("[data-search]"),inp=d.querySelector("[data-search-input]"),res=d.querySelector("[data-search-results]"),emp=d.querySelector("[data-search-empty]"),src=d.getElementById("rq-search-data");if(dlg&&src){var idx=JSON.parse(src.textContent||"[]");var norm=function(s){return(s||"").toLowerCase().replace(/[\\u064B-\\u0652]/g,"");};var draw=function(q){q=norm(q.trim());var out=(q?idx.filter(function(x){return norm(x.t+" "+x.d+" "+x.k).indexOf(q)>-1;}):idx.slice(0,8)).slice(0,12);res.innerHTML="";out.forEach(function(x){var li=d.createElement("li"),a=d.createElement("a");a.href=x.h;a.className="v2-res";var k=d.createElement("span");k.className="v2-res-k";k.textContent=x.k;var tt=d.createElement("b");tt.textContent=x.t;var dd=d.createElement("span");dd.className="v2-res-d";dd.textContent=x.d;a.appendChild(k);a.appendChild(tt);a.appendChild(dd);a.addEventListener("click",function(){dlg.close();});li.appendChild(a);res.appendChild(li);});emp.hidden=out.length>0;};var open=function(){if(!dlg.open){dlg.showModal();inp.value="";draw("");setTimeout(function(){inp.focus();},10);}};d.querySelectorAll("[data-search-open]").forEach(function(b){b.addEventListener("click",open);});inp.addEventListener("input",function(){draw(inp.value);});addEventListener("keydown",function(e){var tag=(e.target&&e.target.tagName)||"";if((e.key==="k"&&(e.metaKey||e.ctrlKey))||(e.key==="/"&&tag!=="INPUT"&&tag!=="TEXTAREA")){e.preventDefault();open();}});dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close();});}}catch(e){}
-try{var c=d.querySelector("[data-counter]");if(c&&window.fetch){fetch("/api/public/stats",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var n=j&&(j.clients||j.businesses);if(!n||n<1)return;var el=c.querySelector("[data-count]");c.hidden=false;var fmt=new Intl.NumberFormat(de.lang==="ar"?"ar-EG":"en-US");if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=fmt.format(n);return;}var s=performance.now(),D=1400;var step=function(t){var p=Math.min(1,(t-s)/D),v=Math.round(n*(1-Math.pow(1-p,3)));el.textContent=fmt.format(v);if(p<1)requestAnimationFrame(step);};requestAnimationFrame(step);}).catch(function(){});}}catch(e){}
+
 })();</script>`;

@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import { useCrm } from "../../os/crm/shared";
 import { useLoad } from "../../os/hr/ui";
 import { calm } from "../../lib/calm";
+import { useWorkspace } from "../../os/context/WorkspaceContext";
 import { flowApi } from "./api";
 
 const ApprovalCard = lazy(() => calm(() => import("./ApprovalCard").then((m) => m.ApprovalCard)));
@@ -9,7 +10,8 @@ const ApprovalCard = lazy(() => calm(() => import("./ApprovalCard").then((m) => 
 /** The first two, on the overview. Takes no room when nothing waits, or when this server has no workflows yet. */
 export const WaitingStrip: React.FC<{ onAll: () => void }> = ({ onAll }) => {
   const { t } = useCrm();
-  const list = useLoad(() => flowApi.waiting().catch(() => null), []);
+  const { serverRole } = useWorkspace();
+  const list = useLoad(() => flowApi.forMe(serverRole).catch(() => null), [serverRole]);
   const items = list.data?.items ?? [];
   if (!items.length) return null;
   return (
