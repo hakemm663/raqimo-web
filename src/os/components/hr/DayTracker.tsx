@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, CheckCircle2, Coffee, Hourglass, MapPin, Radio } from "lucide-react";
+import { Activity, CheckCircle2, Coffee, Hourglass, LogOut, MapPin, Radio } from "lucide-react";
 import { RaqimoMap, type MapPin as Pin } from "../../../components/maps/RaqimoMap";
 import { distanceText } from "../../../lib/location";
 import { Badge } from "../../hr/ui";
@@ -14,7 +14,7 @@ const STATUS: Record<string, [string, string]> = {
 export const DayTracker: React.FC<{ isAr: boolean; day: AttendanceDay; now: number }> = ({ isAr, day, now }) => {
   const t = (en: string, ar: string) => (isAr ? ar : en);
   const line = dayTimeline(day, now);
-  const { worked, away } = liveSeconds(day, now);
+  const { worked, away, out } = liveSeconds(day, now);
   const n = (x: number) => x.toLocaleString(isAr ? "ar-EG" : "en-US");
   const span = line ? line.window.to - line.window.from : 1;
   const pct = (m: number) => line ? ((m - line.window.from) / span) * 100 : 0;
@@ -25,6 +25,7 @@ export const DayTracker: React.FC<{ isAr: boolean; day: AttendanceDay; now: numb
   const stats = [
     { Icon: Hourglass, label: t("Worked", "وقت العمل"), value: minutesText(worked, isAr) },
     { Icon: Coffee, label: t("Breaks", "الاستراحات"), value: minutesText(away, isAr) },
+    ...(out ? [{ Icon: LogOut, label: t("Checked out", "انصراف"), value: minutesText(out, isAr) }] : []),
     ...(day.record?.work_mode !== "onsite" ? [{ Icon: Activity, label: t("Active in Raqimo", "نشط في رقيمو"), value: minutesText((day.presence?.activeMinutes ?? 0) * 60, isAr) }] : []),
     { Icon: CheckCircle2, label: t("Tasks finished today", "مهام أُنجزت اليوم"), value: n(day.tasks?.doneToday ?? 0) },
   ];

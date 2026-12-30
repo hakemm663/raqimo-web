@@ -1,3 +1,4 @@
+import { reportError } from "../lib/errorReporting";
 import { setPushReady } from "../os/notifications/alerts";
 import { roleDataAccess } from "../lib/roleData";
 import { announce } from "../lib/live";
@@ -123,6 +124,8 @@ interface AppContextType {
   isDataLoading: boolean;
   /** True when we're signed in but couldn't reach the backend to load data. */
   dataError: boolean;
+  /** Why this account has no business to open; null when there is one. */
+  setupError: string | null;
   retryDataLoad: () => void;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any }>;
   /** `needsConfirmation`: the account waits for the link in the email; nobody is signed in yet. */
@@ -434,6 +437,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
   const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
   const [dataError, setDataError] = useState<boolean>(false);
+  const [setupError, setSetupError] = useState<string | null>(null);
   const [isSupabaseOnline] = useState<boolean>(isSupabaseConfigured);
   const [googleAuthEnabled, setGoogleAuthEnabled] = useState<boolean>(false);
 
@@ -657,17 +661,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!bizId) {
           // An invited employee joins the owner's business; never create a separate one for them.
           if (invited) {
+            setSetupError(meRes.success ? "not_a_member" : meRes.error || "unreachable");
             setDataError(true);
             return;
           }
           const ensured = await ensureBusinessId({ name: fallbackName, ownerName: meta.full_name || undefined });
           bizId = ensured.id;
           if (!bizId) {
+            setSetupError(ensured.error || "unreachable");
+            reportError(new Error(`Business setup failed: ${ensured.error ?? "no reason"}`), "promise");
             setDataError(true);
             return;
           }
         }
 
+        setSetupError(null);
         const bizRes = await raqimoApi.getBusiness(bizId);
         if (!bizRes.success || !bizRes.data) {
           setDataError(true);
@@ -851,7 +859,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fcmTokenRef.current = null;
     clearBusinessIdCache();
     setUser(null); setSession(null);
-    setInvoices([]); setCustomers([]); setExpenses([]); setHome(null);
+    setInvoices([]); setCustomers([]); setExpenses([]); setHome(null); setSetupError(null);
     setBusiness(initialBusinessProfile);
     clearAiChat();
     setShowLandingPage(true); setActiveTab("dashboard");
@@ -1269,7 +1277,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeTab, setActiveTab,
         showLandingPage, setShowLandingPage,
         user, session, isSupabaseOnline, isLoadingAuth, isDataLoading,
-        dataError, retryDataLoad: () => { loadedForUserRef.current = null; fetchApiData(); },
+        dataError, setupError, retryDataLoad: () => { loadedForUserRef.current = null; fetchApiData(); },
         signInWithEmail, signUpWithEmail, resendConfirmation, signInWithGoogle,
         sendPasswordResetOtp, verifyRecoveryOtp, updatePassword, signOut, deleteAccount,
         enableWebPush,

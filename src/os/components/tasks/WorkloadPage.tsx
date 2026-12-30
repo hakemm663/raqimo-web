@@ -76,8 +76,11 @@ export const WorkloadPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                {row.overdueCount > 0 && <span className="text-[11px] font-bold text-amber-400">{isAr ? `${row.overdueCount.toLocaleString("ar-EG")} متأخرة` : `${row.overdueCount} late`}</span>}
                 <span className={`text-[11px] font-bold uppercase ${statusColor}`}>
                   {isAr ? { overloaded: "فوق طاقته", high: "مشغول", balanced: "متوازن", light: "متاح" }[row.status] : { overloaded: "Overloaded", high: "Busy", balanced: "Balanced", light: "Available" }[row.status]}
+                </span>
                 </span>
               </div>
 

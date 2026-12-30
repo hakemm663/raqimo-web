@@ -202,7 +202,8 @@ export function computeTeamWorkload(
 
     let status: MemberWorkload["status"] = "balanced";
     if (utilizationPct !== null) {
-      if (utilizationPct > 100 || overdueCount >= 2) status = "overloaded";
+      // Late is not overloaded: it has its own number and needs the opposite action.
+      if (utilizationPct > 100) status = "overloaded";
       else if (utilizationPct >= 80) status = "high";
       else if (utilizationPct < 40) status = "light";
     }

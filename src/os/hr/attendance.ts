@@ -31,10 +31,12 @@ export const BREAK_LABEL: Record<BreakRow["kind"], Label> = {
 const ms = (iso: string) => Date.parse(iso);
 /** Same rule as the server: out (or now) - in - breaks. Seconds, so the card can tick. */
 export function liveSeconds(day: Pick<AttendanceDay, "record" | "breaks">, now: number) {
-  if (!day.record) return { worked: 0, away: 0 };
+  if (!day.record) return { worked: 0, away: 0, out: 0 };
   const end = day.record.clock_out_at ? ms(day.record.clock_out_at) : now;
-  const away = day.breaks.reduce((sum, b) => sum + Math.max(0, (b.endedAt ? ms(b.endedAt) : end) - ms(b.startedAt)), 0);
-  return { worked: Math.max(0, Math.floor((end - ms(day.record.clock_in_at) - away) / 1000)), away: Math.floor(away / 1000) };
+  const sum = (rows: BreakRow[]) => rows.reduce((s, b) => s + Math.max(0, (b.endedAt ? ms(b.endedAt) : end) - ms(b.startedAt)), 0);
+  // "away" is a check-out followed by a new check-in: off work, but nobody's break.
+  const out = sum(day.breaks.filter((b) => b.kind === "away")), away = sum(day.breaks.filter((b) => b.kind !== "away"));
+  return { worked: Math.max(0, Math.floor((end - ms(day.record.clock_in_at) - away - out) / 1000)), away: Math.floor(away / 1000), out: Math.floor(out / 1000) };
 }
 export function clockText(seconds: number, isAr: boolean) {
   const f = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumIntegerDigits: 2 });

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Coffee, MoonStar, Timer, Utensils } from "lucide-react";
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/src/components/ui/alert-dialog";
+import { Coffee, MoonStar, Timer, Utensils, X } from "lucide-react";
 import { raqimoApi } from "../../../lib/api";
 import { ATTENDANCE_CHANGED, AWAY_ANSWERED, BREAK_LABEL, minutesText, type AttendanceDay, type BreakKind } from "../../hr/attendance";
 
@@ -12,7 +11,8 @@ const KINDS: { kind: BreakKind; Icon: typeof Coffee }[] = [{ kind: "lunch", Icon
 /**
  * Follows a remote day anywhere in Raqimo. While the person is active it counts the
  * minute; after a gap it asks what the gap was, because being out of Raqimo is not the
- * same as not working. Renders nothing on-site, on a break, or before check-in.
+ * same as not working. The question is a card beside the page, never over it, and can be
+ * closed: then nothing is recorded as a break and the day goes on. Renders nothing on-site, on a break, or before check-in.
  */
 export const AttendancePresence: React.FC<{ isAr: boolean }> = ({ isAr }) => {
   const [counting, setCounting] = useState(false);
@@ -69,20 +69,21 @@ export const AttendancePresence: React.FC<{ isAr: boolean }> = ({ isAr }) => {
     window.dispatchEvent(new Event(AWAY_ANSWERED));
   };
   const t = (en: string, ar: string) => (isAr ? ar : en);
-  const shown = useRef(0);
-  if (gap) shown.current = gap;
+  if (gap === null) return null;
   return (
-    <AlertDialog open={gap !== null}>
-      <AlertDialogContent className="rq-loc-card gap-5 rounded-3xl p-6 sm:max-w-md" dir={isAr ? "rtl" : "ltr"}>
-        <div className="space-y-1.5 text-center">
-          <AlertDialogTitle className="text-lg font-bold text-white">{t("Welcome back", "أهلًا بعودتك")}</AlertDialogTitle>
-          <AlertDialogDescription className="text-sm leading-6 text-white/70">{t(`You were away from Raqimo for ${minutesText(shown.current / 1000, isAr)}. Was it a break?`, `كنت بعيدًا عن رقيمو لمدة ${minutesText(shown.current / 1000, isAr)}. هل كانت استراحة؟`)}</AlertDialogDescription>
+    <section role="status" aria-label={t("Welcome back", "أهلًا بعودتك")} dir={isAr ? "rtl" : "ltr"}
+      className="rq-loc-card fixed inset-x-3 bottom-24 z-40! space-y-3 rounded-3xl p-4 sm:inset-x-auto sm:start-6 sm:w-96 lg:bottom-6 lg:start-72">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-sm font-bold text-white">{t("Welcome back", "أهلًا بعودتك")}</h2>
+          <p className="text-xs leading-5 text-white/70">{t(`You were away from Raqimo for ${minutesText(gap / 1000, isAr)}. Was it a break?`, `كنت بعيدًا عن رقيمو لمدة ${minutesText(gap / 1000, isAr)}. هل كانت استراحة؟`)}</p>
         </div>
-        <button type="button" disabled={busy} onClick={() => void answer(null)} className="rq-loc-btn">{t("I was working", "كنت أعمل")}</button>
-        <div className="grid grid-cols-2 gap-2">
-          {KINDS.map(({ kind, Icon }) => <button key={kind} type="button" disabled={busy} onClick={() => void answer(kind)} className="rq-loc-btn is-quiet"><Icon className="size-4" />{isAr ? BREAK_LABEL[kind].ar : BREAK_LABEL[kind].en}</button>)}
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+        <button type="button" disabled={busy} onClick={() => void answer(null)} aria-label={t("Close. No break is recorded.", "إغلاق. لن تُسجّل استراحة.")} className="-me-2 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-white/60 hover:text-white"><X className="size-4" /></button>
+      </div>
+      <button type="button" disabled={busy} onClick={() => void answer(null)} className="rq-loc-btn w-full">{t("I was working", "كنت أعمل")}</button>
+      <div className="grid grid-cols-2 gap-2">
+        {KINDS.map(({ kind, Icon }) => <button key={kind} type="button" disabled={busy} onClick={() => void answer(kind)} className="rq-loc-btn is-quiet"><Icon className="size-4" />{isAr ? BREAK_LABEL[kind].ar : BREAK_LABEL[kind].en}</button>)}
+      </div>
+    </section>
   );
 };

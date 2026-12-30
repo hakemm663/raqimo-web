@@ -68,7 +68,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
     } else failed(r);
   };
 
-  const live = day ? liveSeconds(day, now) : { worked: 0, away: 0 };
+  const live = day ? liveSeconds(day, now) : { worked: 0, away: 0, out: 0 };
   const onBreak = day?.currentBreak ?? null;
   const breakFor = onBreak ? Math.max(0, Math.floor((now - Date.parse(onBreak.startedAt)) / 1000)) : 0;
   const label = (l: { en: string; ar: string }) => (isAr ? l.ar : l.en);
@@ -128,7 +128,7 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
               <span className="tabular-nums">{fmtTime(b.startedAt, isAr)} – {b.endedAt ? fmtTime(b.endedAt, isAr) : t("now", "الآن")}</span>
             </li>
           ))}
-          <li className="flex items-center justify-between gap-2 text-[11px] font-bold text-white/80"><span>{t("Time off work", "إجمالي وقت الراحة")}</span><span className="tabular-nums">{minutesText(live.away, isAr)}</span></li>
+          <li className="flex items-center justify-between gap-2 text-[11px] font-bold text-white/80"><span>{t("Time off work", "إجمالي وقت الراحة")}</span><span className="tabular-nums">{minutesText(live.away + live.out, isAr)}</span></li>
         </ul>
       )}
       {msg && <p role="status" className={`text-[11px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}

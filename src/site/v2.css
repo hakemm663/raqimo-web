@@ -173,9 +173,6 @@ html { scrollbar-color: #1fa6c9 transparent; scrollbar-width: thin; scroll-behav
 .v2-title.sm { font-size: clamp(1.8rem, 4.5vw, 3rem); max-width: 22ch; }
 .v2-title .grad, .v2-h2 .grad { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .v2-lead { font-size: var(--fs-lead); color: var(--text-muted); max-width: 62ch; margin: 0 auto 26px; line-height: 1.65; }
-.counter { margin: 22px auto 0; display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--glass-bg); border: 1px solid var(--glass-br); color: var(--text-muted); font-size: var(--fs-small); }
-.counter b { font-size: 1.15rem; color: var(--text); font-variant-numeric: tabular-nums; }
-.counter[hidden] { display: none; }
 
 /* Hero "intro video": animated product stage */
 .stage { position: relative; margin: 44px auto 0; max-width: 1040px; }

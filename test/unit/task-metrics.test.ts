@@ -205,3 +205,12 @@ test("computeTeamWorkload summarizes member tasks and estimated hours", () => {
   assert.equal(workload[0].estimatedHours, 8);
   assert.equal(workload[1].overdueCount, 1);
 });
+
+test("late tasks do not make someone with free time overloaded", () => {
+  const me = { ...members[0], weeklyCapacityHours: 40 };
+  const late = [1, 2].map((n) => ({ ...sampleTasks[0], id: `late-${n}`, parentTaskId: undefined, assigneeId: me.id, status: "To Do" as const, dueDate: "2026-11-01", estimatedMinutes: 60 }));
+  const [row] = computeTeamWorkload([me], late, "2026-11-23");
+  assert.equal(row.overdueCount, 2);
+  assert.equal(row.status, "light");
+  assert.equal(computeTeamWorkload([me], [{ ...late[0], estimatedMinutes: 41 * 60 }], "2026-11-23")[0].status, "overloaded");
+});
