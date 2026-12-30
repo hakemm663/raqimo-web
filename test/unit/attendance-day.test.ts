@@ -33,3 +33,12 @@ describe("the day as one bar", () => {
     expect(minuteText(1800, false)).toBe("06:00");
   });
 });
+
+describe("a day nobody checked out of", () => {
+  const day = { record: { clock_in_at: "2026-12-29T23:48:46Z", clock_out_at: null, within_geofence: null, work_mode: "remote" as const }, breaks: [], missingCheckOut: true };
+  it("shows no invented hours and is not live", () => {
+    const now = Date.parse("2026-12-30T17:12:00Z");
+    expect(liveSeconds(day, now)).toEqual({ worked: 0, away: 0, out: 0 });
+    expect(dayTimeline(day, now)).toBeNull();
+  });
+});

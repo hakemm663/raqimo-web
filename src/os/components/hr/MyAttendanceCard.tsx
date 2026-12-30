@@ -92,6 +92,8 @@ export const MyAttendanceCard: React.FC<{ isAr: boolean; className?: string; onC
         </div>
       ) : <p className="text-xs text-white/60">{t("You have not checked in yet.", "لم تسجّل حضورك بعد.")}</p>}
 
+      {day?.missingCheckOut && <p className="text-xs text-amber-400">{t("You didn't check out, so these hours are not counted. Check in again to continue.", "لم تسجّل انصرافك، لذلك لم تُحسب هذه الساعات. سجّل حضورك مجددًا للمتابعة.")}</p>}
+
       {day && !running && (
         <>
           {day.workMode === "hybrid" && (

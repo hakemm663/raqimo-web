@@ -8,6 +8,8 @@ export type Geofence = { lat: number; lng: number; radiusM: number };
 export type AttendanceDay = {
   state: "not_started" | "on_shift" | "done";
   record: { clock_in_at: string; clock_out_at: string | null; within_geofence: boolean | null; work_mode: WorkMode; lat?: number | null; lng?: number | null; distance_m?: number | null } | null;
+  /** Nobody checked out and the day is too old to still be running: its hours are unknown. */
+  missingCheckOut?: boolean;
   workMode: WorkMode; breaks: BreakRow[]; currentBreak: BreakRow | null; geofence: Geofence | null;
   presence?: { activeMinutes: number; lastSeenAt: string } | null;
   shift?: { name: string; startTime: string; endTime: string; workDays: number[] } | null;
@@ -30,8 +32,8 @@ export const BREAK_LABEL: Record<BreakRow["kind"], Label> = {
 
 const ms = (iso: string) => Date.parse(iso);
 /** Same rule as the server: out (or now) - in - breaks. Seconds, so the card can tick. */
-export function liveSeconds(day: Pick<AttendanceDay, "record" | "breaks">, now: number) {
-  if (!day.record) return { worked: 0, away: 0, out: 0 };
+export function liveSeconds(day: Pick<AttendanceDay, "record" | "breaks" | "missingCheckOut">, now: number) {
+  if (!day.record || day.missingCheckOut) return { worked: 0, away: 0, out: 0 };
   const end = day.record.clock_out_at ? ms(day.record.clock_out_at) : now;
   const sum = (rows: BreakRow[]) => rows.reduce((s, b) => s + Math.max(0, (b.endedAt ? ms(b.endedAt) : end) - ms(b.startedAt)), 0);
   // "away" is a check-out followed by a new check-in: off work, but nobody's break.
@@ -55,8 +57,8 @@ export type Segment = { from: number; to: number; kind: "work" | BreakRow["kind"
  * The day as one bar, in minutes of the Cairo clock: the shift, stretched to fit what
  * really happened. Counting on from check-in keeps a night shift in one piece.
  */
-export function dayTimeline(day: Pick<AttendanceDay, "record" | "breaks" | "shift">, now: number) {
-  if (!day.record) return null;
+export function dayTimeline(day: Pick<AttendanceDay, "record" | "breaks" | "shift" | "missingCheckOut">, now: number) {
+  if (!day.record || day.missingCheckOut) return null;
   const inAt = ms(day.record.clock_in_at), start = cairoMinutes(day.record.clock_in_at);
   const at = (t: number) => start + (t - inAt) / 60_000;
   const open = !day.record.clock_out_at, end = at(open ? now : ms(day.record.clock_out_at!));

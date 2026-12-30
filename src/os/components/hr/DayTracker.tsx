@@ -21,7 +21,7 @@ export const DayTracker: React.FC<{ isAr: boolean; day: AttendanceDay; now: numb
   const goal = line?.shift ? line.shift.to - line.shift.from : null;
   const done = goal ? Math.min(100, Math.round((worked / 60 / goal) * 100)) : null;
   const paused = !!day.currentBreak;
-  const status = !day.record ? t("Not started", "لم يبدأ") : paused ? t("Paused", "متوقف مؤقتًا") : line?.live ? t("Live", "مباشر") : t("Finished", "انتهى");
+  const status = !day.record ? t("Not started", "لم يبدأ") : day.missingCheckOut ? t("No check-out", "لا يوجد انصراف") : paused ? t("Paused", "متوقف مؤقتًا") : line?.live ? t("Live", "مباشر") : t("Finished", "انتهى");
   const stats = [
     { Icon: Hourglass, label: t("Worked", "وقت العمل"), value: minutesText(worked, isAr) },
     { Icon: Coffee, label: t("Breaks", "الاستراحات"), value: minutesText(away, isAr) },
@@ -38,7 +38,7 @@ export const DayTracker: React.FC<{ isAr: boolean; day: AttendanceDay; now: numb
           <h3 className="flex items-center gap-2 text-sm font-bold text-white"><Radio className="size-4 text-cyan-400" />{t("My working day", "يوم عملي")}</h3>
           <p className="mt-0.5 text-[11px] text-white/60">{day.shift ? `${day.shift.name} · ${minuteText(toMin(day.shift.startTime), isAr)} – ${minuteText(toMin(day.shift.endTime), isAr)}` : t("No shift set", "لا توجد وردية")}</p>
         </div>
-        <Badge tone={paused ? "amber" : line?.live ? "green" : "grey"}>{line?.live && !paused && <i className="rq-live-dot" aria-hidden="true" />}{status}</Badge>
+        <Badge tone={paused || day.missingCheckOut ? "amber" : line?.live ? "green" : "grey"}>{line?.live && !paused && <i className="rq-live-dot" aria-hidden="true" />}{status}</Badge>
       </header>
 
       <div className="flex flex-col items-center gap-5 sm:flex-row">
