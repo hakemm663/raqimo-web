@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { X, Banknote, Smartphone, Landmark, CreditCard, Wallet, CalendarClock, FileCheck2, CircleEllipsis } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { businessToday, formatCurrency } from "../../utils/formatters";
+import { accountsFor, PickField, usePick } from "../../features/accounts/LinkFields";
 import { Invoice, PaymentMethod } from "../../types";
 
 const METHODS: { id: PaymentMethod; en: string; ar: string; icon: React.ElementType }[] = [
@@ -29,6 +30,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
   const [paidOn, setPaidOn] = useState(businessToday());
   const [reference, setReference] = useState("");
   const [remainderDate, setRemainderDate] = useState("");
+  const [account, setAccount] = useState(""); const accounts = accountsFor(usePick(!!invoice), method);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +39,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
       setAmountText(invoice.balanceDue.toFixed(2));
       setPaidOn(businessToday());
       setReference("");
-      setRemainderDate("");
+      setRemainderDate(""); setAccount("");
       setError(null);
     }
   }, [invoice?.id]);
@@ -69,6 +71,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
       method,
       paidAt: paidOn === businessToday() ? undefined : `${paidOn}T12:00:00Z`,
       reference: reference.trim() || undefined,
+      moneyAccountId: accounts.some((a) => a.id === account) ? account : undefined,
       remainderDueDate: remaining > 0 && remainderDate ? remainderDate : undefined,
     });
     setBusy(false);
@@ -130,6 +133,7 @@ export const RecordPaymentModal: React.FC<{ invoice: Invoice | null; onClose: ()
           })}
         </div>
 
+        {accounts.length > 1 && <div className="mt-5"><PickField id="pay-account" label={isAr ? "وصلت على أي حساب" : "Which account received it"} none={isAr ? "الحساب الأساسي" : "The main account"} value={account} onChange={setAccount} options={accounts} /></div>}
         <div className="grid grid-cols-2 gap-3 mt-5">
           <div>
             <label className="block text-[11px] font-bold text-white/60" htmlFor="pay-date">{isAr ? "تاريخ الدفع" : "Date paid"}</label>

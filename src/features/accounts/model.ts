@@ -12,8 +12,17 @@ export interface Statements {
   cashFlow: { start: number; moves: { bucket: string; amount: number }[]; end: number; balanced: boolean };
   vat: { onSales: number; onPurchases: number; toPay: number };
   trialBalance: { code: string; name: Bi; opening: number; debit: number; credit: number; closing: number }[];
+  /** The accountant's order. A server from before this version does not send it. */
+  incomeStatement?: { id: IncomeId; kind: "line" | "less" | "sum" | "result"; amount: number; lines?: { code: string; name: Bi; amount: number }[] }[];
   ageing: { suppliers: { current: number; d30: number; d60: number; d90: number; total: number } };
 }
+export type IncomeId = "sales" | "returns" | "discounts" | "netSales" | "openingStock" | "purchases" | "closingStock" | "cost" | "gross" | "selling" | "admin" | "operating" | "otherIncome" | "beforeTax" | "tax" | "net";
+export const INCOME: Record<IncomeId, Bi> = {
+  sales: { en: "Sales", ar: "المبيعات" }, returns: { en: "Less: sales returns", ar: "يطرح: مردودات المبيعات" }, discounts: { en: "Less: discounts given", ar: "يطرح: خصومات ممنوحة" }, netSales: { en: "Net sales", ar: "صافي المبيعات" },
+  openingStock: { en: "Opening stock", ar: "مخزون أول المدة" }, purchases: { en: "Add: net purchases", ar: "يضاف: صافي المشتريات" }, closingStock: { en: "Less: closing stock", ar: "يطرح: مخزون آخر المدة" }, cost: { en: "Cost of sales", ar: "تكلفة المبيعات" }, gross: { en: "Gross profit", ar: "مجمل الربح" },
+  admin: { en: "Less: general and administrative expenses", ar: "يطرح: مصروفات إدارية وعمومية" }, selling: { en: "Less: selling and distribution expenses", ar: "يطرح: مصروفات بيع وتوزيع" }, operating: { en: "Operating profit", ar: "ربح التشغيل" },
+  otherIncome: { en: "Add: other income", ar: "يضاف: إيرادات أخرى" }, beforeTax: { en: "Profit before tax", ar: "الربح قبل الضريبة" }, tax: { en: "Less: income tax", ar: "يطرح: ضريبة الدخل" }, net: { en: "Net profit", ar: "صافي الربح" },
+};
 export interface Entry { id: string; entry_no: number; entry_date: string; source: string; kind: string; memo: string; by_name: string | null; lines: { code: string; debit: number; credit: number }[] }
 export interface LedgerRow { entry_id: string; entry_no: number; entry_date: string; memo: string; debit: number; credit: number; balance: number }
 export interface Account { code: string; name: string; name_ar: string; is_active: boolean }
@@ -27,9 +36,10 @@ export const AR_ERROR: Record<string, string> = {
   accounting_not_ready: "الحسابات غير متاحة على هذا الخادم بعد.", books_off: "شغّل الحسابات أولًا.", period_closed: "هذا الشهر مقفل.", month_not_over: "يمكن إقفال الشهر بعد انتهائه.", books_problems: "بعض المستندات لم تدخل الحسابات بعد.",
   entry_unbalanced: "المدين لا يساوي الدائن.", entry_lines: "كل سطر يحتاج حسابًا ومبلغًا واحدًا.", account_managed: "هذا الحساب يحسبه رقيمو من مستنداتك.", account_unknown: "اختر حسابًا من القائمة.", already_reversed: "هذا القيد معكوس بالفعل.",
   entry_from_document: "هذا القيد من مستند. صحّح المستند وستتبعه الحسابات.", year_locked: "هذه السنة مقفلة. افتح السنة أولًا.", months_open: "أقفل كل شهور السنة أولًا.", year_order: "أقفل السنوات بالترتيب.", reason_required: "اكتب السبب.", memo_required: "اكتب سبب القيد.",
+  main_account: "هذا حسابك الأساسي من نوعه، فيبقى مفعّلًا. يمكنك تغيير اسمه.", amounts_differ: "المبلغان غير متساويين.", already_matched: "هذا السطر مطابق بالفعل.", not_found: "لم نجد هذا السجل.", invalid_range: "راجع المبلغ والتاريخ.", conflict: "هذا الاسم موجود بالفعل.",
   network: "تعذّر الاتصال. راجع الإنترنت وحاول مرة أخرى.", timeout: "استغرق الاتصال وقتًا طويلًا. حاول مرة أخرى.",
 };
-async function ok<T>(p: Promise<{ success: boolean; data?: T; error?: string; code?: string }>, right: (d: T) => boolean = () => true): Promise<T> {
+export async function ok<T>(p: Promise<{ success: boolean; data?: T; error?: string; code?: string }>, right: (d: T) => boolean = () => true): Promise<T> {
   const r = await p;
   if (!r.success || r.data == null || !right(r.data)) {
     const ar = typeof document !== "undefined" && document.documentElement.lang === "ar";
@@ -37,8 +47,8 @@ async function ok<T>(p: Promise<{ success: boolean; data?: T; error?: string; co
   }
   return r.data;
 }
-const send = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
-const span = (from: string, to: string) => `from=${from}&to=${to}`;
+export const send = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
+export const span = (from: string, to: string) => `from=${from}&to=${to}`;
 export const accountsApi = {
   state: () => ok(apiRequest<Books>("/accounting/state"), (d) => typeof d.on === "boolean"),
   start: (start?: string) => ok(apiRequest<Books>("/accounting/start", send("POST", start ? { start } : {}))),
@@ -112,6 +122,7 @@ export const BUCKET: Record<string, Bi> = {
 export const SOURCE: Record<string, Bi> = {
   invoice: { en: "Invoice", ar: "فاتورة" }, payment: { en: "Payment", ar: "دفعة" }, return: { en: "Return", ar: "مرتجع" }, expense: { en: "Expense", ar: "مصروف" }, expense_paid: { en: "Bill paid", ar: "سداد مستحق" },
   stock: { en: "Stock", ar: "مخزون" }, order: { en: "Goods", ar: "بضاعة" }, stock_open: { en: "First stock", ar: "مخزون أول" }, opening: { en: "Opening", ar: "افتتاحي" }, manual: { en: "By hand", ar: "يدوي" },
+  supplier_payment: { en: "Supplier payment", ar: "سداد مورد" }, transfer: { en: "Transfer", ar: "تحويل" },
   spread: { en: "Monthly share", ar: "نصيب الشهر" }, year: { en: "Year", ar: "إقفال سنة" },
 };
 
@@ -123,13 +134,16 @@ export function entryProblem(lines: { code: string; debit: number; credit: numbe
 }
 
 // ── The same rows on screen, in Excel and on paper ──
-export type ReportId = "profit" | "balance" | "cash" | "trial";
+export type ReportId = "income" | "profit" | "balance" | "cash" | "trial";
 export interface Row { kind: "head" | "line" | "sum" | "result"; label: string; code?: string; values: (number | undefined)[] }
 export interface Table { title: string; columns: string[]; rows: Row[]; warn: boolean }
 export function tableOf(id: ReportId, s: Statements, isAr: boolean): Table {
   const t = (en: string, ar: string) => (isAr ? ar : en); const n = (b: Bi) => (isAr ? b.ar : b.en);
   const sect = (head: string, sum: string, x: Section): Row[] => x.lines.length === 0 ? [] : [{ kind: "head", label: head, values: [] },
     ...x.lines.map((l): Row => ({ kind: "line", label: n(l.name), code: l.code, values: [l.amount, l.before] })), { kind: "sum", label: sum, values: [x.total, x.before] }];
+  if (id === "income") return { title: t("Income statement", "قائمة الدخل"), columns: [t("Amount", "المبلغ")], warn: false, rows: (s.incomeStatement ?? []).flatMap((r): Row[] => [
+    ...(r.id === "cost" ? [] : (r.lines ?? []).map((l): Row => ({ kind: "line", label: n(l.name), code: l.code, values: [l.amount] }))),
+    { kind: r.kind === "result" ? "result" : r.kind === "sum" || r.lines?.length ? "sum" : "line", label: r.id === "net" && r.amount < 0 ? t("Net loss", "صافي الخسارة") : n(INCOME[r.id]), values: [r.amount] }]) };
   const two = [t("This period", "هذه الفترة"), t("Before", "الفترة السابقة")];
   if (id === "profit") { const p = s.profitLoss; return { title: t("Profit and loss", "الأرباح والخسائر"), columns: two, warn: false, rows: [
     ...sect(t("Income", "الإيرادات"), t("Total income", "إجمالي الإيرادات"), p.income), ...sect(t("Cost of what was sold", "تكلفة المبيعات"), t("Total cost", "إجمالي التكلفة"), p.goods),

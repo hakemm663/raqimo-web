@@ -159,7 +159,7 @@ export const osApi = {
     checkout: (id: string, b: { mode: "sent" | "paid_now" | "draft"; paymentMethod?: string; discount?: number }) => post<{ order: Order; receipt: { invoiceId: string; total: number; currency: string; paid: boolean } }>(`/commerce/orders/${id}/checkout`, b),
     lowStock: () => get<LowStock[]>("/commerce/stock/low"),
     movements: () => get<StockMovement[]>("/commerce/stock/movements?limit=100"),
-    addStock: (b: { productId: string; qtyChange: number; reason: "purchase" | "adjustment" | "return"; note?: string }) => post("/commerce/stock/movements", b),
+    addStock: (b: { productId: string; qtyChange: number; reason: "purchase" | "adjustment" | "return"; note?: string; costCenterId?: string }) => post("/commerce/stock/movements", b),
     receipt: (orderId: string) => get<PosReceipt>(`/commerce/orders/${orderId}/receipt`),
     shift: () => get<PosShift | null>("/commerce/pos/shift"),
     openShift: (openingCash: number) => post<PosShift>("/commerce/pos/shift/open", { openingCash }),
