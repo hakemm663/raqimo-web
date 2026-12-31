@@ -1,7 +1,6 @@
 /**
  * The agent's activity inside one reply, built on shadcn Trace the way the AI
  * Elements patterns compose it:
- * - Reasoning (https://ui.shadcn.com/docs/ai-elements/base/reasoning): only when the model returned reasoning text.
  * - Chain of Thought (…/chain-of-thought): a summary line that expands into the steps; open while running.
  * - Tool (…/tool): each step, from input to result.
  * - Sources (…/sources): the Raqimo pages behind the data; they switch section in-app.
@@ -9,7 +8,7 @@
  */
 import React from "react";
 import {
-  ArrowUpRight, CircleAlert, CircleCheck, ClipboardCheck, Database, FileText, ListChecks, LoaderCircle, RotateCcw, Sparkles, TriangleAlert,
+  ArrowUpRight, CircleAlert, CircleCheck, ClipboardCheck, Database, FileText, ListChecks, LoaderCircle, RotateCcw, TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import {
@@ -19,30 +18,11 @@ import type { AgentStep, AskError, Citation } from "../../../lib/ai/askContract"
 import type { AssistantTurn } from "../../../lib/ai/agentChat";
 import type { NavSectionId } from "../../../os/types/shared";
 import { sectionForHref } from "./sectionForHref";
+import { visit } from "../../../lib/visit";
 
 export type T = (en: string, ar: string) => string;
 
 const seconds = (ms?: number) => (typeof ms === "number" && ms >= 0 ? `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s` : undefined);
-
-/**
- * The model's own reasoning, only when the backend sent it. Collapsed by default:
- * it is usually short English even for an Arabic answer (contract v2 §1).
- */
-export const ReasoningRow: React.FC<{ text: string; durationMs?: number; running: boolean; t: T }> = ({ text, durationMs, running, t }) => {
-  const [open, setOpen] = React.useState<boolean>();
-  return (
-    <TraceCollapsible open={open ?? false} onOpenChange={setOpen}>
-      <TraceCollapsibleTrigger>
-        <TraceLine status={running ? "running" : undefined}>
-          <TraceIcon>{running ? <LoaderCircle className="animate-spin" /> : <Sparkles />}</TraceIcon>
-          <TraceTitle>{running ? t("Model reasoning…", "تفكير النموذج…") : t("Model reasoning", "تفكير النموذج")}</TraceTitle>
-          {!running && seconds(durationMs) && <TraceDescription>{seconds(durationMs)}</TraceDescription>}
-        </TraceLine>
-      </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent className="max-h-64 overflow-y-auto whitespace-pre-wrap" dir="auto">{text}</TraceCollapsibleContent>
-    </TraceCollapsible>
-  );
-};
 
 type LineStatus = "running" | "error" | undefined;
 
@@ -141,7 +121,7 @@ export const SourcesRow: React.FC<{ citations: Citation[]; onNavigate?: (s: NavS
               </TraceLine>
             );
             return section && onNavigate ? (
-              <a key={c.id || c.href} href={c.href} onClick={(e) => { e.preventDefault(); onNavigate(section); }}>{inner}</a>
+              <a key={c.id || c.href} href={c.href} onClick={(e) => { e.preventDefault(); onNavigate(section); if (c.href.includes("?")) visit(c.href); }}>{inner}</a>
             ) : (
               <div key={c.id || c.href}>{inner}</div>
             );

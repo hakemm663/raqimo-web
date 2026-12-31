@@ -31,7 +31,7 @@ import { setAskSection } from "../../../lib/ai/askClient";
 import { latestUsage, runningTurn, type AssistantTurn, type Turn } from "../../../lib/ai/agentChat";
 import type { AgentProposal } from "../../../lib/ai/askContract";
 import { AgentMarkdown } from "./AgentMarkdown";
-import { ErrorRow, PendingRow, ReasoningRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
+import { ErrorRow, PendingRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
 import { ProposalConfirmation } from "./ProposalConfirmation";
 import { PlanCard } from "./PlanCard";
 import { pictureAfterSave } from "../../../os/social/postCard";
@@ -92,17 +92,13 @@ const AssistantMessage: React.FC<{
   // The "answer" step is the reply itself; it is listed only when it failed (e.g. the run hit its time budget).
   const { business } = useApp();
   const steps = turn.steps.filter((s) => s.kind !== "answer" || s.status === "error");
-  // The model thinks in English. In the Arabic app that is noise; the steps below say the same in Arabic.
-  const thinking = turn.reasoning?.text && (!isAr || /[\u0600-\u06ff]/.test(turn.reasoning.text)) ? turn.reasoning.text : null;
-  const hasActivity = !!thinking || steps.length > 0;
+  // The model's private notes are never shown, also not those saved with older chats: the steps say what was really read.
+  const hasActivity = steps.length > 0;
   return (
     <Message data-testid="ai-assistant-turn" data-status={turn.status} className="group/turn">
       <MessageContent className="gap-3">
         {hasActivity && (
           <Trace>
-            {thinking && (
-              <ReasoningRow text={thinking} durationMs={turn.reasoning?.durationMs} running={live && !turn.answer} t={t} />
-            )}
             {steps.length > 0 && <StepsRow steps={steps} turnStatus={turn.status} t={t} />}
           </Trace>
         )}

@@ -1,6 +1,7 @@
 import { esc, printHtml, REPORT_CSS } from "../../lib/printReport";
 import { saveFile } from "../../lib/saveFile";
 import { makeXlsx, type XlsxSheet } from "../../lib/xlsx";
+import { ageingSheet, accountName, centersSheet, matchSheet, materialsSheet, moneySheet, reportsApi, type Side, statementsSheet } from "./reports";
 import { type Account, accountsApi, type Books, type Entry, type ReportId, months, type MonthState, periodName, SOURCE, type Statements, type Table, tableOf } from "./model";
 
 export const sheetOf = (t: Table, period: string, isAr: boolean): XlsxSheet => ({
@@ -43,24 +44,54 @@ export function journalSheet(entries: Entry[], accounts: Account[], isAr: boolea
 /** Everything an accountant asks for, in one file: a sheet for every tab of this page, and VAT. */
 export function accountantSheets(s: Statements, entries: Entry[], accounts: Account[], period: string, isAr: boolean, books: Books): XlsxSheet[] {
   const t = (en: string, ar: string) => (isAr ? ar : en);
-  return [overviewSheet(s, period, isAr), ...(["profit", "balance", "cash", "trial"] as ReportId[]).map((id) => sheetOf(tableOf(id, s, isAr), period, isAr)),
+  return [overviewSheet(s, period, isAr), ...(s.incomeStatement ? [sheetOf(tableOf("income", s, isAr), period, isAr)] : []), ...(["profit", "balance", "cash", "trial"] as ReportId[]).map((id) => sheetOf(tableOf(id, s, isAr), period, isAr)),
     { name: t("VAT", "ضريبة القيمة المضافة"), rtl: isAr, columns: [{ header: period, width: 42 }, { header: t("Amount", "المبلغ"), type: "money", width: 18 }], strong: [2],
       rows: [[t("VAT on sales", "ضريبة على المبيعات"), s.vat.onSales], [t("VAT on purchases", "ضريبة على المشتريات"), s.vat.onPurchases], [s.vat.toPay < 0 ? t("VAT to get back", "ضريبة لك") : t("VAT to pay", "ضريبة مستحقة"), Math.abs(s.vat.toPay)]] },
     journalSheet(entries, accounts, isAr), closingSheet(books, isAr)];
 }
-export interface MadeFile { blob: Blob; name: string; sheets: number; rows: number }
+export interface MadeFile { blob: Blob; name: string; sheets: number; rows: number; /** Statements that did not fit in the file. */ left?: number }
 const make = (sheets: XlsxSheet[], name: string): MadeFile => ({ blob: new Blob([makeXlsx(sheets)], { type: XLSX }), name: `${name}.xlsx`, sheets: sheets.length, rows: sheets.reduce((n, s) => n + s.rows.length, 0) });
-export async function fileForAccountant(books: Books, p: { from: string; to: string }, period: string, isAr: boolean): Promise<MadeFile> {
-  const [s, accounts, entries] = await Promise.all([accountsApi.statements(p.from, p.to), accountsApi.accounts(), accountsApi.wholeJournal(p.from, p.to)]);
-  return make(accountantSheets(s, entries, accounts, period, isAr, books), `raqimo-accountant-${p.from}-${p.to}`);
+/** Statements are read one by one, so a very large business gets its biggest balances and is told how many are missing. */
+const MOST = 60;
+async function each<A, B>(list: A[], go: (a: A) => Promise<B>): Promise<B[]> { const out: B[] = []; for (let i = 0; i < list.length; i += 6) out.push(...(await Promise.all(list.slice(i, i + 6).map(go)))); return out; }
+type Span = { from: string; to: string };
+const upTo = (books: Books, p: Span): Span => ({ from: p.from, to: p.to > books.today! ? books.today! : p.to });
+async function partySheets(side: Side, books: Books, p: Span, isAr: boolean): Promise<{ sheets: XlsxSheet[]; left: number }> {
+  const q = upTo(books, p); const a = await reportsApi.ageing(side, q.to); const who = [...a.rows].filter((r) => r.id).sort((x, y) => Math.abs(y.total) - Math.abs(x.total));
+  const all = await each(who.slice(0, MOST), (r) => reportsApi.statement(side, r.id!, q.from, q.to));
+  return { sheets: [ageingSheet(side, a, isAr), statementsSheet(side, all, q, isAr)], left: Math.max(0, who.length - MOST) };
 }
-/** Only the table that is open on the screen. */
-export async function fileForTab(tab: "now" | "reports" | "journal" | "close", report: ReportId, books: Books, p: { from: string; to: string }, period: string, isAr: boolean): Promise<MadeFile> {
+async function moneySheets(books: Books, p: Span, isAr: boolean): Promise<XlsxSheet[]> {
+  const q = upTo(books, p); const list = (await reportsApi.money(q.to)).filter((a) => a.isActive || Number(a.balance)); const named = (a: (typeof list)[number]) => accountName(a, isAr);
+  const [moves, match] = await Promise.all([each(list, async (a) => ({ name: named(a), s: await reportsApi.moneyStatement(a, q.from, q.to) })), each(list.filter((a) => a.id && a.isActive), async (a) => ({ name: named(a), m: await reportsApi.match(a.id!, q.from, q.to) }))]);
+  const used = match.filter((x) => Number(x.m.bankLines) > 0);
+  // Excel needs a different name for every sheet.
+  return [moneySheet(moves, q, isAr), ...used.map((x, i) => { const one = matchSheet(x.name, x.m, isAr); return used.length > 1 ? { ...one, name: `${one.name} ${i + 1}` } : one; })];
+}
+async function centerSheets(p: Span, isAr: boolean): Promise<XlsxSheet[]> {
+  const d = await reportsApi.centers(p.from, p.to); if (!d.rows.length) return [];
+  const all = await each(d.rows.filter((r) => Number(r.materials)), (r) => reportsApi.center(r.id, p.from, p.to));
+  return [centersSheet(d, isAr), ...(all.length ? [materialsSheet(all, isAr)] : [])];
+}
+export async function fileForAccountant(books: Books, p: Span, period: string, isAr: boolean): Promise<MadeFile> {
+  const [s, accounts, entries, customers, suppliers, money, centers] = await Promise.all([accountsApi.statements(p.from, p.to), accountsApi.accounts(), accountsApi.wholeJournal(p.from, p.to),
+    partySheets("customers", books, p, isAr), partySheets("suppliers", books, p, isAr), moneySheets(books, p, isAr), centerSheets(p, isAr)]);
+  const base = accountantSheets(s, entries, accounts, period, isAr, books); const last = base.splice(-2);
+  return { ...make([...base, ...customers.sheets, ...suppliers.sheets, ...money, ...centers, ...last], `raqimo-accountant-${p.from}-${p.to}`), left: customers.left + suppliers.left };
+}
+export type Tab = "now" | "customers" | "suppliers" | "bank" | "centers" | "reports" | "journal" | "close";
+/** Only what is open on the screen. */
+export async function fileForTab(tab: Tab, report: ReportId, books: Books, p: Span, period: string, isAr: boolean): Promise<MadeFile> {
   if (tab === "close") return make([closingSheet(books, isAr)], `raqimo-closing-${books.today}`);
   if (tab === "journal") { const [accounts, entries] = await Promise.all([accountsApi.accounts(), accountsApi.wholeJournal(p.from, p.to)]); return make([journalSheet(entries, accounts, isAr)], `raqimo-journal-${p.from}-${p.to}`); }
+  if (tab === "customers" || tab === "suppliers") { const x = await partySheets(tab, books, p, isAr); return { ...make(x.sheets, `raqimo-${tab}-${p.from}-${p.to}`), left: x.left }; }
+  if (tab === "bank") return make(await moneySheets(books, p, isAr), `raqimo-bank-${p.from}-${p.to}`);
+  if (tab === "centers") { const x = await centerSheets(p, isAr); return make(x.length ? x : [centersSheet({ rows: [], noCenter: 0 }, isAr)], `raqimo-cost-centres-${p.from}-${p.to}`); }
   const s = await accountsApi.statements(p.from, p.to);
   return tab === "now" ? make([overviewSheet(s, period, isAr)], `raqimo-overview-${p.from}-${p.to}`) : make([sheetOf(tableOf(report, s, isAr), period, isAr)], `raqimo-${report}-${p.from}-${p.to}`);
 }
+/** One small table, saved at once. */
+export const saveSheets = async (sheets: XlsxSheet[], name: string) => { await saveMade(make(sheets, name)); };
 export const saveMade = (f: MadeFile) => saveFile(f.blob, f.name);
 
 export function statementHtml(t: Table, o: { business?: string; period: string; isAr: boolean; money: (n: number) => string }): string {

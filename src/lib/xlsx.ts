@@ -23,7 +23,11 @@ const excelDate = (v: unknown): number | null => {
 };
 const STYLE: Record<CellType, number> = { text: 0, money: 2, number: 0, date: 3 }, STRONG: Record<CellType, number> = { text: 4, money: 5, number: 4, date: 3 };
 
-function sheetXml(s: XlsxSheet): string {
+/** Text is kept once in a shared list: the form Excel itself writes, and the only one some phone viewers read. */
+type Shared = { at: Map<string, number>; count: number };
+const shared = (S: Shared, v: string) => { S.count++; let i = S.at.get(v); if (i === undefined) { i = S.at.size; S.at.set(v, i); } return i; };
+
+function sheetXml(s: XlsxSheet, S: Shared): string {
   const strong = new Set((s.strong ?? []).map((i) => i + 2));
   const cell = (v: unknown, r: number, c: number, type: CellType) => {
     const ref = `${colName(c)}${r}`;
@@ -31,15 +35,15 @@ function sheetXml(s: XlsxSheet): string {
     if (v === null || v === undefined || v === "") return `<c r="${ref}"/>`;
     const n = type === "date" ? excelDate(v) : type === "text" ? null : Number(v);
     if (n !== null && Number.isFinite(n)) return `<c r="${ref}" s="${(strong.has(r) ? STRONG : STYLE)[type]}"><v>${n}</v></c>`;
-    return `<c r="${ref}"${strong.has(r) ? ` s="${STRONG.text}"` : ""} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+    return `<c r="${ref}"${strong.has(r) ? ` s="${STRONG.text}"` : ""} t="s"><v>${shared(S, esc(v))}</v></c>`;
   };
   const last = `${colName(s.columns.length - 1)}${s.rows.length + 1}`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${s.rtl ? ' rightToLeft="1"' : ""}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"${s.rtl ? ' rightToLeft="1"' : ""}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${
     s.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 16}" customWidth="1"/>`).join("")}</cols><sheetData><row r="1" ht="22" customHeight="1">${
-    s.columns.map((c, i) => `<c r="${colName(i)}1" s="1" t="inlineStr"><is><t>${esc(c.header)}</t></is></c>`).join("")}</row>${
+    s.columns.map((c, i) => `<c r="${colName(i)}1" s="1" t="s"><v>${shared(S, esc(c.header))}</v></c>`).join("")}</row>${
     s.rows.map((row, r) => `<row r="${r + 2}">${s.columns.map((c, i) => cell(row[i], r + 2, i, c.type ?? "text")).join("")}</row>`).join("")}</sheetData><autoFilter ref="A1:${last}"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`
-    .replace("<sheetViews>", "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr><sheetViews>");
+    .replace("<dimension", "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr><dimension");
 }
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -83,12 +87,17 @@ export function makeXlsx(input: XlsxSheet | XlsxSheet[]): Uint8Array<ArrayBuffer
   // Excel: at most 31 characters and none of these.
   const nameOf = (s: XlsxSheet) => esc(s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Raqimo");
   const each = (f: (s: XlsxSheet, n: number) => string) => sheets.map((s, i) => f(s, i + 1)).join("");
+  const S: Shared = { at: new Map(), count: 0 }; const pages = sheets.map((s) => sheetXml(s, S));
+  const made = `${new Date().toISOString().slice(0, 19)}Z`;
   return zip([
-    ["[Content_Types].xml", `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((_s, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
-    ["_rels/.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${each((s, n) => `<sheet name="${nameOf(s)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
-    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${P}/relationships">${each((_s, n) => `<Relationship Id="rId${n}" Type="${R}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["[Content_Types].xml", `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((_s, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`],
+    ["_rels/.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="${P}/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="${R}/extended-properties" Target="docProps/app.xml"/></Relationships>`],
+    ["docProps/core.xml", `${X}<cp:coreProperties xmlns:cp="${P}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>Raqimo</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${made}</dcterms:created></cp:coreProperties>`],
+    ["docProps/app.xml", `${X}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Raqimo</Application></Properties>`],
+    ["xl/workbook.xml", `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${each((s, n) => `<sheet name="${nameOf(s)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${P}/relationships">${each((_s, n) => `<Relationship Id="rId${n}" Type="${R}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId${sheets.length + 2}" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
     ["xl/styles.xml", STYLES],
-    ...sheets.map((s, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
+    ["xl/sharedStrings.xml", `${X}<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${S.count}" uniqueCount="${S.at.size}">${[...S.at.keys()].map((v) => `<si><t xml:space="preserve">${v}</t></si>`).join("")}</sst>`],
+    ...pages.map((x, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, x]),
   ]);
 }
