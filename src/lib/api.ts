@@ -809,7 +809,7 @@ export const raqimoApi = {
     amount: number;
     method: 'cash' | 'instapay' | 'mobile_wallet' | 'bank_transfer' | 'card' | 'cheque' | 'other';
     currency?: string; reference?: string; paidAt?: string;
-    remainderDueDate?: string; remainderNote?: string;
+    remainderDueDate?: string; remainderNote?: string; moneyAccountId?: string;
   }) {
     return request<any>(`/invoices/${id}/pay`, { method: 'POST', body: JSON.stringify(data) });
   },

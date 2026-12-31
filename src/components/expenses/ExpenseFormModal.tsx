@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { SelectField } from "@/src/components/ui/select-field";
 import { useApp } from "../../context/AppContext";
+import { accountsFor, PickField, usePick } from "../../features/accounts/LinkFields";
 import { businessToday } from "../../utils/formatters";
 import { Expense, SUGGESTED_EXPENSE_CATEGORIES } from "../../types";
 
@@ -37,6 +38,8 @@ export const ExpenseFormModal: React.FC<{
   const [date, setDate] = useState(businessToday());
   const [vat, setVat] = useState("");
   const [paid, setPaid] = useState<PaidFrom>("cash");
+  const [supplier, setSupplier] = useState(""); const [account, setAccount] = useState(""); const [center, setCenter] = useState("");
+  const pick = usePick(open); const accounts = accountsFor(pick, paid);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,14 +52,14 @@ export const ExpenseFormModal: React.FC<{
       setCategory(expense.category);
       setDate(expense.date || businessToday());
       setVat(expense.vatAmount ? String(expense.vatAmount) : "");
-      setPaid(expense.paidFrom ?? "cash");
+      setPaid(expense.paidFrom ?? "cash"); setSupplier(expense.supplierId ?? ""); setAccount(expense.moneyAccountId ?? ""); setCenter(expense.costCenterId ?? "");
     } else {
       setTitle(prefill?.title ?? "");
       setAmount(prefill?.amount ? String(prefill.amount) : "");
       setCategory(prefill?.category ?? "Other");
       setDate(prefill?.date ?? businessToday());
       setVat("");
-      setPaid("cash");
+      setPaid("cash"); setSupplier(""); setAccount(""); setCenter("");
     }
   }, [open, expense?.id, prefill?.amount, prefill?.title, prefill?.category, prefill?.date]);
 
@@ -83,6 +86,12 @@ export const ExpenseFormModal: React.FC<{
       ...(tax !== (expense?.vatAmount ?? 0) ? { vatAmount: Number(tax.toFixed(2)) } : {}),
       ...(paid !== (expense?.paidFrom ?? "cash") ? { paidFrom: paid, ...(expense?.paidFrom === "unpaid" ? { paidOn: businessToday() } : {}) } : {}),
     };
+    // An account of another kind (chosen before "how it was paid" changed) is never sent.
+    // One that was not touched stays as it is, also when it is switched off now or the list did not load.
+    const same = !!expense && account === (expense.moneyAccountId ?? "") && paid === (expense.paidFrom ?? "cash");
+    const from = same || accounts.some((a) => a.id === account) ? account : "";
+    for (const [k, now, was] of [["supplierId", supplier, expense?.supplierId], ["moneyAccountId", from, expense?.moneyAccountId], ["costCenterId", center, expense?.costCenterId]] as const)
+      if (now !== (was ?? "")) Object.assign(books, { [k]: now || null });
     const input = { title: title.trim() || undefined, amount: Number(value.toFixed(2)), category: category.trim(), date, ...books };
     const res = expense ? await updateExpense(expense.id, input) : await addExpense({ ...input, currency });
     setBusy(false);
@@ -94,7 +103,7 @@ export const ExpenseFormModal: React.FC<{
   const presets = SUGGESTED_EXPENSE_CATEGORIES as readonly string[];
   return (
     <div className="rq-scrim fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="exp-title" onClick={() => !busy && onClose()}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rq-panel rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[92vh] overflow-y-auto rq-panel rounded-3xl p-6 border border-white/10 text-white relative space-y-4">
         <button type="button" onClick={onClose} disabled={busy} aria-label={isAr ? "إغلاق" : "Close"} className="absolute top-4 end-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/5"><X className="w-5 h-5" /></button>
         <h3 id="exp-title" className="text-lg font-black">{expense ? (isAr ? "تعديل المصروف" : "Edit expense") : isAr ? "مصروف جديد" : "New expense"}</h3>
 
@@ -145,6 +154,12 @@ export const ExpenseFormModal: React.FC<{
               className="mt-1.5 w-full rq-inset border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500" />
           </div>
         </div>
+
+        {(pick.suppliers.length > 0 || pick.centers.length > 0 || accounts.length > 0) && <div className="grid gap-4 sm:grid-cols-2">
+          <PickField id="exp-supplier" label={isAr ? "المورد (اختياري)" : "Supplier (optional)"} none="—" value={supplier} onChange={setSupplier} options={pick.suppliers} />
+          <PickField id="exp-center" label={isAr ? "مركز التكلفة (اختياري)" : "Cost centre (optional)"} none="—" value={center} onChange={setCenter} options={pick.centers} />
+          <PickField id="exp-account" label={isAr ? "من أي حساب" : "From which account"} none={isAr ? "الحساب الأساسي" : "The main account"} value={account} onChange={setAccount} options={accounts} />
+        </div>}
 
         {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</p>}
 

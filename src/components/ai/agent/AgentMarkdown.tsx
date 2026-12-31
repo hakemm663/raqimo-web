@@ -2,6 +2,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/src/lib/utils";
 import { sectionForHref } from "./sectionForHref";
+import { visit } from "../../../lib/visit";
 import type { NavSectionId } from "../../../os/types/shared";
 
 /**
@@ -31,7 +32,7 @@ export const AgentMarkdown: React.FC<{ text: string; onNavigate?: (section: NavS
           if (section && onNavigate) {
             return (
               <a {...p} href={href} className="font-medium text-primary underline underline-offset-3"
-                onClick={(e) => { e.preventDefault(); onNavigate(section); }}>{children}</a>
+                onClick={(e) => { e.preventDefault(); onNavigate(section); if (href.includes("?")) visit(href); }}>{children}</a>
             );
           }
           if (/^https?:\/\//.test(href)) {

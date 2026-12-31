@@ -1,5 +1,18 @@
-/** Give the person a file. The link must be in the page for Firefox, and live a moment for Safari. */
-export function saveFile(blob: Blob, filename: string) {
+const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+/**
+ * Give the person a file. On a phone the share sheet opens (Save to Files, WhatsApp, Excel): inside an installed app or
+ * another app's browser a plain download can end nowhere. The link must be in the page for Firefox, and live a moment for Safari.
+ */
+export async function saveFile(blob: Blob, filename: string): Promise<"shared" | "saved" | "closed"> {
+  if (onPhone() && typeof navigator.canShare === "function") {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: filename }); return "shared"; }
+      // Closed by the person: nothing more. Refused by the phone (too long since the tap): the plain download below.
+      catch (e) { if ((e as Error).name === "AbortError") return "closed"; }
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -7,7 +20,8 @@ export function saveFile(blob: Blob, filename: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return "saved";
 }
 
 /** Print the PDF itself, not the screen. Where a hidden frame cannot print (phones), the PDF opens instead. */

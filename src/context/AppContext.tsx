@@ -82,6 +82,8 @@ export interface PaymentInput {
   paidAt?: string;
   reference?: string;
   remainderDueDate?: string;
+  /** The bank or wallet the money arrived in. */
+  moneyAccountId?: string;
 }
 
 export interface NewExpenseInput {
@@ -93,6 +95,7 @@ export interface NewExpenseInput {
   vatAmount?: number;
   paidFrom?: Expense["paidFrom"];
   paidOn?: string;
+  supplierId?: string | null; moneyAccountId?: string | null; costCenterId?: string | null;
 }
 
 export interface NewCustomerInput {
@@ -335,6 +338,7 @@ export function mapApiExpense(e: ApiRow): Expense {
     hasReceipt: Boolean(e.receipt_path),
     vatAmount: num(e.vat_amount),
     paidFrom: (optStr(e.paid_from) as Expense["paidFrom"]) ?? "cash",
+    supplierId: optStr(e.supplier_id), moneyAccountId: optStr(e.money_account_id), costCenterId: optStr(e.cost_center_id),
   };
 }
 
@@ -1066,6 +1070,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       paidAt: input.paidAt,
       reference: input.reference || undefined,
       remainderDueDate: input.remainderDueDate || undefined,
+      ...(input.moneyAccountId ? { moneyAccountId: input.moneyAccountId } : {}),
     });
     if (!res.success) return fail(res, "The payment was not recorded.");
     await afterWrite();
@@ -1101,6 +1106,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       currency: input.currency,
       ...(input.vatAmount !== undefined ? { vatAmount: input.vatAmount } : {}),
       ...(input.paidFrom !== undefined ? { paidFrom: input.paidFrom } : {}),
+      ...(input.supplierId ? { supplierId: input.supplierId } : {}), ...(input.moneyAccountId ? { moneyAccountId: input.moneyAccountId } : {}), ...(input.costCenterId ? { costCenterId: input.costCenterId } : {}),
     });
     if (!res.success || !res.data) return fail(res, "The expense was not saved.");
     await afterWrite();
@@ -1116,6 +1122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (input.vatAmount !== undefined) patch.vatAmount = input.vatAmount;
     if (input.paidFrom !== undefined) patch.paidFrom = input.paidFrom;
     if (input.paidOn !== undefined) patch.paidOn = input.paidOn;
+    for (const k of ["supplierId", "moneyAccountId", "costCenterId"] as const) if (input[k] !== undefined) patch[k] = input[k];
     const res = await raqimoApi.updateExpense(id, patch);
     if (!res.success || !res.data) return fail(res, "The expense was not updated.");
     await afterWrite();

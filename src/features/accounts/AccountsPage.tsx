@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { BookOpenCheck, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, FileSpreadsheet, Landmark, Printer, Receipt, Truck, Users } from "lucide-react";
 import { PageHeader } from "../../os/components/shared/PageHeader";
@@ -8,10 +8,21 @@ import { btnGhost, btnPrimary, card, ErrorBox, Loading, Modal, tile, useLoad } f
 import { Chips } from "../../components/v2/ui";
 import { Closing } from "./Closing";
 import { Journal } from "./Journal";
-import { fileForAccountant, fileForTab, printStatement, saveMade, type MadeFile } from "./exports";
+import { Advice } from "./Advice";
+import { Centers } from "./Centers";
+import { fileForAccountant, fileForTab, printStatement, saveMade, type MadeFile, type Tab } from "./exports";
+import { Money } from "./Money";
+import { asOf, Parties } from "./Parties";
+import { hasModule } from "../verticals/dashboard";
+import { visit } from "../../lib/visit";
 import { accountsApi, periodName, periodOf, step, tableOf, type Books, type Kind, type ReportId, type Statements } from "./model";
 
-type Tab = "now" | "reports" | "journal" | "close";
+const TABS: Tab[] = ["now", "customers", "suppliers", "bank", "centers", "reports", "journal", "close"];
+/** Raqimo AI and saved links open one table: /app/accounts?view=customers. "income" is a report, not a tab. */
+const viewNow = (): { tab: Tab; report?: ReportId } => {
+  const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("view");
+  return v === "income" ? { tab: "reports", report: "income" } : { tab: TABS.includes(v as Tab) ? (v as Tab) : "now" };
+};
 type T = (en: string, ar: string) => string;
 
 /** The business's books. They keep themselves; this page reads them, and closes a month when it is right. */
@@ -47,15 +58,21 @@ const TurnOn: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 };
 
 const Open: React.FC<{ books: Books; reload: () => void }> = ({ books, reload }) => {
-  const { t, isAr, money } = useCrm(); const { data, pushToast } = useWorkspace(); const [saving, setSaving] = useState<"tab" | "all" | null>(null); const [made, setMade] = useState<MadeFile | null>(null);
-  const [tab, setTab] = useState<Tab>("now"); const [report, setReport] = useState<ReportId>("profit"); const [kind, setKind] = useState<Kind>("month"); const [day, setDay] = useState(books.today!); const [code, setCode] = useState<{ code: string; name: string } | null>(null);
+  const { t, isAr, money, role } = useCrm(); const { data, pushToast, serverModules } = useWorkspace(); const canWrite = role === "owner" || role === "admin" || role === "accountant"; const [saving, setSaving] = useState<"tab" | "all" | null>(null); const [made, setMade] = useState<MadeFile | null>(null);
+  const [tab, setTabNow] = useState<Tab>(() => viewNow().tab); const [report, setReport] = useState<ReportId>("income"); const [kind, setKind] = useState<Kind>("month"); const [day, setDay] = useState(books.today!); const [code, setCode] = useState<{ code: string; name: string } | null>(null);
   const period = periodOf(kind, day, books.yearMonth); const s = useLoad(() => accountsApi.statements(period.from, period.to), [period.from, period.to]);
   const name = periodName(period, kind, isAr);
-  const table = tab === "reports" && s.data ? tableOf(report, s.data, isAr) : null;
+  useEffect(() => { const on = () => { if (!window.location.pathname.startsWith("/app/accounts")) return; const v = viewNow(); setTabNow(v.tab); if (v.report) setReport(v.report); }; window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
+  const setTab = useCallback((v: Tab) => { setTabNow(v); setMade(null); window.history.replaceState(window.history.state, "", v === "now" ? "/app/accounts" : `/app/accounts?view=${v}`); }, []);
+  const openView = (v: string) => { if (v === "expenses") return visit("/app/expenses"); if (v === "stock") return visit("/app/ops-inventory"); if (v === "income") { setReport("income"); setTab("reports"); } else if (TABS.includes(v as Tab)) setTab(v as Tab); window.scrollTo({ top: 0 }); };
+  const changed = () => { reload(); void s.reload(); };
+  // A server from before the accountant's order has no income statement.
+  const shown: ReportId = report === "income" && s.data && !s.data.incomeStatement ? "profit" : report;
+  const table = tab === "reports" && s.data ? tableOf(shown, s.data, isAr) : null;
   const plain = (n: number) => n.toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const file = async (which: "tab" | "all") => {
     setSaving(which); setMade(null);
-    try { const f = await (which === "all" ? fileForAccountant(books, period, name, isAr) : fileForTab(tab, report, books, period, name, isAr)); saveMade(f); setMade(f); }
+    try { const f = await (which === "all" ? fileForAccountant(books, period, name, isAr) : fileForTab(tab, shown, books, period, name, isAr)); await saveMade(f); setMade(f); }
     catch (e) { pushToast(t("The file could not be made", "تعذّر تجهيز الملف"), (e as Error).message, "error"); } finally { setSaving(null); }
   };
   const move = (by: number) => setDay(step(period.from, kind, by));
@@ -65,10 +82,10 @@ const Open: React.FC<{ books: Books; reload: () => void }> = ({ books, reload })
       {table && <button type="button" className={`${btnGhost} min-h-11`} onClick={() => printStatement(table, { business: data.businessProfile.name, period: name, isAr, money })}><Printer className="size-4" aria-hidden="true" />{t("Print or PDF", "طباعة أو PDF")}</button>}
       <button type="button" className={`${btnPrimary} min-h-11`} disabled={!!saving} onClick={() => void file("all")} title={t("All tables in one file", "كل الجداول في ملف واحد")}><FileSpreadsheet className="size-4" aria-hidden="true" />{saving === "all" ? t("Preparing…", "جارٍ التجهيز…") : t("Excel for the accountant", "ملف Excel للمحاسب")}</button></div>} />
     {made && <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-white/80"><CircleCheck className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-      <span className="min-w-0 flex-1"><b className="block break-all text-white" dir="ltr">{made.name}</b>{t(`${made.sheets} ${made.sheets === 1 ? "sheet" : "sheets"}, ${made.rows} rows. Look in your Downloads folder.`, `عدد الجداول ${made.sheets}، عدد الصفوف ${made.rows}. ستجده في مجلد التنزيلات.`)}</span>
-      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => saveMade(made)}>{t("Save again", "احفظه مرة أخرى")}</button></div>}
+      <span className="min-w-0 flex-1"><b className="block break-all text-white" dir="ltr">{made.name}</b>{t(`${made.sheets} ${made.sheets === 1 ? "sheet" : "sheets"}, ${made.rows} rows. Look in your Downloads folder.`, `عدد الجداول ${made.sheets}، عدد الصفوف ${made.rows}. ستجده في مجلد التنزيلات.`)}{!!made.left && <span className="block text-amber-300">{t(`${made.left} smaller statements are not in this file. Open each one from its tab.`, `${made.left} كشوف حساب أصغر ليست في هذا الملف. افتح كلًا منها من تبويبه.`)}</span>}</span>
+      <button type="button" className={`${btnGhost} min-h-11`} onClick={() => void saveMade(made)}>{t("Save again", "احفظه مرة أخرى")}</button></div>}
     {!!books.problems && <p role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{t(`${books.problems} documents are not in the accounts yet. Raqimo tries again every day.`, `${books.problems} مستند لم يدخل الحسابات بعد. رقيمو يحاول كل يوم.`)}</p>}
-    <Chips value={tab} onChange={(v) => setTab(v as Tab)} label={t("Accounts", "الحسابات")} items={[{ id: "now", label: t("Overview", "نظرة عامة") }, { id: "reports", label: t("Reports", "التقارير") }, { id: "journal", label: t("Journal", "دفتر اليومية") }, { id: "close", label: t("Closing", "الإقفال") }]} />
+    <Chips value={tab} onChange={(v) => setTab(v as Tab)} label={t("Accounts", "الحسابات")} items={[{ id: "now", label: t("Overview", "نظرة عامة") }, { id: "customers", label: t("Customers", "العملاء") }, { id: "suppliers", label: t("Suppliers", "الموردون") }, { id: "bank", label: t("Bank and cash", "البنك والنقدية") }, { id: "centers", label: t("Cost centres", "مراكز التكلفة") }, { id: "reports", label: t("Reports", "التقارير") }, { id: "journal", label: t("Journal", "دفتر اليومية") }, { id: "close", label: t("Closing", "الإقفال") }]} />
     {tab !== "close" && <div className="flex flex-wrap items-center gap-2">
       <div className="flex items-center rounded-2xl border border-white/10 rq-inset">
         <button type="button" className="grid size-11 cursor-pointer place-items-center text-white/70 disabled:opacity-30" aria-label={t("Earlier", "السابق")} disabled={period.from <= books.start!} onClick={() => move(-1)}><ChevronLeft className="size-4 rtl:-scale-x-100" /></button>
@@ -77,11 +94,14 @@ const Open: React.FC<{ books: Books; reload: () => void }> = ({ books, reload })
       </div>
       <Chips value={kind} onChange={(v) => setKind(v as Kind)} label={t("Period", "الفترة")} items={[{ id: "month", label: t("Month", "شهر") }, { id: "quarter", label: t("Quarter", "ربع سنة") }, { id: "year", label: t("Year", "سنة") }]} />
     </div>}
-    {tab === "reports" && <Chips value={report} onChange={(v) => setReport(v as ReportId)} label={t("Reports", "التقارير")} items={[{ id: "profit", label: t("Profit and loss", "الأرباح والخسائر") }, { id: "balance", label: t("Balance sheet", "الميزانية") },
+    {tab === "reports" && <Chips value={shown} onChange={(v) => setReport(v as ReportId)} label={t("Reports", "التقارير")} items={[...(s.data && !s.data.incomeStatement ? [] : [{ id: "income", label: t("Income statement", "قائمة الدخل") }]), { id: "profit", label: t("Profit and loss, compared", "الأرباح والخسائر بالمقارنة") }, { id: "balance", label: t("Balance sheet", "الميزانية") },
       { id: "cash", label: t("Cash flow", "التدفقات النقدية") }, { id: "trial", label: t("Trial balance", "ميزان المراجعة") }]} />}
-    {tab === "close" ? <Closing books={books} onChange={() => { reload(); void s.reload(); }} /> : tab === "journal" ? <Journal books={books} period={period} onChange={() => { reload(); void s.reload(); }} />
+    {tab === "close" ? <Closing books={books} onChange={() => { reload(); void s.reload(); }} /> : tab === "journal" ? <Journal books={books} period={period} onChange={changed} />
+      : tab === "customers" || tab === "suppliers" ? <Parties key={tab} side={tab} books={books} period={period} canWrite={canWrite} onChange={changed} />
+      : tab === "bank" ? <Money books={books} period={period} canWrite={canWrite} onChange={changed} />
+      : tab === "centers" ? <Centers period={period} canWrite={canWrite} canTake={(role === "owner" || role === "admin") && hasModule(serverModules, "inventory")} onChange={changed} />
       : !s.data ? (s.error ? <ErrorBox message={s.error} onRetry={s.reload} retryLabel={t("Retry", "إعادة المحاولة")} /> : <div className={card}><Loading /></div>)
-      : table ? <Report table={table} money={plain} currency={books.currency!} t={t} onOpen={setCode} /> : <Overview s={s.data} money={money} t={t} isAr={isAr} />}
+      : table ? <Report table={table} money={plain} currency={books.currency!} t={t} onOpen={setCode} /> : <div className="space-y-4"><Overview s={s.data} money={money} t={t} isAr={isAr} /><Advice books={books} day={asOf(books, period.to)} onOpen={openView} /></div>}
     {code && <Ledger code={code.code} name={code.name} period={period} onClose={() => setCode(null)} />}
   </>;
 };

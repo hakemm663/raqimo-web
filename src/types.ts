@@ -157,6 +157,8 @@ export interface Expense {
   /** The VAT inside amount, when it can be reclaimed. */
   vatAmount?: number;
   paidFrom?: "cash" | "bank" | "wallet" | "card" | "unpaid";
+  /** Who it was bought from, the account it was paid from, and the site or contract it was for. */
+  supplierId?: string; moneyAccountId?: string; costCenterId?: string;
 }
 
 export interface Customer {
