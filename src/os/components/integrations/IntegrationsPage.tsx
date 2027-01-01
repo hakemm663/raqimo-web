@@ -11,7 +11,8 @@ import { socialApi } from "../../social/socialApi";
 import { rawApiGet } from "../../../lib/api";
 import { AssignmentRule, IntegrationItem, IntegrationState, integrationsApi, RuleInput, WebhookHealth } from "./integrationsApi";
 
-import { BrandTile, isBrand } from "../../../components/BrandIcon";
+import { BrandTile, isBrand, LOGO_TILE } from "../../../components/BrandIcon";
+import { BRAND, BrandIcon as ChannelIcon, type Brand } from "../../social/brands";
 import { ConnectApps } from "../../connect/ConnectApps";
 import { AiAccountsSection } from "../../connect/AiAccounts";
 import { StoresSection } from "../../connect/Stores";
@@ -145,7 +146,7 @@ const Catalog: React.FC = () => {
           <div key={it.id} className={`${card} flex flex-col justify-between gap-3`}>
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
-                {isBrand(it.id) ? <BrandTile id={it.id} /> : <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-foreground">{SERVICE_ICON[it.id] ?? <Plug className="size-5" />}</span>}
+                {it.id in BRAND ? <span className={LOGO_TILE}><ChannelIcon brand={it.id as Brand} size={24} /></span> : isBrand(it.id) ? <BrandTile id={it.id} /> : <span className={LOGO_TILE}>{SERVICE_ICON[it.id] ?? <Plug className="size-5" />}</span>}
                 {soon ? <Badge tone="grey">{t("Coming soon", "قريبًا")}</Badge> : stateBadge(it.state, t)}
               </div>
               <h3 className="text-sm font-bold text-white">{isAr ? n.ar : n.en}</h3>

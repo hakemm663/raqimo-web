@@ -53,7 +53,7 @@ const ShopifyDialog: React.FC<{ onClose: () => void; onLinked: (name: string) =>
           {field("clientSecret", t("Client secret", "السر (Client secret)"), "", true)}
           <p className="text-xs text-muted-foreground">{t("Shopify gives orders of the last 60 days. Customer names and phones come only if the app has Shopify's customer data access.", "يعطي Shopify طلبات آخر 60 يومًا. أسماء العملاء وأرقامهم تصل فقط إذا حصل التطبيق على إذن بيانات العملاء من Shopify.")}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter><Button type="submit" className="min-h-11 sm:min-h-9" disabled={busy || !f.shop.trim() || !f.clientId.trim() || !f.clientSecret.trim()}>{busy && <Loader2 className="animate-spin" />}{t("Connect store", "اربط المتجر")}</Button></DialogFooter>
+          <DialogFooter><Button variant="brand" type="submit" className="min-h-11 sm:min-h-9" disabled={busy || !f.shop.trim() || !f.clientId.trim() || !f.clientSecret.trim()}>{busy && <Loader2 className="animate-spin" />}{t("Connect store", "اربط المتجر")}</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -125,9 +125,9 @@ export const StoresSection: React.FC = () => {
                   </div>
                 )}
                 <div className="mt-auto flex flex-wrap gap-2">
-                  {!a ? c.ready && <Button className="min-h-11 sm:min-h-9" disabled={busy === c.p} onClick={c.add}>{busy === c.p && <Loader2 className="animate-spin" />}{t(`Connect ${c.name}`, `اربط ${c.name}`)}</Button> : (
+                  {!a ? c.ready && <Button variant="brand" className="min-h-11 sm:min-h-9" disabled={busy === c.p} onClick={c.add}>{busy === c.p && <Loader2 className="animate-spin" />}{t(`Connect ${c.name}`, `اربط ${c.name}`)}</Button> : (
                     <>
-                      {a.status === "error" ? <Button className="min-h-11 sm:min-h-9" disabled={busy === c.p} onClick={c.add}>{t("Connect again", "ربط مرة أخرى")}</Button>
+                      {a.status === "error" ? <Button variant="brand" className="min-h-11 sm:min-h-9" disabled={busy === c.p} onClick={c.add}>{t("Connect again", "ربط مرة أخرى")}</Button>
                         : <Button variant="outline" className="min-h-11 sm:min-h-9" disabled={busy === c.p} onClick={() => void sync(c.p)}><RefreshCw data-icon="inline-start" className={busy === c.p ? "animate-spin" : ""} />{t("Update now", "حدّث الآن")}</Button>}
                       {typeof a.lastResult?.url === "string" && /^https:\/\/docs\.google\.com\//.test(a.lastResult.url) && <Button variant="outline" className="min-h-11 sm:min-h-9" nativeButton={false} render={<a href={a.lastResult.url} target="_blank" rel="noreferrer" />}>{t("Open the sheet", "افتح الملف")}<ExternalLink data-icon="inline-end" /></Button>}
                       <Button variant="ghost" className="min-h-11 text-destructive sm:min-h-9" onClick={() => void remove(a)}><Unlink data-icon="inline-start" />{t("Disconnect", "فصل")}</Button>

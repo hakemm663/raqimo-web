@@ -21,13 +21,15 @@ export const connectPage = {
     bi("How much do my customers owe me in Raqimo, and who is most overdue?", "كم لي عند العملاء في رقيمو، ومن الأكثر تأخرًا؟"),
     bi("Compare this month's expenses with last month and tell me what grew.", "قارن مصروفات هذا الشهر بالشهر الماضي وأخبرني ما الذي زاد."),
     bi("Prepare a draft invoice for Mona for 3 chairs at 900 each.", "جهّز مسودة فاتورة لمنى: 3 كراسي بسعر 900 للواحد."),
+    bi("Which customers are waiting for an answer, and what should I reply?", "من العملاء الذين ينتظرون ردًا، وبماذا أرد؟"),
     bi("Which products are about to run out?", "ما المنتجات التي أوشكت على النفاد؟"),
   ],
   sections: [
     { h: bi("What it can and cannot do", "ما يمكنه وما لا يمكنه"), list: [
-      bi("It reads what you can read in Raqimo: invoices, customers, expenses, products, orders, deals, tasks, posts and reports, by your role. It does not read customer chats, salaries or team records.", "يقرأ ما يمكنك قراءته في رقيمو: الفواتير والعملاء والمصروفات والمنتجات والطلبات والصفقات والمهام والمنشورات والتقارير، حسب دورك. لا يقرأ محادثات العملاء أو الرواتب أو سجلات الفريق."),
-      bi("If you choose Read and add, it can also add records such as a customer, an expense, a task, or a draft invoice or post, and change a task's status.", "إذا اخترت «قراءة وإضافة» يمكنه أيضًا إضافة سجلات مثل عميل أو مصروف أو مهمة أو مسودة فاتورة أو منشور، وتغيير حالة مهمة."),
-      bi("It cannot move money, publish posts, message customers, see your password or open another business.", "لا يمكنه تحويل أموال أو نشر منشورات أو مراسلة العملاء أو رؤية كلمة مرورك أو فتح نشاط آخر."),
+      bi("It reads what you can read in Raqimo: invoices, customers, expenses, products, orders, deals, tasks, posts, ad results and reports, by your role. It does not read salaries or team records.", "يقرأ ما يمكنك قراءته في رقيمو: الفواتير والعملاء والمصروفات والمنتجات والطلبات والصفقات والمهام والمنشورات ونتائج الإعلانات والتقارير، حسب دورك. لا يقرأ الرواتب أو سجلات الفريق."),
+      bi("If you choose Read and change, it can also add records such as a customer, an expense, a task, or a draft invoice, offer, order or post, and change details such as a phone number, a price or a deal's stage.", "إذا اخترت «قراءة وتعديل» يمكنه أيضًا إضافة سجلات مثل عميل أو مصروف أو مهمة أو مسودة فاتورة أو عرض سعر أو طلب أو منشور، وتعديل تفاصيل مثل رقم هاتف أو سعر أو مرحلة صفقة."),
+      bi("Customer chats and comments are a separate choice, off until you tick it. With Read only it reads them. With Read and change it can also send a reply, close a chat, pause the automatic AI answers, or hide a comment, and your AI app is told to ask you first.", "محادثات العملاء والتعليقات اختيار منفصل لا يعمل حتى تحدده. مع «قراءة فقط» يقرأها، ومع «قراءة وتعديل» يمكنه أيضًا إرسال رد أو إغلاق محادثة أو إيقاف ردود الذكاء الاصطناعي التلقائية أو إخفاء تعليق، ونطلب من تطبيقك الذكي أن يسألك أولًا."),
+      bi("It cannot move money, publish posts, delete records, see your password or open another business.", "لا يمكنه تحويل أموال أو نشر منشورات أو حذف سجلات أو رؤية كلمة مرورك أو فتح نشاط آخر."),
     ] },
     { h: bi("Your data and removing access", "بياناتك وإلغاء الوصول"), list: [
       bi("Only the answers to what the app asks are sent to it. What the app does with them follows that company's own privacy policy.", "تُرسل إلى التطبيق فقط إجابات ما يطلبه. وما يفعله بها يخضع لسياسة خصوصية تلك الشركة."),

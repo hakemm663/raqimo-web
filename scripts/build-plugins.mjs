@@ -1,5 +1,7 @@
 // Checks plugins/raqimo and writes one ZIP for the Claude directory and one for ChatGPT.
-// Limits: https://developers.openai.com/plugins/deploy/submission
+// One folder serves both apps: Claude reads .claude-plugin/plugin.json and .mcp.json, ChatGPT reads plugin.json and mcp.json.
+// Raise the version in both for every release. The README is the text of the listing in Claude's directory.
+// Limits: https://developers.openai.com/plugins/deploy/submission and https://claude.com/docs/plugins/pre-submission-checklist
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";

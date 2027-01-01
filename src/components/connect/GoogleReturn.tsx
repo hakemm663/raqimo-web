@@ -25,13 +25,13 @@ export const GoogleReturn: React.FC = () => {
     if (!code || !state) { setError(q.get("error") === "access_denied" ? t("You said no to Google, so nothing was connected.", "رفضت طلب Google، فلم يتم ربط شيء.") : t("Google sent an incomplete answer. Connect again.", "وصل رد ناقص من Google. اربط مرة أخرى.")); return; }
     connectApi.finishGoogle(code, state, language).then((r) => { setSheet(typeof r.url === "string" && /^https:\/\/docs\.google\.com\//.test(r.url) ? r.url : null); setDone(true); }, (e) => setError(sayError(e, isAr)));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const back = <Button variant={done && sheet ? "outline" : "default"} className="min-h-11 w-full" onClick={() => navigate("/app/conn-integrations", true)}>{t("Back to Integrations", "العودة إلى التكاملات")}</Button>;
+  const back = <Button variant={done && sheet ? "outline" : "brand"} className="min-h-11 w-full" onClick={() => navigate("/app/conn-integrations", true)}>{t("Back to Integrations", "العودة إلى التكاملات")}</Button>;
   return (
     <ConnectShell icon={<BrandTile id="google_sheets" className="size-14 [&_svg]:size-7" />}>
       <div className="space-y-4 text-center" role={error ? "alert" : "status"}>
         {error ? <><h1 className="text-xl font-bold">{t("Google Sheets is not connected", "لم يتم ربط Google Sheets")}</h1><p className="text-sm text-muted-foreground">{error}</p>{back}</>
           : done ? <><h1 className="text-xl font-bold">{t("Your sheet is ready", "ملفك جاهز")}</h1><p className="text-sm text-muted-foreground">{t("It is in your Google Drive. Press Update now in Integrations whenever you want fresh numbers.", "ستجده في Google Drive. اضغط «حدّث الآن» في التكاملات عندما تريد أرقامًا جديدة.")}</p>
-            {sheet && <Button className="min-h-11 w-full" nativeButton={false} render={<a href={sheet} target="_blank" rel="noreferrer" />}>{t("Open the sheet", "افتح الملف")}<ExternalLink data-icon="inline-end" /></Button>}{back}</>
+            {sheet && <Button variant="brand" className="min-h-11 w-full" nativeButton={false} render={<a href={sheet} target="_blank" rel="noreferrer" />}>{t("Open the sheet", "افتح الملف")}<ExternalLink data-icon="inline-end" /></Button>}{back}</>
             : <><Loader2 className="mx-auto size-6 animate-spin" aria-hidden="true" /><h1 className="text-xl font-bold">{t("Making your sheet…", "جارٍ إنشاء ملفك…")}</h1></>}
       </div>
     </ConnectShell>

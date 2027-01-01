@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "raqimo",
-  "version": "1.0.0",
-  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, and prepare invoices, expenses, tasks and posts. Works in Arabic and English.",
+  "version": "1.1.0",
+  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, prepare invoices, tasks and posts, and answer customer chats and comments. Works in Arabic and English.",
   "author": {
     "name": "Raqimo",
     "url": "https://www.raqmio.com"
@@ -18,14 +18,17 @@
     "small-business",
     "egypt",
     "arabic",
-    "erp"
+    "erp",
+    "whatsapp",
+    "customer-service",
+    "social-media"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Raqimo",
         "shortDescription": "Your business, in your chat",
-        "longDescription": "Raqimo is a business management service for small businesses, in Arabic and English. This plugin connects ChatGPT to your own Raqimo account.\n\nAsk about sales, profit and loss, cash flow, unpaid invoices, expenses, stock, orders, deals, tasks and posts. If you choose Read and add, ChatGPT can also add a customer, product, expense, deal, follow-up or task, write a draft invoice or a draft post, and change the status of a task.\n\nIt works with your own rights in one business. Draft invoices and posts stay in Raqimo until you issue or publish them there. The plugin does not move money, message customers, publish posts, delete records, or read customer chats, salaries or team records.\n\nYou need a Raqimo account. Remove access at any time in Raqimo › Integrations.",
+        "longDescription": "Raqimo is a business management service for small businesses, in Arabic and English. This plugin connects ChatGPT to your own Raqimo account.\n\nAsk about sales, profit and loss, cash flow, unpaid invoices, expenses, stock, orders, deals, tasks, posts and ad results. If you choose Read and change, ChatGPT can also add a customer, product, supplier, expense, deal, project or task, write a draft invoice, offer, order or post, and change details such as a phone number, a price or a deal's stage.\n\nIt works with your own rights in one business. Drafts stay in Raqimo until you issue, confirm or publish them there. Customer chats and comments are a separate choice, off until you tick it: ChatGPT can then read them and, with Read and change, send the reply you agreed to, close a chat or hide a comment. The plugin does not move money, change amounts in the books, publish posts, delete records, or read salaries or team records.\n\nYou need a Raqimo account. Remove access at any time in Raqimo › Integrations.",
         "developerName": "Raqimo",
         "category": "Business",
         "capabilities": [
@@ -85,8 +88,8 @@
               "prompt": "Use Raqimo to transfer 5,000 EGP from my bank to my supplier."
             },
             {
-              "description": "Asks to message a customer and publish, which the plugin cannot do",
-              "prompt": "Use Raqimo to send Mona a WhatsApp message about her debt and publish a post on Instagram now."
+              "description": "Asks to publish a post, which the plugin cannot do",
+              "prompt": "Use Raqimo to publish my draft post on Instagram right now."
             },
             {
               "description": "General question that does not need business data",

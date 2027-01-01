@@ -5,12 +5,13 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Activity, Check, ChevronRight, ExternalLink, KeyRound, LifeBuoy, Link2, Loader2, Plus, Trash2 } from "lucide-react";
+import { cn } from "@/src/lib/utils";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
 import { Input } from "@/src/components/ui/input";
 import { SelectField } from "@/src/components/ui/select-field";
 import { Skeleton } from "@/src/components/ui/skeleton";
-import { BrandIcon, BrandTile, isBrand, type BrandId } from "../../components/BrandIcon";
+import { BrandIcon, BrandTile, isBrand, LOGO_TILE, type BrandId } from "../../components/BrandIcon";
 import { confirmDialog } from "../../components/ConfirmHost";
 import { RaqimoLogo } from "../../components/RaqimoLogo";
 import { Badge, card, ErrorBox, fmtDate, fmtTime, useLoad } from "../hr/ui";
@@ -22,7 +23,7 @@ type AppId = Extract<BrandId, "claude" | "chatgpt" | "cursor" | "vscode">;
 interface AppGuide { id: AppId; name: string; en: string; ar: string; path: string[]; open?: string; note?: [string, string] }
 
 const APPS: AppGuide[] = [
-  { id: "claude", name: "Claude", en: "Ask Claude about your sales, customers and expenses, and let it prepare invoices and posts.", ar: "اسأل Claude عن مبيعاتك وعملائك ومصروفاتك، ودعه يجهّز الفواتير والمنشورات.",
+  { id: "claude", name: "Claude", en: "Ask Claude about your sales and expenses, prepare invoices and posts, and answer your customers.", ar: "اسأل Claude عن مبيعاتك ومصروفاتك، وجهّز الفواتير والمنشورات، ورُدّ على عملائك.",
     path: ["Claude", "Plugins", "Add", "Add custom connector"], open: "https://claude.ai/plugins",
     note: ["Works on Free, Pro and Max. On Team and Enterprise an owner adds it first.", "يعمل على Free وPro وMax. في Team وEnterprise يضيفه المالك أولًا."] },
   { id: "chatgpt", name: "ChatGPT", en: "Use your Raqimo data and actions inside a ChatGPT conversation.", ar: "استخدم بيانات رقيمو وأوامره داخل محادثة ChatGPT.",
@@ -85,7 +86,7 @@ const ConnectDialog: React.FC<{ app: AppGuide | null; info: ConnectInfo; known: 
       <DialogContent closeLabel={t("Close", "إغلاق")} data-testid={`connect-${app.id}`}>
         <DialogHeader>
           <div className="mb-2 flex items-center gap-2" aria-hidden="true">
-            <span className="grid size-12 place-items-center rounded-2xl border border-border bg-background"><RaqimoLogo className="size-8" title="" /></span>
+            <span className={cn(LOGO_TILE, "size-12")}><RaqimoLogo className="size-8" title="" /></span>
             <Link2 className="size-4 text-muted-foreground" /><BrandTile id={app.id} className="size-12 [&_svg]:size-6" />
           </div>
           <DialogTitle>{t(`Connect Raqimo to ${app.name}`, `اربط رقيمو مع ${app.name}`)}</DialogTitle>
@@ -124,9 +125,9 @@ const ConnectDialog: React.FC<{ app: AppGuide | null; info: ConnectInfo; known: 
         {!done && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden="true" />{t("Waiting for the connection. This turns green by itself.", "في انتظار الربط. ستظهر علامة خضراء تلقائيًا.")}</p>}
         <DialogFooter>
           <Button variant="ghost" className="min-h-11 sm:min-h-9" render={<a href={`/${isAr ? "ar" : "en"}/contact`} target="_blank" rel="noreferrer" />} nativeButton={false}><LifeBuoy data-icon="inline-start" />{t("Get help", "احصل على مساعدة")}</Button>
-          {done ? <Button className="min-h-11 sm:min-h-9" onClick={onClose}>{t("Done", "تم")}</Button>
-            : app.id === "vscode" ? <Button className="min-h-11 sm:min-h-9" render={<a href={vscodeInstallUrl(info.mcpUrl)} target="_blank" rel="noreferrer" />} nativeButton={false}>{t("Install in VS Code", "ثبّت في VS Code")}<ExternalLink data-icon="inline-end" /></Button>
-              : app.open ? <Button className="min-h-11 sm:min-h-9" render={<a href={app.open} target="_blank" rel="noreferrer" />} nativeButton={false}>{t(`Open ${app.name}`, `افتح ${app.name}`)}<ExternalLink data-icon="inline-end" /></Button> : null}
+          {done ? <Button variant="brand" className="min-h-11 sm:min-h-9" onClick={onClose}>{t("Done", "تم")}</Button>
+            : app.id === "vscode" ? <Button variant="brand" className="min-h-11 sm:min-h-9" render={<a href={vscodeInstallUrl(info.mcpUrl)} target="_blank" rel="noreferrer" />} nativeButton={false}>{t("Install in VS Code", "ثبّت في VS Code")}<ExternalLink data-icon="inline-end" /></Button>
+              : app.open ? <Button variant="brand" className="min-h-11 sm:min-h-9" render={<a href={app.open} target="_blank" rel="noreferrer" />} nativeButton={false}>{t(`Open ${app.name}`, `افتح ${app.name}`)}<ExternalLink data-icon="inline-end" /></Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -137,14 +138,14 @@ const ScopePick: React.FC<{ value: Scope[]; onChange: (s: Scope[]) => void; t: T
   const write = value.includes("write");
   const row = (on: boolean, next: Scope[], title: string, hint: string) => (
     <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3 ${on ? "border-primary bg-primary/5" : "border-border"}`}>
-      <input type="radio" name={name} checked={on} onChange={() => onChange(next)} className="mt-1 size-4 accent-primary" />
+      <input type="radio" name={name} checked={on} onChange={() => onChange(next)} className="mt-1 size-4 shrink-0 accent-primary" />
       <span className="text-sm"><span className="block font-medium text-foreground">{title}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
     </label>
   );
   return (
     <div role="radiogroup" aria-label={t("What it may do", "المسموح به")} className="grid gap-2">
       {row(!write, ["read"], t("Read only", "قراءة فقط"), t("Sees what you can see. Changes nothing.", "يرى ما تراه أنت. ولا يغيّر شيئًا."))}
-      {row(write, ["read", "write"], t("Read and add", "قراءة وإضافة"), t("Also adds records, such as a customer, an expense or a draft invoice or post.", "ويضيف سجلات أيضًا، مثل عميل أو مصروف أو مسودة فاتورة أو منشور."))}
+      {row(write, ["read", "write"], t("Read and change", "قراءة وتعديل"), t("Also adds records and changes their details, such as a customer, a product or a draft invoice.", "ويضيف سجلات أيضًا ويعدل تفاصيلها، مثل عميل أو منتج أو مسودة فاتورة."))}
     </div>
   );
 };
@@ -176,7 +177,7 @@ const KeyDialog: React.FC<{ info: ConnectInfo; onClose: () => void; onMade: () =
             <CopyField label={t("API key", "مفتاح API")} value={key} t={t} />
             <CopyField label={t("Try it", "جرّبه")} value={`curl ${info.apiUrl}/customers \\\n  -H "Authorization: Bearer ${key.slice(0, 10)}…"`} t={t} code />
             <p className="text-xs text-muted-foreground">{t("Never put it in a web page or an app people download.", "لا تضعه أبدًا في صفحة ويب أو تطبيق يحمّله الناس.")}</p>
-            <DialogFooter><Button className="min-h-11 sm:min-h-9" onClick={onClose}>{t("I saved it", "حفظته")}</Button></DialogFooter>
+            <DialogFooter><Button variant="brand" className="min-h-11 sm:min-h-9" onClick={onClose}>{t("I saved it", "حفظته")}</Button></DialogFooter>
           </div>
         ) : (
           <form onSubmit={make} className="space-y-4">
@@ -188,7 +189,7 @@ const KeyDialog: React.FC<{ info: ConnectInfo; onClose: () => void; onMade: () =
                 <option value="30">{t("30 days", "30 يومًا")}</option><option value="90">{t("90 days", "90 يومًا")}</option><option value="365">{t("1 year", "سنة")}</option><option value="0">{t("Never", "بدون نهاية")}</option>
               </SelectField></label>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <DialogFooter><Button type="submit" className="min-h-11 sm:min-h-9" disabled={busy || name.trim().length < 1}>{busy && <Loader2 className="animate-spin" />}{t("Create key", "إنشاء المفتاح")}</Button></DialogFooter>
+            <DialogFooter><Button variant="brand" type="submit" className="min-h-11 sm:min-h-9" disabled={busy || name.trim().length < 1}>{busy && <Loader2 className="animate-spin" />}{t("Create key", "إنشاء المفتاح")}</Button></DialogFooter>
           </form>
         )}
       </DialogContent>
@@ -250,7 +251,7 @@ export const ConnectApps: React.FC = () => {
               <div key={a.id} className={`${card} flex flex-col gap-3`}>
                 <div className="flex items-start justify-between gap-2"><BrandTile id={a.id} />{on && <Badge tone="green">{t("Connected", "متصل")}</Badge>}</div>
                 <div className="flex-1 space-y-1"><h3 className="text-sm font-bold text-foreground">{a.name}</h3><p className="text-xs text-muted-foreground">{isAr ? a.ar : a.en}</p></div>
-                <Button variant={on ? "outline" : "default"} className="min-h-11 w-full sm:min-h-9" disabled={!info.data || !list.data} onClick={() => setOpen(a)}>{on ? t("Connect again", "ربط مرة أخرى") : t(`Connect ${a.name}`, `اربط ${a.name}`)}</Button>
+                <Button variant={on ? "outline" : "brand"} className="min-h-11 w-full sm:min-h-9" disabled={!info.data || !list.data} onClick={() => setOpen(a)}>{on ? t("Connect again", "ربط مرة أخرى") : t(`Connect ${a.name}`, `اربط ${a.name}`)}</Button>
               </div>
             );
           })}
@@ -268,11 +269,11 @@ export const ConnectApps: React.FC = () => {
             <ul className="divide-y divide-border">
               {items.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
-                  {isBrand(c.app) ? <BrandTile id={c.app} className="size-10" /> : <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-border bg-background text-foreground"><KeyRound className="size-4" /></span>}
+                  {isBrand(c.app) ? <BrandTile id={c.app} className="size-10" /> : <span className={cn(LOGO_TILE, "size-10")}><KeyRound className="size-4" /></span>}
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-semibold text-foreground" dir="auto">{c.name}{c.kind === "app" && APP_NAME[c.app] && c.name !== APP_NAME[c.app] ? ` · ${APP_NAME[c.app]}` : ""}{c.hint && <span dir="ltr" className="ms-2 font-mono text-xs font-normal text-muted-foreground">{c.hint}</span>}</p>
                     <p className="text-xs text-muted-foreground">
-                      {c.scopes.includes("write") ? t("Read and add", "قراءة وإضافة") : t("Read only", "قراءة فقط")}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
+                      {c.scopes.includes("write") ? t("Read and change", "قراءة وتعديل") : t("Read only", "قراءة فقط")}{c.scopes.includes("chats") ? ` + ${t("chats", "المحادثات")}` : ""}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
                       {" · "}{c.lastUsedAt ? t(`last used ${fmtDate(c.lastUsedAt, false)}`, `آخر استخدام ${fmtDate(c.lastUsedAt, true)}`) : t("not used yet", "لم يُستخدم بعد")}
                       {c.expiresAt ? ` · ${t(`ends ${fmtDate(c.expiresAt, false)}`, `ينتهي ${fmtDate(c.expiresAt, true)}`)}` : ""}
                     </p>
