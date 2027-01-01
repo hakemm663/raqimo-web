@@ -92,8 +92,8 @@ export const ConnectAuthorize: React.FC = () => {
   );
   const nameOf = (b: Biz) => (isAr ? b.name_ar || b.name : b.name || b.name_ar) || t("My business", "نشاطي");
   const write = scopes.includes("write");
-  const can = [t("See invoices, customers, expenses, products and reports you can see", "رؤية الفواتير والعملاء والمصروفات والمنتجات والتقارير التي تراها"), ...(write ? [t("Add customers, expenses, tasks, and drafts of invoices and posts", "إضافة عملاء ومصروفات ومهام ومسودات فواتير ومنشورات")] : []),
-    ...(chats ? [write ? t("Read customer chats and comments, and send replies", "قراءة محادثات العملاء والتعليقات وإرسال الردود") : t("Read customer chats and comments", "قراءة محادثات العملاء والتعليقات")] : [])];
+  const can = [t("See invoices, customers, expenses, products and reports you can see", "رؤية الفواتير والعملاء والمصروفات والمنتجات والتقارير التي تراها"), ...(write ? [t("Add records, change their details, and write drafts of invoices, offers and posts", "إضافة سجلات وتعديل تفاصيلها، وكتابة مسودات فواتير وعروض أسعار ومنشورات")] : []),
+    ...(chats ? [write ? t("Read customer chats and comments, send replies, and hide comments", "قراءة محادثات العملاء والتعليقات وإرسال الردود وإخفاء التعليقات") : t("Read customer chats and comments", "قراءة محادثات العملاء والتعليقات")] : [])];
   const cannot = t("Move money, see your password, or open another business", "تحويل أموال أو رؤية كلمة مرورك أو فتح نشاط آخر");
 
   return (

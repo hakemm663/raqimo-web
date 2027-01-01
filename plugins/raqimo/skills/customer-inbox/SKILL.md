@@ -10,4 +10,4 @@ description: Shows which customers wait for an answer in Raqimo chats and commen
 5. Send with `reply_to_chat` or `reply_to_comment` only after the user agrees to those words, one at a time. A comment answer is public: no phone number, address, order or debt in it.
 6. If `can_reply_now` is false, the 24 hours have passed. Say that the user has to answer that chat in Raqimo.
 
-If the chat tools are missing, the user has not allowed them: connect Raqimo again and tick Customer chats and comments. Without Read and add, prepare the text and let the user send it in Raqimo.
+If the chat tools are missing, the user has not allowed them: connect Raqimo again and tick Customer chats and comments. Without Read and change, prepare the text and let the user send it in Raqimo.

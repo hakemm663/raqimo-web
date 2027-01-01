@@ -4,10 +4,10 @@ Raqimo is a business management service for small businesses, in Arabic and Engl
 
 With this plugin, Claude works in your Raqimo account as you:
 
-- **Money:** sales, profit and loss, cash flow, who owes you and how late, expenses by category, bank and cash balances, and advice on tax dates.
-- **Invoices and records:** find an invoice, customer, product, order or supplier. Write a draft invoice from one sentence. Add a customer, product, expense or deal.
-- **Stock and work:** products that are running low, tasks, projects, follow-ups, and work that waits for your approval.
-- **Customers:** WhatsApp, Messenger and Instagram chats and the comments on your posts. See who is waiting, read the chat, and send the reply you agreed to.
+- **Money:** sales, profit and loss, cash flow, who owes you and how late, expenses by category, bank and cash balances, VAT, financial statements, budgets, and advice on tax dates.
+- **Invoices and records:** find an invoice, customer, product, order, price offer or supplier. Write a draft invoice, offer, order or repeating invoice from one sentence. Add a customer, product, expense, supplier or deal, and keep their details current.
+- **Stock and work:** products that are running low and what to order again, purchase orders, deliveries, tasks, projects, follow-ups, and work that waits for your approval.
+- **Customers:** WhatsApp, Messenger and Instagram chats and the comments on your posts. See who is waiting, read the chat, and send the reply you agreed to. Close a chat, pause the automatic AI answers, or hide a comment.
 - **Marketing:** results of your posts and Meta ads, and new posts written from your real products and saved as drafts.
 
 Four ready skills do the common jobs: a business check-up, a draft invoice, a week of posts, and your customer inbox.
@@ -23,10 +23,10 @@ Four ready skills do the common jobs: a business check-up, a draft invoice, a we
 
 You sign in to Raqimo and choose the business and the access:
 
-- **Read only** changes nothing. **Read and add** can also add records and write drafts.
+- **Read only** changes nothing. **Read and change** can also add records, change their details and write drafts.
 - **Customer chats and comments** is a separate choice and is off until you tick it.
 
-Claude works with your own role and never more. Replies to customers are marked so that Claude asks you first. Invoices and posts stay drafts until you issue or publish them in Raqimo. The plugin does not move money, publish posts, delete records, or read salaries or team records.
+Claude works with your own role and never more. Every change and every reply to a customer is marked, so that Claude can ask you first. Invoices, offers, orders and posts stay drafts until you issue, confirm or publish them in Raqimo. The plugin does not move money, change amounts in the books, publish posts, delete records, or read salaries or team records.
 
 ## Your data
 
