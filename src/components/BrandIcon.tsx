@@ -11,7 +11,10 @@ export const BrandIcon: React.FC<{ id: BrandId; className?: string }> = ({ id, c
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={cn("size-5 shrink-0", className)} fill={logo.color ?? "currentColor"}><path d={logo.d} /></svg>;
 };
 
-/** The logo on a small tile, the way cards and dialogs show an app. */
+/** The white tile every app logo and service icon sits on, the same in dark and light. */
+export const LOGO_TILE = "grid size-11 shrink-0 place-items-center rounded-2xl border border-black/10 bg-white text-slate-950 shadow-sm";
+
+/** The logo on its tile, the way cards and dialogs show an app. */
 export const BrandTile: React.FC<{ id: BrandId; className?: string }> = ({ id, className }) => (
-  <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-foreground", className)}><BrandIcon id={id} /></span>
+  <span className={cn(LOGO_TILE, className)}><BrandIcon id={id} /></span>
 );
