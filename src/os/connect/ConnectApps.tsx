@@ -23,7 +23,7 @@ interface AppGuide { id: AppId; name: string; en: string; ar: string; path: stri
 
 const APPS: AppGuide[] = [
   { id: "claude", name: "Claude", en: "Ask Claude about your sales, customers and expenses, and let it prepare invoices and posts.", ar: "اسأل Claude عن مبيعاتك وعملائك ومصروفاتك، ودعه يجهّز الفواتير والمنشورات.",
-    path: ["Claude", "Customize", "Connectors", "Add", "Add custom connector"], open: "https://claude.ai/customize/connectors",
+    path: ["Claude", "Plugins", "Add", "Add custom connector"], open: "https://claude.ai/plugins",
     note: ["Works on Free, Pro and Max. On Team and Enterprise an owner adds it first.", "يعمل على Free وPro وMax. في Team وEnterprise يضيفه المالك أولًا."] },
   { id: "chatgpt", name: "ChatGPT", en: "Use your Raqimo data and actions inside a ChatGPT conversation.", ar: "استخدم بيانات رقيمو وأوامره داخل محادثة ChatGPT.",
     path: ["ChatGPT", "Plugins", "+", "Add custom MCP server"], open: "https://chatgpt.com/plugins",
