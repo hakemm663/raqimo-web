@@ -42,7 +42,7 @@ export const privacy: LegalPage = {
     "كيف يجمع رقيمو بياناتك ويستخدمها ويخزّنها ويحميها، وما حقوقك عليها."
   ),
   title: bi("Privacy Policy", "سياسة الخصوصية"),
-  updated: bi("Last updated: 26 December 2026", "آخر تحديث: 26 ديسمبر 2026"),
+  updated: bi("Last updated: 1 January 2027", "آخر تحديث: 1 يناير 2027"),
   sections: [
     {
       h: bi("Who we are", "من نحن"),
@@ -64,7 +64,9 @@ export const privacy: LegalPage = {
         bi("Team records: names, contact details, roles, tasks, attendance, and leave of the employees a business adds.", "سجلات الفريق: أسماء الموظفين الذين يضيفهم النشاط وبيانات التواصل معهم وأدوارهم ومهامهم وحضورهم وإجازاتهم."),
         bi("Location, in the mobile app only: read when an employee clocks in, during a delivery they started, and when a manager sets the workplace from where they are. The position is saved with the attendance or delivery record. Never read in the background.", "الموقع، في تطبيق الموبايل فقط: يُقرأ عند تسجيل حضور الموظف، وأثناء توصيلة بدأها، وعندما يحدّد المدير مكان العمل من موقعه الحالي. ويُحفظ الموقع مع سجل الحضور أو التوصيل. لا يُقرأ في الخلفية أبدًا."),
         bi("Customer chats from the WhatsApp, Instagram, and Messenger accounts a business connects.", "محادثات العملاء من حسابات واتساب وإنستجرام وماسنجر التي يربطها النشاط."),
-        bi("Photos and files you choose to upload or send.", "الصور والملفات التي تختار رفعها أو إرسالها."),
+        bi("Photos and files you choose to upload or send, including pictures, documents, sound, and video you add to a chat with the assistant.", "الصور والملفات التي تختار رفعها أو إرسالها، ومنها الصور والمستندات والصوت والفيديو التي تضيفها إلى محادثة المساعد."),
+        bi("Connections: the AI apps you connect, what each one asked Raqimo to do and when (not the contents), and the keys of AI accounts or stores you link, kept encrypted.", "الاتصالات: التطبيقات الذكية التي تربطها، وما طلبه كل منها من رقيمو ومتى (دون المحتوى)، ومفاتيح حسابات الذكاء أو المتاجر التي تربطها، وتُحفظ مشفّرة."),
+        bi("Store data, if a business connects Shopify: its products, customers, and orders.", "بيانات المتجر، إذا ربط النشاط Shopify: منتجاته وعملاؤه وطلباته."),
         bi("Contacts, on mobile: only the person you pick when you add a customer. We do not upload your contact list.", "جهات الاتصال، على الموبايل: الشخص الذي تختاره فقط عند إضافة عميل. لا نرفع قائمة جهات اتصالك."),
         bi("Voice: your phone or browser turns what you say into text. We do not store the audio.", "الصوت: هاتفك أو متصفحك يحوّل ما تقوله إلى نص، ولا نخزّن التسجيل."),
         bi("Device data: device type, system version, app identifiers, and a notification token.", "بيانات الجهاز: نوع الجهاز وإصدار النظام ومعرّفات التطبيق ورمز الإشعارات."),
@@ -91,6 +93,9 @@ export const privacy: LegalPage = {
       list: [
         bi("Supabase — hosting, database, authentication, and file storage.", "Supabase — الاستضافة وقاعدة البيانات والمصادقة وتخزين الملفات."),
         bi("Groq — processes your question and the business data it needs to prepare answers. If a business uses AI replies, recent customer messages are processed too.", "Groq — يعالج سؤالك وبيانات النشاط اللازمة لإعداد الإجابة. وإذا استخدم النشاط الردود الذكية، تُعالَج أيضًا رسائل العملاء الأخيرة."),
+        bi("Anthropic or OpenAI — only if a business links its own account. They then process the question, the files, and the business data needed when someone chooses their model, and customer messages if the owner chooses it for automatic work.", "Anthropic أو OpenAI — فقط إذا ربط النشاط حسابه الخاص. عندها تعالج السؤال والملفات وبيانات النشاط اللازمة عند اختيار نموذجها، ورسائل العملاء إذا اختارها المالك للعمل التلقائي."),
+        bi("AI apps you connect, such as Claude, ChatGPT, Cursor, or VS Code — receive the answers to what they ask on your behalf. Their own privacy policy applies to what they receive. You can remove them at any time.", "التطبيقات الذكية التي تربطها مثل Claude وChatGPT وCursor وVS Code — تستلم إجابات ما تطلبه نيابة عنك. وتسري سياسة خصوصيتها على ما تستلمه. ويمكنك إزالتها في أي وقت."),
+        bi("Shopify and Google Sheets — only if a business connects them. Raqimo reads the store and changes nothing in it. In Google Drive, Raqimo can open only the files it created itself.", "Shopify وGoogle Sheets — فقط إذا ربطهما النشاط. يقرأ رقيمو المتجر ولا يغيّر فيه شيئًا. وفي Google Drive لا يمكنه فتح إلا الملفات التي أنشأها بنفسه."),
         bi("Google (Firebase) — push notifications, usage analytics, and crash reports from the app.", "Google (Firebase) — الإشعارات وتحليلات الاستخدام وتقارير أعطال التطبيق."),
         bi("Meta — delivers WhatsApp, Instagram, and Messenger chats when a business connects them.", "Meta — توصل محادثات واتساب وإنستجرام وماسنجر عندما يربطها النشاط."),
         bi("OpenStreetMap and OpenFreeMap — address search and maps.", "OpenStreetMap وOpenFreeMap — البحث عن العناوين والخرائط."),
@@ -124,6 +129,15 @@ export const privacy: LegalPage = {
           "We keep your data for as long as your account is active. When you delete your account, we delete your personal data and business records, except where we must keep limited information to meet a legal obligation or resolve disputes. Uploaded files, such as receipt photos, are removed too. Backups are removed on our regular backup cycle. If you are an employee, the work records belong to the business you work for; ask the business to correct or delete them.",
           "نحتفظ ببياناتك طالما ظل حسابك نشطًا. وعند حذف حسابك نحذف بياناتك الشخصية وسجلات نشاطك، إلا ما يلزمنا الاحتفاظ به من معلومات محدودة للوفاء بالتزام قانوني أو لحلّ النزاعات. وتُحذف أيضًا الملفات المرفوعة مثل صور الإيصالات. وتُزال النسخ الاحتياطية ضمن دورة النسخ المعتادة. وإذا كنت موظفًا، فسجلات العمل تخص النشاط الذي تعمل لديه؛ اطلب منه تصحيحها أو حذفها."
         ),
+      ],
+    },
+    {
+      h: bi("Connected apps and chat files", "التطبيقات المتصلة وملفات المحادثة"),
+      body: [
+        bi("A connected app works with your own rights in one business, and stops as soon as you remove it in Integrations. When you unlink an AI account or a store, its key is deleted. A file you add to an assistant chat is deleted when you delete that chat; a file you upload and never send is deleted within two days. We do not use your data to train AI models.",
+          "يعمل التطبيق المتصل بصلاحياتك داخل نشاط واحد، ويتوقف فور إزالته من التكاملات. وعند إلغاء ربط حساب ذكاء أو متجر يُحذف مفتاحه. ويُحذف الملف الذي تضيفه إلى محادثة المساعد عند حذف المحادثة، ويُحذف الملف الذي ترفعه ولا ترسله خلال يومين. ولا نستخدم بياناتك لتدريب نماذج الذكاء الاصطناعي."),
+        bi("Raqimo's use of information received from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.",
+          "يلتزم رقيمو في استخدام المعلومات الواردة من واجهات Google بسياسة بيانات المستخدم لخدمات Google API، بما فيها متطلبات الاستخدام المحدود."),
       ],
     },
     {
@@ -228,6 +242,13 @@ export const terms: LegalPage = {
           "The assistant generates answers from the data in your account and can make mistakes. Review its output before relying on it; it is not professional advice.",
           "يولّد المساعد إجابات من بيانات حسابك وقد يقع في أخطاء. راجع مخرجاته قبل الاعتماد عليها؛ فهي ليست استشارة احترافية."
         ),
+      ],
+    },
+    {
+      h: bi("Connected apps, AI accounts, and API keys", "التطبيقات المتصلة وحسابات الذكاء ومفاتيح API"),
+      body: [
+        bi("When you connect an AI app or create an API key, it acts for you with your rights, and you are responsible for what it does. Keep keys secret and remove any you no longer use. Connect only accounts and stores you are allowed to connect. If you link your own AI account, its provider charges you under its own terms. Connected services are run by other companies; Raqimo is not part of them, and they may change or stop.",
+          "عند ربط تطبيق ذكي أو إنشاء مفتاح API فإنه يعمل نيابة عنك وبصلاحياتك، وأنت مسؤول عما يفعله. حافظ على سرية المفاتيح وأزل ما لا تستخدمه. اربط فقط الحسابات والمتاجر المسموح لك بربطها. وإذا ربطت حساب ذكاء خاصًا بك فسيحاسبك مزوّده وفق شروطه. الخدمات المتصلة تديرها شركات أخرى، ورقيمو ليس جزءًا منها، وقد تتغير أو تتوقف."),
       ],
     },
     {

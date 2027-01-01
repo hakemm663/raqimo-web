@@ -1,6 +1,6 @@
 import { SelectField } from "@/src/components/ui/select-field";
 import React, { useEffect, useMemo, useState } from "react";
-import { Plug, Terminal, Webhook, RefreshCw, CheckCircle2, AlertTriangle, Play, Copy, ShieldCheck, Clock, Save, Code2, Lock } from "lucide-react";
+import { Plug, Terminal, Webhook, RefreshCw, CheckCircle2, AlertTriangle, Play, Copy, ShieldCheck, Clock, Save, Code2, Lock, CreditCard, Landmark, Mail, Smartphone, Sparkles } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import type { NavSectionId } from "../../types/shared";
 import { PageHeader } from "../shared/PageHeader";
@@ -10,6 +10,12 @@ import { crmApi, Member } from "../../crm/crmApi";
 import { socialApi } from "../../social/socialApi";
 import { rawApiGet } from "../../../lib/api";
 import { AssignmentRule, IntegrationItem, IntegrationState, integrationsApi, RuleInput, WebhookHealth } from "./integrationsApi";
+
+import { BrandTile, isBrand } from "../../../components/BrandIcon";
+import { ConnectApps } from "../../connect/ConnectApps";
+import { AiAccountsSection } from "../../connect/AiAccounts";
+import { StoresSection } from "../../connect/Stores";
+import { SectionTitle } from "../../connect/parts";
 
 type SubView = "catalog" | "rest" | "webhooks" | "sync";
 type T = (en: string, ar: string) => string;
@@ -23,6 +29,12 @@ const NAMES: Record<string, { en: string; ar: string; dEn: string; dAr: string }
   eta: { en: "ETA e-invoicing", ar: "الفاتورة الإلكترونية (ETA)", dEn: "Submit invoices to the Egyptian Tax Authority.", dAr: "إرسال الفواتير إلى مصلحة الضرائب المصرية." },
   email: { en: "Email delivery", ar: "إرسال البريد", dEn: "Invoices, receipts and reminders by email.", dAr: "الفواتير والإيصالات والتذكيرات بالبريد." },
   push: { en: "Mobile push", ar: "إشعارات الجوال", dEn: "Push notifications to the Raqimo mobile app.", dAr: "إشعارات تطبيق رقيمو على الجوال." },
+};
+
+/** These have their own sections above the list. */
+const OWN_SECTION = new Set(["claude", "chatgpt", "cursor", "vscode", "shopify", "google_sheets"]);
+const SERVICE_ICON: Record<string, React.ReactNode> = {
+  ai_agent: <Sparkles className="size-5" />, paymob: <CreditCard className="size-5" />, eta: <Landmark className="size-5" />, email: <Mail className="size-5" />, push: <Smartphone className="size-5" />,
 };
 
 /**
@@ -107,7 +119,7 @@ export const IntegrationsPage: React.FC<{ subView: SubView }> = ({ subView }) =>
           {subView === "rest" && <RestTester />}
         </>
       ))}
-      {subView === "catalog" && <Catalog />}
+      {subView === "catalog" && <div className="space-y-10"><ConnectApps /><AiAccountsSection /><StoresSection /><Catalog /></div>}
       {subView === "sync" && <SyncRules />}
     </div>
   );
@@ -120,8 +132,10 @@ const Catalog: React.FC = () => {
   const { data, loading, error, reload } = useLoad(() => integrationsApi.overview(), []);
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox message={error} onRetry={reload} retryLabel={t("Retry", "إعادة المحاولة")} />;
-  const items = data?.items ?? [];
+  const items = (data?.items ?? []).filter((it) => !OWN_SECTION.has(it.id));
   return (
+    <section className="space-y-4" aria-label={t("Channels and services", "القنوات والخدمات")}>
+    <SectionTitle title={t("Channels and services", "القنوات والخدمات")} hint={t("Where customers reach you, and what Raqimo runs for you.", "حيث يصل إليك عملاؤك، وما يديره رقيمو لك.")} />
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {items.map((it: IntegrationItem) => {
         const n = NAMES[it.id] ?? { en: it.id, ar: it.id, dEn: "", dAr: "" };
@@ -130,8 +144,8 @@ const Catalog: React.FC = () => {
         return (
           <div key={it.id} className={`${card} flex flex-col justify-between gap-3`}>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-mono text-cyan-400 uppercase">{it.category}</span>
+              <div className="flex items-start justify-between gap-2">
+                {isBrand(it.id) ? <BrandTile id={it.id} /> : <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-foreground">{SERVICE_ICON[it.id] ?? <Plug className="size-5" />}</span>}
                 {soon ? <Badge tone="grey">{t("Coming soon", "قريبًا")}</Badge> : stateBadge(it.state, t)}
               </div>
               <h3 className="text-sm font-bold text-white">{isAr ? n.ar : n.en}</h3>
@@ -149,6 +163,7 @@ const Catalog: React.FC = () => {
         );
       })}
     </div>
+    </section>
   );
 };
 

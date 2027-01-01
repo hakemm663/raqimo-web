@@ -10,6 +10,11 @@
       "source": "/",
       "destination": "/en",
       "permanent": false
+    },
+    {
+      "source": "/connect",
+      "destination": "/en/connect",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -58,6 +63,19 @@
     },
     {
       "source": "/i/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/connect/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

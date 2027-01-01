@@ -80,6 +80,7 @@ npm run dev                  # http://localhost:3000, needs raqimo-backend on :3
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Browser tests, including accessibility |
 | `npm run ui:audit` | Every page × dark, light, Arabic and phone: contrast, overflow and errors |
+| `npm run plugins:build` | Checks the [Claude and ChatGPT plugin](plugins/raqimo) and writes its ZIP files |
 
 **Release flow:** `feat/*` → `development` → `main`. Every pull request runs types, tests, build, browser tests, secret scan and dependency review. `main` deploys to [app.raqmio.com](https://app.raqmio.com) on Vercel.
 

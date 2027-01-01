@@ -19,6 +19,8 @@ import {
   contact,
   help,
 } from "./content";
+import { connectPage, MCP_URL } from "./connect";
+import { LOGOS } from "../lib/brandLogos";
 import { legalPages, LegalPage } from "./legal";
 import { CONSENT_COPY, CONSENT_JS } from "../lib/consent";
 import { headerV2, homeV2, docsV2, docsMeta, searchDialog, SITE_SCRIPT, v2, introV2 } from "./v2";
@@ -159,6 +161,7 @@ function footer(page: PageKey, lang: Lang): string {
       li(t(L.features, lang), `${pagePath("home", lang)}#features`) +
       (site.pricing.published ? li(t(L.pricing, lang), `${pagePath("home", lang)}#pricing`) : "") +
       li(t(L.help, lang), pagePath("help", lang)) +
+      li(lang === "ar" ? "Claude وChatGPT" : "Claude & ChatGPT", pagePath("connect", lang)) +
       li(t(f.webAppLogin, lang), "/auth"))}
     ${col(t(f.company, lang),
       li(t(L.about, lang), pagePath("about", lang)) +
@@ -319,6 +322,20 @@ function helpBody(lang: Lang): string {
 </div></section>`;
 }
 
+function connectBody(lang: Lang): string {
+  const c = connectPage;
+  const logoOf = (id: keyof typeof LOGOS) => { const l: { d: string; color?: string } = LOGOS[id]; return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="${l.color ?? "currentColor"}" style="vertical-align:-5px;margin-inline-end:10px"><path d="${l.d}"/></svg>`; };
+  return `<section class="section"><div class="wrap prose">
+  <h1>${esc(t(c.title, lang))}</h1>
+  <p>${esc(t(c.intro, lang))}</p>
+  <p><b>${esc(t(c.address, lang))}:</b> <code dir="ltr">${MCP_URL}</code></p>
+  ${c.apps.map((a) => `<h2 id="${a.id}">${logoOf(a.id)}${a.name}</h2><ol>${a.steps.map((s) => `<li>${esc(t(s, lang))}</li>`).join("")}</ol>`).join("\n")}
+  <h2>${esc(t(c.tryTitle, lang))}</h2><ul>${c.tries.map((s) => `<li>${esc(t(s, lang))}</li>`).join("")}</ul>
+  ${c.sections.map((s) => `<h2>${esc(t(s.h, lang))}</h2><ul>${s.list.map((x) => `<li>${esc(t(x, lang))}</li>`).join("")}</ul>`).join("\n")}
+  <p><a class="btn btn-primary" href="https://app.raqmio.com/app/conn-integrations">${lang === "ar" ? "افتح التكاملات" : "Open Integrations"}</a></p>
+</div></section>`;
+}
+
 function legalBody(p: LegalPage, lang: Lang): string {
   const upd = t(p.updated, lang);
   const sections = p.sections
@@ -342,6 +359,7 @@ export function renderPage(page: PageKey, lang: Lang): string {
   switch (page) {
     case "home": title = t(v2.metaTitle, lang); desc = t(v2.metaDescription, lang); body = homeBody(lang); break;
     case "docs": title = t(docsMeta.title, lang); desc = t(docsMeta.desc, lang); body = docsV2(lang); break;
+    case "connect": title = t(connectPage.metaTitle, lang); desc = t(connectPage.metaDescription, lang); body = connectBody(lang); break;
     case "about": title = t(about.metaTitle, lang); desc = t(about.metaDescription, lang); body = aboutBody(lang); break;
     case "contact": title = t(contact.metaTitle, lang); desc = t(contact.metaDescription, lang); body = contactBody(lang); break;
     case "help": title = t(help.metaTitle, lang); desc = t(help.metaDescription, lang); body = helpBody(lang); break;
