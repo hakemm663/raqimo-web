@@ -145,7 +145,7 @@ const ScopePick: React.FC<{ value: Scope[]; onChange: (s: Scope[]) => void; t: T
   return (
     <div role="radiogroup" aria-label={t("What it may do", "المسموح به")} className="grid gap-2">
       {row(!write, ["read"], t("Read only", "قراءة فقط"), t("Sees what you can see. Changes nothing.", "يرى ما تراه أنت. ولا يغيّر شيئًا."))}
-      {row(write, ["read", "write"], t("Read and add", "قراءة وإضافة"), t("Also adds records, such as a customer, an expense or a draft invoice or post.", "ويضيف سجلات أيضًا، مثل عميل أو مصروف أو مسودة فاتورة أو منشور."))}
+      {row(write, ["read", "write"], t("Read and change", "قراءة وتعديل"), t("Also adds records and changes their details, such as a customer, a product or a draft invoice.", "ويضيف سجلات أيضًا ويعدل تفاصيلها، مثل عميل أو منتج أو مسودة فاتورة."))}
     </div>
   );
 };
@@ -273,7 +273,7 @@ export const ConnectApps: React.FC = () => {
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-semibold text-foreground" dir="auto">{c.name}{c.kind === "app" && APP_NAME[c.app] && c.name !== APP_NAME[c.app] ? ` · ${APP_NAME[c.app]}` : ""}{c.hint && <span dir="ltr" className="ms-2 font-mono text-xs font-normal text-muted-foreground">{c.hint}</span>}</p>
                     <p className="text-xs text-muted-foreground">
-                      {c.scopes.includes("write") ? t("Read and add", "قراءة وإضافة") : t("Read only", "قراءة فقط")}{c.scopes.includes("chats") ? ` + ${t("chats", "المحادثات")}` : ""}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
+                      {c.scopes.includes("write") ? t("Read and change", "قراءة وتعديل") : t("Read only", "قراءة فقط")}{c.scopes.includes("chats") ? ` + ${t("chats", "المحادثات")}` : ""}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
                       {" · "}{c.lastUsedAt ? t(`last used ${fmtDate(c.lastUsedAt, false)}`, `آخر استخدام ${fmtDate(c.lastUsedAt, true)}`) : t("not used yet", "لم يُستخدم بعد")}
                       {c.expiresAt ? ` · ${t(`ends ${fmtDate(c.expiresAt, false)}`, `ينتهي ${fmtDate(c.expiresAt, true)}`)}` : ""}
                     </p>
