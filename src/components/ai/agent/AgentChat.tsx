@@ -33,6 +33,9 @@ import type { AgentProposal } from "../../../lib/ai/askContract";
 import { AgentMarkdown } from "./AgentMarkdown";
 import { ErrorRow, PendingRow, SourcesRow, StepsRow, type T } from "./AgentTrace";
 import { ProposalConfirmation } from "./ProposalConfirmation";
+import { MessageFiles, switchedText } from "./ChatFiles";
+import { loadLinkedModels } from "../../../lib/ai/linkedModels";
+import type { ChatFile } from "../../../lib/ai/chatFiles";
 import { PlanCard } from "./PlanCard";
 import { pictureAfterSave } from "../../../os/social/postCard";
 import { ChatHistory } from "./ChatHistory";
@@ -111,6 +114,7 @@ const AssistantMessage: React.FC<{
           <ProposalConfirmation key={p.id} proposal={p} state={turn.proposalStates[p.id]} isAr={isAr} t={t} onDecide={(c) => onDecide(turn, p, c)}
             onEdit={() => agentChat.editDraft(t(`Change this before doing it — ${p.summary || actionLabel(p.tool, false)}: `, `غيّر هذا قبل التنفيذ — ${p.summary || actionLabel(p.tool, true)}: `))} />
         ))}
+        {turn.switched && <p role="status" className="text-xs text-muted-foreground">{switchedText(turn.switched, t)}</p>}
         {turn.status === "done" && turn.citations.length > 0 && <SourcesRow citations={turn.citations} onNavigate={onNavigate} t={t} />}
         {turn.status === "error" && turn.error?.code === "no_reply" && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -147,16 +151,17 @@ const AssistantMessage: React.FC<{
 };
 
 /** A sent message. On hover (always on touch), like a desktop chat app: time, Retry, Edit, Copy. */
-const UserMessage: React.FC<{ text: string; at: number; voice?: boolean; busy: boolean; isAr: boolean; t: T }> = ({ text, at, voice, busy, isAr, t }) => (
+const UserMessage: React.FC<{ files?: ChatFile[]; text: string; at: number; voice?: boolean; busy: boolean; isAr: boolean; t: T }> = ({ files, text, at, voice, busy, isAr, t }) => (
   <Message align="end" className="group/turn">
     <MessageContent className="gap-1">
+      {!!files?.length && <MessageFiles files={files} t={t} />}
       <Bubble align="end" variant="muted" className="max-w-[85%]">
         <BubbleContent dir="auto" className="whitespace-pre-wrap text-foreground">{text}</BubbleContent>
       </Bubble>
       <MessageFooter className="gap-0.5 text-[11px] font-normal opacity-0 transition-opacity duration-150 group-hover/turn:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
         {voice && <span className="inline-flex items-center gap-1 pe-1"><Mic className="size-3" aria-hidden="true" />{t("Voice", "بالصوت")}</span>}
         {at > 0 && <time className="pe-1" dateTime={new Date(at).toISOString()}>{clock(at, isAr)}</time>}
-        <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => void agentChat.send(text)} aria-label={t("Ask this again", "اسأل مرة أخرى")} title={t("Retry", "إعادة")}>
+        <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => void agentChat.send(text, { files })} aria-label={t("Ask this again", "اسأل مرة أخرى")} title={t("Retry", "إعادة")}>
           <RefreshCw />
         </Button>
         <Button variant="ghost" size="icon-sm" onClick={() => agentChat.editDraft(text)} aria-label={t("Edit this message", "تعديل الرسالة")} title={t("Edit", "تعديل")}>
@@ -226,7 +231,7 @@ export const AgentChat: React.FC<{
   useEffect(() => { setAskSection(ws?.activeSection); }, [ws?.activeSection]);
   useEffect(() => {
     agentChat.setScope(app.business.id || undefined);
-    if (app.business.id) void agentChat.loadHistory();
+    if (app.business.id) { void agentChat.loadHistory(); loadLinkedModels(app.business.id); }
   }, [app.business.id]);
 
   const onDecide = useCallback(async (turn: AssistantTurn, p: AgentProposal, confirm: boolean) => {
@@ -242,7 +247,7 @@ export const AgentChat: React.FC<{
     }
   }, [app, ws, t]);
 
-  const send = useCallback((text: string, voice?: boolean) => { void agentChat.send(text, { voice }); }, []);
+  const send = useCallback((text: string, voice?: boolean, files?: ChatFile[]) => { void agentChat.send(text, { voice, files }); }, []);
 
   const last = state.turns[state.turns.length - 1] as Turn | undefined;
   const suggestions = useMemo(() => {
@@ -321,8 +326,8 @@ export const AgentChat: React.FC<{
               {greet}, <span className="text-brand-gradient">{t("how can I help?", "كيف أساعدك؟")}</span>
             </h3>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              {t("Ask about your money, customers, team and chats — or ask me to prepare an invoice or expense. I'll show you before saving.",
-                 "اسألني عن فلوسك وعملائك وفريقك ومحادثاتك، أو اطلب فاتورة أو مصروف — سأعرضه عليك قبل الحفظ.")}
+              {t("Ask about your money, customers, team and chats, add a photo or file, or ask me to prepare an invoice or expense. I'll show you before saving.",
+                 "اسألني عن فلوسك وعملائك وفريقك ومحادثاتك، أو أضف صورة أو ملفًا، أو اطلب فاتورة أو مصروف — سأعرضه عليك قبل الحفظ.")}
             </p>
             <div className={cn("mt-6 grid w-full gap-2", full ? "max-w-2xl sm:grid-cols-2" : "max-w-sm")} role="group" aria-label={t("Suggested questions", "أسئلة مقترحة")}>
               {starterPrompts(ws?.activeSection, t).map((q) => (
@@ -342,7 +347,7 @@ export const AgentChat: React.FC<{
                     if (turn.role === "user") {
                       return (
                         <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor>
-                          <UserMessage text={turn.text} at={turn.at} voice={turn.voice} busy={!!running} isAr={isAr} t={t} />
+                          <UserMessage files={turn.files} text={turn.text} at={turn.at} voice={turn.voice} busy={!!running} isAr={isAr} t={t} />
                         </MessageScrollerItem>
                       );
                     }
@@ -369,7 +374,7 @@ export const AgentChat: React.FC<{
         <div className={cn("flex flex-col gap-2", full && "mx-auto w-full max-w-3xl")}>
           {state.queue.length > 0 && <QueueRow queue={state.queue} onRemove={(id) => agentChat.removeQueued(id)} t={t} />}
           {suggestions.length > 0 && <SuggestionRow suggestions={suggestions} onPick={(s) => send(s)} label={t("Suggested follow-ups", "متابعات مقترحة")} />}
-          <PromptInput id={`ai-input-${variant}`} language={app.language} running={!!running} autoFocus={variant === "dock"} onSend={send} onStop={() => agentChat.stop()} t={t} />
+          <PromptInput id={`ai-input-${variant}`} language={app.language} running={!!running} autoFocus={variant === "dock"} onSend={send} onStop={() => agentChat.stop()} onLinkAi={navigate ? () => navigate("conn-integrations") : undefined} t={t} />
         </div>
       </footer>
       </div>

@@ -23,9 +23,13 @@ export interface AskRequest {
   model?: AskModel;
   effort?: AskEffort;
   mode?: AskMode;
+  /** Files of this question, already uploaded and read. */
+  attachmentIds?: string[];
 }
 
-export type AskModel = "auto" | "pro" | "fast";
+/** Raqimo's own models, or the id of a model from the business's linked Claude / OpenAI account. */
+export type AskModel = "auto" | "pro" | "fast" | `claude-${string}` | `gpt-${string}`;
+export const isLinkedModel = (m: unknown): m is AskModel => typeof m === "string" && /^(claude|gpt)-[a-z0-9.-]{3,70}$/.test(m);
 export type AskEffort = "low" | "medium" | "high";
 export type AskMode = "ask" | "act";
 
@@ -107,6 +111,8 @@ export interface AskResponse {
   charts?: AskChart[];
   usage?: AskUsage;
   plan?: AgentPlan | null;
+  /** The chosen linked model could not answer, so Raqimo's own did, and why. */
+  switched?: { model: string; reason: string } | null;
 }
 
 /** A user-safe failure. Never carries a stack trace. */

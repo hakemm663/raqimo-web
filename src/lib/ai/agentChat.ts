@@ -3,13 +3,14 @@
  * typed `/ai/ask` events into the turns the chat renders. Shared by the full
  * AI page and the floating assistant so the two never drift.
  */
+import type { ChatFile } from "./chatFiles";
 import { proposalExtras, toPlan } from "./askContract";
 import type { AgentPlan, AgentProposal, AgentStep, AskError, AskChart, AskResponse, AskStreamEvent, AskUsage, Citation, AskLocale } from "./askContract";
 
 export type ProposalStatus = "pending" | "working" | "done" | "rejected" | "failed";
 export interface ProposalState { status: ProposalStatus; error?: string; result?: unknown }
 
-export interface UserTurn { id: string; role: "user"; text: string; at: number; voice?: boolean }
+export interface UserTurn { id: string; role: "user"; text: string; at: number; voice?: boolean; files?: ChatFile[] }
 
 export type AssistantStatus = "pending" | "streaming" | "done" | "error" | "aborted";
 
@@ -19,6 +20,10 @@ export interface AssistantTurn {
   at: number;
   /** The question this turn answers (for Retry / Regenerate). */
   question: string;
+  /** The files of that question, so Try again sends them too. */
+  files?: ChatFile[];
+  /** Another model answered than the one chosen, and why. */
+  switched?: { model: string; reason: string };
   status: AssistantStatus;
   runId?: string;
   language?: AskLocale;
@@ -41,7 +46,10 @@ export interface AssistantTurn {
 
 export type Turn = UserTurn | AssistantTurn;
 
-export interface QueuedPrompt { id: string; text: string; voice?: boolean }
+export interface QueuedPrompt { id: string; text: string; voice?: boolean; files?: ChatFile[] }
+
+/** A saved message as the history endpoints return it. */
+export interface SavedMessage { id: string; role: "user" | "assistant"; content: string; createdAt?: string; attachments?: (ChatFile & { status?: string })[] }
 
 export interface AgentChatState {
   turns: Turn[];
@@ -56,7 +64,7 @@ export interface AgentChatState {
 export const initialAgentChat: AgentChatState = { turns: [], historyMode: false, queue: [], history: "idle" };
 
 export type AgentChatAction =
-  | { type: "start"; userId: string; assistantId: string; text: string; voice?: boolean; at: number }
+  | { type: "start"; userId: string; assistantId: string; text: string; voice?: boolean; files?: ChatFile[]; at: number }
   | { type: "rerun"; assistantId: string; at: number }
   | { type: "event"; id: string; event: AskStreamEvent; at?: number }
   | { type: "abort"; id: string; at?: number }
@@ -64,20 +72,20 @@ export type AgentChatAction =
   | { type: "restore"; turnId: string }
   | { type: "reset" }
   | { type: "history/loading" }
-  | { type: "history/loaded"; conversationId?: string | null; messages?: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[] }
-  | { type: "conversation/open"; conversationId: string; messages: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[] }
+  | { type: "history/loaded"; conversationId?: string | null; messages?: SavedMessage[] }
+  | { type: "conversation/open"; conversationId: string; messages: SavedMessage[] }
   | { type: "queue/add"; item: QueuedPrompt }
   | { type: "queue/remove"; id: string }
   | { type: "queue/shift" };
 
 /** A restored question whose reply was never saved: an error turn, so the thread offers Try again instead of a bare bubble. */
-const unanswered = (id: string, question: string, at: number): AssistantTurn => ({
-  ...blankAssistant(id, question, at), status: "error", restored: true, finishedAt: at,
+const unanswered = (id: string, question: string, at: number, files?: ChatFile[]): AssistantTurn => ({
+  ...blankAssistant(id, question, at, files), status: "error", restored: true, finishedAt: at,
   error: { code: "no_reply", message: "" },
 });
 
-const blankAssistant = (id: string, question: string, at: number): AssistantTurn => ({
-  id, role: "assistant", at, question, status: "pending",
+const blankAssistant = (id: string, question: string, at: number, files?: ChatFile[]): AssistantTurn => ({
+  id, role: "assistant", at, question, ...(files?.length ? { files } : {}), status: "pending",
   steps: [], answer: "", proposals: [], proposalStates: {}, citations: [], suggestions: [],
 });
 
@@ -115,6 +123,7 @@ function applyDone(t: AssistantTurn, r: AskResponse, at?: number): AssistantTurn
   if (Array.isArray(r.citations)) next.citations = dedupeCitations(r.citations);
   if (Array.isArray(r.suggestions)) next.suggestions = r.suggestions.filter((s) => typeof s === "string" && s.trim()).slice(0, 3);
   if (Array.isArray(r.charts) && r.charts.length) next.charts = r.charts;
+  if (r.switched?.model && r.switched.reason) next.switched = r.switched;
   if (r.usage && typeof r.usage.contextWindow === "number") next.usage = r.usage;
   return next;
 }
@@ -147,34 +156,36 @@ function mapTurn(state: AgentChatState, id: string, f: (t: AssistantTurn) => Ass
 }
 
 /** Saved text turns → chat turns. A question without a saved reply gets a retryable error turn. */
-function turnsFromHistory(messages: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[]): Turn[] {
+function turnsFromHistory(messages: SavedMessage[]): Turn[] {
   const turns: Turn[] = [];
   let lastQuestion = "";
+  let lastFiles: ChatFile[] | undefined;
   for (const m of messages) {
     const at = m.createdAt ? Date.parse(m.createdAt) || 0 : 0;
     if (m.role === "user") {
       // Two questions in a row: the first one's reply was never saved (the run failed). Show that, with Try again.
       const prev = turns[turns.length - 1];
-      if (prev?.role === "user") turns.push(unanswered(`${prev.id}-gap`, lastQuestion, prev.at));
+      if (prev?.role === "user") turns.push(unanswered(`${prev.id}-gap`, lastQuestion, prev.at, lastFiles));
       lastQuestion = m.content;
-      turns.push({ id: `h-${m.id}`, role: "user", text: m.content, at });
+      lastFiles = m.attachments?.length ? m.attachments : undefined;
+      turns.push({ id: `h-${m.id}`, role: "user", text: m.content, at, ...(lastFiles ? { files: lastFiles } : {}) });
     } else {
-      turns.push({ ...blankAssistant(`h-${m.id}`, lastQuestion, at), status: "done", answer: m.content, restored: true, finishedAt: at });
+      turns.push({ ...blankAssistant(`h-${m.id}`, lastQuestion, at, lastFiles), status: "done", answer: m.content, restored: true, finishedAt: at });
     }
   }
   const last = turns[turns.length - 1];
-  if (last?.role === "user") turns.push(unanswered(`${last.id}-gap`, lastQuestion, last.at));
+  if (last?.role === "user") turns.push(unanswered(`${last.id}-gap`, lastQuestion, last.at, lastFiles));
   return turns;
 }
 
 export function agentChatReducer(state: AgentChatState, action: AgentChatAction): AgentChatState {
   switch (action.type) {
     case "start": {
-      const user: UserTurn = { id: action.userId, role: "user", text: action.text, at: action.at, voice: action.voice };
-      return { ...state, turns: [...state.turns, user, blankAssistant(action.assistantId, action.text, action.at)] };
+      const user: UserTurn = { id: action.userId, role: "user", text: action.text, at: action.at, voice: action.voice, ...(action.files?.length ? { files: action.files } : {}) };
+      return { ...state, turns: [...state.turns, user, blankAssistant(action.assistantId, action.text, action.at, action.files)] };
     }
     case "rerun":
-      return { ...state, turns: mapTurn(state, action.assistantId, (t) => blankAssistant(t.id, t.question, action.at)) };
+      return { ...state, turns: mapTurn(state, action.assistantId, (t) => blankAssistant(t.id, t.question, action.at, t.files)) };
     case "event": {
       let conversationId = state.conversationId;
       if (action.event.type === "done" && action.event.response.conversationId && !state.historyMode) {
