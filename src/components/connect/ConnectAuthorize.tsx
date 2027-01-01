@@ -28,6 +28,7 @@ export const ConnectAuthorize: React.FC = () => {
   const [biz, setBiz] = useState<Biz[] | null>(null);
   const [pick, setPick] = useState("");
   const [scopes, setScopes] = useState<Scope[]>(["read"]);
+  const [chats, setChats] = useState(false);
   const [bad, setBad] = useState<"request" | "network" | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<"allow" | "deny" | null>(null);
@@ -57,7 +58,7 @@ export const ConnectAuthorize: React.FC = () => {
   };
   const decide = async (d: "allow" | "deny") => {
     setBusy(d); setError(false);
-    try { leave((await connectApi.decide(params, d, scopes, pick || undefined)).redirectTo); } catch { setError(true); setBusy(null); }
+    try { leave((await connectApi.decide(params, d, scopes, chats, pick || undefined)).redirectTo); } catch { setError(true); setBusy(null); }
   };
 
   if (bad) return (
@@ -90,7 +91,8 @@ export const ConnectAuthorize: React.FC = () => {
   );
   const nameOf = (b: Biz) => (isAr ? b.name_ar || b.name : b.name || b.name_ar) || t("My business", "نشاطي");
   const write = scopes.includes("write");
-  const can = [t("See invoices, customers, expenses, products and reports you can see", "رؤية الفواتير والعملاء والمصروفات والمنتجات والتقارير التي تراها"), ...(write ? [t("Add customers, expenses, tasks, and drafts of invoices and posts", "إضافة عملاء ومصروفات ومهام ومسودات فواتير ومنشورات")] : [])];
+  const can = [t("See invoices, customers, expenses, products and reports you can see", "رؤية الفواتير والعملاء والمصروفات والمنتجات والتقارير التي تراها"), ...(write ? [t("Add customers, expenses, tasks, and drafts of invoices and posts", "إضافة عملاء ومصروفات ومهام ومسودات فواتير ومنشورات")] : []),
+    ...(chats ? [write ? t("Read customer chats and comments, and send replies", "قراءة محادثات العملاء والتعليقات وإرسال الردود") : t("Read customer chats and comments", "قراءة محادثات العملاء والتعليقات")] : [])];
   const cannot = t("Move money, see your password, or open another business", "تحويل أموال أو رؤية كلمة مرورك أو فتح نشاط آخر");
 
   return (
@@ -114,6 +116,13 @@ export const ConnectAuthorize: React.FC = () => {
                 <SelectField value={pick} onChange={(e) => setPick(e.target.value)} className="h-11 w-full">{biz.map((b) => <option key={b.id} value={b.id}>{nameOf(b)}</option>)}</SelectField></label>
             ) : <p className="text-sm"><span className="text-muted-foreground">{t("Business", "النشاط")}: </span><bdi className="font-semibold">{nameOf(biz[0])}</bdi></p>}
             {req.scopes.includes("write") && <ScopePick value={scopes} onChange={setScopes} t={t} name="consent-scope" />}
+            {req.chats && (
+              <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3 ${chats ? "border-primary bg-primary/5" : "border-border"}`}>
+                <input type="checkbox" checked={chats} onChange={(e) => setChats(e.target.checked)} className="mt-1 size-4 shrink-0 accent-primary" data-testid="connect-chats" />
+                <span className="text-sm"><span className="block font-medium text-foreground">{t("Customer chats and comments", "محادثات العملاء والتعليقات")}</span>
+                  <span className="block text-xs text-muted-foreground">{write ? t("Reads what customers wrote and can send replies as your business.", "يقرأ ما كتبه العملاء ويمكنه إرسال ردود باسم نشاطك.") : t("Reads what customers wrote. Sends nothing.", "يقرأ ما كتبه العملاء. ولا يرسل شيئًا.")}</span></span>
+              </label>
+            )}
             <ul className="space-y-2 text-sm">
               {can.map((c) => <li key={c} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-label={t("Can", "يمكنه")} />{c}</li>)}
               <li className="flex gap-2 text-muted-foreground"><X className="mt-0.5 size-4 shrink-0" aria-label={t("Cannot", "لا يمكنه")} />{cannot}</li>
