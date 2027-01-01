@@ -27,6 +27,7 @@ import {
   PaymentMethod,
 } from "../types";
 import { initialBusinessProfile } from "../data/initialData";
+import { isConnectPath } from "../lib/returnTo";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import {
   raqimoApi,
@@ -872,7 +873,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Only this browser: the phone keeps its notifications.
       try { if (tokenToRevoke) await raqimoApi.deleteNotificationToken(tokenToRevoke); } catch { /* ignore */ }
       try { if (isSupabaseConfigured) await supabase.auth.signOut(); } catch { /* ignore */ }
-      try { window.location.assign(language === "ar" ? "/ar" : "/en"); } catch { /* ignore */ }
+      try { window.location.assign(isConnectPath(window.location.pathname) ? "/auth" : language === "ar" ? "/ar" : "/en"); } catch { /* ignore */ }
     })();
   };
 

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import { ConfirmHost } from "./components/ConfirmHost";
 import { AppProvider, useApp } from "./context/AppContext";
-import { currentPath } from "./lib/navigation";
+import { currentPath, navigate } from "./lib/navigation";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { CookieConsent, useConsent } from "./components/CookieConsent";
+import { isConnectPath, rememberReturn, takeReturn } from "./lib/returnTo";
 import { captureSignupIntent } from "./features/billing/signupIntent";
 
 // Screens load on demand so the first paint only downloads what it needs.
@@ -13,6 +14,8 @@ const PublicInvoiceView = lazy(() => import("./components/PublicInvoiceView").th
 const AuthScreen = lazy(() => import("./components/auth/AuthScreen").then((m) => ({ default: m.AuthScreen })));
 const FirstPasswordScreen = lazy(() => import("./components/auth/FirstPasswordScreen").then((m) => ({ default: m.FirstPasswordScreen })));
 const AuthCallback = lazy(() => import("./components/auth/AuthCallback").then((m) => ({ default: m.AuthCallback })));
+const ConnectAuthorize = lazy(() => import("./components/connect/ConnectAuthorize").then((m) => ({ default: m.ConnectAuthorize })));
+const GoogleReturn = lazy(() => import("./components/connect/GoogleReturn").then((m) => ({ default: m.GoogleReturn })));
 /** Where App.tsx leaves Paymob's return parameters for the subscription page. */
 const BILLING_RETURN_KEY = "raqimo.billing.return";
 // A sign-up link that names a plan/add-on (`/auth?mode=signup&plan=pro&addon=social_setup`):
@@ -74,7 +77,8 @@ function getPublicTokenFromUrl(): string | null {
  * AuthCallback finish the sign-in rather than briefly showing the landing page.
  */
 function isAuthRedirect(): boolean {
-  if (typeof window === "undefined") return false;
+  // Google's answer to "connect Google Sheets" also carries ?code=, and is not a sign-in.
+  if (typeof window === "undefined" || isConnectPath(window.location.pathname)) return false;
   const hash = window.location.hash || "";
   const search = window.location.search || "";
   return (
@@ -88,6 +92,7 @@ const MainApp: React.FC = () => {
     user,
     language,
     isLoadingAuth,
+    business,
   } = useApp();
   const [publicToken, setPublicToken] = useState<string | null>(getPublicTokenFromUrl());
   const [path, setPath] = useState<string>(currentPath());
@@ -118,6 +123,14 @@ const MainApp: React.FC = () => {
     window.history.replaceState({}, "", "/app/settings-plan");
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, [user?.id]);
+
+  // Signed in on the way to a /connect/… page (Claude, ChatGPT…): go there now, once there is a business to connect.
+  const hasBusiness = !!business?.id;
+  useEffect(() => {
+    if (!user || isLoadingAuth || !hasBusiness || !path.startsWith("/app")) return;
+    const back = takeReturn();
+    if (back) navigate(back, true);
+  }, [user?.id, isLoadingAuth, hasBusiness, path]);
 
   const isAuthPath = path.startsWith("/auth");
   const isCallback = path.startsWith("/auth/callback");
@@ -196,7 +209,9 @@ const MainApp: React.FC = () => {
 
   // 5. Route guard: no session and not in the demo → force the auth screen
   //    instead of leaking the (empty) dashboard shell.
+  const connecting = isConnectPath(path);
   if (!user) {
+    if (connecting) rememberReturn(window.location.pathname + window.location.search);
     return <AuthScreen initialMode="signin" />;
   }
 
@@ -208,6 +223,9 @@ const MainApp: React.FC = () => {
       </Suspense>
     );
   }
+
+  // 5c. An AI app or Google sent the person here.
+  if (connecting) return <Suspense fallback={<ScreenFallback />}>{path.startsWith("/connect/google") ? <GoogleReturn /> : <ConnectAuthorize />}</Suspense>;
 
   // 6. Authenticated workspace — Raqimo v2 Business OS shell.
   return (
