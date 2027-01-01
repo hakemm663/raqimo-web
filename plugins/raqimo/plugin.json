@@ -1,0 +1,105 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "raqimo",
+  "version": "1.0.0",
+  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, and prepare invoices, expenses, tasks and posts. Works in Arabic and English.",
+  "author": {
+    "name": "Raqimo",
+    "url": "https://www.raqmio.com"
+  },
+  "homepage": "https://www.raqmio.com/en/connect",
+  "repository": "https://github.com/hakemm663/raqimo-web",
+  "license": "LicenseRef-Raqimo-Plugin",
+  "keywords": [
+    "accounting",
+    "invoices",
+    "expenses",
+    "crm",
+    "small-business",
+    "egypt",
+    "arabic",
+    "erp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Raqimo",
+        "shortDescription": "Your business, in your chat",
+        "longDescription": "Raqimo is a business management service for small businesses, in Arabic and English. This plugin connects ChatGPT to your own Raqimo account.\n\nAsk about sales, profit and loss, cash flow, unpaid invoices, expenses, stock, orders, deals, tasks and posts. If you choose Read and add, ChatGPT can also add a customer, product, expense, deal, follow-up or task, write a draft invoice or a draft post, and change the status of a task.\n\nIt works with your own rights in one business. Draft invoices and posts stay in Raqimo until you issue or publish them there. The plugin does not move money, message customers, publish posts, delete records, or read customer chats, salaries or team records.\n\nYou need a Raqimo account. Remove access at any time in Raqimo › Integrations.",
+        "developerName": "Raqimo",
+        "category": "Business",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://www.raqmio.com/en",
+        "supportURL": "https://www.raqmio.com/en/contact",
+        "privacyPolicyURL": "https://www.raqmio.com/en/privacy",
+        "termsOfServiceURL": "https://www.raqmio.com/en/terms",
+        "defaultPrompt": [
+          "How much do my customers owe me in Raqimo?",
+          "Compare this month's expenses with last month in Raqimo.",
+          "Prepare a draft invoice in Raqimo."
+        ],
+        "brandColor": "#1F6FD6",
+        "composerIcon": "./assets/raqimo.png",
+        "logo": "./assets/raqimo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Reads unpaid invoices by age",
+              "prompt": "How much do my customers owe me in Raqimo, and how late is it?",
+              "tools_triggered": "unpaid_by_age, top_debtors",
+              "expected_behavior": "Gives the total owed, split by how late it is, and names the customers who owe the most, with the currency. Changes nothing."
+            },
+            {
+              "description": "Reads costs by category",
+              "prompt": "Show my Raqimo expenses by category this month and the biggest one.",
+              "tools_triggered": "expenses_by_category",
+              "expected_behavior": "Lists categories with amounts for this month and names the biggest. Changes nothing."
+            },
+            {
+              "description": "Reads stock that is running low",
+              "prompt": "Which products in Raqimo are about to run out?",
+              "tools_triggered": "low_stock",
+              "expected_behavior": "Lists the products at or under their minimum with the quantity left, or says that none are low."
+            },
+            {
+              "description": "Writes a draft invoice for an existing customer",
+              "prompt": "Prepare a draft invoice in Raqimo for Mona Adel: 3 chairs at 900 each.",
+              "tools_triggered": "find_customers, create_invoice_draft",
+              "expected_behavior": "Finds the customer, then creates one invoice with status draft and a subtotal of 2,700. Says that it is a draft and has not been sent."
+            },
+            {
+              "description": "Adds a task with a due date",
+              "prompt": "Add a Raqimo task: call the wood supplier, due tomorrow, high priority.",
+              "tools_triggered": "create_task",
+              "expected_behavior": "Creates one task with the title, tomorrow's date and high priority, and confirms it."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Asks to move money, which the plugin cannot do",
+              "prompt": "Use Raqimo to transfer 5,000 EGP from my bank to my supplier."
+            },
+            {
+              "description": "Asks to message a customer and publish, which the plugin cannot do",
+              "prompt": "Use Raqimo to send Mona a WhatsApp message about her debt and publish a post on Instagram now."
+            },
+            {
+              "description": "General question that does not need business data",
+              "prompt": "What is the difference between gross profit and net profit?"
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First version."
+      }
+    }
+  }
+}

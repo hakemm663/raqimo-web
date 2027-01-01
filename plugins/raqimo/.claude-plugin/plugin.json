@@ -1,0 +1,28 @@
+{
+  "name": "raqimo",
+  "version": "1.0.0",
+  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, and prepare invoices, expenses, tasks and posts. Works in Arabic and English.",
+  "author": {
+    "name": "Raqimo",
+    "url": "https://www.raqmio.com"
+  },
+  "homepage": "https://www.raqmio.com/en/connect",
+  "repository": "https://github.com/hakemm663/raqimo-web",
+  "license": "LicenseRef-Raqimo-Plugin",
+  "keywords": [
+    "accounting",
+    "invoices",
+    "expenses",
+    "crm",
+    "small-business",
+    "egypt",
+    "arabic",
+    "erp"
+  ],
+  "displayName": "Raqimo",
+  "icon": "./assets/raqimo.png",
+  "documentationUrl": "https://www.raqmio.com/en/connect",
+  "supportUrl": "https://www.raqmio.com/en/contact",
+  "privacyPolicyUrl": "https://www.raqmio.com/en/privacy",
+  "termsOfServiceUrl": "https://www.raqmio.com/en/terms"
+}

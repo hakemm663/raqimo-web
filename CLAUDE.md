@@ -26,6 +26,8 @@ server (`server.ts` → `dist/server.cjs`).
   `src/backend/` — add it to the NestJS backend instead.
 - Data fetching should go through the shared REST API, not new direct Supabase
   data calls. Supabase-js in the client is for Auth only.
+- Connections (`src/os/connect`, `src/components/connect`, `src/site/connect.ts`, `plugins/raqimo`): what they say a
+  connected app can do must match `src/modules/connect/mcp.tools.ts` in raqimo-backend. Change them together.
 - State via React context (`src/context/`). PDF via jspdf, charts via recharts.
 
 ## Run

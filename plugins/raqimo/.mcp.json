@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "raqimo": {
+      "type": "http",
+      "url": "https://api.raqmio.com/mcp"
+    }
+  }
+}

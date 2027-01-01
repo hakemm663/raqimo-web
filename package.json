@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "plugins:build": "node scripts/build-plugins.mjs",
     "dev": "tsx server.ts",
     "dev:web": "vite",
     "build": "vite build && tsx scripts/prerender-site.ts && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
