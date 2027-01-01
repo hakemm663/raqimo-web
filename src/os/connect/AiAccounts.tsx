@@ -58,7 +58,7 @@ const LinkDialog: React.FC<{ p: (typeof PROVIDERS)[number]; again: boolean; onCl
           </label>
           <p className="text-xs text-muted-foreground">{t(`The key is kept encrypted and never shown again. When you choose a ${p.name} model, your question and the business data needed for the answer go to ${p.company}.`, `يُحفظ المفتاح مشفّرًا ولا يظهر مرة أخرى. عند اختيار نموذج ${p.name} يُرسل سؤالك وبيانات النشاط اللازمة للإجابة إلى ${p.company}.`)}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter><Button type="submit" className="min-h-11 sm:min-h-9" disabled={busy || key.trim().length < 20}>{busy && <Loader2 className="animate-spin" />}{busy ? t("Checking the key…", "جارٍ فحص المفتاح…") : t("Check and link", "افحص واربط")}</Button></DialogFooter>
+          <DialogFooter><Button variant="brand" type="submit" className="min-h-11 sm:min-h-9" disabled={busy || key.trim().length < 20}>{busy && <Loader2 className="animate-spin" />}{busy ? t("Checking the key…", "جارٍ فحص المفتاح…") : t("Check and link", "افحص واربط")}</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -103,7 +103,7 @@ const ManageDialog: React.FC<{ p: (typeof PROVIDERS)[number]; a: AiAccount; onCl
           <DialogFooter className="sm:justify-between">
             <span className="flex flex-wrap gap-2"><Button type="button" variant="destructive" className="min-h-11 sm:min-h-9" onClick={() => void remove()}><Trash2 data-icon="inline-start" />{t("Unlink", "إلغاء الربط")}</Button>
               <Button type="button" variant="ghost" className="min-h-11 sm:min-h-9" onClick={onNewKey}>{t("Change key", "تغيير المفتاح")}</Button></span>
-            <Button type="submit" className="min-h-11 sm:min-h-9" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{t("Save", "حفظ")}</Button>
+            <Button variant="brand" type="submit" className="min-h-11 sm:min-h-9" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{t("Save", "حفظ")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -145,7 +145,7 @@ export const AiAccountsSection: React.FC = () => {
                   </div>
                 )}
                 {data?.canManage ? (
-                  <Button variant={a ? "outline" : "default"} aria-label={a ? t(`${p.name} settings`, `إعدادات ${p.name}`) : undefined} className="mt-auto min-h-11 self-start sm:min-h-9" onClick={() => (a ? setManaging(p.id) : setLinking(p.id))}>{a ? t("Settings", "الإعدادات") : t(`Link ${p.name}`, `اربط ${p.name}`)}</Button>
+                  <Button variant={a ? "outline" : "brand"} aria-label={a ? t(`${p.name} settings`, `إعدادات ${p.name}`) : undefined} className="mt-auto min-h-11 self-start sm:min-h-9" onClick={() => (a ? setManaging(p.id) : setLinking(p.id))}>{a ? t("Settings", "الإعدادات") : t(`Link ${p.name}`, `اربط ${p.name}`)}</Button>
                 ) : !a && <p className="text-xs text-muted-foreground">{t("The owner or an admin can link it.", "يمكن للمالك أو المسؤول ربطه.")}</p>}
               </div>
             );
