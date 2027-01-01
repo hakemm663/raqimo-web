@@ -1,0 +1,16 @@
+{
+  "name": "raqimo",
+  "description": "The Raqimo plugin for Claude.",
+  "owner": {
+    "name": "Raqimo",
+    "url": "https://www.raqmio.com"
+  },
+  "plugins": [
+    {
+      "name": "raqimo",
+      "source": "./plugins/raqimo",
+      "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, and prepare invoices, expenses, tasks and posts. Works in Arabic and English.",
+      "category": "productivity"
+    }
+  ]
+}

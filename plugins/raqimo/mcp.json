@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "raqimo": {
+      "type": "streamable-http",
+      "url": "https://api.raqmio.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.raqmio.com/oauth/authorize",
+            "tokenUrl": "https://api.raqmio.com/oauth/token",
+            "client": {
+              "mode": "cimd"
+            },
+            "resource": "https://api.raqmio.com/mcp",
+            "baseScopes": [
+              "read"
+            ],
+            "defaultScopes": [
+              "read",
+              "write",
+              "offline_access"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -31,3 +31,6 @@ reference/
 e2e/.auth/
 e2e/.artifacts/
 e2e/.report/
+
+# Plugin ZIP files (npm run plugins:build)
+/build/plugins/

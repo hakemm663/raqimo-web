@@ -71,6 +71,7 @@ write(
   `## Product\n` +
   `- [Raqimo home](${site.domain}/en)\n` +
   `- [Pricing & plans](${site.domain}/en/pricing)\n` +
+  `- [Use Raqimo in Claude, ChatGPT, Cursor and VS Code](${site.domain}/en/connect) — MCP server: https://api.raqmio.com/mcp\n` +
   `- [Help & FAQ](https://app.raqmio.com/en/help)\n\n` +
   `## What Raqimo does\n` +
   `- Invoices: create, share by link/WhatsApp/PDF, see when the customer opened it, record payments, track paid/overdue\n` +

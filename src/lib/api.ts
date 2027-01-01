@@ -8,6 +8,7 @@
  * Auth: the live Supabase session's access token.
  * Tenant: the active business id, resolved once from GET /businesses.
  */
+import type { SavedMessage } from './ai/agentChat';
 import { supabase } from './supabase';
 
 import { noteRead, noteWrite } from './live';
@@ -757,7 +758,7 @@ export const raqimoApi = {
     return request<{ conversations: AiConversationSummary[] }>(`/ai/conversations${qs}`);
   },
   async getAiConversation(id: string) {
-    return request<{ conversationId: string; title: string | null; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; createdAt: string }> }>(
+    return request<{ conversationId: string; title: string | null; messages: SavedMessage[] }>(
       `/ai/conversations/${encodeURIComponent(id)}`);
   },
   async renameAiConversation(id: string, title: string) {
@@ -769,7 +770,7 @@ export const raqimoApi = {
 
   /** Restore the most recent conversation (last 24h) after a reload / on another device. */
   async getLatestAiConversation() {
-    return request<{ conversationId: string | null; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; createdAt: string }> }>(
+    return request<{ conversationId: string | null; messages: SavedMessage[] }>(
       '/ai/conversations/latest');
   },
 

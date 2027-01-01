@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { raqimoApi } from "../api";
 import { runAsk } from "./askClient";
+import type { ChatFile } from "./chatFiles";
 import type { AgentProposal, AskLocale } from "./askContract";
 import {
   agentChatReducer, historyFor, initialAgentChat, runningTurn,
@@ -35,7 +36,7 @@ function findAssistant(id: string): AssistantTurn | undefined {
   return t && t.role === "assistant" ? t : undefined;
 }
 
-async function run(assistantId: string, question: string) {
+async function run(assistantId: string, question: string, files?: ChatFile[]) {
   const controller = new AbortController();
   active = { id: assistantId, controller };
   const history = state.historyMode ? historyFor({ ...state, turns: state.turns.filter((t) => t.id !== assistantId) }).slice(0, -1) : undefined;
@@ -45,6 +46,7 @@ async function run(assistantId: string, question: string) {
       locale,
       ...(state.conversationId && !state.historyMode ? { conversationId: state.conversationId } : {}),
       ...(history?.length ? { history } : {}),
+      ...(files?.length ? { attachmentIds: files.map((f) => f.id) } : {}),
     },
     signal: controller.signal,
     onEvent: (event) => dispatch({ type: "event", id: assistantId, event, at: Date.now() }),
@@ -54,7 +56,7 @@ async function run(assistantId: string, question: string) {
   const [next] = state.queue;
   if (next && !runningTurn(state)) {
     dispatch({ type: "queue/shift" });
-    void agentChat.send(next.text, { voice: next.voice });
+    void agentChat.send(next.text, { voice: next.voice, files: next.files });
   }
 }
 
@@ -91,17 +93,17 @@ export const agentChat = {
   },
 
   /** Ask now, or queue it when a run is already in flight. */
-  async send(raw: string, opts: { voice?: boolean } = {}) {
+  async send(raw: string, opts: { voice?: boolean; files?: ChatFile[] } = {}) {
     const text = raw.trim();
     if (text.length < 2) return;
     if (runningTurn(state)) {
-      dispatch({ type: "queue/add", item: { id: uid("q"), text: text.slice(0, 1000), voice: opts.voice } });
+      dispatch({ type: "queue/add", item: { id: uid("q"), text: text.slice(0, 1000), voice: opts.voice, files: opts.files } });
       return;
     }
     const assistantId = uid("a");
     const question = text.slice(0, 1000);
-    dispatch({ type: "start", userId: uid("u"), assistantId, text: question, voice: opts.voice, at: Date.now() });
-    await run(assistantId, question);
+    dispatch({ type: "start", userId: uid("u"), assistantId, text: question, voice: opts.voice, files: opts.files, at: Date.now() });
+    await run(assistantId, question, opts.files);
   },
 
   stop() {
@@ -116,7 +118,7 @@ export const agentChat = {
     const t = findAssistant(assistantId);
     if (!t || runningTurn(state) || !t.question) return;
     dispatch({ type: "rerun", assistantId, at: Date.now() });
-    await run(assistantId, t.question);
+    await run(assistantId, t.question, t.files);
   },
 
   removeQueued(id: string) { dispatch({ type: "queue/remove", id }); },
