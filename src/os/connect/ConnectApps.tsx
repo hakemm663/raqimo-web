@@ -22,7 +22,7 @@ type AppId = Extract<BrandId, "claude" | "chatgpt" | "cursor" | "vscode">;
 interface AppGuide { id: AppId; name: string; en: string; ar: string; path: string[]; open?: string; note?: [string, string] }
 
 const APPS: AppGuide[] = [
-  { id: "claude", name: "Claude", en: "Ask Claude about your sales, customers and expenses, and let it prepare invoices and posts.", ar: "اسأل Claude عن مبيعاتك وعملائك ومصروفاتك، ودعه يجهّز الفواتير والمنشورات.",
+  { id: "claude", name: "Claude", en: "Ask Claude about your sales and expenses, prepare invoices and posts, and answer your customers.", ar: "اسأل Claude عن مبيعاتك ومصروفاتك، وجهّز الفواتير والمنشورات، ورُدّ على عملائك.",
     path: ["Claude", "Plugins", "Add", "Add custom connector"], open: "https://claude.ai/plugins",
     note: ["Works on Free, Pro and Max. On Team and Enterprise an owner adds it first.", "يعمل على Free وPro وMax. في Team وEnterprise يضيفه المالك أولًا."] },
   { id: "chatgpt", name: "ChatGPT", en: "Use your Raqimo data and actions inside a ChatGPT conversation.", ar: "استخدم بيانات رقيمو وأوامره داخل محادثة ChatGPT.",
@@ -137,7 +137,7 @@ const ScopePick: React.FC<{ value: Scope[]; onChange: (s: Scope[]) => void; t: T
   const write = value.includes("write");
   const row = (on: boolean, next: Scope[], title: string, hint: string) => (
     <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3 ${on ? "border-primary bg-primary/5" : "border-border"}`}>
-      <input type="radio" name={name} checked={on} onChange={() => onChange(next)} className="mt-1 size-4 accent-primary" />
+      <input type="radio" name={name} checked={on} onChange={() => onChange(next)} className="mt-1 size-4 shrink-0 accent-primary" />
       <span className="text-sm"><span className="block font-medium text-foreground">{title}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
     </label>
   );
@@ -272,7 +272,7 @@ export const ConnectApps: React.FC = () => {
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-semibold text-foreground" dir="auto">{c.name}{c.kind === "app" && APP_NAME[c.app] && c.name !== APP_NAME[c.app] ? ` · ${APP_NAME[c.app]}` : ""}{c.hint && <span dir="ltr" className="ms-2 font-mono text-xs font-normal text-muted-foreground">{c.hint}</span>}</p>
                     <p className="text-xs text-muted-foreground">
-                      {c.scopes.includes("write") ? t("Read and add", "قراءة وإضافة") : t("Read only", "قراءة فقط")}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
+                      {c.scopes.includes("write") ? t("Read and add", "قراءة وإضافة") : t("Read only", "قراءة فقط")}{c.scopes.includes("chats") ? ` + ${t("chats", "المحادثات")}` : ""}{c.userId !== userId ? ` · ${nameOf(c.userId)}` : ""}
                       {" · "}{c.lastUsedAt ? t(`last used ${fmtDate(c.lastUsedAt, false)}`, `آخر استخدام ${fmtDate(c.lastUsedAt, true)}`) : t("not used yet", "لم يُستخدم بعد")}
                       {c.expiresAt ? ` · ${t(`ends ${fmtDate(c.expiresAt, false)}`, `ينتهي ${fmtDate(c.expiresAt, true)}`)}` : ""}
                     </p>

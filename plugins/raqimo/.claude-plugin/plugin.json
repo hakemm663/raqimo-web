@@ -1,7 +1,7 @@
 {
   "name": "raqimo",
-  "version": "1.0.0",
-  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, and prepare invoices, expenses, tasks and posts. Works in Arabic and English.",
+  "version": "1.1.0",
+  "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, prepare invoices, tasks and posts, and answer customer chats and comments. Works in Arabic and English.",
   "author": {
     "name": "Raqimo",
     "url": "https://www.raqmio.com"
@@ -17,7 +17,10 @@
     "small-business",
     "egypt",
     "arabic",
-    "erp"
+    "erp",
+    "whatsapp",
+    "customer-service",
+    "social-media"
   ],
   "displayName": "Raqimo",
   "icon": "./assets/raqimo.png",

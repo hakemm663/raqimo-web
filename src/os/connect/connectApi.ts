@@ -3,13 +3,15 @@ import { apiRequest, type ApiResponse } from "../../lib/api";
 
 export type ConnectApp = "claude" | "chatgpt" | "cursor" | "vscode" | "api" | "other";
 export type Scope = "read" | "write";
+/** What a connection holds. Customer chats and comments are a permission of their own, for apps only. */
+export type Held = Scope | "chats";
 export interface ConnectInfo { mcpUrl: string; apiUrl: string; docsUrl: string; tools: { name: string; title: string; write: boolean }[] }
 export interface Connection {
-  id: string; userId: string; kind: "app" | "key"; app: ConnectApp; name: string; scopes: Scope[]; hint: string | null;
+  id: string; userId: string; kind: "app" | "key"; app: ConnectApp; name: string; scopes: Held[]; hint: string | null;
   calls: number; createdAt: string; lastUsedAt: string | null; expiresAt: string | null;
 }
 export interface ConnectionCall { tool: string; write: boolean; ok: boolean; ms: number | null; at: string }
-export interface ConnectRequest { name: string; app: ConnectApp; verified: boolean; returnsTo: string; scopes: Scope[]; problem: string | null }
+export interface ConnectRequest { name: string; app: ConnectApp; verified: boolean; returnsTo: string; scopes: Scope[]; /** The app also asks for customer chats and comments. */ chats?: boolean; problem: string | null }
 
 export type AiProvider = "anthropic" | "openai";
 export interface LinkedModel { id: string; name: string; family: string; inPerM: number; outPerM: number }
@@ -36,8 +38,8 @@ const body = (method: string, data?: unknown, headers?: Record<string, string>):
 
 export const connectApi = {
   request: (search: string) => ok(apiRequest<ConnectRequest>(`/connect/request${search}`)),
-  decide: (params: Record<string, string>, decision: "allow" | "deny", scopes: Scope[], businessId?: string) =>
-    ok(apiRequest<{ redirectTo: string }>("/connect/decide", body("POST", { params, decision, scopes }, businessId ? { "x-business-id": businessId } : undefined))),
+  decide: (params: Record<string, string>, decision: "allow" | "deny", scopes: Scope[], chats: boolean, businessId?: string) =>
+    ok(apiRequest<{ redirectTo: string }>("/connect/decide", body("POST", { params, decision, scopes, ...(chats ? { chats } : {}) }, businessId ? { "x-business-id": businessId } : undefined))),
   info: () => ok(apiRequest<ConnectInfo>("/connect/info")),
   connections: () => ok(apiRequest<{ items: Connection[] }>("/connect/connections")).then((r) => r.items),
   calls: (id: string) => ok(apiRequest<{ items: ConnectionCall[] }>(`/connect/connections/${id}/calls`)).then((r) => r.items),
