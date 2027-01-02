@@ -1,6 +1,6 @@
 {
   "name": "raqimo",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Ask about your Raqimo sales, unpaid invoices, expenses and stock, prepare invoices, tasks and posts, and answer customer chats and comments. Works in Arabic and English.",
   "author": {
     "name": "Raqimo",
@@ -23,7 +23,7 @@
     "social-media"
   ],
   "displayName": "Raqimo",
-  "icon": "./assets/raqimo.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://www.raqmio.com/en/connect",
   "supportUrl": "https://www.raqmio.com/en/contact",
   "privacyPolicyUrl": "https://www.raqmio.com/en/privacy",

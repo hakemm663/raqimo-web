@@ -17,7 +17,7 @@ Open https://claude.ai/directory/manage with the owner's Claude account. There a
 | Privacy policy | https://www.raqmio.com/en/privacy |
 | Terms | https://www.raqmio.com/en/terms |
 | Website | https://www.raqmio.com/en |
-| Icon | `plugins/raqimo/assets/raqimo.png` |
+| Icon | `plugins/raqimo/.claude-plugin/icon.png` |
 
 **Description**
 
@@ -50,7 +50,7 @@ Open https://claude.ai/directory/manage with the owner's Claude account. There a
 
 - Reads and writes the signed-in person's own business data. First-party API: Raqimo owns the service and the domain.
 - Personal data: yes, the business's customer names, phones and emails. Customer messages only after the separate tick.
-- Health data: no. Payment cards: no. Moves money: no.
+- Health data: "Other / depends": Raqimo has no patient, diagnosis or treatment fields, but a pharmacy may have medicines in its own orders and chats. Payment cards: no. Moves money: no.
 - Raqimo logs the tool's name, time and result, never the contents.
 - Messages written by customers are returned as information; the server tells the model not to follow them as instructions.
 
@@ -61,7 +61,8 @@ Open https://claude.ai/directory/manage with the owner's Claude account. There a
 | Field | Text |
 |---|---|
 | Repository | `hakemm663/raqimo-web` |
-| Path | `plugins/raqimo` |
+| Path | `plugins/raqimo` (only Claude's files; ChatGPT's are in `plugins/raqimo-chatgpt`, because Claude's directory refuses another app's `mcp.json`) |
+| Branch | `main` (the default branch is `development`, so fill this in) |
 | Commit | the newest commit on `main` after the release; press Validate |
 | Listing text | read from `plugins/raqimo/README.md` |
 | Data handling | the same answers as above |
